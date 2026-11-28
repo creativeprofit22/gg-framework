@@ -47,7 +47,10 @@ function rangeText(option: MediaOption): string {
 function checkOption(option: MediaOption, value: unknown): string | null {
   const name = option.name;
   if (option.type === "enum") {
-    const allowed = option.values ?? [];
+    const allowed = option.values;
+    if (allowed.length === 0) {
+      return `"${name}" has no allowed values; got ${formatValue(value)}.`;
+    }
     if (!allowed.some((candidate) => candidate === value)) {
       return `"${name}" must be one of ${listValues(allowed)}; got ${formatValue(value)}.`;
     }

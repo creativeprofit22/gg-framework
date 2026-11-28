@@ -4,6 +4,7 @@ import {
   validateMediaChoices,
   type MediaJobResult,
   type MediaModel,
+  type MediaOption,
   type MediaProvider,
 } from "./media-contract.js";
 
@@ -227,6 +228,22 @@ describe("media model alternatives", () => {
 });
 
 describe("media contract shapes", () => {
+  it("reports an enum with no allowed values without listing an empty set", () => {
+    const model: MediaModel = {
+      ...imageModel,
+      options: [{ name: "style", type: "enum", values: [], description: "Style" }],
+    };
+    const result = validateMediaChoices(model, { options: { style: "noir" }, references: [] });
+    expect(messages(result)).toEqual(['style: "style" has no allowed values; got "noir".']);
+  });
+
+  it("requires values on enum options at compile time", () => {
+    // @ts-expect-error enum options must list their allowed values
+    const missing: MediaOption = { name: "style", type: "enum", description: "Style" };
+    const scalar: MediaOption = { name: "seed", type: "string", description: "Seed" };
+    expect([missing.type, scalar.type]).toEqual(["enum", "string"]);
+  });
+
   it("lists the job states and types a provider and a job result", () => {
     expect(MEDIA_JOB_STATES).toEqual(["queued", "generating", "success", "fail"]);
     const provider: MediaProvider = {

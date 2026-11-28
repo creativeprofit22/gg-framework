@@ -19,11 +19,8 @@ export type MediaOptionType = "enum" | "integer" | "number" | "boolean" | "strin
 
 export type MediaOptionValue = string | number | boolean;
 
-export interface MediaOption {
+interface MediaOptionBase {
   name: string;
-  type: MediaOptionType;
-  /** Allowed values; required for `enum`, optional restriction for other types. */
-  values?: MediaOptionValue[];
   min?: number;
   max?: number;
   step?: number;
@@ -31,6 +28,20 @@ export interface MediaOption {
   description: string;
   required?: boolean;
 }
+
+export interface MediaEnumOption extends MediaOptionBase {
+  type: "enum";
+  /** Allowed values; required for `enum`. */
+  values: MediaOptionValue[];
+}
+
+export interface MediaScalarOption extends MediaOptionBase {
+  type: Exclude<MediaOptionType, "enum">;
+  /** Optional restriction to these values. */
+  values?: MediaOptionValue[];
+}
+
+export type MediaOption = MediaEnumOption | MediaScalarOption;
 
 export interface MediaReferenceInput {
   name: string;

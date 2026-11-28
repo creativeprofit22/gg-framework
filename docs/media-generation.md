@@ -47,7 +47,7 @@ The tests are next to the modules in the same folder and import the public entry
 - `MediaProvider`: `id`, `label`, and `capabilities` (the `kinds` and `taskTypes` it serves).
 - `MediaModel`: `id`, `provider`, `kind` (`image`, `video` or `audio`), `taskTypes`, `title`, `priceNote` (price text as the provider states it), `promptMaxChars`, `referenceInputs`, `options`, and optional `alternatives`.
 - `MediaReferenceInput`: `name`, `kind` (`image` or `video`), `maxCount`, `formats` (lowercase extensions without the dot) and optional `required`.
-- `MediaOption`: `name`, `type` (`enum`, `integer`, `number`, `boolean` or `string`), optional `values`, `min`, `max`, `step`, `default`, `required`, and a `description`.
+- `MediaOption`: `name`, `type` (`enum`, `integer`, `number`, `boolean` or `string`), `values` (required for `enum`, an optional restriction for other types), optional `min`, `max`, `step`, `default`, `required`, and a `description`.
 - `MediaInputAlternative`: an either/or input shape (for example text-to-image versus image-to-image) with its own `referenceInputs` and `options`, added on top of the model's base ones.
 - `MediaJobState` (`MEDIA_JOB_STATES`): `queued`, `generating`, `success`, `fail`.
 - `MediaJobResult`: `jobId`, `state`, `files` (`MediaSavedFile`: `path`, `mediaType`, optional `bytes`), `creditsUsed` and `durationSec` (both `null` when the provider doesn't report them), and an optional `error`.

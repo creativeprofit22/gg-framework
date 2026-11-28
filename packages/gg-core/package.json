@@ -36,6 +36,11 @@
       "import": "./dist/index.js",
       "require": "./dist/index.cjs"
     },
+    "./media": {
+      "types": "./dist/media-contract.d.ts",
+      "import": "./dist/media-contract.js",
+      "require": "./dist/media-contract.cjs"
+    },
     "./progress-contract": {
       "types": "./dist/progress-contract.d.ts",
       "import": "./dist/progress-contract.js",

@@ -22,6 +22,7 @@ export default defineConfig({
     "src/slash-command-contract.ts",
     "src/git-branch-contract.ts",
     "src/progress-contract.ts",
+    "src/media-contract.ts",
     "src/verify-plan.ts",
   ],
   format: ["esm", "cjs"],

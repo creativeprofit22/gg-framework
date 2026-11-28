@@ -37,3 +37,27 @@ The tests are next to the modules in the same folder and import the public entry
 - A new image provider adds its own request module next to `openai-request.ts`, with its own typed errors and messages, and reuses `retry.ts`.
 - `tool.ts` is where the provider is chosen and the request is built. The save loop, `save.ts` and `result.ts` work on image bytes from any provider.
 - Keep every file under 800 lines with one purpose each, and update this doc when the layout changes.
+
+## Media provider contract
+
+`@kenkaiiii/gg-core/media` (`packages/gg-core/src/media-contract.ts` and `media-validate.ts`) is the provider-neutral shape every image, video or audio provider plugs into. It holds types and one pure validator only: no file access and no network calls. No tool uses it yet, and no video tool exists; video and audio models can already be described with it.
+
+### Shapes
+
+- `MediaProvider`: `id`, `label`, and `capabilities` (the `kinds` and `taskTypes` it serves).
+- `MediaModel`: `id`, `provider`, `kind` (`image`, `video` or `audio`), `taskTypes`, `title`, `priceNote` (price text as the provider states it), `promptMaxChars`, `referenceInputs`, `options`, and optional `alternatives`.
+- `MediaReferenceInput`: `name`, `kind` (`image` or `video`), `maxCount`, `formats` (lowercase extensions without the dot) and optional `required`.
+- `MediaOption`: `name`, `type` (`enum`, `integer`, `number`, `boolean` or `string`), optional `values`, `min`, `max`, `step`, `default`, `required`, and a `description`.
+- `MediaInputAlternative`: an either/or input shape (for example text-to-image versus image-to-image) with its own `referenceInputs` and `options`, added on top of the model's base ones.
+- `MediaJobState` (`MEDIA_JOB_STATES`): `queued`, `generating`, `success`, `fail`.
+- `MediaJobResult`: `jobId`, `state`, `files` (`MediaSavedFile`: `path`, `mediaType`, optional `bytes`), `creditsUsed` and `durationSec` (both `null` when the provider doesn't report them), and an optional `error`.
+
+### Validator
+
+`validateMediaChoices(model, { prompt?, options, references, alternative? })` returns `{ ok, failures }`. Each failure names the option (or reference input, `prompt`, or `alternative`) and gives a plain-English message that states what is allowed. It reports unknown options and reference inputs (listing the known ones), wrong value types, non-whole numbers for `integer`, values below `min`, above `max` or off `step` (stating the range), values outside `values` (listing them), missing required options, a prompt over `promptMaxChars`, too many references (stating `maxCount`), a wrong reference kind, an unaccepted format (listing `formats`), and missing required references. References are descriptors (`{ input, kind, format }`), not files. When a model has `alternatives`, the caller must name one; an unknown or missing name lists the valid ones.
+
+### Adding a model or a provider
+
+- A new model from an existing provider is data only: a new `MediaModel` entry (or one produced by that provider's catalog parser). No code changes.
+- A new provider is one adapter. It maps the provider's catalog and option schema into `MediaModel` values, runs the request, maps its job polling into `MediaJobState`, and returns a `MediaJobResult` with the saved files. The validator and the shapes stay unchanged.
+- Fields that providers report differently stay optional or nullable; widen the contract only when a real provider can't be described with it.

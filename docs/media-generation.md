@@ -2,7 +2,7 @@
 
 ## Overview
 
-The `generate_image` tool creates and edits images through OpenAI's Image API. It is registered in `packages/ggcoder/src/tools/index.ts` with `createGenerateImageTool`, only when OpenAI API-key auth exists. It needs an OpenAI API key; the ChatGPT plan does not serve image generation.
+The `generate_image` tool creates and edits images through OpenAI's Image API. It is registered in `packages/ggcoder/src/tools/index.ts` with `createGenerateImageTool` whenever OpenAI is connected (`hasProviderAuth("openai")`), so a ChatGPT plan sign-in alone is enough to register it. Calls still need an OpenAI API key, because the ChatGPT plan does not serve image generation: without one, the tool returns a "needs an OpenAI API key" error before sending any request.
 
 `packages/ggcoder/src/tools/generate-image.ts` is the public entry point. It only re-exports from the `generate-image/` folder, so existing `./generate-image.js` imports keep working.
 

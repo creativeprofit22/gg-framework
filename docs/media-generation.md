@@ -22,7 +22,7 @@ All files are in `packages/ggcoder/src/tools/generate-image/`.
 
 The tests are next to the modules in the same folder and import the public entry `../generate-image.js`.
 
-- `test-helpers.ts`: shared fixtures (fake auth, a tiny PNG, an animated GIF, fake API responses), `failureText`, and `useTempDir()`, which gives each test a fresh temp folder and restores `fetch`.
+- `test-helpers.fixtures.ts`: shared fixtures (fake auth, a tiny PNG, an animated GIF, fake API responses), `failureText`, and `useTempDir()`, which gives each test a fresh temp folder and restores `fetch`.
 - `generation.test.ts`: the parameter schema and plain generation.
 - `size.test.ts`: the delivered-size reporting and `sizeReport`.
 - `retry.test.ts`: retries and backoff.

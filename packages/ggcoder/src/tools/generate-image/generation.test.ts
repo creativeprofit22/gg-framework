@@ -10,7 +10,7 @@ import {
   makeImageResponse,
   tmpDir,
   useTempDir,
-} from "./test-helpers.js";
+} from "./test-helpers.fixtures.js";
 
 useTempDir();
 

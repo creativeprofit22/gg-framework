@@ -70,16 +70,15 @@ export const GenerateImageParams = z.object({
     .string()
     .optional()
     .describe(
-      "Output resolution: `auto` (default) or WIDTHxHEIGHT with both edges multiples of " +
-        "16px, max edge 3840px, long:short ratio at most 3:1, and 655,360 to 8,294,400 " +
-        "total pixels. Common: 1024x1024, 1536x1024, 1024x1536. The result always reports " +
-        "the size actually delivered.",
+      "OpenAI models only: `auto` (default) or WIDTHxHEIGHT, edges multiples of 16px, max " +
+        "edge 3840px, ratio at most 3:1, 655,360 to 8,294,400 pixels (e.g. 1536x1024). " +
+        "kie.ai models: set size in `options` (aspect_ratio, resolution) from media_models.",
     ),
   quality: z
     .enum(["low", "medium", "high", "auto"])
     .optional()
     .describe(
-      "Rendering quality. Use 'low' for fast drafts, 'high' for final assets. Default: auto.",
+      "OpenAI models: 'low' for drafts, 'high' for final assets (default auto). kie.ai: use `options`.",
     ),
   n: z
     .number()
@@ -87,18 +86,20 @@ export const GenerateImageParams = z.object({
     .min(1)
     .max(4)
     .optional()
-    .describe("Number of images to generate (1–4, default 1)"),
+    .describe("OpenAI models only: images per call (1–4, default 1). kie.ai makes one per call."),
   out_path: z
     .string()
     .optional()
     .describe(
       "Where to save the generated image (relative to cwd or absolute). " +
-        "Defaults to .gg/generated/<timestamp>.png",
+        "Defaults to .gg/generated/<timestamp>.<ext>",
     ),
   output_format: z
     .enum(["png", "jpeg", "webp"])
     .optional()
-    .describe("Output file format for a still image (default png). Leave unset with `gif`."),
+    .describe(
+      "OpenAI models: still-image format (default png); leave unset with `gif`. kie.ai: use `options`.",
+    ),
   gif: z
     .object({
       frame_count: z
@@ -128,9 +129,8 @@ export const GenerateImageParams = z.object({
     .enum(["opaque", "transparent"])
     .optional()
     .describe(
-      "Use 'transparent' when the request calls for a transparent background, including " +
-        "background removal or a cutout (png or webp output). Default: opaque. For edits, " +
-        "keep existing transparency unless the user asks to change it.",
+      "OpenAI models: 'transparent' for a transparent background, background removal or a " +
+        "cutout (png or webp). Default opaque; edits keep existing transparency. kie.ai: use `options`.",
     ),
 });
 

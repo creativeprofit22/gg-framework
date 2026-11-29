@@ -268,6 +268,19 @@ describe("createTools verify-plan wiring", () => {
     expect(createCall).toContain("verifyPlanLoader.noteFileMutated(filePath)");
     expect(tui.match(/verifyPlanLoader\.dispose\(\);/g)).toHaveLength(2);
   });
+
+  it("passes the saved default image model from runInkTUI into createTools", () => {
+    const source = readFileSync(new URL("../cli.ts", import.meta.url), "utf8");
+    const tui = source.slice(
+      source.indexOf("async function runInkTUI("),
+      source.indexOf("// ── Sessions"),
+    );
+    const createCall = tui.slice(
+      tui.indexOf("await createTools("),
+      tui.indexOf("const mcpManager"),
+    );
+    expect(createCall).toContain("getDefaultImageModel: () => savedSettings.defaultImageModel,");
+  });
 });
 
 describe("createTools dev_app wiring", () => {

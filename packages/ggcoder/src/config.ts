@@ -64,6 +64,8 @@ export interface SavedSettings {
   builtinMcpServers: BuiltinMcpSettings;
   /** Max concurrent subagents per resolved child model (1–4). Unset = global limit only. */
   subagentMaxPerModel?: number;
+  /** Default generate_image model id (settings `defaultImageModel`). */
+  defaultImageModel?: string;
   /** Days to keep session transcripts before startup pruning. 0 disables. */
   sessionRetentionDays: number;
   /** Seconds before a foreground bash command moves to the background; 0 disables. */
@@ -228,6 +230,8 @@ export function loadSavedSettings(
     if (raw.speedProfile === "optimized" || raw.speedProfile === "baseline") {
       result.speedProfile = raw.speedProfile;
     }
+    if (typeof raw.defaultImageModel === "string" && raw.defaultImageModel.length > 0)
+      result.defaultImageModel = raw.defaultImageModel;
     if (raw.trustProjectMcpServers === true) result.trustProjectMcpServers = true;
     if (Array.isArray(raw.trustedProjects))
       result.trustedProjects = raw.trustedProjects.filter(

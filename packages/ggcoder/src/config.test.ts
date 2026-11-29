@@ -393,4 +393,16 @@ describe("concurrency settings", () => {
       heavyCheckLimit: 8,
     });
   });
+
+  it("loads a saved default image model and ignores empty or non-string values", () => {
+    const settingsPath = tempSettingsPath();
+    fs.writeFileSync(settingsPath, JSON.stringify({ defaultImageModel: "nano-banana" }), "utf-8");
+    expect(loadSavedSettings(settingsPath).defaultImageModel).toBe("nano-banana");
+
+    fs.writeFileSync(settingsPath, JSON.stringify({ defaultImageModel: "" }), "utf-8");
+    expect(loadSavedSettings(settingsPath).defaultImageModel).toBeUndefined();
+
+    fs.writeFileSync(settingsPath, JSON.stringify({ defaultImageModel: 42 }), "utf-8");
+    expect(loadSavedSettings(settingsPath).defaultImageModel).toBeUndefined();
+  });
 });

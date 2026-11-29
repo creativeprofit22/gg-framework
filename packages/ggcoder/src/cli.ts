@@ -788,6 +788,7 @@ async function runInkTUI(opts: {
     getMaxPerModel: () => opts.subagentMaxPerModel,
     getForegroundLimitSettings: () => foregroundLimitSettingsFrom(savedSettings),
     getConcurrencySettings: () => concurrencySettingsFrom(savedSettings),
+    getDefaultImageModel: () => savedSettings.defaultImageModel,
   });
 
   // MCP startup can involve `npx` installing/booting servers. Do it after the

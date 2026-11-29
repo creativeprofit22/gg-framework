@@ -2,7 +2,7 @@
 
 One general template for image prompts: product shots, illustration, UI screens or anything else. It is adapted from uimaxxxing's generation prompt template (`templates/generation-prompt.md`, revision `d42e0e6`), with the UI-only rules left out (palette hex lists, exact-string lists, cell and frame lines, text and logo bans).
 
-Every prompt is checked in code before it is sent, by `packages/ggcoder/src/media/prompt-check.ts`. A failed check costs no credits.
+`checkPrompt` in `packages/ggcoder/src/media/prompt-check.ts` defines the prompt check. The image tool does not run this check yet, so prompts currently go to the provider unchecked; wiring it in comes later. Once it is wired, a failed check will stop the prompt before it is sent and cost no credits.
 
 ## The prompt
 

@@ -216,6 +216,64 @@ describe("parseKieModelSpec on hand-written specs", () => {
     expect(validateMediaChoices(model, { options: {}, references: [] }).ok).toBe(false);
   });
 
+  it("aligns min to multipleOf counted from zero and drops an off-step default", () => {
+    const doc = handWritten();
+    Object.assign(doc.openapi.components.schemas["Input Shapes"].properties, {
+      fps: { type: "integer", minimum: 25, maximum: 95, multipleOf: 10, default: 25 },
+      tight: { type: "integer", minimum: 21, maximum: 29, multipleOf: 10 },
+    });
+    const { model, skipped } = usable(parseKieModelSpec(doc));
+    const fps = option(model, "fps");
+    expect(fps).toMatchObject({ type: "integer", min: 30, max: 95, step: 10 });
+    expect(fps?.default).toBeUndefined();
+    expect(skipped).toContainEqual({
+      name: "tight",
+      reason: "no value satisfies the stated range and step",
+    });
+    const check = (value: number) =>
+      validateMediaChoices(model, {
+        alternative: "From text",
+        options: { fps: value },
+        references: [],
+      }).failures.map((f) => f.option);
+    expect(check(30)).toEqual([]);
+    expect(check(90)).toEqual([]);
+    expect(check(25)).toEqual(["fps"]);
+    expect(check(35)).toEqual(["fps"]);
+  });
+
+  it("narrows exclusive bounds for integers and notes them for numbers", () => {
+    const doc = handWritten();
+    Object.assign(doc.openapi.components.schemas["Input Shapes"].properties, {
+      steps: { type: "integer", exclusiveMinimum: 0, exclusiveMaximum: 10, default: 10 },
+      legacy: { type: "integer", minimum: 0, exclusiveMinimum: true, maximum: 5 },
+      both: { type: "integer", minimum: 3, exclusiveMinimum: 1 },
+      weight: { type: "number", exclusiveMinimum: 0, maximum: 1, default: 0 },
+    });
+    const { model, skipped } = usable(parseKieModelSpec(doc));
+    expect(option(model, "steps")).toMatchObject({ min: 1, max: 9 });
+    expect(option(model, "steps")?.default).toBeUndefined();
+    expect(option(model, "legacy")).toMatchObject({ min: 1, max: 5 });
+    expect(option(model, "both")).toMatchObject({ min: 3 });
+    expect(option(model, "weight")).toMatchObject({ min: 0, max: 1 });
+    expect(option(model, "weight")?.default).toBeUndefined();
+    expect(skipped).toContainEqual({
+      name: "weight",
+      reason: "exclusive bound kept as inclusive; kie.ai rejects the exact limit",
+    });
+    expect(skipped.map((s) => s.name)).not.toContain("steps");
+    const check = (value: number) =>
+      validateMediaChoices(model, {
+        alternative: "From text",
+        options: { steps: value },
+        references: [],
+      }).failures.map((f) => f.option);
+    expect(check(0)).toEqual(["steps"]);
+    expect(check(10)).toEqual(["steps"]);
+    expect(check(1)).toEqual([]);
+    expect(check(9)).toEqual([]);
+  });
+
   it("reports a model with no spec yet as unusable", () => {
     expect(parseKieModelSpec({ model: "acme/new", openapi: null })).toEqual({
       status: "unusable",

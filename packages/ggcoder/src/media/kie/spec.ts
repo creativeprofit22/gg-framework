@@ -110,8 +110,10 @@ function mapGroup(
   for (const [name, schema] of Object.entries(properties)) {
     if (name === "prompt") continue;
     const mapped = mapInputProperty(name, schema, required.includes(name));
-    if (mapped.kind === "option") group.options.push(mapped.option);
-    else if (mapped.kind === "reference") group.referenceInputs.push(mapped.input);
+    if (mapped.kind === "option") {
+      group.options.push(mapped.option);
+      if (mapped.note) skipped.push({ ...mapped.note, name: prefix + mapped.note.name });
+    } else if (mapped.kind === "reference") group.referenceInputs.push(mapped.input);
     else skipped.push({ ...mapped.skipped, name: prefix + mapped.skipped.name });
   }
   return group;

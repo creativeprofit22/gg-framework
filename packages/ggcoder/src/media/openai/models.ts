@@ -1,4 +1,12 @@
 import type { MediaModel, MediaOption, MediaProvider } from "@kenkaiiii/gg-core/media";
+import {
+  GIF_MAX_FRAME_MS,
+  GIF_MAX_FRAMES,
+  GIF_MIN_FRAME_MS,
+  GIF_MIN_FRAMES,
+  MAX_EDIT_IMAGES,
+} from "../../tools/generate-image/params.js";
+import { IMAGE_MEDIA_TYPES } from "../../utils/image.js";
 import { EDIT_MODEL, GENERATION_MODEL } from "./request.js";
 
 export const OPENAI_MEDIA_PROVIDER: MediaProvider = {
@@ -43,16 +51,16 @@ const IMAGE_OPTIONS: MediaOption[] = [
   {
     name: "frame_count",
     type: "integer",
-    min: 2,
-    max: 16,
-    description: "GIF frames (2–16); the API uses 9 when unset.",
+    min: GIF_MIN_FRAMES,
+    max: GIF_MAX_FRAMES,
+    description: `GIF frames (${GIF_MIN_FRAMES}–${GIF_MAX_FRAMES}); the API uses 9 when unset.`,
   },
   {
     name: "frame_duration_ms",
     type: "integer",
-    min: 20,
-    max: 2000,
-    description: "Milliseconds per GIF frame (20–2000); the API uses 200 when unset.",
+    min: GIF_MIN_FRAME_MS,
+    max: GIF_MAX_FRAME_MS,
+    description: `Milliseconds per GIF frame (${GIF_MIN_FRAME_MS}–${GIF_MAX_FRAME_MS}); the API uses 200 when unset.`,
   },
 ];
 
@@ -81,8 +89,9 @@ export const OPENAI_EDIT_MODEL: MediaModel = {
     {
       name: "images",
       kind: "image",
-      maxCount: 5,
-      formats: ["png", "jpg", "jpeg", "gif", "webp", "bmp"],
+      maxCount: MAX_EDIT_IMAGES,
+      // Same extensions the tool accepts for reference files.
+      formats: Object.keys(IMAGE_MEDIA_TYPES).map((ext) => ext.slice(1)),
       required: true,
     },
   ],

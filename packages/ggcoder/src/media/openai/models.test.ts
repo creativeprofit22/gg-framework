@@ -1,6 +1,14 @@
 import { describe, expect, it } from "vitest";
 import { validateMediaChoices, type MediaModel } from "@kenkaiiii/gg-core/media";
-import { GenerateImageParams } from "../../tools/generate-image/params.js";
+import {
+  GIF_MAX_FRAME_MS,
+  GIF_MAX_FRAMES,
+  GIF_MIN_FRAME_MS,
+  GIF_MIN_FRAMES,
+  GenerateImageParams,
+  MAX_EDIT_IMAGES,
+} from "../../tools/generate-image/params.js";
+import { IMAGE_MEDIA_TYPES } from "../../utils/image.js";
 import { OPENAI_EDIT_MODEL, OPENAI_IMAGE_MODELS } from "./models.js";
 
 const defaults = (model: MediaModel): Record<string, unknown> =>
@@ -33,6 +41,23 @@ describe("OpenAI media models", () => {
       expect(enumValues(model, "quality")).toEqual(shape.quality.unwrap().options);
       expect(enumValues(model, "background")).toEqual(shape.background.unwrap().options);
     }
+  });
+
+  it("matches the tool's GIF and reference-image limits", () => {
+    const frameMs = GenerateImageParams.shape.gif.unwrap().shape.frame_duration_ms.unwrap();
+    expect([frameMs.minValue, frameMs.maxValue]).toEqual([GIF_MIN_FRAME_MS, GIF_MAX_FRAME_MS]);
+    for (const model of OPENAI_IMAGE_MODELS) {
+      const option = (name: string) => model.options.find((o) => o.name === name);
+      expect(option("frame_count")).toMatchObject({ min: GIF_MIN_FRAMES, max: GIF_MAX_FRAMES });
+      expect(option("frame_duration_ms")).toMatchObject({
+        min: GIF_MIN_FRAME_MS,
+        max: GIF_MAX_FRAME_MS,
+      });
+    }
+    const [images] = OPENAI_EDIT_MODEL.referenceInputs;
+    expect(images.maxCount).toBe(MAX_EDIT_IMAGES);
+    expect(images.formats).toEqual(["png", "jpg", "jpeg", "gif", "webp", "bmp"]);
+    expect(images.formats.map((format) => `.${format}`)).toEqual(Object.keys(IMAGE_MEDIA_TYPES));
   });
 
   it("rejects an out-of-range frame count", () => {

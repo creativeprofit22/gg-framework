@@ -5,6 +5,8 @@ export const GIF_MIN_FRAMES = 2;
 export const GIF_MAX_FRAMES = 16;
 export const GIF_DEFAULT_FRAMES = 9;
 export const GIF_DEFAULT_FRAME_MS = 200;
+export const GIF_MIN_FRAME_MS = 20;
+export const GIF_MAX_FRAME_MS = 2000;
 /** An edit takes one to five reference images. */
 export const MAX_EDIT_IMAGES = 5;
 
@@ -72,10 +74,10 @@ export const GenerateImageParams = z.object({
       frame_duration_ms: z
         .number()
         .int()
-        .min(20)
-        .max(2000)
+        .min(GIF_MIN_FRAME_MS)
+        .max(GIF_MAX_FRAME_MS)
         .optional()
-        .describe("Milliseconds per frame (20–2000). Default 200."),
+        .describe(`Milliseconds per frame (${GIF_MIN_FRAME_MS}–${GIF_MAX_FRAME_MS}). Default 200.`),
     })
     .optional()
     .describe(

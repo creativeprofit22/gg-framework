@@ -63,6 +63,14 @@ describe("generate_image on kie.ai — refused before submit, nothing charged", 
     );
   });
 
+  it("refuses prompt_tolerance without prompt_target_chars", async () => {
+    const text = errorText(
+      await kieTool().execute({ prompt: valid("a cat"), prompt_tolerance: 0.2 }, ctx()),
+    );
+    expect(text).toContain("`prompt_tolerance` needs `prompt_target_chars`. No request was sent.");
+    expect(paidRequests()).toEqual([]);
+  });
+
   it("refuses n > 1", async () => {
     expect(await refused({ prompt: valid("a cat"), n: 2 })).toContain("one image per call");
   });

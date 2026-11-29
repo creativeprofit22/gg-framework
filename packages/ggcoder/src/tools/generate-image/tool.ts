@@ -76,6 +76,9 @@ function argumentProblem(args: GenerateImageArgs): string | undefined {
   if ((args.gif || args.options?.output_format === "gif") && args.output_format) {
     return "A GIF is always saved as .gif; leave `output_format` unset when asking for a GIF. No request was sent.";
   }
+  if (args.prompt_tolerance !== undefined && args.prompt_target_chars === undefined) {
+    return "`prompt_tolerance` needs `prompt_target_chars`. No request was sent.";
+  }
   return undefined;
 }
 

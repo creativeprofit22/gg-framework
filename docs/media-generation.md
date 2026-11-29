@@ -174,3 +174,35 @@ kie.ai models take reference images and videos as hosted links, so local files a
 - kie.ai deletes uploads after 24 hours. `usableUntil` is the upload start plus 24 hours minus a 1-hour margin. Read links through `referenceLinks(uploaded)`, which refuses them after that time with "The uploaded reference links have expired …; upload them again for this job."
 - If kie.ai sends no `http(s)` download link, or rejects a file, the error names the file (`Couldn't upload <name>: …`) and keeps kie.ai's code. Cancelling stops before the next file.
 - Whether an input takes one link or a list is decided by the job builder in a later phase; `links` always holds lists.
+
+## Waiting for results
+
+kie.ai jobs run in the background, so GG Coder has to check back for the result. Instead of checking every few seconds, it checks when the job is likely done, based on how long that model really takes. The pieces are in `packages/ggcoder/src/media/` and are not wired into a tool yet.
+
+- `wait-schedule.ts`: the pure scheduler. `nextCheck(...)` returns the next check time or "give up"; it does no I/O.
+- `wait-for-job.ts`: `waitForMediaJob({ kind, typicalMs, poll, clock?, signal? })` sleeps until each check, calls `poll`, and returns the first `success` or `fail` result. On giving up it throws `MediaWaitTimeoutError` with a plain message, such as "Gave up after waiting 5m: the job was still generating." Cancelling stops the wait.
+- `timings-store.ts`: learns the typical time for each model and settings.
+
+### The schedule
+
+- First check: the typical time plus 10% (at least 3 seconds extra).
+- Then follow-ups 5, 10 and 15 seconds apart, then every 30 seconds.
+- Limit: the later of 3 times the typical time and 5 minutes for images (30 minutes for videos). If a check would land past the limit, one last check happens exactly at the limit, then it gives up.
+- Two checks of one job are always at least 100 ms apart (at most 10 a second), and a check is never in the past.
+
+Example: an image model with a typical time of 45 s is checked at 49.5 s, 54.5 s, 64.5 s and 79.5 s, then every 30 s (109.5 s, 139.5 s, …), with the last check at 5 minutes.
+
+### Queued jobs
+
+While kie.ai reports a job as waiting or queuing (`queued` in the media contract), generation hasn't started. Each check that sees it queued restarts the schedule from that moment, so queue time never counts toward the generation limit. A separate queue limit (30 minutes for images, 2 hours for videos, measured from submit) stops jobs that never leave the queue.
+
+### Learned times
+
+- The typical time is the median of the last 20 finished runs with the same timing key (with an even count, the mean of the two middle values). With no history, a cautious guess is used: 60 s for images, 180 s for videos.
+- The key is the model id plus the run-time settings that are set (`size`, `quality`, `resolution`, `aspect_ratio`, `duration`), sorted, for example `gpt-image?quality=high&size=1024x1024`. Use `timingKey(modelId, options)`.
+- Runs are stored in `media-timings.json` in the GG Coder home folder as `{ version: 1, entries: { [key]: seconds[] } }`, newest last. Every GG Coder process shares it, so `recordTiming` locks the file, re-reads it inside the lock, keeps the last 20 and replaces it atomically. A corrupt file counts as empty.
+- Only kie.ai's `costTime` is recorded (processing seconds, which already leave out queue time). Missing, non-number or non-positive values are skipped. `createTime`/`completeTime` are never used, because their difference includes time in the queue.
+
+### Settings
+
+Every number above lives in `MEDIA_WAIT_CONFIG` in `wait-schedule.ts`. Tests pass a fake clock to `waitForMediaJob`, so they never really sleep.

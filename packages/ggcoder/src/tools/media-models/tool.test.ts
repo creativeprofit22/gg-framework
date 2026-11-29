@@ -260,6 +260,15 @@ describe("media_models", () => {
     expect(list.content.length).toBeLessThanOrEqual(LIST_MAX_CHARS);
     expect(list.content).toMatch(/\d+ more not shown/);
     expect(list.content).toContain("+188 more");
+    const shown = Number(/showing (\d+) of (\d+)\./.exec(list.content)?.[1]);
+    const total = Number(/showing (\d+) of (\d+)\./.exec(list.content)?.[2]);
+    const blocks = list.content.match(/^\S+ — .+ \[\w+\]/gm) ?? [];
+    const hiddenCount = Number(/(\d+) more not shown/.exec(list.content)?.[1]);
+    expect(shown).toBeLessThan(20);
+    expect(shown).toBe(blocks.length);
+    // 300 kie.ai models plus OpenAI's generation and edit models.
+    expect(total).toBe(300 + [OPENAI_GENERATION_MODEL, OPENAI_EDIT_MODEL].length);
+    expect(shown + hiddenCount).toBe(total);
     const detail = await run(["kie"], { model: catalog[0]!.model });
     expect(detail.content.length).toBeLessThanOrEqual(DETAIL_MAX_CHARS);
     expect(detail.content).toContain("(cut to fit)");

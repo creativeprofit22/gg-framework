@@ -113,13 +113,16 @@ function fitBlock(block: string, max: number): string {
 
 export function formatListing(listing: MediaModelListing, opts: FormatOptions): string {
   const cap = opts.detail ? DETAIL_MAX_CHARS : LIST_MAX_CHARS;
-  const header = opts.detail
-    ? `Media model detail (from ${opts.providers.join(", ")}):`
-    : `Media models (${opts.kind}) from ${opts.providers.join(", ")}: showing ` +
-      `${listing.entries.length} of ${listing.totalMatches}.`;
+  const makeHeader = (shown: number): string =>
+    opts.detail
+      ? `Media model detail (from ${opts.providers.join(", ")}):`
+      : `Media models (${opts.kind}) from ${opts.providers.join(", ")}: showing ` +
+        `${shown} of ${listing.totalMatches}.`;
+  // Reserve for the widest count; the shown count can only be smaller.
+  const reservedHeader = makeHeader(listing.entries.length);
   const notes = listing.notes.map((n) => `Note: ${n}`);
   const notesText = notes.join("\n");
-  const budget = cap - header.length - notesText.length - FOOTER_RESERVE;
+  const budget = cap - reservedHeader.length - notesText.length - FOOTER_RESERVE;
 
   const blocks: string[] = [];
   let used = 0;
@@ -135,10 +138,12 @@ export function formatListing(listing: MediaModelListing, opts: FormatOptions): 
     used += block.length + 2;
   }
 
+  const shownCount = blocks.length;
   if (listing.entries.length === 0) {
     blocks.push(opts.detail ? "No connected provider has that model id." : "No models matched.");
   }
-  const hidden = listing.totalMatches - blocks.length;
+  const header = makeHeader(shownCount);
+  const hidden = listing.totalMatches - shownCount;
   const parts = [header, ...blocks];
   if (notesText) parts.push(notesText);
   if (!opts.detail && listing.entries.length > 0 && hidden > 0) {

@@ -58,7 +58,7 @@ The tool is registered in `tools/index.ts` only when OpenAI or kie.ai is connect
 
 ### Cache behaviour
 
-OpenAI models are static data (`media/openai/models.ts`), with no network calls. kie.ai models come from the client's 24-hour disk cache: the catalog is read first, kind and keyword filters apply to the catalog entry (its `taskType`, then the `-to-<kind>` id pattern), and specs are fetched only for the models shown, one at a time through the shared 1 request/second pacer. Catalog entries that don't say what they make are left out with a note. A second call within 24 hours makes no requests; a failed spec fetch is not cached, so it is asked for again.
+OpenAI models are static data (`media/openai/models.ts`), with no network calls. kie.ai models come from the client's 24-hour disk cache: the catalog is read first, kind and keyword filters apply to the catalog entry (its `taskType`, then the `-to-<kind>` id pattern), and specs are fetched only for the first `limit` matches (the size cap may still drop some of them from the output), one at a time through the shared 1 request/second pacer. Catalog entries that don't say what they make are left out with a note. A second call within 24 hours makes no requests; a failed spec fetch is not cached, so it is asked for again.
 
 Tests (`media/model-listing.test.ts`, `tools/media-models/tool.test.ts`, `tools/media-models/registration.test.ts`) use the fake kie.ai server and the saved spec fixtures; none calls the real API.
 

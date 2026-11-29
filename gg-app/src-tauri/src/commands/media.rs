@@ -39,6 +39,83 @@ async fn get_kie_balance(
     sidecar_json(res).await
 }
 
+/// Proxy: is a kie.ai key saved (`GET /media/kie-key`).
+#[tauri::command]
+pub(crate) async fn agent_kie_key_status(
+    webview: WebviewWindow,
+    pane_id: String,
+    client: State<'_, reqwest::Client>,
+) -> Result<serde_json::Value, String> {
+    let port = port_for(&webview).ok_or("daemon not ready")?;
+    let session = pane_session_for(&webview, &pane_id).ok_or("session not ready")?;
+    kie_key_request(
+        &client,
+        &sidecar_base(port),
+        &session,
+        reqwest::Method::GET,
+        None,
+    )
+    .await
+}
+
+/// Proxy: check and save a kie.ai key (`POST /media/kie-key`). The key is never logged.
+#[tauri::command]
+pub(crate) async fn agent_kie_key_save(
+    webview: WebviewWindow,
+    pane_id: String,
+    client: State<'_, reqwest::Client>,
+    key: String,
+) -> Result<serde_json::Value, String> {
+    let port = port_for(&webview).ok_or("daemon not ready")?;
+    let session = pane_session_for(&webview, &pane_id).ok_or("session not ready")?;
+    let body = serde_json::json!({ "key": key });
+    kie_key_request(
+        &client,
+        &sidecar_base(port),
+        &session,
+        reqwest::Method::POST,
+        Some(body),
+    )
+    .await
+}
+
+/// Proxy: remove the saved kie.ai key (`DELETE /media/kie-key`).
+#[tauri::command]
+pub(crate) async fn agent_kie_key_remove(
+    webview: WebviewWindow,
+    pane_id: String,
+    client: State<'_, reqwest::Client>,
+) -> Result<serde_json::Value, String> {
+    let port = port_for(&webview).ok_or("daemon not ready")?;
+    let session = pane_session_for(&webview, &pane_id).ok_or("session not ready")?;
+    kie_key_request(
+        &client,
+        &sidecar_base(port),
+        &session,
+        reqwest::Method::DELETE,
+        None,
+    )
+    .await
+}
+
+async fn kie_key_request(
+    client: &reqwest::Client,
+    base: &str,
+    session: &str,
+    method: reqwest::Method,
+    body: Option<serde_json::Value>,
+) -> Result<serde_json::Value, String> {
+    let mut request = client
+        .request(method, format!("{base}/media/kie-key"))
+        .header("x-gg-session", session);
+    if let Some(body) = body {
+        request = request.json(&body);
+    }
+    // Error text from reqwest can include the URL, never the body.
+    let res = request.send().await.map_err(|e| e.to_string())?;
+    sidecar_json(res).await
+}
+
 #[cfg(test)]
 mod tests {
     use super::*;
@@ -59,6 +136,21 @@ mod tests {
                 .unwrap();
             let mut request = Vec::new();
             while !String::from_utf8_lossy(&request).contains("\r\n\r\n") {
+                let mut chunk = [0_u8; 4096];
+                let read = stream.read(&mut chunk).unwrap();
+                if read == 0 {
+                    break;
+                }
+                request.extend_from_slice(&chunk[..read]);
+            }
+            let text = String::from_utf8_lossy(&request).to_ascii_lowercase();
+            let length = text
+                .lines()
+                .find_map(|line| line.strip_prefix("content-length:"))
+                .and_then(|value| value.trim().parse::<usize>().ok())
+                .unwrap_or(0);
+            let head = text.find("\r\n\r\n").map_or(request.len(), |at| at + 4);
+            while request.len() < head + length {
                 let mut chunk = [0_u8; 4096];
                 let read = stream.read(&mut chunk).unwrap();
                 if read == 0 {
@@ -128,5 +220,73 @@ mod tests {
         .unwrap_err();
         server.join().unwrap();
         assert_eq!(error, "The kie.ai balance is temporarily unavailable.");
+    }
+
+    #[test]
+    fn kie_key_status_proxy_attaches_the_pane_session() {
+        let (base, server) = serve_once("200 OK", r#"{"saved":true}"#);
+        let result = tauri::async_runtime::block_on(kie_key_request(
+            &client(),
+            &base,
+            "pane-session",
+            reqwest::Method::GET,
+            None,
+        ));
+        let request = server.join().unwrap();
+        assert!(
+            request.starts_with("GET /media/kie-key HTTP/1.1"),
+            "{request}"
+        );
+        assert!(request
+            .to_ascii_lowercase()
+            .contains("x-gg-session: pane-session"));
+        assert_eq!(result.unwrap(), serde_json::json!({ "saved": true }));
+    }
+
+    #[test]
+    fn kie_key_save_proxy_posts_the_key_as_json() {
+        let (base, server) = serve_once("200 OK", r#"{"saved":false,"problem":"key-rejected"}"#);
+        let result = tauri::async_runtime::block_on(kie_key_request(
+            &client(),
+            &base,
+            "pane-session",
+            reqwest::Method::POST,
+            Some(serde_json::json!({ "key": "not-a-real-key" })),
+        ));
+        let request = server.join().unwrap();
+        assert!(
+            request.starts_with("POST /media/kie-key HTTP/1.1"),
+            "{request}"
+        );
+        assert!(request
+            .to_ascii_lowercase()
+            .contains("x-gg-session: pane-session"));
+        assert!(
+            request.ends_with(r#"{"key":"not-a-real-key"}"#),
+            "{request}"
+        );
+        assert_eq!(result.unwrap()["problem"], "key-rejected");
+    }
+
+    #[test]
+    fn kie_key_remove_proxy_sends_delete_and_passes_error_text() {
+        let (base, server) = serve_once(
+            "500 Internal Server Error",
+            r#"{"error":"The kie.ai key could not be changed right now."}"#,
+        );
+        let error = tauri::async_runtime::block_on(kie_key_request(
+            &client(),
+            &base,
+            "pane-session",
+            reqwest::Method::DELETE,
+            None,
+        ))
+        .unwrap_err();
+        let request = server.join().unwrap();
+        assert!(
+            request.starts_with("DELETE /media/kie-key HTTP/1.1"),
+            "{request}"
+        );
+        assert_eq!(error, "The kie.ai key could not be changed right now.");
     }
 }

@@ -362,6 +362,7 @@ import { daemonJson, daemonReadBody, json, readBody } from "./app-sidecar/http.j
 import { createUsageService } from "./app-sidecar/usage.js";
 import { createKieBalanceService, type KieBalanceService } from "./app-sidecar/kie-balance.js";
 import { handleKieBalanceRoute } from "./app-sidecar/kie-balance-route.js";
+import { handleKieKeyRoute } from "./app-sidecar/kie-key-route.js";
 import { type ProgressManager, createProgressManager } from "./app-sidecar/progress-manager.js";
 import { type TrophyManager, createTrophyManager } from "./app-sidecar/trophy-manager.js";
 import { localTrophyDate, mentionedPaths, slashCommandName } from "./core/trophies/engine.js";
@@ -5239,6 +5240,8 @@ async function createSession(
     if (roadmapSessionRoutes.handleNotesRoutes(req, res, url, method)) return;
     if (handleKieBalanceRoute({ kieBalance: deps.kieBalance, broadcastError }, req, res, url, method))
       return;
+    const kieKeyDeps = { auth, kieBalance: deps.kieBalance, broadcastAll, broadcastError };
+    if (handleKieKeyRoute(kieKeyDeps, req, res, url, method)) return;
 
     if (method === "GET" && url === "/state") {
       json(res, 200, stateSnapshot());

@@ -113,6 +113,16 @@ export interface MediaBalanceSnapshot {
   message?: string;
 }
 
+/** GET/DELETE /media/kie-key: whether a kie.ai key is saved. */
+export interface KieKeyStatus {
+  saved: boolean;
+}
+
+/** POST /media/kie-key: a key kie.ai rejects is not saved. */
+export type KieKeySaveResult =
+  | { saved: false; problem: "key-rejected" }
+  | { saved: true; snapshot: MediaBalanceSnapshot; problem?: MediaBalanceProblem };
+
 export {
   validateMediaChoices,
   type MediaChoices,

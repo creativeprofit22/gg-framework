@@ -1,6 +1,6 @@
 import type http from "node:http";
 import { KIE_AUTH_KEY } from "@kenkaiiii/gg-core";
-import type { MediaBalanceProblem, MediaBalanceSnapshot } from "@kenkaiiii/gg-core/media";
+import type { KieKeySaveResult, KieKeyStatus, MediaBalanceProblem } from "@kenkaiiii/gg-core/media";
 import { createKieClient } from "../media/kie/client.js";
 import type { OAuthCredentials } from "../core/oauth/types.js";
 import { json, readBody } from "./http.js";
@@ -22,10 +22,6 @@ export interface KieKeyRouteDeps {
   /** Checks a key with kie.ai before it is saved; throws KieApiError on failure. */
   probeKey?: (key: string) => Promise<void>;
 }
-
-export type KieKeySaveResponse =
-  | { saved: false; problem: "key-rejected" }
-  | { saved: true; snapshot: MediaBalanceSnapshot; problem?: MediaBalanceProblem };
 
 const ROUTE = "/media/kie-key";
 const MAX_BODY_BYTES = 16 * 1024;
@@ -71,7 +67,10 @@ export function handleKieKeyRoute(
   if (method === "GET") {
     void deps.auth
       .hasProviderAuth(KIE_AUTH_KEY)
-      .then((saved) => json(res, 200, { saved }))
+      .then((saved) => {
+        const status: KieKeyStatus = { saved };
+        json(res, 200, status);
+      })
       .catch(fail);
     return true;
   }
@@ -81,7 +80,8 @@ export function handleKieKeyRoute(
       await deps.auth.clearCredentials(KIE_AUTH_KEY);
       deps.broadcastAll("auth_change", { provider: KIE_AUTH_KEY });
       await deps.kieBalance.get({ refresh: true });
-      json(res, 200, { saved: false });
+      const status: KieKeyStatus = { saved: false };
+      json(res, 200, status);
     })().catch(fail);
     return true;
   }
@@ -112,14 +112,14 @@ export function handleKieKeyRoute(
         problem = kieBalanceProblem(error);
       }
       if (problem === "key-rejected") {
-        const rejected: KieKeySaveResponse = { saved: false, problem };
+        const rejected: KieKeySaveResult = { saved: false, problem };
         json(res, 200, rejected);
         return;
       }
       await deps.auth.setCredentials(KIE_AUTH_KEY, keyCredentials(key));
       deps.broadcastAll("auth_change", { provider: KIE_AUTH_KEY });
       const { snapshot } = await deps.kieBalance.get({ refresh: true });
-      const saved: KieKeySaveResponse = {
+      const saved: KieKeySaveResult = {
         saved: true,
         snapshot,
         ...(problem !== undefined ? { problem } : {}),

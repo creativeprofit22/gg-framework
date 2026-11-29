@@ -165,6 +165,7 @@ import {
   type PlanAcceptResult,
   type PlanMutationFailure,
   type PlanRevisionResult,
+  KIE_AUTH_KEY,
 } from "@kenkaiiii/gg-core";
 import {
   LocalEndpointError,
@@ -7750,6 +7751,7 @@ async function createSession(
         // `auth_change` means "auth.json changed" — which a DISCONNECT also is,
         // so connection state has one signal that covers both directions.
         broadcastAll("auth_change", { provider });
+        if (provider === KIE_AUTH_KEY) void deps.kieBalance.refreshAfterAuthChange();
         // A newly connected provider unlocks its models. `/models` filters on
         // who is logged in, so every window's picker is now stale — without
         // this the new models don't appear until the session is reopened.
@@ -7986,6 +7988,7 @@ async function createSession(
         if (provider === "openai") await refreshOpenAIAuthSessions();
         broadcast("auth_done", { provider });
         broadcastAll("auth_change", { provider });
+        if (provider === KIE_AUTH_KEY) void deps.kieBalance.refreshAfterAuthChange();
         broadcastAll("models_change", {});
         json(res, 200, { ok: true, ...(revoked !== undefined ? { revoked } : {}) });
       });

@@ -31,6 +31,8 @@ export interface KieBalanceService {
   get(options?: { refresh?: boolean }): Promise<KieBalanceResult>;
   /** Forced refresh after a paid generation; failures are only logged. */
   refreshAfterGeneration(): Promise<void>;
+  /** Forced refresh after the kie.ai key is saved or removed; failures are only logged. */
+  refreshAfterAuthChange(): Promise<void>;
 }
 
 export const KIE_BALANCE_TTL_MS = 60_000;
@@ -160,21 +162,24 @@ export function createKieBalanceService(options: KieBalanceServiceOptions): KieB
     return promise;
   }
 
-  return {
-    get,
-    async refreshAfterGeneration() {
-      try {
-        const { snapshot, error } = await get({ refresh: true });
-        if (error !== undefined) {
-          log("WARN", "app-sidecar", "kie balance refresh after generation failed", {
-            problem: snapshot.problem ?? "failed",
-          });
-        }
-      } catch (error) {
-        log("WARN", "app-sidecar", "kie balance refresh after generation failed", {
-          message: error instanceof Error ? error.message : String(error),
+  async function refreshQuietly(reason: string): Promise<void> {
+    try {
+      const { snapshot, error } = await get({ refresh: true });
+      if (error !== undefined) {
+        log("WARN", "app-sidecar", `kie balance refresh after ${reason} failed`, {
+          problem: snapshot.problem ?? "failed",
         });
       }
-    },
+    } catch (error) {
+      log("WARN", "app-sidecar", `kie balance refresh after ${reason} failed`, {
+        message: error instanceof Error ? error.message : String(error),
+      });
+    }
+  }
+
+  return {
+    get,
+    refreshAfterGeneration: () => refreshQuietly("generation"),
+    refreshAfterAuthChange: () => refreshQuietly("auth change"),
   };
 }

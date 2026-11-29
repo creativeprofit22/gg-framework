@@ -7,6 +7,9 @@ import {
   type FakeKieServer,
 } from "../media/kie/fake-kie-server.fixtures.js";
 import { createKieBalanceService, type KieBalanceAuth } from "./kie-balance.js";
+import { log } from "../core/logger.js";
+
+vi.mock("../core/logger.js", () => ({ log: vi.fn() }));
 
 // Built at runtime so it never looks like a real key in the source.
 const KEY = ["kie", "fake", "key"].join("-") + "-0123456789abcdef";
@@ -190,5 +193,61 @@ describe("kie balance service", () => {
     await expect(kie.refreshAfterGeneration()).resolves.toBeUndefined();
     expect(creditCalls()).toBe(2);
     expect((await kie.get()).snapshot.status).toBe("stale");
+  });
+
+  it("publishes the new account's balance after the key changes", async () => {
+    server.route("GET", CREDIT, [kieOk(8), kieOk(3)]);
+    const onChange = vi.fn();
+    const kie = service(onChange);
+    await kie.get();
+    key = OTHER_KEY;
+    await expect(kie.refreshAfterAuthChange()).resolves.toBeUndefined();
+    expect(onChange).toHaveBeenCalledTimes(2);
+    expect(onChange.mock.calls[1]?.[0]).toMatchObject({ status: "ok", credits: 3 });
+    expect(server.requests[1]?.authorization).toBe(`Bearer ${OTHER_KEY}`);
+    for (const [s] of onChange.mock.calls) {
+      expect(JSON.stringify(s)).not.toContain(KEY);
+      expect(JSON.stringify(s)).not.toContain(OTHER_KEY);
+    }
+  });
+
+  it("publishes no-key after the key is removed", async () => {
+    server.route("GET", CREDIT, [kieOk(8)]);
+    const onChange = vi.fn();
+    const kie = service(onChange);
+    await kie.get();
+    key = null;
+    await kie.refreshAfterAuthChange();
+    expect(onChange).toHaveBeenCalledTimes(2);
+    expect(onChange.mock.calls[1]?.[0]).toMatchObject({ status: "no-key", credits: null });
+    expect(creditCalls()).toBe(1);
+  });
+
+  it("only logs a failed refresh after an auth change", async () => {
+    server.route("GET", CREDIT, [kieFail(500, "x")]);
+    const onChange = vi.fn();
+    const kie = service(onChange);
+    vi.mocked(log).mockClear();
+    await expect(kie.refreshAfterAuthChange()).resolves.toBeUndefined();
+    expect(onChange.mock.calls[0]?.[0]).toMatchObject({ status: "unavailable" });
+    expect(log).toHaveBeenCalledWith(
+      "WARN",
+      "app-sidecar",
+      "kie balance refresh after auth change failed",
+      { problem: "failed" },
+    );
+
+    const broken = createKieBalanceService({
+      auth: {
+        hasProviderAuth: async () => {
+          throw new Error("auth read failed");
+        },
+        resolveApiKey: async () => ({ accessToken: "" }),
+      },
+      clientOptions: { baseUrl: server.baseUrl, maxRetries: 0 },
+    });
+    await expect(broken.refreshAfterAuthChange()).resolves.toBeUndefined();
+    expect(log).toHaveBeenCalledTimes(2);
+    expect(JSON.stringify(vi.mocked(log).mock.calls)).not.toContain(KEY);
   });
 });

@@ -40,7 +40,11 @@ const OK: MediaBalanceSnapshot = {
 };
 
 function setup(get: KieBalanceService["get"]) {
-  const kieBalance: KieBalanceService = { get: vi.fn(get), refreshAfterGeneration: vi.fn() };
+  const kieBalance: KieBalanceService = {
+    get: vi.fn(get),
+    refreshAfterGeneration: vi.fn(),
+    refreshAfterAuthChange: vi.fn(),
+  };
   const broadcastError = vi.fn();
   const call = (url: string, method = "GET") => {
     const { res, reply } = fakeResponse();

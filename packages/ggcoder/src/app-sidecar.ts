@@ -359,6 +359,8 @@ import { searchProjectFiles } from "./app-sidecar/file-search.js";
 import { runJsonModeIfRequested } from "./app-sidecar/json-mode.js";
 import { daemonJson, daemonReadBody, json, readBody } from "./app-sidecar/http.js";
 import { createUsageService } from "./app-sidecar/usage.js";
+import { createKieBalanceService, type KieBalanceService } from "./app-sidecar/kie-balance.js";
+import { handleKieBalanceRoute } from "./app-sidecar/kie-balance-route.js";
 import { type ProgressManager, createProgressManager } from "./app-sidecar/progress-manager.js";
 import { type TrophyManager, createTrophyManager } from "./app-sidecar/trophy-manager.js";
 import { localTrophyDate, mentionedPaths, slashCommandName } from "./core/trophies/engine.js";
@@ -1004,6 +1006,11 @@ async function main(): Promise<void> {
   );
 
   const { subscriptionUsage } = createUsageService(auth);
+  // One kie.ai balance for the whole daemon, so every pane shows the same number.
+  const kieBalance = createKieBalanceService({
+    auth,
+    onChange: (snapshot) => broadcastAll("media_balance", snapshot),
+  });
 
   /** Create a session and register it under a fresh id (a window's, or a live preview's). */
   const openSession = async (
@@ -1053,6 +1060,7 @@ async function main(): Promise<void> {
         gitBranchSnapshots,
         renameLiveSession,
         syncMcpServer,
+        kieBalance,
         // The preview's own session has no window to preview from.
         ...(preview
           ? {}
@@ -1612,6 +1620,8 @@ async function createSession(
     /** Rename an open conversation in every pane; false when none has it open. */
     renameLiveSession: (sessionPath: string, title: string) => Promise<boolean>;
     syncMcpServer: SessionRouteContext["syncMcpServer"];
+    /** Daemon-wide kie.ai balance shared by every pane. */
+    kieBalance: KieBalanceService;
     /** Start this window's live preview (the `live_preview` tool); absent for the preview's own session. */
     livePreview?: (sessionId: string, url: string | undefined) => Promise<LivePreviewResult>;
   },
@@ -3010,6 +3020,7 @@ async function createSession(
           : { invalidArgAttempt: String(data.invalidArgAttempt) }),
       });
       broadcast("tool_call_end", data);
+      if (name === "generate_image") void deps.kieBalance.refreshAfterGeneration();
       if (approvedPlanPath !== null) void queueApprovedPlanProgressSync();
     });
     target.eventBus.on("server_tool_call", (data) => broadcast("server_tool_call", data));
@@ -3313,7 +3324,11 @@ async function createSession(
           publish("ken_tool_call_update", d);
         }),
         ken.eventBus.on("tool_call_end", (d) => {
-          if (publish("ken_tool_call_end", d)) kenToolCallNames.delete(d.toolCallId);
+          if (!publish("ken_tool_call_end", d)) return;
+          if (kenToolCallNames.get(d.toolCallId) === "generate_image") {
+            void deps.kieBalance.refreshAfterGeneration();
+          }
+          kenToolCallNames.delete(d.toolCallId);
         }),
         ken.eventBus.on("server_tool_call", (d) => {
           publish("ken_server_tool_call", d);
@@ -5221,6 +5236,8 @@ async function createSession(
     markActivity();
     if (handleGoalRoutes(goalRouteCtx, req, res, url, method)) return;
     if (roadmapSessionRoutes.handleNotesRoutes(req, res, url, method)) return;
+    if (handleKieBalanceRoute({ kieBalance: deps.kieBalance, broadcastError }, req, res, url, method))
+      return;
 
     if (method === "GET" && url === "/state") {
       json(res, 200, stateSnapshot());

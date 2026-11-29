@@ -95,6 +95,24 @@ export interface MediaJobResult {
   error?: string;
 }
 
+export type MediaBalanceStatus = "ok" | "stale" | "no-key" | "unavailable";
+
+export type MediaBalanceProblem = "key-rejected" | "rate-limited" | "unreachable" | "failed";
+
+/** One provider balance as the daemon shares it with every app pane. Never carries the key. */
+export interface MediaBalanceSnapshot {
+  provider: "kie";
+  /** `stale`: last known credits kept after a failed refresh; `unavailable`: failed with nothing known. */
+  status: MediaBalanceStatus;
+  credits: number | null;
+  /** When `credits` was fetched; null when nothing is known. */
+  fetchedAt: number | null;
+  checkedAt: number;
+  problem?: MediaBalanceProblem;
+  /** Plain-words text written by GG Coder, never the provider's own text. */
+  message?: string;
+}
+
 export {
   validateMediaChoices,
   type MediaChoices,

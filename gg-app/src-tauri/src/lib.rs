@@ -240,6 +240,7 @@ pub fn run() {
             commands::agent::agent_keep_awake_get,
             commands::agent::agent_keep_awake_set,
             commands::agent::agent_usage,
+            commands::media::agent_kie_balance,
             commands::agent::agent_prompt,
             commands::agent::agent_continuation_handoff,
             commands::agent::agent_programmatic,

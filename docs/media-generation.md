@@ -365,3 +365,33 @@ A refusal reads "The cost guard stopped this request: …" followed by "No reque
 ### Limits of measurement
 
 kie.ai states prices only as prose, so the guard never predicts a job's cost: it counts credits actually used. One job can therefore take spending past the daily limit; the next request is then refused. Spending outside this app (another tool, the kie.ai website) is not in the ledger; `minBalance` covers that, at the cost of one balance request per kie.ai call.
+
+## kie.ai balance in the app
+
+The desktop app reads one kie.ai balance that the daemon keeps for every pane and window, so all panes show the same number. Code: `packages/ggcoder/src/app-sidecar/kie-balance.ts` (cache) and `kie-balance-route.ts` (route); Rust proxy `agent_kie_balance` in `gg-app/src-tauri/src/commands/media.rs`; wrappers `getKieBalance`, the pane client's `getKieBalance` and `onKieBalanceChange` in `gg-app/src/agent.ts`. The shape is `MediaBalanceSnapshot` from `@kenkaiiii/gg-core/media`.
+
+### Route
+
+`GET /media/kie-balance` returns the cached balance; `GET /media/kie-balance?refresh=1` asks kie.ai again. Both answer 200 with a snapshot: `{ provider: "kie", status, credits, fetchedAt, checkedAt, problem?, message? }`. The route is per session (the Rust proxy attaches the pane's `x-gg-session`), so its error banner lands in that pane.
+
+### Statuses
+
+- `ok`: `credits` was just read.
+- `stale`: the last refresh failed; `credits` and `fetchedAt` are the last known values.
+- `unavailable`: the read failed and nothing is known; `credits` is null.
+- `no-key`: no kie.ai key is saved; `credits` is null and nothing is sent to kie.ai.
+
+On failure `problem` is `key-rejected` (kie.ai code 401), `rate-limited` (429), `unreachable` (no reply) or `failed` (anything else), and `message` is fixed text written by GG Coder, never kie.ai's own words.
+
+### Cache rules
+
+- One cache and one in-flight request for the whole daemon: callers at the same time share one request.
+- A result (including a failure) is reused for 60 seconds; `refresh=1` skips that wait.
+- After every `generate_image` call (main agent and Ken), the daemon refreshes the balance. Those failures are only logged.
+- When the balance changes, the daemon sends a `media_balance` event with the new snapshot to every window; `onKieBalanceChange` listens for it.
+
+### Errors and key safety
+
+- A failed `refresh=1` goes through the session's `broadcastError` with a fixed headline, message and guidance, and the route still answers 200 with the stale or unavailable snapshot. Cached reads and the after-generation refresh never raise a banner.
+- If the route itself crashes, it reports through `broadcastError` and answers 500 with `{ "error": "The kie.ai balance is temporarily unavailable." }`, which the Rust proxy passes on as the error text.
+- The key stays in the daemon. The cache is tied to a SHA-256 fingerprint of the key held only in memory; logging out or changing the key drops the last known balance, so another account never sees it. Neither the key nor the fingerprint is in a snapshot.

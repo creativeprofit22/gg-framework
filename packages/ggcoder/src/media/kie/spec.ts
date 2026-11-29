@@ -31,6 +31,8 @@ export const KIE_MEDIA_PROVIDER: MediaProvider = {
       "text-to-video",
       "image-to-video",
       "reference-to-video",
+      "image-generation",
+      "video-generation",
     ],
   },
 };
@@ -83,13 +85,24 @@ function declaredModelId(body: Schema): string | undefined {
   return undefined;
 }
 
-function kindAndTask(modelId: string, tags: unknown): { kind: MediaKind; taskType: string } {
+function deriveKindAndTask(modelId: string, tags: unknown): { kind: MediaKind; taskType: string } {
   const match = /([a-z]+)-to-(image|video|audio)\b/.exec(modelId.toLowerCase());
   if (match) return { kind: match[2] as MediaKind, taskType: match[0] };
   const text = Array.isArray(tags) ? tags.filter((t) => typeof t === "string").join(" ") : "";
   const kind = MEDIA_KINDS.find((k) => new RegExp(`\\b${k}\\s+models\\b`, "i").test(text));
   if (!kind) throw new Unusable("Couldn't tell whether this model makes images, video or audio.");
   return { kind, taskType: `${kind}-generation` };
+}
+
+function kindAndTask(modelId: string, tags: unknown): { kind: MediaKind; taskType: string } {
+  const derived = deriveKindAndTask(modelId, tags);
+  const { kinds, taskTypes } = KIE_MEDIA_PROVIDER.capabilities;
+  if (!kinds.includes(derived.kind) || !taskTypes.includes(derived.taskType)) {
+    throw new Unusable(
+      `kie.ai model type ${derived.taskType}/${derived.kind} isn't supported yet.`,
+    );
+  }
+  return derived;
 }
 
 const requiredNames = (schema: Schema): string[] =>

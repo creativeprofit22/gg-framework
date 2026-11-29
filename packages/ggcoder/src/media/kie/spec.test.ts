@@ -2,13 +2,16 @@ import { readFileSync } from "node:fs";
 import { join } from "node:path";
 import { validateMediaChoices, type MediaModel } from "@kenkaiiii/gg-core/media";
 import { describe, expect, it } from "vitest";
-import { parseKieModelSpec, type KieSpecResult } from "./spec.js";
+import { KIE_MEDIA_PROVIDER, parseKieModelSpec, type KieSpecResult } from "./spec.js";
 
 const fixture = (name: string): unknown =>
   JSON.parse(readFileSync(join(import.meta.dirname, "__fixtures__", `${name}.json`), "utf8"));
 
 function usable(result: KieSpecResult) {
   if (result.status !== "usable") throw new Error(`unusable: ${result.reason}`);
+  const { kinds, taskTypes } = KIE_MEDIA_PROVIDER.capabilities;
+  expect(kinds).toContain(result.model.kind);
+  for (const taskType of result.model.taskTypes) expect(taskTypes).toContain(taskType);
   return result;
 }
 
@@ -308,5 +311,37 @@ describe("parseKieModelSpec on hand-written specs", () => {
     delete (noInput.openapi.components.schemas["Body "].properties as Record<string, unknown>)
       .input;
     expect(parseKieModelSpec(noInput)).toMatchObject({ reason: "The spec has no input settings." });
+  });
+
+  it("reports kinds and task types outside the provider's capabilities as unusable", () => {
+    for (const [id, taskType, kind] of [
+      ["acme/v1-text-to-audio", "text-to-audio", "audio"],
+      ["acme/v1-video-to-video", "video-to-video", "video"],
+    ] as const) {
+      const doc = handWritten();
+      doc.openapi.components.schemas["Body "].properties.model.enum = [id];
+      expect(parseKieModelSpec({ ...doc, model: id })).toEqual({
+        status: "unusable",
+        modelId: id,
+        reason: `kie.ai model type ${taskType}/${kind} isn't supported yet.`,
+      });
+    }
+  });
+
+  it("keeps tag-derived image and video models but rejects tag-derived audio", () => {
+    const tagged = (tag: string) => {
+      const doc = handWritten();
+      doc.openapi.components.schemas["Body "].properties.model.enum = ["acme/v1"];
+      (doc.openapi.paths["/api/v1/jobs/createTask"].post as Record<string, unknown>).tags = [tag];
+      return parseKieModelSpec({ ...doc, model: "acme/v1" });
+    };
+    expect(usable(tagged("Video Models")).model).toMatchObject({
+      kind: "video",
+      taskTypes: ["video-generation"],
+    });
+    expect(tagged("Audio Models")).toMatchObject({
+      status: "unusable",
+      reason: "kie.ai model type audio-generation/audio isn't supported yet.",
+    });
   });
 });

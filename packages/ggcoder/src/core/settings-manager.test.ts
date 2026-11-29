@@ -310,12 +310,16 @@ describe("SettingsManager mediaCostGuard", () => {
   });
 
   it("keeps an invalid guard in the file so the guard can refuse with it", async () => {
-    const bad = { enabled: true, dailyCreditLimit: "lots" };
-    await fs.writeFile(file, JSON.stringify({ mediaCostGuard: bad }));
-    const settings = await load();
-    await settings.set("defaultImageModel", "m/one");
-    const saved = JSON.parse(await fs.readFile(file, "utf8")) as Record<string, unknown>;
-    expect(saved.mediaCostGuard).toEqual(bad);
+    for (const bad of [
+      { enabled: true, dailyCreditLimit: "lots" },
+      { enabled: true, dailyCreditLimt: 400 },
+    ]) {
+      await fs.writeFile(file, JSON.stringify({ mediaCostGuard: bad }));
+      const settings = await load();
+      await settings.set("defaultImageModel", "m/one");
+      const saved = JSON.parse(await fs.readFile(file, "utf8")) as Record<string, unknown>;
+      expect(saved.mediaCostGuard).toEqual(bad);
+    }
   });
 
   it("keeps a guard added to the file after load when another setting is saved", async () => {

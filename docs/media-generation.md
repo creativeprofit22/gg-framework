@@ -349,7 +349,7 @@ An optional cap on kie.ai spending, checked in code as the last pre-submit check
 - `dailyCreditLimit` (optional, above 0): credits kie.ai may use per local calendar day. A request is refused once today's recorded spending is at or above it. The day is the machine's local date, so it resets at local midnight.
 - `minBalance` (optional, 0 or more): a request is refused when the live kie.ai balance (`getCredits`) is below it. If the balance can't be read, the request is refused with the reason.
 
-Either limit works alone; with neither set, an enabled guard allows everything. With `enabled: true` and an invalid value (for example `"dailyCreditLimit": "lots"`), every kie.ai request is refused with a message naming the key and the bad value, since the user asked for a guard. The settings file is read fresh on every kie.ai call, so a change applies at once in every pane and process.
+Either limit works alone; with neither set, an enabled guard allows everything. With `enabled: true` and an invalid value (for example `"dailyCreditLimit": "lots"`), or an unknown key (for example a misspelled `"dailyCreditLimt"`), every kie.ai request is refused with a message naming the key and the bad value or the unknown key, since the user asked for a guard. The settings file is read fresh on every kie.ai call, so a change applies at once in every pane and process.
 
 ### Spending ledger
 

@@ -144,6 +144,10 @@ describe("cost guard", () => {
     expect(await decide(request().req)).toMatchObject({
       refused: expect.stringContaining("`mediaCostGuard.minBalance` is -1"),
     });
+    await writeSettings({ mediaCostGuard: { enabled: true, dailyCreditLimt: 400 } });
+    expect(await decide(request().req)).toMatchObject({
+      refused: expect.stringContaining("`mediaCostGuard` has an unknown key `dailyCreditLimt`"),
+    });
   });
 
   it("never guards OpenAI requests", async () => {

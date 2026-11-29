@@ -5,13 +5,15 @@ import type { BeforeSubmitHook } from "../tools/generate-image/pre-submit.js";
 import { defaultSpendingFile, localDay, spentOnDay } from "./spending-ledger.js";
 
 /** The `mediaCostGuard` setting. Off unless `enabled` is true. */
-export const MediaCostGuardSchema = z.object({
-  enabled: z.boolean(),
-  /** Credits kie.ai may use per local calendar day. */
-  dailyCreditLimit: z.number().finite().positive().optional(),
-  /** Refuse new jobs when the live kie.ai balance is below this. */
-  minBalance: z.number().finite().min(0).optional(),
-});
+export const MediaCostGuardSchema = z
+  .object({
+    enabled: z.boolean(),
+    /** Credits kie.ai may use per local calendar day. */
+    dailyCreditLimit: z.number().finite().positive().optional(),
+    /** Refuse new jobs when the live kie.ai balance is below this. */
+    minBalance: z.number().finite().min(0).optional(),
+  })
+  .strict();
 
 export type MediaCostGuardSettings = z.infer<typeof MediaCostGuardSchema>;
 
@@ -46,6 +48,11 @@ export async function readCostGuardSettings(settingsFile: string): Promise<CostG
   if (!parsed.success) {
     // The user turned the guard on, so a bad value fails closed.
     const issues = parsed.error.issues.map((issue) => {
+      if (issue.code === "unrecognized_keys") {
+        const parent = [SETTING, ...issue.path.map(String)].join(".");
+        const names = issue.keys.map((k) => `\`${k}\``).join(", ");
+        return `\`${parent}\` has ${issue.keys.length === 1 ? "an unknown key" : "unknown keys"} ${names}`;
+      }
       const key = [SETTING, ...issue.path.map(String)].join(".");
       const got = issue.path.reduce<unknown>(
         (v, k) => (isRecord(v) ? v[String(k)] : undefined),

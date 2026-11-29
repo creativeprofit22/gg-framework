@@ -105,3 +105,45 @@ A model is listed but not usable, with a plain reason, when its `openapi` is `nu
 - To add it, run `ggcoder login` and pick **kie.ai** at the bottom of the list, then paste the key. The key is never printed or logged.
 - It is a media-only key (`mediaOnly: true`, listed in `MEDIA_AUTH_PROVIDERS`): it is used only for image and video generation, has no chat models, and is left out of `AUTH_PROVIDERS`, model pickers and startup provider selection.
 - The desktop app's settings screen does not offer it yet; that comes in a later phase.
+
+## kie.ai client
+
+The request layer for kie.ai lives in `packages/ggcoder/src/media/kie/`. It is not wired into a tool yet.
+
+- `client.ts`: `createKieClient({ apiKey })` returns `request`, `listModels`, `getModelSpec` and `getCredits`. Requests go to `https://api.kie.ai` through gg-ai's `providerFetch` with `Authorization: Bearer <key>`, JSON headers and the GG Coder user agent.
+- `errors.ts`: `KieApiError` (`code`, `status`, plain `message`) and `kieErrorMessage`.
+- `pacer.ts`: the shared discovery budget.
+- `cache.ts`: the disk cache.
+- `fake-kie-server.fixtures.ts`: `startFakeKie()`, a local fake kie.ai on `127.0.0.1` for tests. Later phases reuse it; no test calls the real API.
+
+### Replies and errors
+
+kie.ai answers `{ code, msg, data }` and often reports failures over HTTP 200, so a call succeeds only when the body `code` is 200. When the body has no code, the HTTP status is used.
+
+| Code     | Message                                                  |
+| -------- | -------------------------------------------------------- |
+| 401      | The API key was rejected                                 |
+| 402      | The account is out of credits                            |
+| 422      | The request is invalid, followed by kie.ai's own message |
+| 429      | Rate limited (retried first)                             |
+| 433      | The sub-key reached its usage limit                      |
+| 455      | kie.ai is under maintenance                              |
+| 500, 501 | kie.ai failed (with kie.ai's message)                    |
+| 505      | The feature is disabled for the account                  |
+| other    | `kie.ai error <code>: <msg>`                             |
+
+A 429 (in the body or as HTTP status) is retried up to 3 times: it honours `Retry-After`, otherwise waits 1 s, 2 s, 4 s with ±10% jitter. A cancelled call is never retried. Unreadable replies and network failures also become `KieApiError`. Every message is run through `redactText` with the key as a secret, so the key never appears in errors or logs.
+
+### Catalog and spec cache
+
+- `listModels()` fetches `GET /api/v1/models` once, unfiltered (filter locally), and caches it in `~/.gg/media-cache/kie/catalog.json`.
+- `getModelSpec(id)` fetches `GET /api/v1/models/{id}/schema` and caches it in `~/.gg/media-cache/kie/schemas/<encoded id>.json`. Each id segment is encoded but the `/` between segments is kept, as kie.ai expects. Ids with empty, `.` or `..` segments are rejected before any request. The raw `{ model, openapi }` data goes to `parseKieModelSpec`.
+- Cache entries are `{ fetchedAt, data }` and last 24 hours (`ttlMs` changes this). A missing, corrupt or expired file is refetched; `{ refresh: true }` always refetches. Writes are atomic (temp file, then replace), so two processes never leave a half-written file; the last writer wins.
+
+### Discovery pacing
+
+kie.ai's discovery endpoints (models, schema, price, success-rate) share 1 request per second per account. Catalog and schema calls, including their 429 retries, take a slot from one process-wide pacer first, in call order. The pacer is per process: two GG Coder processes on one account can still go over the limit, and the 429 retry covers that. Tests inject the clock, so they never really sleep.
+
+### Balance
+
+`getCredits()` calls `GET /api/v1/chat/credit` and returns the credit number; anything that is not a finite number is an error. It is not a discovery call, so it is not paced.

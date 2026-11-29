@@ -52,6 +52,8 @@ import { createChecklistTool } from "./checklist.js";
 import { createSkillTool } from "./skill.js";
 import { BrowserManager, createBrowserTool } from "./browser.js";
 import { createGenerateImageTool, type GenerateImageAuth } from "./generate-image.js";
+import { createMediaModelsTool } from "./media-models.js";
+import { KIE_AUTH_KEY } from "@kenkaiiii/gg-core";
 import { createEnterPlanTool } from "./enter-plan.js";
 import { createExitPlanTool } from "./exit-plan.js";
 import { createSteroidsTool } from "./steroids.js";
@@ -165,6 +167,8 @@ export interface CreateToolsOptions {
    * chat provider. Omitted by callers that don't want image generation.
    */
   authStorage?: GenerateImageAuth & { hasProviderAuth(provider: string): Promise<boolean> };
+  /** The configured default image model id, marked "(default)" by `media_models`. */
+  getDefaultImageModel?: () => string | undefined;
   /**
    * Lazily read the workspace write-guard settings (allowOutsideWorkspaceWrites).
    * When omitted, writes are allowed under cwd, the OS tmpdir, and ~/.gg only.
@@ -598,6 +602,19 @@ export async function createTools(
           onFileMutated,
         });
   if (commandCreation) tools.push(commandCreation.tool);
+  // Appended last so no existing tool moves (prompt cache); gated on an OpenAI or kie.ai key.
+  if (opts?.authStorage) {
+    const auth = opts.authStorage;
+    try {
+      if ((await auth.hasProviderAuth("openai")) || (await auth.hasProviderAuth(KIE_AUTH_KEY))) {
+        tools.push(
+          createMediaModelsTool({ auth, getDefaultImageModel: opts.getDefaultImageModel }),
+        );
+      }
+    } catch {
+      // Auth not loaded yet or check failed — skip the tool silently.
+    }
+  }
   const clearReadTracker = (): void => readFiles.clear();
   const recordStepBashReads = async (
     toolCalls: readonly ToolCall[],
@@ -642,6 +659,7 @@ export { createChecklistTool } from "./checklist.js";
 export { createSkillTool } from "./skill.js";
 export { BrowserManager, createBrowserTool } from "./browser.js";
 export { createGenerateImageTool, type GenerateImageAuth } from "./generate-image.js";
+export { createMediaModelsTool, type MediaModelsAuth } from "./media-models.js";
 export { createEnterPlanTool } from "./enter-plan.js";
 export { createExitPlanTool } from "./exit-plan.js";
 export { ProcessManager } from "../core/process-manager.js";

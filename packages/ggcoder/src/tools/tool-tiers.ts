@@ -122,6 +122,7 @@ export const DEFERRED_TOOL_NAMES: readonly string[] = [
   "debug",
   "dev_app",
   "generate_image",
+  "media_models",
   "tasks",
   "checklist",
   "send_message",

@@ -42,6 +42,7 @@ export const TOOL_PROMPT_HINTS: Record<string, string> = {
   tool_search: "Load on-demand and integration tools by capability.",
   generate_image:
     "Make images and animated GIFs (OpenAI); use it, not code, when asked for a picture or GIF.",
+  media_models: "Image/video model list with option values; use before choosing generate options.",
   steroids: "Current open-source code, when it may be newer than your training.",
   tauri_package: "Package/verify Tauri v2 apps.",
   programmatic_profile: "Inspect/persist profiles.",
@@ -159,6 +160,7 @@ export const BUILTIN_TOOL_NAMES: readonly string[] = [
   "interrupt_agent",
   "list_agents",
   "ls",
+  "media_models",
   "programmatic_profile",
   "programmatic_scan",
   "programmatic_command",

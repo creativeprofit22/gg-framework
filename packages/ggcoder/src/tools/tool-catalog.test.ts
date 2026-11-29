@@ -49,6 +49,7 @@ const OPT_IN_TOOLS = new Set([
   "enter_plan", // needs onEnterPlan callback
   "exit_plan", // needs onExitPlan callback
   "generate_image", // gated on OpenAI auth
+  "media_models", // gated on OpenAI or kie.ai auth
   "steroids", // gated on the `steroids` binary being on this machine
 ]);
 

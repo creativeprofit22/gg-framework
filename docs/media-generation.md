@@ -32,6 +32,36 @@ The tests are next to the modules in the same folder and import the public entry
 
 `failureText` runs a result through the real agent loop with a mocked `stream`. Any test file that uses it must include its own `vi.mock("@kenkaiiii/gg-ai", …)` block at the top, because vitest applies mocks per test file.
 
+## Listing models (`media_models`)
+
+`media_models` is a read-only tool that lists media models from every connected provider with each option's allowed values, so the agent picks values instead of guessing or writing config files. The code is in `packages/ggcoder/src/media/model-listing.ts` (collecting) and `packages/ggcoder/src/tools/media-models/` (`params.ts`, `format.ts`, `tool.ts`); `tools/media-models.ts` is the public entry.
+
+### Parameters
+
+- `kind`: `image` (default), `video` or `audio`.
+- `provider`: `openai` or `kie` only.
+- `keyword`: case-insensitive match on the model id, title or description.
+- `model`: one exact model id for its full detail; `kind` and `keyword` are ignored then.
+- `limit`: how many models to show, 1–20 (default 8).
+
+### Output
+
+List mode prints one block per model: `id — title [provider]`, with `(default)` on the configured default image model, then the prompt limit, the reference inputs (`name: kind ×maxCount, formats, required`), one line per option (`name: a|b|c (default x)`, `integer 1–10 step 1` or `string`), the price note and the alternatives by name. Enum values are capped at 12 (`+N more`). Detail mode adds each option's description, every alternative with its own references and options, and the inputs the parser skipped ("not offered as options").
+
+The list is capped at 8,000 characters and detail at 16,000. Blocks are cut at a block boundary (an oversized single block at a line boundary, marked "cut to fit"), and a footer gives the number of hidden matches and how to narrow them.
+
+A model whose spec is missing (`openapi: null`), can't be parsed, or couldn't be fetched is shown as `id — title [kie] — not usable: <reason>`. If the kie.ai catalog itself fails, the OpenAI models are still listed with a note.
+
+### Gating and default marker
+
+The tool is registered in `tools/index.ts` only when OpenAI or kie.ai is connected, and it is pushed after every other tool so no existing tool moves (prompt cache). It is a deferred tool (`tool-tiers.ts`), loaded through `tool_search`. At run time it checks both providers again; with neither connected it returns an error. The `(default)` marker comes from the optional `getDefaultImageModel` option of `createTools`; without it, OpenAI's generation model is marked when OpenAI is connected, because that is what `generate_image` uses.
+
+### Cache behaviour
+
+OpenAI models are static data (`media/openai/models.ts`), with no network calls. kie.ai models come from the client's 24-hour disk cache: the catalog is read first, kind and keyword filters apply to the catalog entry (its `taskType`, then the `-to-<kind>` id pattern), and specs are fetched only for the models shown, one at a time through the shared 1 request/second pacer. Catalog entries that don't say what they make are left out with a note. A second call within 24 hours makes no requests; a failed spec fetch is not cached, so it is asked for again.
+
+Tests (`media/model-listing.test.ts`, `tools/media-models/tool.test.ts`, `tools/media-models/registration.test.ts`) use the fake kie.ai server and the saved spec fixtures; none calls the real API.
+
 ## Media adapters
 
 Each image provider is one adapter under `packages/ggcoder/src/media/`, described with `@kenkaiiii/gg-core/media` data. OpenAI is the first one.
@@ -75,7 +105,7 @@ Each image provider is one adapter under `packages/ggcoder/src/media/`, describe
 
 ## kie.ai spec parser
 
-kie.ai publishes one OpenAPI document per model. `packages/ggcoder/src/media/kie/` turns one `{ model, openapi }` document into a `MediaModel`, so a new kie.ai model needs no hand-written option list. It is pure: no network calls and no file access. Nothing calls it yet; the kie.ai adapter will.
+kie.ai publishes one OpenAPI document per model. `packages/ggcoder/src/media/kie/` turns one `{ model, openapi }` document into a `MediaModel`, so a new kie.ai model needs no hand-written option list. It is pure: no network calls and no file access. The `media_models` tool uses it to list kie.ai models; the kie.ai adapter will use it too.
 
 - `spec-ref.ts`: `resolveLocalRef(doc, ref)` and `deref(doc, schema)`. Only same-document pointers (`#/…`) are followed. Each segment is percent-decoded, then `~1` becomes `/` and `~0` becomes `~`. Keys are never trimmed, so a key ending in a space matches exactly. External refs, missing targets and cycles throw `KieSpecError`.
 - `spec-inputs.ts`: `mapInputProperty(name, schema, required)` maps one `input` property to an option, a reference input, or a skipped entry with a reason.
@@ -109,7 +139,7 @@ A model is listed but not usable, with a plain reason, when its `openapi` is `nu
 
 ## kie.ai client
 
-The request layer for kie.ai lives in `packages/ggcoder/src/media/kie/`. It is not wired into a tool yet.
+The request layer for kie.ai lives in `packages/ggcoder/src/media/kie/`. The `media_models` tool uses its catalog and spec calls; job and upload calls are not wired into a tool yet.
 
 - `client.ts`: `createKieClient({ apiKey })` returns `request`, `listModels`, `getModelSpec` and `getCredits`. Requests go to `https://api.kie.ai` through gg-ai's `providerFetch` with `Authorization: Bearer <key>`, JSON headers and the GG Coder user agent.
 - Uploads go to a second host, `https://kieai.redpandaai.co` (`KIE_UPLOAD_BASE_URL`; `uploadBaseUrl` overrides it), with the same key: pass `host: "upload"` to `request`. A `form` option sends a multipart `FormData` body instead of JSON; fetch then sets the content type with its boundary. Upload replies go through the same body-`code` checks, retries and error messages.

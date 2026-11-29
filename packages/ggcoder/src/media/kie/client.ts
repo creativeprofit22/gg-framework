@@ -11,6 +11,8 @@ import { KieApiError, kieErrorMessage, redactKey } from "./errors.js";
 import { defaultDiscoveryPacer, realSleep, type DiscoveryPacer } from "./pacer.js";
 
 export const KIE_BASE_URL = "https://api.kie.ai";
+/** kie.ai's file upload service; same key, different host. */
+export const KIE_UPLOAD_BASE_URL = "https://kieai.redpandaai.co";
 
 /** One entry of kie.ai's live catalog (GET /api/v1/models). Fields are as kie.ai sent them. */
 export interface KieCatalogEntry {
@@ -40,6 +42,7 @@ export interface KieClock {
 export interface KieClientOptions {
   apiKey: string;
   baseUrl?: string;
+  uploadBaseUrl?: string;
   fetch?: typeof globalThis.fetch;
   cacheDir?: string;
   pacer?: DiscoveryPacer;
@@ -51,6 +54,10 @@ export interface KieClientOptions {
 
 export interface KieRequestOptions {
   body?: unknown;
+  /** Multipart body; fetch sets the Content-Type with its boundary. Replaces `body`. */
+  form?: FormData;
+  /** Which kie.ai host to call: the main API (default) or the upload service. */
+  host?: "api" | "upload";
   signal?: AbortSignal;
   /** Discovery endpoints share kie.ai's 1 request/second budget. */
   discovery?: boolean;
@@ -109,6 +116,7 @@ function isRecord(value: unknown): value is Record<string, unknown> {
 export function createKieClient(options: KieClientOptions): KieClient {
   const { apiKey } = options;
   const baseUrl = (options.baseUrl ?? KIE_BASE_URL).replace(/\/+$/, "");
+  const uploadBaseUrl = (options.uploadBaseUrl ?? KIE_UPLOAD_BASE_URL).replace(/\/+$/, "");
   const doFetch = options.fetch ?? providerFetch;
   const cacheDir = options.cacheDir ?? defaultKieCacheDir();
   const pacer = options.pacer ?? defaultDiscoveryPacer;
@@ -123,18 +131,19 @@ export function createKieClient(options: KieClientOptions): KieClient {
   async function sendOnce(
     method: string,
     path: string,
-    { body, signal }: KieRequestOptions,
+    { body, form, host, signal }: KieRequestOptions,
   ): Promise<{ status: number; retryAfter: string | null; text: string }> {
+    const headers: Record<string, string> = {
+      Accept: "application/json",
+      Authorization: `Bearer ${apiKey}`,
+      "User-Agent": GG_CODER_USER_AGENT,
+    };
+    if (!form) headers["Content-Type"] = "application/json";
     try {
-      const response = await doFetch(`${baseUrl}${path}`, {
+      const response = await doFetch(`${host === "upload" ? uploadBaseUrl : baseUrl}${path}`, {
         method,
-        headers: {
-          Accept: "application/json",
-          "Content-Type": "application/json",
-          Authorization: `Bearer ${apiKey}`,
-          "User-Agent": GG_CODER_USER_AGENT,
-        },
-        body: body === undefined ? undefined : JSON.stringify(body),
+        headers,
+        body: form ?? (body === undefined ? undefined : JSON.stringify(body)),
         signal,
       });
       const text = await response.text();

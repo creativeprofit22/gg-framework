@@ -111,7 +111,9 @@ A model is listed but not usable, with a plain reason, when its `openapi` is `nu
 The request layer for kie.ai lives in `packages/ggcoder/src/media/kie/`. It is not wired into a tool yet.
 
 - `client.ts`: `createKieClient({ apiKey })` returns `request`, `listModels`, `getModelSpec` and `getCredits`. Requests go to `https://api.kie.ai` through gg-ai's `providerFetch` with `Authorization: Bearer <key>`, JSON headers and the GG Coder user agent.
+- Uploads go to a second host, `https://kieai.redpandaai.co` (`KIE_UPLOAD_BASE_URL`; `uploadBaseUrl` overrides it), with the same key: pass `host: "upload"` to `request`. A `form` option sends a multipart `FormData` body instead of JSON; fetch then sets the content type with its boundary. Upload replies go through the same body-`code` checks, retries and error messages.
 - `errors.ts`: `KieApiError` (`code`, `status`, plain `message`) and `kieErrorMessage`.
+- `uploads.ts`: reference file checks and uploads (see "kie.ai reference uploads" below).
 - `pacer.ts`: the shared discovery budget.
 - `cache.ts`: the disk cache.
 - `fake-kie-server.fixtures.ts`: `startFakeKie()`, a local fake kie.ai on `127.0.0.1` for tests. Later phases reuse it; no test calls the real API.
@@ -147,3 +149,28 @@ kie.ai's discovery endpoints (models, schema, price, success-rate) share 1 reque
 ### Balance
 
 `getCredits()` calls `GET /api/v1/chat/credit` and returns the credit number; anything that is not a finite number is an error. It is not a discovery call, so it is not paced.
+
+## kie.ai reference uploads
+
+kie.ai models take reference images and videos as hosted links, so local files are uploaded first. `uploads.ts` checks them against the chosen `MediaModel`, then uploads them. It is not wired into a tool yet.
+
+- `uploadReferences({ client, model, alternative, references, jobId?, signal? })` takes `{ input, path }` pairs, where `input` is the model's reference input (for example `input_urls`, `image_urls` or `video_urls`). It returns `{ jobId, uploadedAt, usableUntil, links }`, where `links` maps each input to its hosted links in the order given.
+- Files up to 10 MiB (`KIE_BASE64_MAX_BYTES`, inclusive) go to `POST /api/file-base64-upload` as a data URL with the file's MIME type. Larger files go to `POST /api/file-stream-upload` as multipart, streamed from disk so big videos are never read into memory. A 429 retry sends the whole file again.
+- Reference videos use the same code path; there is no separate video tool.
+
+### Checks before uploading
+
+`checkReferences(model, references, { alternative })` runs before any request, and `uploadReferences` runs it too. Nothing is uploaded if any check fails; the `KieUploadError` lists every failure.
+
+- A missing file, a folder or an empty file fails, naming the file.
+- The kind and format come from the file extension (images: jpg, jpeg, png, webp, gif, bmp, tif, tiff, avif, heic, heif; videos: mp4, m4v, mov, webm, avi, mkv). Any other extension fails as "not an image or video file".
+- The count, kind and format are then checked with `validateMediaChoices`. Failures start with the model title, for example `GPT Image 2.6 …: "input_urls" accepts at most 16 image references; got 17.` A model with input alternatives needs `alternative`. Option checks are left to the tool.
+- The extension can be wrong about the content; kie.ai's own validation catches that.
+
+### Per-job links and expiry
+
+- Each call uploads to `gg-coder/<jobId>` (a new random id unless `jobId` is given) with file names `<n>-<name>`, so files in one job never overwrite each other (kie.ai replaces a file with the same name).
+- Nothing is cached between calls: every job uploads its files again.
+- kie.ai deletes uploads after 24 hours. `usableUntil` is the upload start plus 24 hours minus a 1-hour margin. Read links through `referenceLinks(uploaded)`, which refuses them after that time with "The uploaded reference links have expired …; upload them again for this job."
+- If kie.ai sends no `http(s)` download link, or rejects a file, the error names the file (`Couldn't upload <name>: …`) and keeps kie.ai's code. Cancelling stops before the next file.
+- Whether an input takes one link or a list is decided by the job builder in a later phase; `links` always holds lists.

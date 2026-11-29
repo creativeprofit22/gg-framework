@@ -271,3 +271,60 @@ describe("getCredits", () => {
     expect(err.message).toMatch(/not a number/);
   });
 });
+
+describe("upload host", () => {
+  it("sends upload-host requests to uploadBaseUrl with the Bearer key", async () => {
+    const upload = await startFakeKie();
+    try {
+      upload.route("POST", "/api/file-base64-upload", [kieOk({ downloadUrl: "https://x/y.png" })]);
+      const data = await client({ uploadBaseUrl: upload.baseUrl }).request(
+        "POST",
+        "/api/file-base64-upload",
+        { host: "upload", body: { base64Data: "AA==", uploadPath: "p" } },
+      );
+      expect(data).toEqual({ downloadUrl: "https://x/y.png" });
+      expect(server.requests).toHaveLength(0);
+      expect(upload.requests[0]!.authorization).toBe(`Bearer ${KEY}`);
+      expect(upload.requests[0]!.headers["content-type"]).toBe("application/json");
+    } finally {
+      await upload.close();
+    }
+  });
+
+  it("sends a form body as multipart without a JSON content type", async () => {
+    const upload = await startFakeKie();
+    try {
+      upload.route("POST", "/api/file-stream-upload", [kieOk({ downloadUrl: "https://x/y" })]);
+      const form = new FormData();
+      form.append("uploadPath", "gg-coder/job");
+      form.append("file", new Blob([new Uint8Array([1, 2, 3])]), "a.bin");
+      await client({ uploadBaseUrl: upload.baseUrl }).request("POST", "/api/file-stream-upload", {
+        host: "upload",
+        form,
+      });
+      const req = upload.requests[0]!;
+      expect(req.headers["content-type"]).toMatch(/^multipart\/form-data; boundary=/);
+      expect(req.body).toContain('name="uploadPath"');
+      expect(req.rawBody.includes(Buffer.from([1, 2, 3]))).toBe(true);
+    } finally {
+      await upload.close();
+    }
+  });
+
+  it("maps an upload-host body code 400 to KieApiError", async () => {
+    const upload = await startFakeKie();
+    try {
+      upload.route("POST", "/api/file-base64-upload", [kieFail(400, "uploadPath is required")]);
+      const err = await failure(
+        client({ uploadBaseUrl: upload.baseUrl }).request("POST", "/api/file-base64-upload", {
+          host: "upload",
+          body: {},
+        }),
+      );
+      expect(err.code).toBe(400);
+      expect(err.message).toContain("uploadPath is required");
+    } finally {
+      await upload.close();
+    }
+  });
+});

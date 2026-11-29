@@ -8,6 +8,8 @@ export interface FakeKieRequest {
   authorization: string | undefined;
   headers: http.IncomingHttpHeaders;
   body: string;
+  /** The exact bytes received, for multipart and other binary bodies. */
+  rawBody: Buffer;
 }
 
 export interface FakeKieReply {
@@ -44,12 +46,14 @@ export async function startFakeKie(): Promise<FakeKieServer> {
     const chunks: Buffer[] = [];
     req.on("data", (chunk: Buffer) => chunks.push(chunk));
     req.on("end", () => {
+      const rawBody = Buffer.concat(chunks);
       const recorded: FakeKieRequest = {
         method: req.method ?? "GET",
         path: req.url ?? "/",
         authorization: req.headers.authorization,
         headers: req.headers,
-        body: Buffer.concat(chunks).toString("utf8"),
+        body: rawBody.toString("utf8"),
+        rawBody,
       };
       requests.push(recorded);
       const handler = routes.get(`${recorded.method} ${recorded.path}`);

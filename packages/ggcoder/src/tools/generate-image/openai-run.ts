@@ -82,7 +82,15 @@ export async function runOpenAIImages(run: OpenAIRun): Promise<StructuredToolRes
   const { cwd, args, adapter, model, options, references, context } = run;
   const fail = (content: string): StructuredToolResult => ({ content, isError: true });
   const requestedSize = typeof options.size === "string" ? options.size : undefined;
-  const outputFormat: SavedFormat = args.gif ? "gif" : (args.output_format ?? "png");
+  // Merged options carry the legacy `gif` param too, so GIF mode comes from them alone.
+  const gifMode = options.output_format === "gif";
+  const frameCount =
+    typeof options.frame_count === "number" ? options.frame_count : GIF_DEFAULT_FRAMES;
+  const frameMs =
+    typeof options.frame_duration_ms === "number"
+      ? options.frame_duration_ms
+      : GIF_DEFAULT_FRAME_MS;
+  const outputFormat: SavedFormat = gifMode ? "gif" : (args.output_format ?? "png");
   const mediaType = mediaTypeFor(outputFormat);
   const outPath = args.out_path
     ? resolvePath(cwd, args.out_path)
@@ -136,8 +144,8 @@ export async function runOpenAIImages(run: OpenAIRun): Promise<StructuredToolRes
         try {
           generated = await call(sheetGrid);
         } catch (err) {
-          if (!args.gif || sheetGrid || !adapter.isGifRefusal(err)) throw err;
-          sheetGrid = spriteGrid(args.gif.frame_count ?? GIF_DEFAULT_FRAMES, requestedSize);
+          if (!gifMode || sheetGrid || !adapter.isGifRefusal(err)) throw err;
+          sheetGrid = spriteGrid(frameCount, requestedSize);
           generated = await call(sheetGrid);
         }
         if (generated.images.length === 0) {
@@ -153,11 +161,7 @@ export async function runOpenAIImages(run: OpenAIRun): Promise<StructuredToolRes
           // (alpha and frames and all); only another format is re-encoded. Never resized.
           const buf = sheetGrid
             ? // Not a usable grid: keep the still, saved and reported as a PNG.
-              ((await gifFromSpriteSheet(
-                png,
-                sheetGrid,
-                args.gif?.frame_duration_ms ?? GIF_DEFAULT_FRAME_MS,
-              )) ?? png)
+              ((await gifFromSpriteSheet(png, sheetGrid, frameMs)) ?? png)
             : outputFormat === adapter.responseFormat || outputFormat === "gif"
               ? png
               : await convertImageFormat(png, outputFormat);

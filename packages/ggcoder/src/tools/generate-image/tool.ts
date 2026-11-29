@@ -73,8 +73,8 @@ function argumentProblem(args: GenerateImageArgs): string | undefined {
   if (args.references && (args.image || args.images)) {
     return "Pass either `references` or `image`/`images`, not both. No request was sent.";
   }
-  if (args.gif && args.output_format) {
-    return "A GIF is always saved as .gif; leave `output_format` unset with `gif`. No request was sent.";
+  if ((args.gif || args.options?.output_format === "gif") && args.output_format) {
+    return "A GIF is always saved as .gif; leave `output_format` unset when asking for a GIF. No request was sent.";
   }
   return undefined;
 }

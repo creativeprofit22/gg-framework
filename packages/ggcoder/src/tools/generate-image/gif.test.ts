@@ -270,4 +270,79 @@ describe("generate_image — animated GIF", () => {
     const texts = blocks.flatMap((c) => (c.type === "text" ? [c.text] : []));
     expect(texts.some((t) => t.includes("still PNG instead of an animated GIF"))).toBe(true);
   });
+
+  it("saves a GIF asked for through options exactly like the legacy gif param", async () => {
+    const gif = await makeAnimatedGif();
+    const run = async (args: Record<string, unknown>) => {
+      const fetchMock = vi.fn().mockResolvedValue(makeImageResponse([gif.toString("base64")]));
+      globalThis.fetch = fetchMock as unknown as typeof globalThis.fetch;
+      const { createGenerateImageTool } = await import("../generate-image.js");
+      const tool = createGenerateImageTool(tmpDir, fakeAuth());
+      const result = await tool.execute({ prompt: valid("a wave"), ...args }, ctx());
+      if (!isStructured(result)) throw new Error("Expected a structured result");
+      const savedPath = (result.content[0] as { text: string }).text.replace(
+        "Generated image → ",
+        "",
+      );
+      const preview = (result.details as { imagePreviews: Array<{ mediaType: string }> })
+        .imagePreviews[0];
+      return {
+        body: JSON.parse(fetchMock.mock.calls[0]![1].body as string) as Record<string, unknown>,
+        savedPath,
+        bytes: await readFile(savedPath),
+        previewType: preview?.mediaType,
+        storedType: result.imageResult?.images[0]?.mediaType,
+      };
+    };
+
+    const viaOptions = await run({ options: { output_format: "gif" } });
+    const viaLegacy = await run({ gif: {} });
+    expect(viaOptions.savedPath.endsWith(".gif")).toBe(true);
+    expect(viaOptions.bytes.equals(gif)).toBe(true);
+    expect(viaOptions.body.output_format).toBe("gif");
+    expect({ ...viaOptions, savedPath: undefined, bytes: undefined }).toEqual({
+      ...viaLegacy,
+      savedPath: undefined,
+      bytes: undefined,
+    });
+    expect(viaLegacy.bytes.equals(gif)).toBe(true);
+  });
+
+  it("uses frame options from options for the sprite-sheet fallback", async () => {
+    const refusal = () =>
+      new Response(JSON.stringify({ detail: "GIF output is not enabled for this request." }), {
+        status: 400,
+      });
+    const fetchMock = vi
+      .fn()
+      .mockResolvedValueOnce(refusal())
+      .mockImplementation(async () => makeImageResponse([TINY_PNG_B64]));
+    globalThis.fetch = fetchMock as unknown as typeof globalThis.fetch;
+
+    const { createGenerateImageTool } = await import("../generate-image.js");
+    const tool = createGenerateImageTool(tmpDir, fakeAuth());
+    await tool.execute(
+      { prompt: valid("x"), options: { output_format: "gif", frame_count: 4 } },
+      ctx(),
+    );
+
+    expect(fetchMock).toHaveBeenCalledTimes(2);
+    const sheetBody = JSON.parse(fetchMock.mock.calls[1]![1].body as string);
+    expect(sheetBody.prompt).toContain("4 frames in a 2x2 grid");
+  });
+
+  it("refuses a GIF in options with an output_format before spending any quota", async () => {
+    const fetchMock = vi.fn();
+    globalThis.fetch = fetchMock as unknown as typeof globalThis.fetch;
+
+    const { createGenerateImageTool } = await import("../generate-image.js");
+    const tool = createGenerateImageTool(tmpDir, fakeAuth());
+    const result = await tool.execute(
+      { prompt: valid("x"), options: { output_format: "gif" }, output_format: "webp" },
+      ctx(),
+    );
+
+    expect(fetchMock).not.toHaveBeenCalled();
+    expect(errorText(result)).toContain("leave `output_format` unset");
+  });
 });

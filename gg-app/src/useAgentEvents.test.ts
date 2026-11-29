@@ -2229,6 +2229,20 @@ describe("useAgentEvents", () => {
     expect(getItems().filter((it) => it.kind === "generating_image")).toHaveLength(0);
   });
 
+  it("marks the placeholder as a GIF when requested through options.output_format", () => {
+    const { hook, getItems } = setup();
+    act(() => {
+      hook.result.current.handleEvent(
+        ev("tool_call_start", {
+          toolCallId: "g1",
+          name: "generate_image",
+          args: { prompt: "x", options: { output_format: "gif", frame_count: 4 } },
+        }),
+      );
+    });
+    expect(getItems().find((it) => it.kind === "generating_image")).toMatchObject({ gif: true });
+  });
+
   it("shows a generated GIF as an animated image in the transcript", () => {
     const { hook, getItems } = setup();
     act(() => {

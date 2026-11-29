@@ -985,7 +985,11 @@ export function useAgentEvents(deps: AgentEventsDeps): AgentEvents {
               id: nextId(),
               prompt,
               toolCallId,
-              gif: typeof args.gif === "object" && args.gif !== null,
+              gif:
+                (typeof args.gif === "object" && args.gif !== null) ||
+                (typeof args.options === "object" &&
+                  args.options !== null &&
+                  (args.options as Record<string, unknown>).output_format === "gif"),
               startedAt: Date.now(),
             });
           }

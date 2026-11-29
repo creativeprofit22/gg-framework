@@ -48,6 +48,13 @@ const PROVIDER_ORDER = [
   "openrouter",
 ];
 
+// Image/video providers (gg-core `mediaOnly`): never chat models, so never in a model picker.
+const MEDIA_ONLY_PROVIDERS = new Set(["kie"]);
+
+export function isMediaOnlyProvider(provider: string): boolean {
+  return MEDIA_ONLY_PROVIDERS.has(provider);
+}
+
 export function providerLabel(provider: string): string {
   return PROVIDER_LABELS[provider] ?? provider;
 }
@@ -76,6 +83,7 @@ export function groupByProvider<T extends { provider: string; endpoint?: string 
 ): { key: string; provider: string; label: string; models: T[] }[] {
   const groups = new Map<string, { provider: string; label: string; models: T[] }>();
   for (const model of models) {
+    if (isMediaOnlyProvider(model.provider)) continue;
     const label = modelSourceLabel(model);
     const key = model.provider === "local" ? `local:${label}` : model.provider;
     const existing = groups.get(key);

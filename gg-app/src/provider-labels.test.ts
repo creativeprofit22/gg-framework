@@ -1,5 +1,11 @@
 import { describe, expect, it } from "vitest";
-import { groupByProvider, providerLabel, providerRank } from "./provider-labels";
+import {
+  groupByProvider,
+  isMediaOnlyProvider,
+  providerLabel,
+  providerRank,
+} from "./provider-labels";
+import { searchModels } from "./model-search";
 
 describe("providerLabel", () => {
   it("uses the same wording as the login hub's tiles", () => {
@@ -94,5 +100,29 @@ describe("groupByProvider", () => {
     ]);
     expect(new Set(groups.map((g) => g.key)).size).toBe(groups.length);
     expect(groups[1]?.models).toHaveLength(2);
+  });
+});
+
+describe("media-only providers", () => {
+  const models = [
+    { id: "claude-sonnet-5", name: "Claude Sonnet 5", provider: "anthropic" },
+    { id: "kie/nano-banana", name: "Nano Banana", provider: "kie" },
+  ];
+
+  it("marks kie.ai as media-only and chat providers as not", () => {
+    expect(isMediaOnlyProvider("kie")).toBe(true);
+    expect(isMediaOnlyProvider("anthropic")).toBe(false);
+  });
+
+  it("never groups a kie.ai row into the picker", () => {
+    const groups = groupByProvider(models);
+    expect(groups.map((g) => g.provider)).toEqual(["anthropic"]);
+    expect(groups.flatMap((g) => g.models).map((m) => m.id)).toEqual(["claude-sonnet-5"]);
+  });
+
+  it("never returns a kie.ai row from search", () => {
+    expect(searchModels(models, "nano")[0]!.models).toEqual([]);
+    expect(searchModels(models, "kie")[0]!.models).toEqual([]);
+    expect(searchModels(models, "")).toHaveLength(1);
   });
 });

@@ -530,3 +530,25 @@ describe("ModelSelect — in-webview menu", () => {
     ).toBe("true");
   });
 });
+
+describe("ModelSelect — image and video providers", () => {
+  const kie: ModelOption = { id: "kie/nano-banana", name: "Nano Banana", provider: "kie" };
+
+  it.each([true, false])("never lists a kie.ai model (native=%s)", (native) => {
+    supportsNativeMock.mockReturnValue(native);
+    render(
+      <ModelSelect
+        models={[...MODELS, kie]}
+        currentModel="claude-sonnet-5"
+        onSelect={vi.fn()}
+        title="Switch model"
+        label="Choose model"
+      />,
+    );
+    if (!native) fireEvent.click(screen.getByRole("button", { name: "Choose model" }));
+    const role = native ? "option" : "menuitemradio";
+    expect(screen.queryByRole(role, { name: /Nano Banana/ })).toBeNull();
+    expect(screen.getByRole(role, { name: /Grok 4\.5/ })).toBeTruthy();
+    expect(document.body.textContent).not.toContain("kie");
+  });
+});

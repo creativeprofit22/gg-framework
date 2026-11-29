@@ -1,5 +1,5 @@
 import type { ModelOption } from "./agent";
-import { groupByProvider, providerLabel } from "./provider-labels";
+import { groupByProvider, isMediaOnlyProvider, providerLabel } from "./provider-labels";
 
 /** Lower-cased with spaces, dots, dashes and similar dropped, so "opus55" finds "Opus 5.5". */
 function squash(text: string): string {
@@ -40,7 +40,7 @@ export function searchModels(models: readonly ModelOption[], query: string): Mod
   if (!q) return groupByProvider(models);
   const lower = q.toLowerCase();
   const hits = models
-    .filter((model) => modelMatches(model, q))
+    .filter((model) => !isMediaOnlyProvider(model.provider) && modelMatches(model, q))
     .map((model, index) => ({ model, index, lead: model.name.toLowerCase().startsWith(lower) }))
     .sort((a, b) => Number(b.lead) - Number(a.lead) || a.index - b.index)
     .map(({ model }) => model);

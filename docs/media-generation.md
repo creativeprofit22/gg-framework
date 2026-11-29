@@ -8,15 +8,14 @@ The `generate_image` tool creates and edits images through OpenAI's Image API. I
 
 ## File layout
 
-All files are in `packages/ggcoder/src/tools/generate-image/`.
+The tool is in `packages/ggcoder/src/tools/generate-image/`; provider code is in `packages/ggcoder/src/media/` (see "Media adapters" below).
 
 - `params.ts`: the tool's parameter schema (`GenerateImageParams`), its argument type, and the GIF frame and edit-image limits.
 - `retry.ts`: the retry policy. It retries up to 4 times on a 5xx or a dropped connection, honours `Retry-After` and adds jitter. It also holds the timing seams (`ImageRetryDeps`) that tests replace.
-- `openai-request.ts`: the endpoint URL, model names, the HTTP call (`callImageEndpoint`), response parsing, and the typed errors for no access (403), no credit (429) and a GIF refusal (400), plus their user-facing messages.
 - `sprite-sheet.ts`: the fallback used when OpenAI refuses native GIF output. It picks a grid, builds a sprite-sheet request, and cuts the sheet into a looping GIF.
 - `save.ts`: helpers for output paths and formats. These are the default `.gg/generated/` path, media types, GIF detection, extension swaps and batch file numbering.
 - `result.ts`: the size report (requested size versus the size delivered) and `buildImageResult`, which builds the previews, the history copies and the text blocks the agent sees.
-- `tool.ts`: `createGenerateImageTool`. It checks the inputs, resolves auth, builds the request, runs one request per image, saves each file before the next request starts, and turns failures into tool errors.
+- `tool.ts`: `createGenerateImageTool`, the thin layer. It checks the inputs, resolves the API key, creates the adapter, picks the model (`modelFor`), reads the reference files, checks the options with `validateMediaChoices`, runs one `adapter.generate` call per image, saves each file before the next call starts, and turns failures into tool errors (known provider errors through `adapter.describeError`).
 
 ## Tests layout
 
@@ -29,18 +28,29 @@ The tests are next to the modules in the same folder and import the public entry
 - `edit-errors.test.ts`: edits and error handling.
 - `saved-originals.test.ts`: saved files are kept when a later step fails or is cancelled.
 - `gif.test.ts`: animated GIFs and the sprite-sheet fallback.
+- `src/media/openai/models.test.ts`: the OpenAI model descriptions pass the contract validator and match the tool's schema.
 
 `failureText` runs a result through the real agent loop with a mocked `stream`. Any test file that uses it must include its own `vi.mock("@kenkaiiii/gg-ai", …)` block at the top, because vitest applies mocks per test file.
 
-## Where provider work plugs in
+## Media adapters
 
-- A new image provider adds its own request module next to `openai-request.ts`, with its own typed errors and messages, and reuses `retry.ts`.
-- `tool.ts` is where the provider is chosen and the request is built. The save loop, `save.ts` and `result.ts` work on image bytes from any provider.
+Each image provider is one adapter under `packages/ggcoder/src/media/`, described with `@kenkaiiii/gg-core/media` data. OpenAI is the first one.
+
+- `image-adapter.ts`: the seam every image provider implements. `ImageAdapter` has the `provider` and its `models` (contract data), the `responseFormat` it answers in, `modelFor(task)` (`text-to-image` or `image-to-image`), `generate(job)` returning an `ImageBatch` (decoded images plus the size the provider reports), `isGifRefusal(err)` and `describeError(err)` (a user-facing message for a known error, or undefined). An `ImageJob` carries the model, prompt, options by contract name, reference bytes and the abort signal.
+- `openai/models.ts`: `OPENAI_MEDIA_PROVIDER` and the two models as `MediaModel` data: `gpt-image-2.6-flare` for generation and `gpt-image-2.6-sunburst` for edits (one to five `images` references). Options use the API field names: `background` (default opaque), `quality` (default auto), `size` (default auto), `output_format` (only `gif` is sent; png, jpeg and webp are re-encoded locally), `frame_count` and `frame_duration_ms`. `promptMaxChars` is informational; the tool doesn't pass the prompt to the validator, so it sets no prompt limit.
+- `openai/request.ts`: the endpoint URL, model names, the HTTP call (`callImageEndpoint`, global `fetch` with the retry policy from `tools/generate-image/retry.ts`), response parsing, and the typed errors for no access (403), no credit (429) and a GIF refusal (400), plus their user-facing messages.
+- `openai/adapter.ts`: `createOpenAIImageAdapter({ apiKey, retry })`. It builds the request body (filling unset options from the model defaults, in the key order the API has always received), picks `generations` or `edits`, and maps the typed errors to their messages.
+
+### Adding a second image provider (for example kie.ai)
+
+- Add `media/<provider>/` with its models as `MediaModel` data and an adapter implementing `ImageAdapter`. Its own errors and messages stay inside the adapter; reuse `retry.ts` if its retry rules fit.
+- In `tool.ts`, choose the adapter instead of always creating the OpenAI one, and keep the auth gating in `tools/index.ts` in step. The option checks, the save loop, `save.ts`, `sprite-sheet.ts` and `result.ts` work with any adapter.
+- `media/openai/request.ts` imports `retry.ts` from `tools/` for now; move it into `media/` if a second adapter shares it.
 - Keep every file under 800 lines with one purpose each, and update this doc when the layout changes.
 
 ## Media provider contract
 
-`@kenkaiiii/gg-core/media` (`packages/gg-core/src/media-contract.ts` and `media-validate.ts`) is the provider-neutral shape every image, video or audio provider plugs into. It holds types and one pure validator only: no file access and no network calls. No tool uses it yet, and no video tool exists; video and audio models can already be described with it.
+`@kenkaiiii/gg-core/media` (`packages/gg-core/src/media-contract.ts` and `media-validate.ts`) is the provider-neutral shape every image, video or audio provider plugs into. It holds types and one pure validator only: no file access and no network calls. `generate_image` uses it through the OpenAI adapter. No video tool exists yet; video and audio models can already be described with it.
 
 ### Shapes
 

@@ -1,5 +1,9 @@
 import { GG_CODER_USER_AGENT } from "@kenkaiiii/gg-ai";
-import { MAX_RETRIES, retryDelayMs, type ImageRetryDeps } from "./retry.js";
+import {
+  MAX_RETRIES,
+  retryDelayMs,
+  type ImageRetryDeps,
+} from "../../tools/generate-image/retry.js";
 
 /**
  * OpenAI's public Image API (developers.openai.com/api/docs/guides/image-generation):

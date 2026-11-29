@@ -3,18 +3,9 @@ import { mkdir, writeFile, readFile } from "node:fs/promises";
 import type { AgentTool, StructuredToolResult, ToolContext } from "@kenkaiiii/gg-agent";
 import { resolvePath } from "../path-utils.js";
 import { IMAGE_MEDIA_TYPES, convertImageFormat, imageDimensions } from "../../utils/image.js";
-import {
-  EDIT_MODEL,
-  GENERATION_MODEL,
-  GifRefusedError,
-  IMAGES_BASE,
-  ImageAccessError,
-  ImageLimitError,
-  RESPONSE_FORMAT,
-  callImageEndpoint,
-  imageAccessMessage,
-  imageLimitMessage,
-} from "./openai-request.js";
+import { validateMediaChoices, type MediaOptionValue } from "@kenkaiiii/gg-core/media";
+import type { ImageBatch, ImageReference } from "../../media/image-adapter.js";
+import { createOpenAIImageAdapter } from "../../media/openai/adapter.js";
 import {
   GIF_DEFAULT_FRAMES,
   GIF_DEFAULT_FRAME_MS,
@@ -100,6 +91,8 @@ export function createGenerateImageTool(
         );
       }
 
+      const adapter = createOpenAIImageAdapter({ apiKey: token, retry });
+
       const outputFormat: SavedFormat = args.gif ? "gif" : (args.output_format ?? "png");
       const mediaType = mediaTypeFor(outputFormat);
       const outPath = args.out_path
@@ -126,71 +119,95 @@ export function createGenerateImageTool(
         );
 
       try {
-        // Quality and size default to "auto", background to opaque unless
-        // transparency is asked for.
         const referencePaths = args.images ?? (args.image ? [args.image] : []);
-        const request: Record<string, unknown> = {
-          prompt: args.prompt,
-          background: args.background ?? "opaque",
-          model: referencePaths.length > 0 ? EDIT_MODEL : GENERATION_MODEL,
-          quality: args.quality ?? "auto",
-          size: args.size ?? "auto",
-        };
+        const model = adapter.modelFor(
+          referencePaths.length > 0 ? "image-to-image" : "text-to-image",
+        );
+        // Unset options fall back to the model's defaults (opaque, auto quality, auto size).
+        const options: Record<string, MediaOptionValue> = {};
+        if (args.background !== undefined) options.background = args.background;
+        if (args.quality !== undefined) options.quality = args.quality;
+        if (args.size !== undefined) options.size = args.size;
         if (args.gif) {
           // Frame controls sit beside `output_format`; unset ones are omitted.
-          request.output_format = "gif";
-          if (args.gif.frame_count !== undefined) request.frame_count = args.gif.frame_count;
+          options.output_format = "gif";
+          if (args.gif.frame_count !== undefined) options.frame_count = args.gif.frame_count;
           if (args.gif.frame_duration_ms !== undefined) {
-            request.frame_duration_ms = args.gif.frame_duration_ms;
+            options.frame_duration_ms = args.gif.frame_duration_ms;
           }
         }
 
-        if (referencePaths.length > 0) {
-          // Edit mode: each reference travels inline as a data URL of the
-          // original bytes.
-          const references: Array<{ image_url: string }> = [];
-          for (const reference of referencePaths) {
-            const imagePath = resolvePath(cwd, reference);
-            const refMediaType = IMAGE_MEDIA_TYPES[path.extname(imagePath).toLowerCase()];
-            if (!refMediaType) {
-              return fail(
-                `Cannot edit ${reference}: only PNG, JPEG, GIF, WebP and BMP images are supported.`,
-              );
-            }
-            let fileBuffer: Buffer;
-            try {
-              fileBuffer = await readFile(imagePath);
-            } catch {
-              return fail(`Could not read the image at ${reference}. Check the path is correct.`);
-            }
-            references.push({
-              image_url: `data:${refMediaType};base64,${fileBuffer.toString("base64")}`,
-            });
+        // Edit mode: the original bytes of each reference.
+        const references: ImageReference[] = [];
+        const referenceFormats: string[] = [];
+        for (const reference of referencePaths) {
+          const imagePath = resolvePath(cwd, reference);
+          const extension = path.extname(imagePath).toLowerCase();
+          const refMediaType = IMAGE_MEDIA_TYPES[extension];
+          if (!refMediaType) {
+            return fail(
+              `Cannot edit ${reference}: only PNG, JPEG, GIF, WebP and BMP images are supported.`,
+            );
           }
-          request.images = references;
+          let fileBuffer: Buffer;
+          try {
+            fileBuffer = await readFile(imagePath);
+          } catch {
+            return fail(`Could not read the image at ${reference}. Check the path is correct.`);
+          }
+          references.push({ mediaType: refMediaType, bytes: fileBuffer });
+          referenceFormats.push(extension.slice(1));
         }
-        const endpoint = `${IMAGES_BASE}/${request.images ? "edits" : "generations"}`;
+
+        // The prompt is left out on purpose: the tool sets no prompt length limit.
+        const validation = validateMediaChoices(model, {
+          options,
+          references: referenceFormats.map((format) => ({
+            input: "images",
+            kind: "image" as const,
+            format,
+          })),
+        });
+        if (!validation.ok) {
+          const reasons = validation.failures.map((failure) => failure.message).join(" ");
+          return fail(`${reasons} No request was sent.`);
+        }
 
         // One request per image. Each completed image is
         // saved before the next request starts, so a later failure (or a
         // cancel) keeps the originals already paid for. Files are created
         // exclusively: an existing file, including an edit's input, is never
         // overwritten.
-        // Set once OpenAI refuses native GIF output: every GIF is then drawn as one
+        // Set once the provider refuses native GIF output: every GIF is then drawn as one
         // sprite sheet and its frames stitched into a GIF locally.
         let sheetGrid: SpriteGrid | undefined;
         let stillInsteadOfGif = false;
-        const call = (body: Record<string, unknown>) =>
-          callImageEndpoint(endpoint, body, token, context.signal, retry);
+        const call = (grid: SpriteGrid | undefined): Promise<ImageBatch> => {
+          let prompt = args.prompt;
+          let jobOptions = options;
+          if (grid) {
+            const sheet = spriteSheetRequest({ prompt, ...options }, grid);
+            const { prompt: sheetPrompt, ...sheetOptions } = sheet;
+            prompt = String(sheetPrompt);
+            jobOptions = sheetOptions as Record<string, MediaOptionValue>;
+          }
+          return adapter.generate({
+            model,
+            prompt,
+            options: jobOptions,
+            references,
+            signal: context.signal,
+          });
+        };
         try {
           while (savedPaths.length < requestedCount) {
-            let generated: Awaited<ReturnType<typeof callImageEndpoint>>;
+            let generated: ImageBatch;
             try {
-              generated = await call(sheetGrid ? spriteSheetRequest(request, sheetGrid) : request);
+              generated = await call(sheetGrid);
             } catch (err) {
-              if (!args.gif || sheetGrid || !(err instanceof GifRefusedError)) throw err;
+              if (!args.gif || sheetGrid || !adapter.isGifRefusal(err)) throw err;
               sheetGrid = spriteGrid(args.gif.frame_count ?? GIF_DEFAULT_FRAMES, args.size);
-              generated = await call(spriteSheetRequest(request, sheetGrid));
+              generated = await call(sheetGrid);
             }
             if (generated.images.length === 0) {
               if (savedPaths.length === 0) {
@@ -201,7 +218,7 @@ export function createGenerateImageTool(
               throw new Error("Image generation returned no results.");
             }
             for (const png of generated.images.slice(0, requestedCount - savedPaths.length)) {
-              // PNG and GIF output are saved byte for byte as OpenAI sent them
+              // PNG and GIF output are saved byte for byte as the provider sent them
               // (alpha and frames and all); only another format is re-encoded. Never resized.
               const buf = sheetGrid
                 ? // Not a usable grid: keep the still, saved and reported as a PNG.
@@ -210,7 +227,7 @@ export function createGenerateImageTool(
                     sheetGrid,
                     args.gif?.frame_duration_ms ?? GIF_DEFAULT_FRAME_MS,
                   )) ?? png)
-                : outputFormat === RESPONSE_FORMAT || outputFormat === "gif"
+                : outputFormat === adapter.responseFormat || outputFormat === "gif"
                   ? png
                   : await convertImageFormat(png, outputFormat);
               let savePath =
@@ -232,13 +249,7 @@ export function createGenerateImageTool(
           if (savedPaths.length === 0) throw err;
           failure = context.signal.aborted
             ? "Image generation aborted."
-            : err instanceof ImageAccessError
-              ? imageAccessMessage(err.message)
-              : err instanceof ImageLimitError
-                ? imageLimitMessage()
-                : err instanceof Error
-                  ? err.message
-                  : String(err);
+            : (adapter.describeError(err) ?? (err instanceof Error ? err.message : String(err)));
         }
 
         // `return await` keeps a preview failure inside this try.
@@ -266,8 +277,8 @@ export function createGenerateImageTool(
           };
         }
         if (context.signal.aborted) return fail("Image generation aborted.");
-        if (err instanceof ImageAccessError) return fail(imageAccessMessage(err.message));
-        if (err instanceof ImageLimitError) return fail(imageLimitMessage());
+        const described = adapter.describeError(err);
+        if (described) return fail(described);
         const reason = err instanceof Error ? err.message : String(err);
         return fail(`Image generation failed: ${reason}`);
       }

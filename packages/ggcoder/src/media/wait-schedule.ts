@@ -86,8 +86,12 @@ export function nextCheck(
   input: NextCheckInput,
   config: MediaWaitConfig = MEDIA_WAIT_CONFIG,
 ): NextCheck {
-  const { kind, typicalMs, anchorAt, checksDone, lastCheckAt, submittedAt, lastQueuedAt, now } =
-    input;
+  const { kind, anchorAt, checksDone, lastCheckAt, submittedAt, lastQueuedAt, now } = input;
+  // A NaN/Infinity/negative typical time would poison the schedule and deadline into a tight, endless loop.
+  const typicalMs =
+    Number.isFinite(input.typicalMs) && input.typicalMs >= 0
+      ? input.typicalMs
+      : config.coldStartMs[kind];
   const queued = lastQueuedAt !== undefined;
   let planned = anchorAt + checkOffsetMs(typicalMs, checksDone, config);
 

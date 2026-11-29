@@ -45,6 +45,21 @@ describe("nextCheck", () => {
     expect(decision).toEqual({ action: "check", atMs: 66 * S });
   });
 
+  it.each([NaN, Infinity, -1])(
+    "falls back to the cold-start guess for typicalMs %s",
+    (typicalMs) => {
+      const decision = nextCheck({
+        kind: "image",
+        typicalMs,
+        anchorAt: 0,
+        checksDone: 0,
+        submittedAt: 0,
+        now: 0,
+      });
+      expect(decision).toEqual({ action: "check", atMs: 66 * S });
+    },
+  );
+
   it("checks just after the typical time, then at growing gaps, then every 30 seconds", () => {
     const times = scheduleFor("image", 45 * S);
     expect(times.slice(0, 6)).toEqual([

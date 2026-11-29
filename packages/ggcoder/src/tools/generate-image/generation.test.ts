@@ -10,6 +10,7 @@ import {
   makeImageResponse,
   tmpDir,
   useTempDir,
+  valid,
 } from "./test-helpers.fixtures.js";
 
 useTempDir();
@@ -23,7 +24,7 @@ describe("generate_image param schema", () => {
     expect(schema.safeParse({ prompt: "a cat" }).success).toBe(true);
     expect(
       schema.safeParse({
-        prompt: "a cat",
+        prompt: valid("a cat"),
         size: "1024x1024",
         quality: "high",
         n: 2,
@@ -35,8 +36,12 @@ describe("generate_image param schema", () => {
     // Only opaque or transparent; transparency is supported.
     expect(schema.safeParse({ prompt: "x", background: "transparent" }).success).toBe(true);
     expect(schema.safeParse({ prompt: "x", background: "auto" }).success).toBe(false);
-    // No model choice: the tool picks the image model, so the schema offers none.
-    expect("model" in schema.shape).toBe(false);
+    // A model id and options from media_models are accepted.
+    expect(
+      schema.safeParse({ prompt: "x", model: "gpt-image-2.6-flare", options: { quality: "high" } })
+        .success,
+    ).toBe(true);
+    expect(schema.safeParse({ prompt: "x", options: { quality: ["high"] } }).success).toBe(false);
     // An edit takes up to five references.
     expect(schema.safeParse({ prompt: "x", images: ["a.png"] }).success).toBe(true);
     expect(schema.safeParse({ prompt: "x", images: Array(6).fill("a.png") }).success).toBe(false);
@@ -62,7 +67,7 @@ describe("generate_image — generation (no image input)", () => {
 
     const { createGenerateImageTool } = await import("../generate-image.js");
     const tool = createGenerateImageTool(tmpDir, fakeAuth());
-    const result = await tool.execute({ prompt: "a cat sitting on a desk" }, ctx());
+    const result = await tool.execute({ prompt: valid("a cat sitting on a desk") }, ctx());
 
     expect(fetchMock).toHaveBeenCalledOnce();
     const [url, init] = fetchMock.mock.calls[0]!;
@@ -77,7 +82,7 @@ describe("generate_image — generation (no image input)", () => {
     }
 
     expect(JSON.parse(init?.body as string)).toEqual({
-      prompt: "a cat sitting on a desk",
+      prompt: valid("a cat sitting on a desk"),
       background: "opaque",
       model: "gpt-image-2.6-flare",
       quality: "auto",
@@ -104,13 +109,13 @@ describe("generate_image — generation (no image input)", () => {
     const { createGenerateImageTool } = await import("../generate-image.js");
     const tool = createGenerateImageTool(tmpDir, fakeAuth());
     const result = await tool.execute(
-      { prompt: "a logo", background: "transparent", size: "1536x1024", quality: "high" },
+      { prompt: valid("a logo"), background: "transparent", size: "1536x1024", quality: "high" },
       ctx(),
     );
 
     expect(fetchMock).toHaveBeenCalledOnce();
     expect(JSON.parse(fetchMock.mock.calls[0]![1].body)).toEqual({
-      prompt: "a logo",
+      prompt: valid("a logo"),
       background: "transparent",
       model: "gpt-image-2.6-flare",
       quality: "high",
@@ -125,7 +130,7 @@ describe("generate_image — generation (no image input)", () => {
 
     const { createGenerateImageTool } = await import("../generate-image.js");
     const tool = createGenerateImageTool(tmpDir, fakeAuth());
-    const result = await tool.execute({ prompt: "two icons", n: 2 }, ctx());
+    const result = await tool.execute({ prompt: valid("two icons"), n: 2 }, ctx());
 
     expect(fetchMock).toHaveBeenCalledTimes(2);
     for (const [, init] of fetchMock.mock.calls) {
@@ -147,7 +152,7 @@ describe("generate_image — generation (no image input)", () => {
     const { createGenerateImageTool } = await import("../generate-image.js");
     const outPath = path.join(tmpDir, "custom.png");
     const tool = createGenerateImageTool(tmpDir, fakeAuth());
-    await tool.execute({ prompt: "a logo", out_path: outPath }, ctx());
+    await tool.execute({ prompt: valid("a logo"), out_path: outPath }, ctx());
 
     const saved = await readFile(outPath);
     expect(saved.length).toBe(TINY_PNG.length);
@@ -171,11 +176,39 @@ describe("generate_image — generation (no image input)", () => {
     const { createGenerateImageTool } = await import("../generate-image.js");
     const outPath = path.join(tmpDir, "custom.webp");
     const tool = createGenerateImageTool(tmpDir, fakeAuth());
-    await tool.execute({ prompt: "a logo", out_path: outPath, output_format: "webp" }, ctx());
+    await tool.execute(
+      { prompt: valid("a logo"), out_path: outPath, output_format: "webp" },
+      ctx(),
+    );
 
     const saved = await readFile(outPath);
     // RIFF....WEBP, not the PNG bytes saved under a .webp name.
     expect(saved.subarray(0, 4).toString("ascii")).toBe("RIFF");
     expect(saved.subarray(8, 12).toString("ascii")).toBe("WEBP");
+  });
+});
+
+describe("generate_image — prompt checks on the OpenAI path", () => {
+  it("refuses a prompt with no Avoid: line before any request", async () => {
+    const fetchMock = vi.fn();
+    globalThis.fetch = fetchMock as unknown as typeof globalThis.fetch;
+    const { createGenerateImageTool } = await import("../generate-image.js");
+    const tool = createGenerateImageTool(tmpDir, fakeAuth());
+    const result = await tool.execute({ prompt: "a cat sitting on a desk" }, ctx());
+    expect(result).toMatchObject({ isError: true });
+    const text = (result as { content: string }).content;
+    expect(text).toContain("no line starting with Avoid:");
+    expect(text).toContain("No request was sent; nothing was charged.");
+    expect(fetchMock).not.toHaveBeenCalled();
+  });
+
+  it("sends a plain prompt when skip_structure_check is set", async () => {
+    const fetchMock = vi.fn().mockResolvedValue(makeImageResponse([TINY_PNG_B64]));
+    globalThis.fetch = fetchMock as unknown as typeof globalThis.fetch;
+    const { createGenerateImageTool } = await import("../generate-image.js");
+    const tool = createGenerateImageTool(tmpDir, fakeAuth());
+    const result = await tool.execute({ prompt: "a cat", skip_structure_check: true }, ctx());
+    expect(isStructured(result) && result.isError).toBeFalsy();
+    expect(fetchMock).toHaveBeenCalledOnce();
   });
 });

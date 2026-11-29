@@ -9,6 +9,7 @@ import {
   makeImageResponse,
   tmpDir,
   useTempDir,
+  valid,
 } from "./test-helpers.fixtures.js";
 
 vi.mock("@kenkaiiii/gg-ai", async (importOriginal) => ({
@@ -48,7 +49,7 @@ describe("generate_image — retries", () => {
     const { createGenerateImageTool } = await import("../generate-image.js");
     const tool = createGenerateImageTool(tmpDir, fakeAuth(), deps);
 
-    const result = await tool.execute({ prompt: "a cat" }, ctx());
+    const result = await tool.execute({ prompt: valid("a cat") }, ctx());
     expect(isStructured(result)).toBe(true);
     expect(fetchMock).toHaveBeenCalledTimes(3);
     expect(waits).toEqual([200, 400]);
@@ -64,7 +65,7 @@ describe("generate_image — retries", () => {
     const { createGenerateImageTool } = await import("../generate-image.js");
     const tool = createGenerateImageTool(tmpDir, fakeAuth(), deps);
 
-    const result = await tool.execute({ prompt: "a cat" }, ctx());
+    const result = await tool.execute({ prompt: valid("a cat") }, ctx());
     expect(fetchMock).toHaveBeenCalledTimes(5);
     expect(waits).toEqual([200, 400, 800, 1600]);
     expect(await failureText(result)).toContain(
@@ -82,7 +83,7 @@ describe("generate_image — retries", () => {
     const { createGenerateImageTool } = await import("../generate-image.js");
     const tool = createGenerateImageTool(tmpDir, fakeAuth(), deps);
 
-    expect(isStructured(await tool.execute({ prompt: "a cat" }, ctx()))).toBe(true);
+    expect(isStructured(await tool.execute({ prompt: valid("a cat") }, ctx()))).toBe(true);
     expect(fetchMock).toHaveBeenCalledTimes(2);
     expect(waits).toEqual([200]);
   });
@@ -96,7 +97,7 @@ describe("generate_image — retries", () => {
     const { createGenerateImageTool } = await import("../generate-image.js");
     const tool = createGenerateImageTool(tmpDir, fakeAuth(), deps);
 
-    await tool.execute({ prompt: "a cat" }, ctx());
+    await tool.execute({ prompt: valid("a cat") }, ctx());
     expect(fetchMock).toHaveBeenCalledOnce();
     expect(waits).toEqual([]);
   });
@@ -113,7 +114,7 @@ describe("generate_image — retries", () => {
     const { createGenerateImageTool } = await import("../generate-image.js");
     const tool = createGenerateImageTool(tmpDir, fakeAuth(), deps);
 
-    await tool.execute({ prompt: "a cat" }, ctx());
+    await tool.execute({ prompt: valid("a cat") }, ctx());
     expect(waits).toEqual([3000, 7000]);
   });
 
@@ -129,7 +130,7 @@ describe("generate_image — retries", () => {
       },
     });
 
-    const result = await tool.execute({ prompt: "a cat" }, ctx(controller.signal));
+    const result = await tool.execute({ prompt: valid("a cat") }, ctx(controller.signal));
     expect(result).toEqual({ content: "Image generation aborted.", isError: true });
     expect(fetchMock).toHaveBeenCalledOnce();
   });

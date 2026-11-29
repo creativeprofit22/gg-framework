@@ -153,7 +153,7 @@ describe("tool tiering in the system prompt", () => {
         undefined,
         deferred,
       );
-    // generate_image is only registered (and so deferred) with OpenAI auth.
+    // generate_image is only registered (and so deferred) with OpenAI or kie.ai auth.
     const connected = await build(["web_fetch", "generate_image"]);
     expect(connected).toMatch(/- \*\*generate_image\*\*: Make images and animated GIFs/);
     expect(connected).toContain("not code");

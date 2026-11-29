@@ -14,6 +14,7 @@ import {
   makeImageResponse,
   tmpDir,
   useTempDir,
+  valid,
 } from "./test-helpers.fixtures.js";
 
 vi.mock("@kenkaiiii/gg-ai", async (importOriginal) => ({
@@ -35,7 +36,7 @@ describe("generate_image — edit (with image input)", () => {
     const { createGenerateImageTool } = await import("../generate-image.js");
     const tool = createGenerateImageTool(tmpDir, fakeAuth());
     const result = await tool.execute(
-      { prompt: "make the background darker", image: refPath },
+      { prompt: valid("make the background darker"), image: refPath },
       ctx(),
     );
 
@@ -44,7 +45,7 @@ describe("generate_image — edit (with image input)", () => {
     expect(url).toBe("https://api.openai.com/v1/images/edits");
     expect(JSON.parse(fetchMock.mock.calls[0]![1].body)).toEqual({
       images: [{ image_url: `data:image/png;base64,${TINY_PNG_B64}` }],
-      prompt: "make the background darker",
+      prompt: valid("make the background darker"),
       background: "opaque",
       model: "gpt-image-2.6-sunburst",
       quality: "auto",
@@ -64,7 +65,7 @@ describe("generate_image — edit (with image input)", () => {
     const { createGenerateImageTool } = await import("../generate-image.js");
     const tool = createGenerateImageTool(tmpDir, fakeAuth());
     await tool.execute(
-      { prompt: "paint the subject in this style", images: [subject, style] },
+      { prompt: valid("paint the subject in this style"), images: [subject, style] },
       ctx(),
     );
 
@@ -82,11 +83,13 @@ describe("generate_image — edit (with image input)", () => {
     const tool = createGenerateImageTool(tmpDir, fakeAuth());
 
     expect(
-      errorText(await tool.execute({ prompt: "x", image: "a.png", images: ["b.png"] }, ctx())),
+      errorText(
+        await tool.execute({ prompt: valid("x"), image: "a.png", images: ["b.png"] }, ctx()),
+      ),
     ).toContain("not both");
-    expect(errorText(await tool.execute({ prompt: "x", image: "notes.txt" }, ctx()))).toContain(
-      "only PNG, JPEG, GIF, WebP and BMP",
-    );
+    expect(
+      errorText(await tool.execute({ prompt: valid("x"), image: "notes.txt" }, ctx())),
+    ).toContain("only PNG, JPEG, GIF, WebP and BMP");
     expect(fetchMock).not.toHaveBeenCalled();
   });
 
@@ -94,7 +97,7 @@ describe("generate_image — edit (with image input)", () => {
     const { createGenerateImageTool } = await import("../generate-image.js");
     const tool = createGenerateImageTool(tmpDir, fakeAuth());
     const result = await tool.execute(
-      { prompt: "edit this", image: path.join(tmpDir, "nonexistent.png") },
+      { prompt: valid("edit this"), image: path.join(tmpDir, "nonexistent.png") },
       ctx(),
     );
     expect(await failureText(result)).toContain("Could not read");
@@ -110,7 +113,7 @@ describe("generate_image — error handling", () => {
     const { createGenerateImageTool } = await import("../generate-image.js");
     const tool = createGenerateImageTool(tmpDir, auth);
     const result = await tool.execute(
-      { prompt: "a logo", background: "transparent", output_format: "jpeg" },
+      { prompt: valid("a logo"), background: "transparent", output_format: "jpeg" },
       ctx(),
     );
     const text = errorText(result);
@@ -136,7 +139,7 @@ describe("generate_image — error handling", () => {
     globalThis.fetch = fetchMock as unknown as typeof globalThis.fetch;
     const { createGenerateImageTool } = await import("../generate-image.js");
     const tool = createGenerateImageTool(tmpDir, fakeAuth());
-    const result = await tool.execute({ prompt: "a cat", n: 3 }, ctx());
+    const result = await tool.execute({ prompt: valid("a cat"), n: 3 }, ctx());
     const text = await failureText(result);
     expect(text).toContain("no credit left for image generation");
     expect(fetchMock).toHaveBeenCalledOnce();
@@ -147,7 +150,7 @@ describe("generate_image — error handling", () => {
     globalThis.fetch = fetchMock;
     const { createGenerateImageTool } = await import("../generate-image.js");
     const tool = createGenerateImageTool(tmpDir, noAuth());
-    const result = await tool.execute({ prompt: "a cat" }, ctx());
+    const result = await tool.execute({ prompt: valid("a cat") }, ctx());
     const text = await failureText(result);
     expect(text).toContain("needs an OpenAI API key");
     expect(text).toContain("No request was sent");
@@ -163,7 +166,7 @@ describe("generate_image — error handling", () => {
 
     const { createGenerateImageTool } = await import("../generate-image.js");
     const tool = createGenerateImageTool(tmpDir, fakeAuth());
-    const result = await tool.execute({ prompt: "blocked content" }, ctx());
+    const result = await tool.execute({ prompt: valid("blocked content") }, ctx());
     const text = await failureText(result);
     expect(text).toContain("failed");
     expect(text).toContain("moderation");
@@ -181,7 +184,7 @@ describe("generate_image — error handling", () => {
     globalThis.fetch = fetchMock as unknown as typeof globalThis.fetch;
     const { createGenerateImageTool } = await import("../generate-image.js");
     const tool = createGenerateImageTool(tmpDir, fakeAuth());
-    const result = await tool.execute({ prompt: "a cat", n: 3 }, ctx());
+    const result = await tool.execute({ prompt: valid("a cat"), n: 3 }, ctx());
     const text = errorText(result);
     expect(text).toContain("organization may need verification");
     expect(text).toContain("must be verified");
@@ -197,7 +200,7 @@ describe("generate_image — error handling", () => {
 
     const { createGenerateImageTool } = await import("../generate-image.js");
     const tool = createGenerateImageTool(tmpDir, fakeAuth());
-    const result = await tool.execute({ prompt: "something" }, ctx());
+    const result = await tool.execute({ prompt: valid("something") }, ctx());
     expect(await failureText(result)).toContain("no results");
   });
 
@@ -206,7 +209,7 @@ describe("generate_image — error handling", () => {
     ac.abort();
     const { createGenerateImageTool } = await import("../generate-image.js");
     const tool = createGenerateImageTool(tmpDir, fakeAuth());
-    const result = await tool.execute({ prompt: "a cat" }, ctx(ac.signal));
+    const result = await tool.execute({ prompt: valid("a cat") }, ctx(ac.signal));
     expect(await failureText(result)).toContain("aborted");
   });
 });

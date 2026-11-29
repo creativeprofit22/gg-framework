@@ -50,6 +50,8 @@ const SettingsSchema = z.object({
     ])
     .default("anthropic"),
   defaultModel: z.string().optional(),
+  /** generate_image's model id when a call names none (for example gpt-image-2-6/flare-text-to-image). */
+  defaultImageModel: z.string().min(1).optional(),
   maxTokens: z.number().int().min(256).default(16384),
   thinkingEnabled: z.boolean().default(false),
   thinkingLevel: z.enum(["low", "medium", "high", "xhigh", "max", "ultra"]).optional(),

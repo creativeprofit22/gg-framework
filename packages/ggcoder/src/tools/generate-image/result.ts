@@ -26,6 +26,7 @@ export function sizeReport(
   paths: readonly string[],
   dimensions: readonly Dimensions[],
   reportedSizes: ReadonlyArray<string | undefined>,
+  provider = "OpenAI",
 ): string {
   const explicit = requested && requested !== "auto" ? requested : undefined;
   const actual = dimensions.map((d) => (d ? formatDimensions(d) : undefined));
@@ -37,7 +38,7 @@ export function sizeReport(
     })
     .filter((claim): claim is string => claim !== undefined);
   const claimNote =
-    claims.length > 0 ? ` OpenAI's response reported ${[...new Set(claims)].join(", ")}.` : "";
+    claims.length > 0 ? ` ${provider}'s response reported ${[...new Set(claims)].join(", ")}.` : "";
 
   if (actual.some((size) => size === undefined)) {
     return explicit
@@ -50,13 +51,13 @@ export function sizeReport(
       ? (unique[0] ?? "")
       : actual.map((size, i) => `${paths[i] ?? `image ${i + 1}`}: ${size}`).join(", ");
 
-  if (!explicit) return `Size: ${delivered} (size auto, chosen by OpenAI).${claimNote}`;
+  if (!explicit) return `Size: ${delivered} (size auto, chosen by ${provider}).${claimNote}`;
   if (unique.length === 1 && unique[0] === explicit) {
     return `Size: ${explicit}, as requested.${claimNote}`;
   }
   return (
-    `Size mismatch: requested ${explicit}, but OpenAI returned ${delivered}.${claimNote} ` +
-    "The file was saved at its native size with no resizing. Tell the user. OpenAI does not " +
+    `Size mismatch: requested ${explicit}, but ${provider} returned ${delivered}.${claimNote} ` +
+    `The file was saved at its native size with no resizing. Tell the user. ${provider} does not ` +
     "always honour the requested size, so asking again is unlikely to change it and would " +
     "spend more of their credit."
   );

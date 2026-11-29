@@ -18,6 +18,7 @@ import {
   makeImageResponse,
   tmpDir,
   useTempDir,
+  valid,
 } from "./test-helpers.fixtures.js";
 
 vi.mock("@kenkaiiii/gg-ai", async (importOriginal) => ({
@@ -54,7 +55,12 @@ describe("generate_image — saved originals survive failures (Local Fork)", () 
       globalThis.fetch = fetchMock as unknown as typeof globalThis.fetch;
       const { createGenerateImageTool } = await import("../generate-image.js");
       const result = await createGenerateImageTool(tmpDir, fakeAuth()).execute(
-        { prompt: "two icons", n: 2, out_path: path.join(tmpDir, "batch.png"), size: "1024x1024" },
+        {
+          prompt: valid("two icons"),
+          n: 2,
+          out_path: path.join(tmpDir, "batch.png"),
+          size: "1024x1024",
+        },
         ctx(),
       );
       expect(await readFile(first)).toEqual(TINY_PNG);
@@ -96,7 +102,7 @@ describe("generate_image — saved originals survive failures (Local Fork)", () 
     globalThis.fetch = fetchMock as unknown as typeof globalThis.fetch;
     const { createGenerateImageTool } = await import("../generate-image.js");
     const result = await createGenerateImageTool(tmpDir, fakeAuth()).execute(
-      { prompt: "two icons", n: 2, out_path: path.join(tmpDir, "cancel.png") },
+      { prompt: valid("two icons"), n: 2, out_path: path.join(tmpDir, "cancel.png") },
       ctx(controller.signal),
     );
     if (!isStructured(result)) throw new Error("Expected structured partial result");
@@ -121,7 +127,7 @@ describe("generate_image — saved originals survive failures (Local Fork)", () 
     globalThis.fetch = fetchMock as unknown as typeof globalThis.fetch;
     const { createGenerateImageTool } = await import("../generate-image.js");
     const result = await createGenerateImageTool(tmpDir, fakeAuth()).execute(
-      { prompt: "two icons", n: 2, out_path: path.join(tmpDir, "preview.png") },
+      { prompt: valid("two icons"), n: 2, out_path: path.join(tmpDir, "preview.png") },
       ctx(),
     );
     if (!isStructured(result)) throw new Error("Expected structured partial result");
@@ -148,7 +154,7 @@ describe("generate_image — saved originals survive failures (Local Fork)", () 
       .mockResolvedValue(makeImageResponse([TINY_PNG_B64])) as unknown as typeof globalThis.fetch;
     const { createGenerateImageTool } = await import("../generate-image.js");
     const result = await createGenerateImageTool(tmpDir, fakeAuth()).execute(
-      { prompt: "edit", image: source, out_path: source },
+      { prompt: valid("edit"), image: source, out_path: source },
       ctx(),
     );
     expect(await failureText(result)).toContain("EEXIST");
@@ -184,7 +190,7 @@ describe("generate_image — saved originals survive failures (Local Fork)", () 
                   type: "tool_call",
                   id: "images",
                   name: "generate_image",
-                  args: { prompt: "two colours", n: 2, out_path: outPath },
+                  args: { prompt: valid("two colours"), n: 2, out_path: outPath },
                 },
               ],
             },

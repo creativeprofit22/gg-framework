@@ -11,6 +11,7 @@ import {
   textBlocks,
   tmpDir,
   useTempDir,
+  valid,
 } from "./test-helpers.fixtures.js";
 
 useTempDir();
@@ -32,7 +33,7 @@ describe("generate_image — delivered size", () => {
     const tool = createGenerateImageTool(tmpDir, fakeAuth());
     const result = await tool.execute(
       {
-        prompt: "cut out the turntable",
+        prompt: valid("cut out the turntable"),
         image: refPath,
         size: "2048x2048",
         background: "transparent",
@@ -75,7 +76,7 @@ describe("generate_image — delivered size", () => {
       ) as unknown as typeof globalThis.fetch;
     const { createGenerateImageTool } = await import("../generate-image.js");
     const tool = createGenerateImageTool(tmpDir, fakeAuth());
-    const result = await tool.execute({ prompt: "an icon", size: "1024x1024" }, ctx());
+    const result = await tool.execute({ prompt: valid("an icon"), size: "1024x1024" }, ctx());
     expect(textBlocks(result)[1]).toBe("Size: 1024x1024, as requested.");
   });
 
@@ -88,7 +89,7 @@ describe("generate_image — delivered size", () => {
       ) as unknown as typeof globalThis.fetch;
     const { createGenerateImageTool } = await import("../generate-image.js");
     const tool = createGenerateImageTool(tmpDir, fakeAuth());
-    const result = await tool.execute({ prompt: "a banner" }, ctx());
+    const result = await tool.execute({ prompt: valid("a banner") }, ctx());
     expect(textBlocks(result)[1]).toBe("Size: 1536x1024 (size auto, chosen by OpenAI).");
   });
 });

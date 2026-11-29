@@ -84,20 +84,25 @@ export function isStructured(
   return typeof result !== "string";
 }
 
-/** A fake auth that always resolves the OpenAI API key successfully. */
-export function fakeAuth(): GenerateImageAuth & { hasProviderAuth(p: string): Promise<boolean> } {
+/** The negative line every checked prompt needs. */
+export const AVOID_LINE = "\nAvoid: blurry edges, watermarks";
+/** A prompt that passes generate_image's structure check. */
+export const valid = (prompt: string): string => `${prompt}${AVOID_LINE}`;
+
+/** A fake auth with only an OpenAI API key connected. */
+export function fakeAuth(): GenerateImageAuth {
   return {
     async resolveApiKey() {
       return { accessToken: "test-token" };
     },
-    async hasProviderAuth() {
-      return true;
+    async hasProviderAuth(provider: string) {
+      return provider === "openai";
     },
   };
 }
 
 /** A fake auth with no OpenAI API key (no OpenAI, or only the ChatGPT plan). */
-export function noAuth(): GenerateImageAuth & { hasProviderAuth(p: string): Promise<boolean> } {
+export function noAuth(): GenerateImageAuth {
   return {
     async resolveApiKey() {
       throw new Error("Not logged in to openai");

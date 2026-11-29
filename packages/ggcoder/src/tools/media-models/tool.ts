@@ -2,7 +2,7 @@ import type { AgentTool, StructuredToolResult, ToolContext } from "@kenkaiiii/gg
 import { KIE_AUTH_KEY } from "@kenkaiiii/gg-core";
 import { createKieClient, type KieClient, type KieClientOptions } from "../../media/kie/client.js";
 import { collectMediaModels } from "../../media/model-listing.js";
-import { OPENAI_GENERATION_MODEL } from "../../media/openai/models.js";
+import { defaultImageModelId } from "../generate-image/model-choice.js";
 import { formatListing } from "./format.js";
 import { MediaModelsParams, type MediaModelsArgs } from "./params.js";
 
@@ -83,8 +83,11 @@ export function createMediaModelsTool(
       }
       if (planOnly) listing = { ...listing, notes: [CHATGPT_PLAN_ONLY_NOTE, ...listing.notes] };
       const providers = [openai ? "OpenAI" : "", kie ? "kie.ai" : ""].filter(Boolean);
-      const defaultModelId =
-        options.getDefaultImageModel?.() ?? (openai ? OPENAI_GENERATION_MODEL.id : undefined);
+      const defaultModelId = defaultImageModelId({
+        setting: options.getDefaultImageModel?.(),
+        hasKie: kie !== undefined,
+        hasOpenAI: openai,
+      });
       return {
         content: formatListing(listing, {
           detail: args.model !== undefined,

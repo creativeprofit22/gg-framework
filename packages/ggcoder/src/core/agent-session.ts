@@ -1558,6 +1558,7 @@ export class AgentSession {
       researchSources: this.researchSources,
       sideWebSearch: (request) => this.runSideWebSearch(request),
       authStorage: this.authStorage,
+      getDefaultImageModel: () => this.settingsManager.get("defaultImageModel"),
       onFileMutated: (filePath) => {
         this.verifyPlanLoader?.noteFileMutated(filePath);
         const relative = path.relative(this.cwd, filePath) || path.basename(filePath);

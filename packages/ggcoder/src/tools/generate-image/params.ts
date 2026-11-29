@@ -11,7 +11,44 @@ export const GIF_MAX_FRAME_MS = 2000;
 export const MAX_EDIT_IMAGES = 5;
 
 export const GenerateImageParams = z.object({
-  prompt: z.string().describe("Text description of the image to generate or the edit to apply"),
+  prompt: z
+    .string()
+    .describe(
+      "What to draw or change, then one line starting `Avoid:` listing what to leave out. " +
+        "No size, ratio or resolution wording; set those in `options`.",
+    ),
+  model: z
+    .string()
+    .min(1)
+    .optional()
+    .describe("Model id from media_models. Default: the configured default (GPT Image 2.6 Flare)."),
+  options: z
+    .record(z.string(), z.union([z.string(), z.number(), z.boolean()]))
+    .optional()
+    .describe("Model options by name with values from media_models (e.g. aspect_ratio, quality)."),
+  references: z
+    .array(z.string())
+    .min(1)
+    .optional()
+    .describe(
+      "Reference image paths; picks the model's image-to-image version. Not with `image`/`images`.",
+    ),
+  prompt_target_chars: z
+    .number()
+    .int()
+    .positive()
+    .optional()
+    .describe("Wanted prompt length in characters; the prompt must land within the tolerance."),
+  prompt_tolerance: z
+    .number()
+    .min(0)
+    .max(1)
+    .optional()
+    .describe("Allowed share off `prompt_target_chars` (default 0.1)."),
+  skip_structure_check: z
+    .boolean()
+    .optional()
+    .describe("Skip the `Avoid:` line and size-wording checks; the length limit still applies."),
   image: z
     .string()
     .optional()

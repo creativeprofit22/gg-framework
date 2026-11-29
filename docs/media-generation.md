@@ -2,7 +2,7 @@
 
 ## Overview
 
-The `generate_image` tool creates and edits images through OpenAI's Image API. It is registered in `packages/ggcoder/src/tools/index.ts` with `createGenerateImageTool` whenever OpenAI is connected (`hasProviderAuth("openai")`), so a ChatGPT plan sign-in alone is enough to register it. Calls still need an OpenAI API key, because the ChatGPT plan does not serve image generation: without one, the tool returns a "needs an OpenAI API key" error before sending any request.
+The `generate_image` tool creates and edits images through kie.ai or OpenAI image models, whatever chat provider is active. It is registered in `packages/ggcoder/src/tools/index.ts` with `createGenerateImageTool` whenever OpenAI or kie.ai is connected (`hasProviderAuth`), in the same slot either way so no tool moves (prompt cache). The model id picks the provider: OpenAI's own ids (`gpt-image-2.6-flare`, `gpt-image-2.6-sunburst`) go to OpenAI, every other id to kie.ai. OpenAI calls still need an OpenAI API key (the ChatGPT plan does not serve image generation) and kie.ai calls a kie.ai key; a missing key is reported before any request.
 
 `packages/ggcoder/src/tools/generate-image.ts` is the public entry point. It only re-exports from the `generate-image/` folder, so existing `./generate-image.js` imports keep working.
 
@@ -15,7 +15,11 @@ The tool is in `packages/ggcoder/src/tools/generate-image/`; provider code is in
 - `sprite-sheet.ts`: the fallback used when OpenAI refuses native GIF output. It picks a grid, builds a sprite-sheet request, and cuts the sheet into a looping GIF.
 - `save.ts`: helpers for output paths and formats. These are the default `.gg/generated/` path, media types, GIF detection, extension swaps and batch file numbering.
 - `result.ts`: the size report (requested size versus the size delivered) and `buildImageResult`, which builds the previews, the history copies and the text blocks the agent sees.
-- `tool.ts`: `createGenerateImageTool`, the thin layer. It checks the inputs, resolves the API key, creates the adapter, picks the model (`modelFor`), reads the reference files, checks the options with `validateMediaChoices`, runs one `adapter.generate` call per image, saves each file before the next call starts, and turns failures into tool errors (known provider errors through `adapter.describeError`).
+- `model-choice.ts`: `chooseImageModel` (provider and model id for one call) and `defaultImageModelId` (also used by `media_models` for its `(default)` marker).
+- `pre-submit.ts`: `runPreSubmitChecks` (the fixed check order, below), `mergeLegacyOptions` and the cost-guard hook type (`BeforeSubmitHook`, default `allowEverySubmit`).
+- `openai-run.ts`: the OpenAI reference reader and the save loop: one `adapter.generate` call per image, each file saved before the next call starts, known provider errors through `adapter.describeError`.
+- `kie-run.ts`: the kie.ai run: uploads, `runKieJob`, reading the saved files and building the result, and turning each job outcome into a tool result.
+- `tool.ts`: `createGenerateImageTool`, the thin layer. It checks argument mistakes, picks the model, merges options, resolves the key, runs the pre-submit checks and hands off to `openai-run.ts` or `kie-run.ts`.
 
 ## Tests layout
 
@@ -28,9 +32,48 @@ The tests are next to the modules in the same folder and import the public entry
 - `edit-errors.test.ts`: edits and error handling.
 - `saved-originals.test.ts`: saved files are kept when a later step fails or is cancelled.
 - `gif.test.ts`: animated GIFs and the sprite-sheet fallback.
+- `model-choice.test.ts`: default model and provider choice.
+- `kie.test.ts`: the kie.ai path against the fake kie.ai server: success (path, credits, time, preview, result shape), references and the image-to-image switch, a kie.ai 422, a time-out and a cancel with the job id.
+- `kie-prechecks.test.ts`: every refusal before submit (prompt length, target band, structure, unknown option, bad value, option clash, reference count, format and missing file, `n > 1`, cost guard), each with no upload or submit request.
+- `kie-helpers.fixtures.ts`: the fake kie.ai setup for those two files.
 - `src/media/openai/models.test.ts`: the OpenAI model descriptions pass the contract validator and match the tool's schema.
 
-`failureText` runs a result through the real agent loop with a mocked `stream`. Any test file that uses it must include its own `vi.mock("@kenkaiiii/gg-ai", …)` block at the top, because vitest applies mocks per test file.
+`failureText` runs a result through the real agent loop with a mocked `stream`. Any test file that uses it must include its own `vi.mock("@kenkaiiii/gg-ai", …)` block at the top, because vitest applies mocks per test file. OpenAI tests build prompts with `valid(...)` from the fixtures, which appends an `Avoid:` line so they pass the structure check.
+
+## Calling `generate_image`
+
+### Parameters
+
+- `prompt`: what to draw or change, then one line starting `Avoid:` with what to leave out (see `docs/media-prompt-template.md`).
+- `model`: a model id from `media_models`; default below.
+- `options`: model options by name (string, number or true/false), with values from `media_models`, for example `aspect_ratio`, `resolution`, `quality`.
+- `references`: reference image paths. Not together with `image`/`images`.
+- `prompt_target_chars` and `prompt_tolerance` (0–1, default 0.1): the prompt must land within the target band.
+- `skip_structure_check`: turns off the `Avoid:` and size-wording checks; the length limit always applies.
+- `out_path`: a file or folder; default `.gg/generated/<timestamp>.<ext>`.
+- Older parameters still work: `image`, `images`, `size`, `quality`, `background`, `output_format`, `gif` and `n`. `size`, `quality`, `background`, `output_format` and the `gif` frame fields are merged into `options` by name (on OpenAI, png/jpeg/webp `output_format` stays a local re-encode); setting the same name in both places is an error. `n > 1` works on OpenAI only; on kie.ai it is refused before anything is sent.
+
+### Model choice
+
+1. `model` when given.
+2. The `defaultImageModel` setting in the global `~/.gg` settings file (not per project).
+3. `gpt-image-2-6/flare-text-to-image` on kie.ai when a kie.ai key is connected, else OpenAI's `gpt-image-2.6-flare`.
+
+With reference images, a kie.ai `*-text-to-image` id becomes its `*-image-to-image` sibling, and OpenAI uses its edit model. If that sibling doesn't exist, the spec fetch reports it before anything is sent. References go to the model's image input taking the most files (`input_urls` on Flare), as a list or a single link depending on the raw spec.
+
+### Order of checks
+
+Fixed in `runPreSubmitChecks`, for both providers:
+
+1. Prompt: `checkPrompt` with the model's limit, the optional target band and (unless skipped) the structure check.
+2. Options and references: `validateMediaChoices` for options, then the reference files (kie.ai: `checkReferences`; OpenAI: the files are read and checked against the edit model).
+3. Cost guard: the `beforeSubmit` hook from `createGenerateImageTool`'s options. Until the cost guard phase it allows everything; a refusal stops the call.
+
+Any failure here returns an error ending "No request was sent; nothing was charged." Only then come uploads, submit, wait and download (kie.ai) or the Image API calls (OpenAI).
+
+### kie.ai path
+
+The spec is read through the client's cache (`media/kie/image-input.ts`: `loadKieImageSpec`, `buildKieImageInput`), then `kie-run.ts` uploads the references, runs `runKieJob` and reads the saved files. The result keeps the OpenAI shape: the first text block is `Generated image → <path>` (restored history reads it), then the size, then `kie.ai job <id>: credits used <n>; generation time <s>.`, then the preview image, with `imageResult` and `details` (`provider`, `jobId`, `creditsUsed`, `durationSec`, `savedPaths`). A non-raster result (for example svg) is saved and named by path without a preview. A kie.ai rejection at submit (422 and others) says no job was created and nothing was charged; time-out, cancel and failed downloads name the job id so it can be collected later.
 
 ## Listing models (`media_models`)
 
@@ -54,7 +97,7 @@ A model whose spec is missing (`openapi: null`), can't be parsed, or couldn't be
 
 ### Gating and default marker
 
-The tool is registered in `tools/index.ts` only when OpenAI or kie.ai is connected, and it is pushed after every other tool so no existing tool moves (prompt cache). It is a deferred tool (`tool-tiers.ts`), loaded through `tool_search`. At run time it checks both providers again. OpenAI counts only when an OpenAI API key resolves, because `generate_image` needs one: with a ChatGPT-plan sign-in alone, OpenAI models are left out and a note says an API key is needed, and if kie.ai isn't connected either the tool returns an error with that explanation. With neither provider connected it returns an error. The `(default)` marker comes from the optional `getDefaultImageModel` option of `createTools`; without it, OpenAI's generation model is marked when an OpenAI API key is connected, because that is what `generate_image` uses.
+The tool is registered in `tools/index.ts` only when OpenAI or kie.ai is connected, and it is pushed after every other tool so no existing tool moves (prompt cache). It is a deferred tool (`tool-tiers.ts`), loaded through `tool_search`. At run time it checks both providers again. OpenAI counts only when an OpenAI API key resolves, because `generate_image` needs one: with a ChatGPT-plan sign-in alone, OpenAI models are left out and a note says an API key is needed, and if kie.ai isn't connected either the tool returns an error with that explanation. With neither provider connected it returns an error. The `(default)` marker follows `generate_image`'s own default (`defaultImageModelId`): the `defaultImageModel` setting, else kie.ai's GPT Image 2.6 Flare when kie.ai is connected, else OpenAI's generation model when an OpenAI API key is connected.
 
 ### Cache behaviour
 
@@ -67,15 +110,15 @@ Tests (`media/model-listing.test.ts`, `tools/media-models/tool.test.ts`, `tools/
 Each image provider is one adapter under `packages/ggcoder/src/media/`, described with `@kenkaiiii/gg-core/media` data. OpenAI is the first one.
 
 - `image-adapter.ts`: the seam every image provider implements. `ImageAdapter` has the `provider` and its `models` (contract data), the `responseFormat` it answers in, `modelFor(task)` (`text-to-image` or `image-to-image`), `generate(job)` returning an `ImageBatch` (decoded images plus the size the provider reports), `isGifRefusal(err)` and `describeError(err)` (a user-facing message for a known error, or undefined). An `ImageJob` carries the model, prompt, options by contract name, reference bytes and the abort signal.
-- `openai/models.ts`: `OPENAI_MEDIA_PROVIDER` and the two models as `MediaModel` data: `gpt-image-2.6-flare` for generation and `gpt-image-2.6-sunburst` for edits (one to five `images` references). Options use the API field names: `background` (default opaque), `quality` (default auto), `size` (default auto), `output_format` (only `gif` is sent; png, jpeg and webp are re-encoded locally), `frame_count` and `frame_duration_ms`. `promptMaxChars` is informational; the tool doesn't pass the prompt to the validator, so it sets no prompt limit.
+- `openai/models.ts`: `OPENAI_MEDIA_PROVIDER` and the two models as `MediaModel` data: `gpt-image-2.6-flare` for generation and `gpt-image-2.6-sunburst` for edits (one to five `images` references). Options use the API field names: `background` (default opaque), `quality` (default auto), `size` (default auto), `output_format` (only `gif` is sent; png, jpeg and webp are re-encoded locally), `frame_count` and `frame_duration_ms`. `promptMaxChars` (32,000) is the limit the prompt check enforces.
 - `openai/request.ts`: the endpoint URL, model names, the HTTP call (`callImageEndpoint`, global `fetch` with the retry policy from `tools/generate-image/retry.ts`), response parsing, and the typed errors for no access (403), no credit (429) and a GIF refusal (400), plus their user-facing messages.
 - `openai/adapter.ts`: `createOpenAIImageAdapter({ apiKey, retry })`. It builds the request body (filling unset options from the model defaults, in the key order the API has always received), picks `generations` or `edits`, and maps the typed errors to their messages.
 - `prompt-check.ts`: the pure prompt check meant to run before anything is sent; `tools/generate-image/tool.ts` does not call it yet. `checkPrompt` counts characters by Unicode code point, enforces the lower of 32,000 and the model's `promptMaxChars`, an optional target length band, and a structure check (one `Avoid:` line with text on both sides, no image-size wording) that can be skipped per request. The prompt shape it expects is in [media-prompt-template.md](media-prompt-template.md).
 
-### Adding a second image provider (for example kie.ai)
+### Adding another image provider
 
-- Add `media/<provider>/` with its models as `MediaModel` data and an adapter implementing `ImageAdapter`. Its own errors and messages stay inside the adapter; reuse `retry.ts` if its retry rules fit.
-- In `tool.ts`, choose the adapter instead of always creating the OpenAI one, and keep the auth gating in `tools/index.ts` in step. The option checks, the save loop, `save.ts`, `sprite-sheet.ts` and `result.ts` work with any adapter.
+- kie.ai does not use `ImageAdapter`: its models come from live specs and run as background jobs, so `tool.ts` dispatches to `kie-run.ts` instead.
+- A new provider with static models and direct replies can add `media/<provider>/` with `MediaModel` data and an `ImageAdapter`; keep its errors inside the adapter. Add its ids to `chooseImageModel` and its key to the gating in `tools/index.ts`, and run it through `runPreSubmitChecks` like the others.
 - `media/openai/request.ts` imports `retry.ts` from `tools/` for now; move it into `media/` if a second adapter shares it.
 - Keep every file under 800 lines with one purpose each, and update this doc when the layout changes.
 
@@ -139,7 +182,7 @@ A model is listed but not usable, with a plain reason, when its `openapi` is `nu
 
 ## kie.ai client
 
-The request layer for kie.ai lives in `packages/ggcoder/src/media/kie/`. The `media_models` tool uses its catalog and spec calls; job and upload calls are not wired into a tool yet.
+The request layer for kie.ai lives in `packages/ggcoder/src/media/kie/`. The `media_models` tool uses its catalog and spec calls; `generate_image` also uses its job and upload calls.
 
 - `client.ts`: `createKieClient({ apiKey })` returns `request`, `listModels`, `getModelSpec` and `getCredits`. Requests go to `https://api.kie.ai` through gg-ai's `providerFetch` with `Authorization: Bearer <key>`, JSON headers and the GG Coder user agent.
 - Uploads go to a second host, `https://kieai.redpandaai.co` (`KIE_UPLOAD_BASE_URL`; `uploadBaseUrl` overrides it), with the same key: pass `host: "upload"` to `request`. A `form` option sends a multipart `FormData` body instead of JSON; fetch then sets the content type with its boundary. Upload replies go through the same body-`code` checks, retries and error messages.
@@ -183,7 +226,7 @@ kie.ai's discovery endpoints (models, schema, price, success-rate) share 1 reque
 
 ## kie.ai reference uploads
 
-kie.ai models take reference images and videos as hosted links, so local files are uploaded first. `uploads.ts` checks them against the chosen `MediaModel`, then uploads them. It is not wired into a tool yet.
+kie.ai models take reference images and videos as hosted links, so local files are uploaded first. `uploads.ts` checks them against the chosen `MediaModel`, then uploads them. `generate_image` uses it for kie.ai references.
 
 - `uploadReferences({ client, model, alternative, references, jobId?, signal? })` takes `{ input, path }` pairs, where `input` is the model's reference input (for example `input_urls`, `image_urls` or `video_urls`). It returns `{ jobId, uploadedAt, usableUntil, links }`, where `links` maps each input to its hosted links in the order given.
 - Files up to 10 MiB (`KIE_BASE64_MAX_BYTES`, inclusive) go to `POST /api/file-base64-upload` as a data URL with the file's MIME type. Larger files go to `POST /api/file-stream-upload` as multipart, streamed from disk so big videos are never read into memory. A 429 retry sends the whole file again.
@@ -204,11 +247,11 @@ kie.ai models take reference images and videos as hosted links, so local files a
 - Nothing is cached between calls: every job uploads its files again.
 - kie.ai deletes uploads after 24 hours. `usableUntil` is the upload start plus 24 hours minus a 1-hour margin. Read links through `referenceLinks(uploaded)`, which refuses them after that time with "The uploaded reference links have expired …; upload them again for this job."
 - If kie.ai sends no `http(s)` download link, or rejects a file, the error names the file (`Couldn't upload <name>: …`) and keeps kie.ai's code. Cancelling stops before the next file.
-- Whether an input takes one link or a list is decided by the job builder in a later phase; `links` always holds lists.
+- `links` always holds lists; `buildKieImageInput` sends one link or a list depending on the input's type in the raw spec.
 
 ## Waiting for results
 
-kie.ai jobs run in the background, so GG Coder has to check back for the result. Instead of checking every few seconds, it checks when the job is likely done, based on how long that model really takes. The pieces are in `packages/ggcoder/src/media/` and are not wired into a tool yet.
+kie.ai jobs run in the background, so GG Coder has to check back for the result. Instead of checking every few seconds, it checks when the job is likely done, based on how long that model really takes. The pieces are in `packages/ggcoder/src/media/`; `generate_image` uses them through `runKieJob`.
 
 - `wait-schedule.ts`: the pure scheduler. `nextCheck(...)` returns the next check time or "give up"; it does no I/O.
 - `wait-for-job.ts`: `waitForMediaJob({ kind, typicalMs, poll, clock?, signal? })` sleeps until each check, calls `poll`, and returns the first `success` or `fail` result. On giving up it throws `MediaWaitTimeoutError` with a plain message, such as "Gave up after waiting 5m: the job was still generating." Cancelling stops the wait.
@@ -240,7 +283,7 @@ Every number above lives in `MEDIA_WAIT_CONFIG` in `wait-schedule.ts`. Tests pas
 
 ## kie.ai jobs
 
-`packages/ggcoder/src/media/kie/` runs a kie.ai job from submit to saved files. It is not wired into a tool yet.
+`packages/ggcoder/src/media/kie/` runs a kie.ai job from submit to saved files; `generate_image` calls it through `tools/generate-image/kie-run.ts`.
 
 - `jobs.ts`: `runKieJob({ client, model, input, kind, outPath?, cwd, clock?, fetch?, timingsFile?, signal? })` reads the typical time for `timingKey(model, input)`, submits, waits with `waitForMediaJob`, then saves the results. `resumeKieJob({ client, taskId, kind, … })` collects a job by id. `submitKieJob` and `checkKieJob` are the single calls underneath.
 - `job-results.ts`: `parseKieRecord(data)` and `mapKieState(state)` turn a `recordInfo` reply into plain fields. Pure, no I/O.

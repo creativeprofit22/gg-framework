@@ -13,6 +13,7 @@ import {
   makeAnimatedGif,
   tmpDir,
   useTempDir,
+  valid,
 } from "./test-helpers.fixtures.js";
 
 useTempDir();
@@ -27,7 +28,7 @@ describe("generate_image — animated GIF", () => {
     const { createGenerateImageTool } = await import("../generate-image.js");
     const tool = createGenerateImageTool(tmpDir, fakeAuth());
     const result = await tool.execute(
-      { prompt: "a blinking lantern", gif: { frame_count: 2, frame_duration_ms: 200 } },
+      { prompt: valid("a blinking lantern"), gif: { frame_count: 2, frame_duration_ms: 200 } },
       ctx(),
     );
 
@@ -77,7 +78,7 @@ describe("generate_image — animated GIF", () => {
       ) as unknown as typeof globalThis.fetch;
     const { createGenerateImageTool } = await import("../generate-image.js");
     const tool = createGenerateImageTool(tmpDir, fakeAuth());
-    const result = await tool.execute({ prompt: "a blinking lantern", gif: {} }, ctx());
+    const result = await tool.execute({ prompt: valid("a blinking lantern"), gif: {} }, ctx());
     if (!isStructured(result)) throw new Error("Expected a structured result");
     const stored = result.imageResult?.images[0];
     const live = (result.details as { imagePreviews: Array<{ mediaType: string }> })
@@ -94,7 +95,7 @@ describe("generate_image — animated GIF", () => {
 
     const { createGenerateImageTool } = await import("../generate-image.js");
     const tool = createGenerateImageTool(tmpDir, fakeAuth());
-    await tool.execute({ prompt: "a wave", gif: {} }, ctx());
+    await tool.execute({ prompt: valid("a wave"), gif: {} }, ctx());
 
     const body = JSON.parse(fetchMock.mock.calls[0]![1].body as string);
     expect(body.output_format).toBe("gif");
@@ -108,7 +109,10 @@ describe("generate_image — animated GIF", () => {
 
     const { createGenerateImageTool } = await import("../generate-image.js");
     const tool = createGenerateImageTool(tmpDir, fakeAuth());
-    const result = await tool.execute({ prompt: "x", gif: {}, output_format: "webp" }, ctx());
+    const result = await tool.execute(
+      { prompt: valid("x"), gif: {}, output_format: "webp" },
+      ctx(),
+    );
 
     expect(fetchMock).not.toHaveBeenCalled();
     expect(errorText(result)).toContain("leave `output_format` unset");
@@ -152,7 +156,7 @@ describe("generate_image — animated GIF", () => {
     const { createGenerateImageTool } = await import("../generate-image.js");
     const tool = createGenerateImageTool(tmpDir, fakeAuth());
     const result = await tool.execute(
-      { prompt: "a colour cycle", gif: { frame_count: 4, frame_duration_ms: 100 }, n: 2 },
+      { prompt: valid("a colour cycle"), gif: { frame_count: 4, frame_duration_ms: 100 }, n: 2 },
       ctx(),
     );
 
@@ -213,7 +217,7 @@ describe("generate_image — animated GIF", () => {
       ) as unknown as typeof globalThis.fetch;
     const { createGenerateImageTool } = await import("../generate-image.js");
     const tool = createGenerateImageTool(tmpDir, fakeAuth());
-    const result = await tool.execute({ prompt: "x", gif: { frame_count: 4 } }, ctx());
+    const result = await tool.execute({ prompt: valid("x"), gif: { frame_count: 4 } }, ctx());
     expect(isStructured(result)).toBe(true);
     if (!isStructured(result)) return;
     const [saved] = extractToolImagePaths((result.content[0] as { text: string }).text);
@@ -233,7 +237,7 @@ describe("generate_image — animated GIF", () => {
     globalThis.fetch = fetchMock as unknown as typeof globalThis.fetch;
     const { createGenerateImageTool } = await import("../generate-image.js");
     const tool = createGenerateImageTool(tmpDir, fakeAuth());
-    const result = await tool.execute({ prompt: "x", gif: {} }, ctx());
+    const result = await tool.execute({ prompt: valid("x"), gif: {} }, ctx());
     expect(fetchMock).toHaveBeenCalledOnce();
     expect(errorText(result)).toContain("frame_count for GIF must be at least 2.");
   });
@@ -254,7 +258,7 @@ describe("generate_image — animated GIF", () => {
 
     const { createGenerateImageTool } = await import("../generate-image.js");
     const tool = createGenerateImageTool(tmpDir, fakeAuth());
-    const result = await tool.execute({ prompt: "x", gif: {}, out_path: "anim.gif" }, ctx());
+    const result = await tool.execute({ prompt: valid("x"), gif: {}, out_path: "anim.gif" }, ctx());
 
     expect(isStructured(result)).toBe(true);
     if (!isStructured(result)) return;

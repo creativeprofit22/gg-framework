@@ -41,7 +41,7 @@ export const TOOL_PROMPT_HINTS: Record<string, string> = {
   skill: "Load a named skill's instructions.",
   tool_search: "Load on-demand and integration tools by capability.",
   generate_image:
-    "Make images and animated GIFs (OpenAI); use it, not code, when asked for a picture or GIF.",
+    "Make images and animated GIFs (kie.ai or OpenAI); use it, not code, when asked for a picture or GIF.",
   media_models: "Image/video model list with option values; use before choosing generate options.",
   steroids: "Current open-source code, when it may be newer than your training.",
   tauri_package: "Package/verify Tauri v2 apps.",

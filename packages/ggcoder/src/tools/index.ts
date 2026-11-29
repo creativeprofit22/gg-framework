@@ -162,12 +162,11 @@ export interface CreateToolsOptions {
   editImpact?: boolean;
   /**
    * Auth storage for conditional tool registration. When provided AND the user
-   * has OpenAI connected, the `generate_image` tool is registered — letting the
-   * agent generate/edit images via OpenAI's Image API regardless of the active
-   * chat provider. Omitted by callers that don't want image generation.
+   * has OpenAI or kie.ai connected, `generate_image` is registered, whatever the
+   * active chat provider. Omitted by callers that don't want image generation.
    */
-  authStorage?: GenerateImageAuth & { hasProviderAuth(provider: string): Promise<boolean> };
-  /** The configured default image model id, marked "(default)" by `media_models`. */
+  authStorage?: GenerateImageAuth;
+  /** The default image model id: used by `generate_image`, marked "(default)" by `media_models`. */
   getDefaultImageModel?: () => string | undefined;
   /**
    * Lazily read the workspace write-guard settings (allowOutsideWorkspaceWrites).
@@ -544,13 +543,17 @@ export async function createTools(
     tools.push(createExitPlanTool(cwd, opts.onExitPlan, opts.researchSources));
   }
 
-  // Conditionally register the image generation tool — only when OpenAI auth
-  // is connected. The tool always uses OpenAI's Image API regardless of the
-  // active chat provider, so it's purely gated on OpenAI being logged in.
+  // Image generation runs on OpenAI or kie.ai whatever the chat provider, so it is
+  // registered when either is connected.
   if (opts?.authStorage) {
+    const auth = opts.authStorage;
     try {
-      if (await opts.authStorage.hasProviderAuth("openai")) {
-        tools.push(createGenerateImageTool(cwd, opts.authStorage));
+      if ((await auth.hasProviderAuth("openai")) || (await auth.hasProviderAuth(KIE_AUTH_KEY))) {
+        tools.push(
+          createGenerateImageTool(cwd, auth, undefined, {
+            getDefaultImageModel: opts.getDefaultImageModel,
+          }),
+        );
       }
     } catch {
       // Auth not loaded yet or check failed — skip the tool silently.

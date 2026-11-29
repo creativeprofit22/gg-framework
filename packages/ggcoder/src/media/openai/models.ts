@@ -16,7 +16,7 @@ export const OPENAI_MEDIA_PROVIDER: MediaProvider = {
 };
 
 const PRICE_NOTE = "Billed per image to the OpenAI API key; see platform.openai.com/pricing.";
-// OpenAI's documented prompt limit for GPT Image models; informational, the tool doesn't enforce it.
+// OpenAI's documented prompt limit for GPT Image models; generate_image's prompt check enforces it.
 const PROMPT_MAX_CHARS = 32000;
 
 // Names match the Image API request fields.

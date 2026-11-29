@@ -49,3 +49,14 @@ describe("media_models registration", () => {
     expect(others).toEqual((await toolNames([])).filter((n) => n !== "generate_image"));
   });
 });
+
+describe("generate_image registration", () => {
+  it("is registered once for OpenAI-only and kie.ai-only auth, in the same slot", async () => {
+    const openai = await toolNames(["openai"]);
+    const kie = await toolNames(["kie"]);
+    expect(await toolNames([])).not.toContain("generate_image");
+    expect(kie.filter((n) => n === "generate_image")).toHaveLength(1);
+    expect(kie.indexOf("generate_image")).toBe(openai.indexOf("generate_image"));
+    expect(kie).toEqual(openai);
+  });
+});

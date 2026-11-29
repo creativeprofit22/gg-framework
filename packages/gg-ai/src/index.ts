@@ -31,6 +31,9 @@ export type {
   ProviderRerankResponse,
 } from "./embed-types.js";
 
+// Provider HTTP transport (no undici 300s header/body caps)
+export { providerFetch } from "./utils/provider-fetch.js";
+
 // Provider registry
 export { providerRegistry } from "./provider-registry.js";
 export {

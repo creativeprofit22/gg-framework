@@ -324,6 +324,8 @@ export class SettingsManager {
   private raw: Record<string, unknown> = {};
   /** Keys whose value this build rejected and nothing has set since: kept as they were. */
   private rejected = new Set<string>();
+  /** Keys set through set() since the last save; others hand-edited in the file win over the snapshot. */
+  private dirty = new Set<keyof Settings>();
 
   constructor(filePath?: string) {
     this.filePath = filePath ?? getAppPaths().settingsFile;
@@ -341,6 +343,7 @@ export class SettingsManager {
     const parsed = parseSettings(this.raw);
     this.settings = parsed.settings;
     this.rejected = new Set(parsed.rejected);
+    this.dirty.clear();
     this.loaded = true;
     return this.settings;
   }
@@ -348,28 +351,58 @@ export class SettingsManager {
   async save(ownBuiltinMcpServers = false): Promise<void> {
     await fs.mkdir(path.dirname(this.filePath), { recursive: true });
     await withFileLock(this.filePath, async () => {
-      // Built-in MCP state is written by other managers (the MCP panel); a stale snapshot here re-enabled them.
-      if (!ownBuiltinMcpServers) {
-        let fresh: Record<string, unknown> | undefined;
-        try {
-          fresh = await this.readRawFile();
-        } catch {
-          fresh = undefined;
-        }
-        if (fresh) {
-          const value = fresh.builtinMcpServers ?? {};
-          this.raw = { ...this.raw, builtinMcpServers: value };
-          this.settings.builtinMcpServers = parseBuiltinMcpSettings(value);
-          this.rejected.delete("builtinMcpServers");
-        }
+      // Snapshot now: a set() during the write below must stay dirty for its own save.
+      const dirty = new Set(this.dirty);
+      this.dirty.clear();
+      let fresh: Record<string, unknown> | undefined;
+      try {
+        fresh = await this.readRawFile();
+      } catch {
+        fresh = undefined;
       }
+      // Built-in MCP state is written by other managers (the MCP panel); a stale snapshot here re-enabled them.
+      if (!ownBuiltinMcpServers && fresh) {
+        const value = fresh.builtinMcpServers ?? {};
+        this.raw = { ...this.raw, builtinMcpServers: value };
+        this.settings.builtinMcpServers = parseBuiltinMcpSettings(value);
+        this.rejected.delete("builtinMcpServers");
+      }
+      // The cost guard is hand-edited while processes run; a stale snapshot silently turned it off.
+      if (fresh && !dirty.has("mediaCostGuard")) this.adoptFresh(fresh, "mediaCostGuard");
       const out: Record<string, unknown> = { ...this.raw, ...this.settings };
       for (const key of this.rejected) out[key] = this.raw[key];
       if (!ownBuiltinMcpServers && "builtinMcpServers" in this.raw)
         out.builtinMcpServers = this.raw.builtinMcpServers;
       // Atomic: a crash mid-write left a file the next load read as all defaults.
-      await atomicWrite(this.filePath, JSON.stringify(out, null, 2));
+      try {
+        await atomicWrite(this.filePath, JSON.stringify(out, null, 2));
+      } catch (err) {
+        for (const key of dirty) this.dirty.add(key);
+        throw err;
+      }
     });
+  }
+
+  /** Take `key` from the file as it is now; an invalid value stays raw so its reader can fail closed. */
+  private adoptFresh(fresh: Record<string, unknown>, key: keyof Settings): void {
+    const rest = { ...this.raw };
+    delete rest[key];
+    if (fresh[key] === undefined) {
+      this.raw = rest;
+      delete this.settings[key];
+      this.rejected.delete(key);
+      return;
+    }
+    const value = fresh[key];
+    this.raw = { ...rest, [key]: value };
+    const parsed = SettingsSchema.shape[key].safeParse(value);
+    if (parsed.success) {
+      (this.settings as Record<string, unknown>)[key] = parsed.data;
+      this.rejected.delete(key);
+    } else {
+      delete this.settings[key];
+      this.rejected.add(key);
+    }
   }
 
   get<K extends keyof Settings>(key: K): Settings[K] {
@@ -379,6 +412,7 @@ export class SettingsManager {
   async set<K extends keyof Settings>(key: K, value: Settings[K]): Promise<void> {
     this.settings[key] = value;
     this.rejected.delete(key);
+    this.dirty.add(key);
     await this.save(key === "builtinMcpServers");
   }
 

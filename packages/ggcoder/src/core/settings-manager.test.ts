@@ -317,4 +317,38 @@ describe("SettingsManager mediaCostGuard", () => {
     const saved = JSON.parse(await fs.readFile(file, "utf8")) as Record<string, unknown>;
     expect(saved.mediaCostGuard).toEqual(bad);
   });
+
+  it("keeps a guard added to the file after load when another setting is saved", async () => {
+    const settings = await load();
+    const guard = { enabled: true, dailyCreditLimit: 400 };
+    await fs.writeFile(file, JSON.stringify({ mediaCostGuard: guard }));
+    await settings.set("defaultImageModel", "m/one");
+    const saved = JSON.parse(await fs.readFile(file, "utf8")) as Record<string, unknown>;
+    expect(saved.mediaCostGuard).toEqual(guard);
+    expect(saved.defaultImageModel).toBe("m/one");
+    expect(settings.get("mediaCostGuard")).toEqual(guard);
+  });
+
+  it("keeps an invalid guard or a removal made in the file after load", async () => {
+    const settings = await load();
+    await settings.set("mediaCostGuard", { enabled: true, dailyCreditLimit: 10 });
+    const bad = { enabled: true, dailyCreditLimit: "lots" };
+    await fs.writeFile(file, JSON.stringify({ mediaCostGuard: bad }));
+    await settings.set("defaultImageModel", "m/one");
+    let saved = JSON.parse(await fs.readFile(file, "utf8")) as Record<string, unknown>;
+    expect(saved.mediaCostGuard).toEqual(bad);
+    await fs.writeFile(file, JSON.stringify({}));
+    await settings.set("defaultImageModel", "m/two");
+    saved = JSON.parse(await fs.readFile(file, "utf8")) as Record<string, unknown>;
+    expect(saved).not.toHaveProperty("mediaCostGuard");
+  });
+
+  it("still writes a guard this manager set", async () => {
+    const settings = await load();
+    await fs.writeFile(file, JSON.stringify({ mediaCostGuard: { enabled: false } }));
+    const guard = { enabled: true, dailyCreditLimit: 5 };
+    await settings.set("mediaCostGuard", guard);
+    const saved = JSON.parse(await fs.readFile(file, "utf8")) as Record<string, unknown>;
+    expect(saved.mediaCostGuard).toEqual(guard);
+  });
 });

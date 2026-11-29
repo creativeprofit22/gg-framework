@@ -72,6 +72,33 @@ Each image provider is one adapter under `packages/ggcoder/src/media/`, describe
 - A new provider is one adapter. It maps the provider's catalog and option schema into `MediaModel` values, runs the request, maps its job polling into `MediaJobState`, and returns a `MediaJobResult` with the saved files. The validator and the shapes stay unchanged.
 - Fields that providers report differently stay optional or nullable; widen the contract only when a real provider can't be described with it.
 
+## kie.ai spec parser
+
+kie.ai publishes one OpenAPI document per model. `packages/ggcoder/src/media/kie/` turns one `{ model, openapi }` document into a `MediaModel`, so a new kie.ai model needs no hand-written option list. It is pure: no network calls and no file access. Nothing calls it yet; the kie.ai adapter will.
+
+- `spec-ref.ts`: `resolveLocalRef(doc, ref)` and `deref(doc, schema)`. Only same-document pointers (`#/…`) are followed. Each segment is percent-decoded, then `~1` becomes `/` and `~0` becomes `~`. Keys are never trimmed, so a key ending in a space matches exactly. External refs, missing targets and cycles throw `KieSpecError`.
+- `spec-inputs.ts`: `mapInputProperty(name, schema, required)` maps one `input` property to an option, a reference input, or a skipped entry with a reason.
+- `spec.ts`: `parseKieModelSpec(doc, meta?)` and `KIE_MEDIA_PROVIDER` (`id: "kie"`, the same as `KIE_AUTH_KEY`). It returns `{ status: "usable", model, skipped }` or `{ status: "unusable", modelId, reason }`.
+- `__fixtures__/`: saved specs for GPT Image 2.6 Flare, Sunburst and Economy text-to-image, Flare image-to-image, and Kling 4.0 Flash reference-to-video, taken from the public `docs.kie.ai/market/…md` pages (2026-11-28; `responses` and `callbacks` dropped). Tests read these files and never reach the network.
+
+### Mapping rules
+
+- The request body is read from `POST /api/v1/jobs/createTask` (`application/json`); options come from `properties.input`.
+- Kind and task type come from the id's `X-to-Y` part (`text-to-image`, `reference-to-video`); otherwise from the tag text (`Image Models`, `Video Models`), with task type `<kind>-generation`.
+- `promptMaxChars` is `prompt.maxLength`. No `prompt` field gives 0; a prompt with no stated limit gives `Number.MAX_SAFE_INTEGER` and a `skipped` note, so the validator never rejects a prompt kie.ai would accept.
+- Reference inputs: an array of URL strings (`format: uri` or an `^https?` pattern) gets `maxCount` from `maxItems`; a single URL string gets 1. The kind comes from the name, then the description (`video` → video; `image`, `mask` or `input_urls` → image). Formats come from the field's own "Accepted types: a / b" text (adding `jpg` next to `jpeg`), otherwise png/jpg/jpeg/webp for images and mp4/mov/webm for video. `required` comes from `input.required` or `minItems ≥ 1`.
+- Options: `enum` (values kept as given, so `"4"` stays text), `boolean`, `integer`/`number` (`minimum`, `maximum`, `multipleOf` → `min`, `max`, `step`) and `string`. A property `oneOf`/`anyOf` made only of enums or consts becomes one merged enum. A default is copied only when it fits the type and allowed values. The description is the first paragraph, cut to 200 characters.
+- An input-level `oneOf`/`anyOf` becomes `alternatives`, named from each branch `title` (or `option-1`, `option-2`…). Properties outside it stay on the model as the base.
+- `title` is the operation `summary`; `priceNote` is taken from `meta` or a fixed kie.ai-credits line.
+
+### What is skipped
+
+These go into `skipped` with a reason instead of being guessed: nested objects and lists of objects (Kling's `elements`, the `svg` settings), URL inputs that are audio or of unknown kind (the contract has no audio references), URL lists with no `maxItems`, and either/or value shapes that aren't plain choices. Rules stated only in prose (for example "transparent needs png or webp") are not parsed; kie.ai's own validation message covers them.
+
+### Unusable models
+
+A model is listed but not usable, with a plain reason, when its `openapi` is `null` (kie.ai hasn't synced a spec), the request body or `input` is missing, the spec's `model` id differs from the document's, the kind can't be worked out, or a `$ref` is broken, external or circular.
+
 ## kie.ai key
 
 - The kie.ai API key is stored in the shared `~/.gg/auth.json` under the `kie` key (`KIE_AUTH_KEY` in gg-core), as `{ accessToken, refreshToken: "", expiresAt }`. Saving and removing it go through `AuthStorage.setCredentials` / `clearCredentials`, which lock, re-read and atomically replace the file, so other providers' logins are never touched.

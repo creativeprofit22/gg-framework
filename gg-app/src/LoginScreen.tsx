@@ -7,6 +7,8 @@ import { ProviderLoginModal } from "./ProviderLoginModal";
 import { LocalModelsModal } from "./LocalModelsModal";
 import { HfPullModal } from "./HfPullModal";
 import { ProvidersBay } from "./ProvidersBay";
+import { KieKeyModal } from "./KieKeyModal";
+import { getKieKeyStatus } from "./kie-key";
 import { SettingsHeaderStatus } from "./settings-header";
 import { useSettingsPageReady } from "./settings-ready";
 
@@ -39,6 +41,19 @@ export function LoginScreen({ onClose }: Props): React.ReactElement {
     setLocalOpen(false);
     setHfOpen(true);
   }, []);
+  // kie.ai's key lives behind the daemon; unknown (null) until it answers.
+  const [kieSaved, setKieSaved] = useState<boolean | null>(null);
+  const [kieOpen, setKieOpen] = useState(false);
+  const kieRequest = useRef(0);
+  const refreshKie = useCallback(async (): Promise<void> => {
+    const request = ++kieRequest.current;
+    try {
+      const { saved } = await getKieKeyStatus();
+      if (mounted.current && request === kieRequest.current) setKieSaved(saved);
+    } catch {
+      // Keep the last known state when the daemon can't answer.
+    }
+  }, []);
 
   const refresh = useCallback(async (): Promise<void> => {
     if (!mounted.current) return;
@@ -62,11 +77,13 @@ export function LoginScreen({ onClose }: Props): React.ReactElement {
     // Auth status is read natively (Rust) — no sidecar wait, so the list renders
     // immediately even while the agent is still booting or has crashed.
     void refresh();
+    void refreshKie();
     return () => {
       mounted.current = false;
       statusRequest.current += 1;
+      kieRequest.current += 1;
     };
-  }, [refresh]);
+  }, [refresh, refreshKie]);
 
   // ~/.gg/auth.json is shared by every window, so connecting or disconnecting
   // anywhere changes what THIS screen should show. `auth_change` covers both
@@ -75,10 +92,12 @@ export function LoginScreen({ onClose }: Props): React.ReactElement {
   // stay stale until the screen is reopened.
   useEffect(() => {
     const unsub = subscribe((e: SidecarEvent) => {
-      if (e.type === "auth_change") void refresh();
+      if (e.type !== "auth_change") return;
+      void refresh();
+      void refreshKie();
     });
     return () => unsub();
-  }, [refresh]);
+  }, [refresh, refreshKie]);
 
   const connectedCount = providers.filter((p) => p.connected).length;
   // The provider list is static in Rust, so an empty list after loading means
@@ -143,6 +162,7 @@ export function LoginScreen({ onClose }: Props): React.ReactElement {
           onOpen={setActive}
           onOpenLocal={() => setLocalOpen(true)}
           onOpenHfPull={() => setHfOpen(true)}
+          media={{ saved: kieSaved, onOpen: () => setKieOpen(true) }}
         />
       </div>
     </>
@@ -177,6 +197,17 @@ export function LoginScreen({ onClose }: Props): React.ReactElement {
       {localOpen && <LocalModelsModal onClose={() => setLocalOpen(false)} />}
 
       {hfOpen && <HfPullModal onClose={() => setHfOpen(false)} />}
+
+      {kieOpen && (
+        <KieKeyModal
+          saved={kieSaved}
+          onClose={() => setKieOpen(false)}
+          onChanged={(saved) => {
+            kieRequest.current += 1;
+            setKieSaved(saved);
+          }}
+        />
+      )}
     </div>
   );
 }

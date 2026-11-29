@@ -11,6 +11,8 @@ interface Props {
   onOpen: (provider: AuthProvider) => void;
   onOpenLocal: () => void;
   onOpenHfPull: () => void;
+  /** Image and video providers: their own group, never a nerve into the brain. */
+  media?: { saved: boolean | null; onOpen: () => void };
 }
 
 const methodLabel = (m: string): string => (m === "oauth" ? "OAuth" : "API key");
@@ -27,6 +29,7 @@ export function ProvidersBay({
   onOpen,
   onOpenLocal,
   onOpenHfPull,
+  media,
 }: Props): React.ReactElement {
   const rootRef = useRef<HTMLDivElement>(null);
   const stageRef = useRef<HTMLDivElement>(null);
@@ -199,6 +202,31 @@ export function ProvidersBay({
       </>,
     ),
   );
+
+  if (media) {
+    const state = media.saved === null ? "checking" : media.saved ? "key saved" : "no key saved";
+    banks.right.push(
+      groupSection(
+        "media",
+        "Image and video",
+        PROVIDER_GROUPS.length + 1,
+        <button
+          type="button"
+          className={`bay-card${media.saved ? " is-on" : ""}`}
+          aria-label={`kie.ai: image and video generation, ${state}`}
+          onClick={media.onOpen}
+        >
+          <span className="bay-logo">
+            <span className="bay-logo-letter">k</span>
+          </span>
+          <span className="bay-name">
+            <b>kie.ai</b>
+            <small>Images and video</small>
+          </span>
+        </button>,
+      ),
+    );
+  }
 
   return (
     <div className={`providers-bay${brain === "unavailable" ? " is-flat" : ""}`} ref={rootRef}>

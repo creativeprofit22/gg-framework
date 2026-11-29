@@ -55,6 +55,23 @@ vi.mock("./ProviderLoginModal", () => ({
   ),
 }));
 
+const kie = vi.hoisted(() => ({ status: vi.fn() }));
+vi.mock("./kie-key", () => ({ getKieKeyStatus: kie.status }));
+vi.mock("./KieKeyModal", () => ({
+  KieKeyModal: ({
+    saved,
+    onChanged,
+  }: {
+    saved: boolean | null;
+    onChanged: (s: boolean) => void;
+  }) => (
+    <div role="dialog" aria-label="kie.ai key">
+      <output data-testid="kie-saved">{String(saved)}</output>
+      <button onClick={() => onChanged(true)}>Pretend saved</button>
+    </div>
+  ),
+}));
+
 function deferredStatus() {
   let resolve!: (value: AuthProvider[]) => void;
   let reject!: (reason: Error) => void;
@@ -116,6 +133,8 @@ async function emit(type: string, data: Record<string, unknown> = {}): Promise<v
 beforeEach(() => {
   listeners.clear();
   vi.mocked(authStatus).mockReset();
+  kie.status.mockReset();
+  kie.status.mockResolvedValue({ saved: false });
   for (const fn of Object.values(bay)) fn.mockReset();
 });
 afterEach(cleanup);
@@ -387,5 +406,55 @@ describe("LoginScreen retired sign-ins", () => {
     });
     expect(authLogout).toHaveBeenCalledWith("xai", "legacy");
     expect(screen.queryByText(RETIRED_MESSAGE)).toBeNull();
+  });
+});
+
+describe("LoginScreen kie.ai card", () => {
+  it("sits in its own Image and video group, outside the brain's providers", async () => {
+    vi.mocked(authStatus).mockResolvedValue(providers(["anthropic"]));
+    await act(async () => {
+      render(<LoginScreen onClose={vi.fn()} />);
+    });
+    const group = screen.getByRole("region", { name: "Image and video" });
+    const card = screen.getByRole("button", {
+      name: "kie.ai: image and video generation, no key saved",
+    });
+    expect(group.contains(card)).toBe(true);
+    expect(card.hasAttribute("data-bay-card")).toBe(false);
+    expect(card.querySelector("[data-bay-port]")).toBeNull();
+    expect(card.classList.contains("is-on")).toBe(false);
+    await vi.waitFor(() => expect(bay.mount).toHaveBeenCalled());
+    const { providers: brainProviders } = bay.mount.mock.calls[0]![0] as { providers: string[] };
+    expect(brainProviders).not.toContain("kie");
+    expect(screen.getByText("1 connected")).toBeTruthy();
+  });
+
+  it("opens the key window and shows the saved state after a change", async () => {
+    vi.mocked(authStatus).mockResolvedValue(providers([]));
+    await act(async () => {
+      render(<LoginScreen onClose={vi.fn()} />);
+    });
+    fireEvent.click(screen.getByRole("button", { name: /^kie\.ai:/ }));
+    expect(screen.getByTestId("kie-saved").textContent).toBe("false");
+    fireEvent.click(screen.getByRole("button", { name: "Pretend saved" }));
+    const card = screen.getByRole("button", {
+      name: "kie.ai: image and video generation, key saved",
+    });
+    expect(card.classList.contains("is-on")).toBe(true);
+  });
+
+  it("re-reads the kie.ai key when auth changes anywhere", async () => {
+    vi.mocked(authStatus).mockResolvedValue(providers([]));
+    await act(async () => {
+      render(<LoginScreen onClose={vi.fn()} />);
+    });
+    kie.status.mockResolvedValue({ saved: true });
+    await emit("auth_change", { provider: "kie" });
+    await vi.waitFor(() =>
+      expect(
+        screen.getByRole("button", { name: "kie.ai: image and video generation, key saved" }),
+      ).toBeTruthy(),
+    );
+    expect(kie.status).toHaveBeenCalledTimes(2);
   });
 });

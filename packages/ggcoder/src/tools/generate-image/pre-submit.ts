@@ -15,6 +15,8 @@ export interface ImageSubmitRequest {
   options: Record<string, MediaOptionValue>;
   referenceCount: number;
   imageCount: number;
+  /** The live account balance, for providers that have one (kie.ai). */
+  getBalance?: (signal: AbortSignal) => Promise<number>;
 }
 
 export type BeforeSubmitResult = "allow" | { refused: string };
@@ -24,9 +26,6 @@ export type BeforeSubmitHook = (
   request: ImageSubmitRequest,
   signal: AbortSignal,
 ) => BeforeSubmitResult | Promise<BeforeSubmitResult>;
-
-// Until the cost guard phase lands, every request is allowed.
-export const allowEverySubmit: BeforeSubmitHook = () => "allow";
 
 export interface PreSubmitInput {
   request: ImageSubmitRequest;

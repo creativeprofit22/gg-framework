@@ -293,3 +293,28 @@ describe("SettingsManager built-in MCP servers", () => {
     expect(await fs.readFile(file, "utf-8")).toBe("{ not json");
   });
 });
+
+describe("SettingsManager mediaCostGuard", () => {
+  it("is absent by default", async () => {
+    const settings = await load();
+    expect(settings.get("mediaCostGuard")).toBeUndefined();
+    await settings.save();
+    const saved = JSON.parse(await fs.readFile(file, "utf8")) as Record<string, unknown>;
+    expect(saved).not.toHaveProperty("mediaCostGuard");
+  });
+
+  it("round-trips a saved guard", async () => {
+    const guard = { enabled: true, dailyCreditLimit: 400, minBalance: 100 };
+    await (await load()).set("mediaCostGuard", guard);
+    expect((await load()).get("mediaCostGuard")).toEqual(guard);
+  });
+
+  it("keeps an invalid guard in the file so the guard can refuse with it", async () => {
+    const bad = { enabled: true, dailyCreditLimit: "lots" };
+    await fs.writeFile(file, JSON.stringify({ mediaCostGuard: bad }));
+    const settings = await load();
+    await settings.set("defaultImageModel", "m/one");
+    const saved = JSON.parse(await fs.readFile(file, "utf8")) as Record<string, unknown>;
+    expect(saved.mediaCostGuard).toEqual(bad);
+  });
+});

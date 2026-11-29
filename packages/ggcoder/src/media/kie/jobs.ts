@@ -1,4 +1,5 @@
 import type { MediaJobResult, MediaSavedFile } from "@kenkaiiii/gg-core/media";
+import { recordSpending } from "../spending-ledger.js";
 import { recordTiming, timingKey, typicalDurationMs } from "../timings-store.js";
 import {
   MediaWaitTimeoutError,
@@ -23,6 +24,8 @@ export interface KieJobOptions {
   /** Used for result downloads only. */
   fetch?: typeof globalThis.fetch;
   timingsFile?: string;
+  /** The cost guard's spending ledger; default `~/.gg/media-spending.json`. */
+  spendingFile?: string;
   config?: MediaWaitConfig;
   signal?: AbortSignal;
 }
@@ -125,6 +128,12 @@ async function finish(
 ): Promise<KieJobOutcome> {
   const creditsUsed = record.creditsUsed;
   const durationSec = record.costTimeSec;
+  const clock = options.clock ?? defaultClock;
+  // Keyed by job id, so a resume never counts a job twice; a write failure must not lose a paid result.
+  await recordSpending(jobId, creditsUsed, {
+    file: options.spendingFile,
+    now: clock.now,
+  }).catch(() => false);
   if (record.state === "fail") {
     const error = failureText(record);
     return {
@@ -141,7 +150,6 @@ async function finish(
       config: options.config,
     }).catch(() => false);
   }
-  const clock = options.clock ?? defaultClock;
   let files: MediaSavedFile[];
   try {
     files = await downloadResults({

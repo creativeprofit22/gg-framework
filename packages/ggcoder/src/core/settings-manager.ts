@@ -10,6 +10,7 @@ import {
   parseVerifyPlanApprovals,
   verifyPlanApproval,
 } from "./verify-plan-approval.js";
+import { MediaCostGuardSchema } from "../media/cost-guard.js";
 import { parseBuiltinMcpSettings, type BuiltinMcpSetting } from "./mcp/builtin-settings.js";
 
 // ── Settings Schema ────────────────────────────────────────
@@ -52,6 +53,8 @@ const SettingsSchema = z.object({
   defaultModel: z.string().optional(),
   /** generate_image's model id when a call names none (for example gpt-image-2-6/flare-text-to-image). */
   defaultImageModel: z.string().min(1).optional(),
+  /** Opt-in cap on kie.ai spending; absent means off (see docs/media-generation.md). */
+  mediaCostGuard: MediaCostGuardSchema.optional(),
   maxTokens: z.number().int().min(256).default(16384),
   thinkingEnabled: z.boolean().default(false),
   thinkingLevel: z.enum(["low", "medium", "high", "xhigh", "max", "ultra"]).optional(),

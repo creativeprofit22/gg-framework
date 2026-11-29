@@ -11,6 +11,7 @@ import {
   type FakeKieReply,
   type FakeKieServer,
 } from "./fake-kie-server.fixtures.js";
+import { localDay, spentOnDay } from "../spending-ledger.js";
 import { KieJobError, resumeKieJob, runKieJob } from "./jobs.js";
 
 const KEY = ["kie", "fake", "key"].join("-") + "-jobs-0123456789";
@@ -55,6 +56,8 @@ function client() {
 }
 
 const timingsFile = () => path.join(dir, "timings.json");
+const spendingFile = () => path.join(dir, "spending.json");
+const spentToday = () => spentOnDay(localDay(START), { file: spendingFile() });
 
 function options(signal?: AbortSignal) {
   return {
@@ -63,6 +66,7 @@ function options(signal?: AbortSignal) {
     cwd: dir,
     clock,
     timingsFile: timingsFile(),
+    spendingFile: spendingFile(),
     signal,
   };
 }
@@ -135,6 +139,7 @@ describe("runKieJob", () => {
           failCode: "501",
           failMsg: "Content blocked",
           costTime: 5,
+          creditsConsumed: 2,
         }),
       ),
     ]);
@@ -147,6 +152,7 @@ describe("runKieJob", () => {
     });
     expect(server.requests.some((r) => r.path.startsWith("/files/"))).toBe(false);
     await expect(fs.access(timingsFile())).rejects.toThrow();
+    expect(await spentToday()).toBe(2);
   });
 
   it("returns the job id with a note when it gives up waiting", async () => {
@@ -260,6 +266,13 @@ describe("resumeKieJob", () => {
     await resumeKieJob({ ...options(), taskId: "task/1" });
     const timings = JSON.parse(await fs.readFile(timingsFile(), "utf8"));
     expect(timings.entries).toEqual({ "m/one?size=1%3A1": [42] });
+    expect(await spentToday()).toBe(6);
+  });
+
+  it("records no spending when kie.ai reports no credits", async () => {
+    answerChecks([success({ creditsConsumed: null })]);
+    await resumeKieJob({ ...options(), taskId: "task/1" });
+    await expect(fs.access(spendingFile())).rejects.toThrow();
   });
 
   it("waits for a running job on the schedule from kie.ai's createTime", async () => {

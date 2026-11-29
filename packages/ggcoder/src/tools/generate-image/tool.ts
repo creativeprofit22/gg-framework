@@ -1,6 +1,7 @@
 import type { AgentTool, StructuredToolResult, ToolContext } from "@kenkaiiii/gg-agent";
 import { KIE_AUTH_KEY } from "@kenkaiiii/gg-core";
 import { resolvePath } from "../path-utils.js";
+import { createCostGuardHook, type CostGuardOptions } from "../../media/cost-guard.js";
 import type { ImageReference } from "../../media/image-adapter.js";
 import { createKieClient, type KieClientOptions } from "../../media/kie/client.js";
 import { loadKieImageSpec } from "../../media/kie/image-input.js";
@@ -13,7 +14,6 @@ import { openAIReferenceCheck, runOpenAIImages } from "./openai-run.js";
 import { GenerateImageParams, type GenerateImageArgs } from "./params.js";
 import {
   NOTHING_SENT,
-  allowEverySubmit,
   mergeLegacyOptions,
   runPreSubmitChecks,
   type BeforeSubmitHook,
@@ -35,6 +35,8 @@ export interface GenerateImageToolOptions {
   getDefaultImageModel?: () => string | undefined;
   /** Cost guard: runs after every free check, before any upload or paid request. */
   beforeSubmit?: BeforeSubmitHook;
+  /** Test seams for the default cost guard (settings and ledger files, clock). */
+  costGuard?: CostGuardOptions;
   /** Test seams for the kie.ai client (base URL, cache folder, pacer, clock). */
   kieClientOptions?: Omit<KieClientOptions, "apiKey">;
   /** Test seams for waiting on and downloading kie.ai jobs. */
@@ -89,7 +91,7 @@ export function createGenerateImageTool(
   toolOptions: GenerateImageToolOptions = {},
 ): AgentTool<typeof GenerateImageParams> {
   const retry: ImageRetryDeps = { ...DEFAULT_RETRY_DEPS, ...retryDeps };
-  const beforeSubmit = toolOptions.beforeSubmit ?? allowEverySubmit;
+  const beforeSubmit = toolOptions.beforeSubmit ?? createCostGuardHook(toolOptions.costGuard);
   return {
     name: "generate_image",
     description:
@@ -193,6 +195,7 @@ export function createGenerateImageTool(
             options,
             referenceCount: absolute.length,
             imageCount: 1,
+            getBalance: (signal) => client.getCredits({ signal }),
           },
           checkReferenceFiles: async () =>
             (

@@ -90,6 +90,9 @@ export function kieAuth(providers: string[] = ["kie"]): GenerateImageAuth {
   };
 }
 
+export const settingsFile = (): string => path.join(kie.dir, "settings.json");
+export const spendingFile = (): string => path.join(kie.dir, "media-spending.json");
+
 export function kieTool(options: GenerateImageToolOptions = {}, providers?: string[]) {
   return createGenerateImageTool(kie.dir, kieAuth(providers), undefined, {
     kieClientOptions: {
@@ -98,7 +101,17 @@ export function kieTool(options: GenerateImageToolOptions = {}, providers?: stri
       cacheDir: path.join(kie.dir, "cache"),
       pacer: { take: async () => {} },
     },
-    kieJob: { clock: kie.clock, timingsFile: path.join(kie.dir, "timings.json") },
+    kieJob: {
+      clock: kie.clock,
+      timingsFile: path.join(kie.dir, "timings.json"),
+      spendingFile: spendingFile(),
+    },
+    // Keeps every test off the real ~/.gg settings and ledger.
+    costGuard: {
+      settingsFile: settingsFile(),
+      spendingFile: spendingFile(),
+      now: kie.clock.now,
+    },
     ...options,
   });
 }

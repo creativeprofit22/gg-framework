@@ -19,6 +19,7 @@ export interface KieJobSeams {
   clock?: WaitClock;
   fetch?: typeof globalThis.fetch;
   timingsFile?: string;
+  spendingFile?: string;
 }
 
 export interface KieImageRun {
@@ -154,6 +155,7 @@ export async function runKieImage(run: KieImageRun): Promise<StructuredToolResul
       clock: run.seams?.clock,
       fetch: run.seams?.fetch,
       timingsFile: run.seams?.timingsFile,
+      spendingFile: run.seams?.spendingFile,
     });
   } catch (err) {
     if (err instanceof KieJobError) return fail(err.message);

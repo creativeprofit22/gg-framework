@@ -16,7 +16,7 @@ The tool is in `packages/ggcoder/src/tools/generate-image/`; provider code is in
 - `save.ts`: helpers for output paths and formats. These are the default `.gg/generated/` path, media types, GIF detection, extension swaps and batch file numbering.
 - `result.ts`: the size report (requested size versus the size delivered) and `buildImageResult`, which builds the previews, the history copies and the text blocks the agent sees.
 - `model-choice.ts`: `chooseImageModel` (provider and model id for one call) and `defaultImageModelId` (also used by `media_models` for its `(default)` marker).
-- `pre-submit.ts`: `runPreSubmitChecks` (the fixed check order, below), `mergeLegacyOptions` and the cost-guard hook type (`BeforeSubmitHook`, default `allowEverySubmit`).
+- `pre-submit.ts`: `runPreSubmitChecks` (the fixed check order, below), `mergeLegacyOptions` and the cost-guard hook type (`BeforeSubmitHook`; the default hook comes from `media/cost-guard.ts`, see "Cost guard").
 - `openai-run.ts`: the OpenAI reference reader and the save loop: one `adapter.generate` call per image, each file saved before the next call starts, known provider errors through `adapter.describeError`.
 - `kie-run.ts`: the kie.ai run: uploads, `runKieJob`, reading the saved files and building the result, and turning each job outcome into a tool result.
 - `tool.ts`: `createGenerateImageTool`, the thin layer. It checks argument mistakes, picks the model, merges options, resolves the key, runs the pre-submit checks and hands off to `openai-run.ts` or `kie-run.ts`.
@@ -35,7 +35,9 @@ The tests are next to the modules in the same folder and import the public entry
 - `model-choice.test.ts`: default model and provider choice.
 - `kie.test.ts`: the kie.ai path against the fake kie.ai server: success (path, credits, time, preview, result shape), references and the image-to-image switch, a kie.ai 422, a time-out and a cancel with the job id.
 - `kie-prechecks.test.ts`: every refusal before submit (prompt length, target band, structure, unknown option, bad value, option clash, reference count, format and missing file, `n > 1`, cost guard), each with no upload or submit request.
-- `kie-helpers.fixtures.ts`: the fake kie.ai setup for those two files.
+- `cost-guard.test.ts`: the cost guard against the fake kie.ai server: off by default (the job runs and its credits reach the ledger), over the daily limit and below the minimum balance (refused with no upload or submit), and within both limits.
+- `kie-helpers.fixtures.ts`: the fake kie.ai setup for those files; it points the cost guard's settings and ledger files at the test's temp folder.
+- `src/media/cost-guard.test.ts` and `src/media/spending-ledger.test.ts`: the guard's decisions and messages, and the ledger (local-day sums, one entry per job, corrupt file, pruning, concurrent writes).
 - `src/media/openai/models.test.ts`: the OpenAI model descriptions pass the contract validator and match the tool's schema.
 
 `failureText` runs a result through the real agent loop with a mocked `stream`. Any test file that uses it must include its own `vi.mock("@kenkaiiii/gg-ai", …)` block at the top, because vitest applies mocks per test file. OpenAI tests build prompts with `valid(...)` from the fixtures, which appends an `Avoid:` line so they pass the structure check.
@@ -67,7 +69,7 @@ Fixed in `runPreSubmitChecks`, for both providers:
 
 1. Prompt: `checkPrompt` with the model's limit, the optional target band and (unless skipped) the structure check.
 2. Options and references: `validateMediaChoices` for options, then the reference files (kie.ai: `checkReferences`; OpenAI: the files are read and checked against the edit model).
-3. Cost guard: the `beforeSubmit` hook from `createGenerateImageTool`'s options. Until the cost guard phase it allows everything; a refusal stops the call.
+3. Cost guard: the `beforeSubmit` hook from `createGenerateImageTool`'s options, by default `createCostGuardHook` (see "Cost guard"). It is off unless the user turns it on; a refusal stops the call.
 
 Any failure here returns an error ending "No request was sent; nothing was charged." Only then come uploads, submit, wait and download (kie.ai) or the Image API calls (OpenAI).
 
@@ -327,4 +329,39 @@ A check that fails after submit (network error, 5xx) throws `KieJobError` with `
 
 `resumeKieJob` checks once. A finished job is finished the same way as above, except its timing is not recorded: the run or resume that saw it finish already recorded it, so resuming it again (for example after `download-failed`) can't count one job twice. A running job is waited on with the schedule anchored at kie.ai's `createTime` (now when missing); the model and timing key come from the record.
 
+Both `run` and `resume` record each finished or failed job's `creditsUsed` in the cost guard's spending ledger before downloading (see "Cost guard"); the ledger is keyed by job id, so this never counts a job twice either.
+
 Tests use the fake kie.ai server (which can also serve raw file bytes), an injected clock and temp folders; no test calls the real API.
+
+## Cost guard
+
+An optional cap on kie.ai spending, checked in code as the last pre-submit check, before any upload or job submit. It is off by default, and while off it never blocks anything, reads no ledger and makes no balance request. OpenAI calls are never guarded (OpenAI has no credits). The code is `packages/ggcoder/src/media/cost-guard.ts` (settings and decisions) and `media/spending-ledger.ts` (what was spent). There is no app UI for it yet.
+
+### Settings
+
+`mediaCostGuard` in `~/.gg/settings.json`, the same file as `defaultImageModel`:
+
+```json
+{ "mediaCostGuard": { "enabled": true, "dailyCreditLimit": 400, "minBalance": 100 } }
+```
+
+- `enabled`: the guard runs only when this is `true`. A missing key, `false` or an unreadable settings file means off.
+- `dailyCreditLimit` (optional, above 0): credits kie.ai may use per local calendar day. A request is refused once today's recorded spending is at or above it. The day is the machine's local date, so it resets at local midnight.
+- `minBalance` (optional, 0 or more): a request is refused when the live kie.ai balance (`getCredits`) is below it. If the balance can't be read, the request is refused with the reason.
+
+Either limit works alone; with neither set, an enabled guard allows everything. With `enabled: true` and an invalid value (for example `"dailyCreditLimit": "lots"`), every kie.ai request is refused with a message naming the key and the bad value, since the user asked for a guard. The settings file is read fresh on every kie.ai call, so a change applies at once in every pane and process.
+
+### Spending ledger
+
+`~/.gg/media-spending.json`: `{ "version": 1, "jobs": { "<jobId>": { "day": "YYYY-MM-DD", "credits": <n> } } }`. Every kie.ai job's `creditsConsumed` is recorded when the job finishes or fails, whether or not the guard is on, so turning it on mid-day counts earlier spending. Entries are keyed by job id (collecting a job again never counts it twice) and pruned after 40 days. Writes lock the file, re-read it inside the lock and replace it atomically, so several processes can record at once. A missing or corrupt file reads as empty, and a write failure never loses a paid result. Jobs that report no credits are not recorded; a timed-out or cancelled job is recorded once it is collected.
+
+### Messages
+
+A refusal reads "The cost guard stopped this request: …" followed by "No request was sent; nothing was charged.", for example:
+
+- "Today's kie.ai spending is 480 credits; the daily limit is 400 (it resets at local midnight). To change it, edit `mediaCostGuard.dailyCreditLimit` in <settings path>, or set `mediaCostGuard.enabled` to false."
+- "The kie.ai balance is 90 credits, below the minimum balance of 100. To change it, edit `mediaCostGuard.minBalance` in <settings path>, or set `mediaCostGuard.enabled` to false."
+
+### Limits of measurement
+
+kie.ai states prices only as prose, so the guard never predicts a job's cost: it counts credits actually used. One job can therefore take spending past the daily limit; the next request is then refused. Spending outside this app (another tool, the kie.ai website) is not in the ledger; `minBalance` covers that, at the cost of one balance request per kie.ai call.

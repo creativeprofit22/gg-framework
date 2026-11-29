@@ -121,6 +121,7 @@ async function finish(
   jobId: string,
   key: string | null,
   record: KieJobRecord,
+  recordTimingFor: boolean,
 ): Promise<KieJobOutcome> {
   const creditsUsed = record.creditsUsed;
   const durationSec = record.costTimeSec;
@@ -133,7 +134,7 @@ async function finish(
       result: { jobId, state: "fail", files: [], creditsUsed, durationSec, error },
     };
   }
-  if (key) {
+  if (key && recordTimingFor) {
     // The timings file only tunes future waits; a write failure must not lose a paid result.
     await recordTiming(key, durationSec, {
       file: options.timingsFile,
@@ -207,7 +208,7 @@ async function waitAndFinish(
     if (signal?.aborted) return cancelledOutcome(jobId);
     throw new KieJobError(jobId, mayStillFinish(jobId), err);
   }
-  return finish(options, jobId, key, record);
+  return finish(options, jobId, key, record, true);
 }
 
 function cancelledOutcome(jobId: string): KieJobOutcome {
@@ -245,7 +246,8 @@ export async function resumeKieJob(
   }
   const key = record.model ? timingKey(record.model, record.input, config) : null;
   if (record.state === "success" || record.state === "fail") {
-    return finish(options, taskId, key, record);
+    // Already finished before this call, so an earlier run or resume may have recorded it.
+    return finish(options, taskId, key, record, false);
   }
   const typicalMs = key
     ? await typicalDurationMs(key, kind, { file: options.timingsFile, config })

@@ -251,6 +251,6 @@ A check that fails after submit (network error, 5xx) throws `KieJobError` with `
 
 ### Resume
 
-`resumeKieJob` checks once. A finished job is finished the same way as above. A running job is waited on with the schedule anchored at kie.ai's `createTime` (now when missing); the model and timing key come from the record.
+`resumeKieJob` checks once. A finished job is finished the same way as above, except its timing is not recorded: the run or resume that saw it finish already recorded it, so resuming it again (for example after `download-failed`) can't count one job twice. A running job is waited on with the schedule anchored at kie.ai's `createTime` (now when missing); the model and timing key come from the record.
 
 Tests use the fake kie.ai server (which can also serve raw file bytes), an injected clock and temp folders; no test calls the real API.

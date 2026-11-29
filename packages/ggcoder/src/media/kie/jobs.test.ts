@@ -253,6 +253,15 @@ describe("resumeKieJob", () => {
     expect(server.requests.some((r) => r.path === CREATE)).toBe(false);
   });
 
+  it("does not record the timing again for a job that already finished", async () => {
+    answerChecks([kieOk(record("generating")), success()]);
+    await runKieJob({ ...options(), model: "m/one", input: { prompt: "cat", size: "1:1" } });
+    await resumeKieJob({ ...options(), taskId: "task/1" });
+    await resumeKieJob({ ...options(), taskId: "task/1" });
+    const timings = JSON.parse(await fs.readFile(timingsFile(), "utf8"));
+    expect(timings.entries).toEqual({ "m/one?size=1%3A1": [42] });
+  });
+
   it("waits for a running job on the schedule from kie.ai's createTime", async () => {
     answerChecks([kieOk(record("generating", { createTime: START - 30 * S })), success()]);
     const outcome = await resumeKieJob({ ...options(), taskId: "task/1" });

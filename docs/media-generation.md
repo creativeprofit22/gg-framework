@@ -71,3 +71,10 @@ Each image provider is one adapter under `packages/ggcoder/src/media/`, describe
 - A new model from an existing provider is data only: a new `MediaModel` entry (or one produced by that provider's catalog parser). No code changes.
 - A new provider is one adapter. It maps the provider's catalog and option schema into `MediaModel` values, runs the request, maps its job polling into `MediaJobState`, and returns a `MediaJobResult` with the saved files. The validator and the shapes stay unchanged.
 - Fields that providers report differently stay optional or nullable; widen the contract only when a real provider can't be described with it.
+
+## kie.ai key
+
+- The kie.ai API key is stored in the shared `~/.gg/auth.json` under the `kie` key (`KIE_AUTH_KEY` in gg-core), as `{ accessToken, refreshToken: "", expiresAt }`. Saving and removing it go through `AuthStorage.setCredentials` / `clearCredentials`, which lock, re-read and atomically replace the file, so other providers' logins are never touched.
+- To add it, run `ggcoder login` and pick **kie.ai** at the bottom of the list, then paste the key. The key is never printed or logged.
+- It is a media-only key (`mediaOnly: true`, listed in `MEDIA_AUTH_PROVIDERS`): it is used only for image and video generation, has no chat models, and is left out of `AUTH_PROVIDERS`, model pickers and startup provider selection.
+- The desktop app's settings screen does not offer it yet; that comes in a later phase.

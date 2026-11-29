@@ -3,6 +3,9 @@
 // unchanged.
 export {
   AUTH_PROVIDERS,
+  LOGIN_PROVIDERS,
+  MEDIA_AUTH_PROVIDERS,
+  KIE_AUTH_KEY,
   getAuthProvider,
   describeAuthMethods,
   authPriorityNote,

@@ -55,6 +55,7 @@ vi.mock("./shared.js", () => ({
 import { OPENAI_CHATGPT_KEY } from "@kenkaiiii/gg-core";
 import { runLogin } from "./auth.js";
 import * as authProviders from "../core/auth-providers.js";
+import { log } from "../core/logger.js";
 
 const credentials = { accessToken: "test-only", refreshToken: "r", expiresAt: 12345 };
 const signIns = [mocks.loginChatGPT, mocks.signInWithClaudeCode];
@@ -206,5 +207,24 @@ describe("runLogin", () => {
       "xai",
       expect.objectContaining({ accessToken: "xai-test-only", refreshToken: "" }),
     );
+  });
+
+  it("stores the kie.ai media key under kie without a sign-in or echoing the key", async () => {
+    const key = "kie-test-only-secret";
+    mocks.selector.mockResolvedValue("kie");
+    answers(`  ${key}  `);
+
+    await runLogin();
+
+    for (const signIn of signIns) expect(signIn).not.toHaveBeenCalled();
+    expect(mocks.openBrowser).not.toHaveBeenCalled();
+    expect(mocks.setCredentials).toHaveBeenCalledExactlyOnceWith(
+      "kie",
+      expect.objectContaining({ accessToken: key, refreshToken: "" }),
+    );
+    expect(mocks.question).toHaveBeenCalledWith(expect.stringContaining("kie.ai API key"));
+    const output = vi.mocked(console.log).mock.calls.flat().join("\n");
+    expect(output).not.toContain(key);
+    expect(JSON.stringify(vi.mocked(log).mock.calls)).not.toContain(key);
   });
 });

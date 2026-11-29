@@ -1,7 +1,6 @@
 import chalk from "chalk";
-import type { Provider } from "@kenkaiiii/gg-ai";
 import { renderLogoBlock } from "../cli/shared.js";
-import { AUTH_PROVIDERS } from "../core/auth-providers.js";
+import { LOGIN_PROVIDERS } from "../core/auth-providers.js";
 
 // Defaults — ggcoder branding. ggeditor passes its own palette.
 const DEFAULT_GRADIENT = [
@@ -29,11 +28,12 @@ let _gradient: string[] = DEFAULT_GRADIENT;
 let _primary = DEFAULT_PRIMARY;
 let _accent = DEFAULT_ACCENT;
 
-// Rows come straight from AUTH_PROVIDERS so the login screen can never list a
+// Rows come straight from LOGIN_PROVIDERS so the login screen can never list a
 // model the registry no longer serves — that table is the single source of
-// truth for provider label, model line-up and auth methods.
-const PROVIDERS: { label: string; value: Provider; description: string }[] = AUTH_PROVIDERS.map(
-  (p) => ({ label: p.label, value: p.value as Provider, description: p.description }),
+// truth for provider label, model line-up and auth methods. Values are plain
+// strings because media-only keys (kie.ai) are not chat providers.
+const PROVIDERS: { label: string; value: string; description: string }[] = LOGIN_PROVIDERS.map(
+  (p) => ({ label: p.label, value: p.value, description: p.description }),
 );
 
 function renderScreen(selectedIndex: number): string {
@@ -85,7 +85,7 @@ export interface LoginSelectorOptions {
 
 export function renderLoginSelector(
   optsOrVersion?: LoginSelectorOptions | string,
-): Promise<Provider | null> {
+): Promise<string | null> {
   // Backward compatible: prior signature was `renderLoginSelector(version?)`.
   const opts: LoginSelectorOptions =
     typeof optsOrVersion === "string" ? { version: optsOrVersion } : (optsOrVersion ?? {});

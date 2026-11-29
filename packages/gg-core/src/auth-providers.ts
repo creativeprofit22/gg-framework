@@ -55,7 +55,12 @@ export interface AuthProviderMeta {
   apiKeyVariants?: ApiKeyVariant[];
   /** What each method means for this provider (billing, when to pick it). */
   methodDetails: Partial<Record<AuthMethod, AuthMethodMeta>>;
+  /** Stores a key for image and video generation only; never a chat model provider. */
+  mediaOnly?: true;
 }
+
+/** auth.json key for the kie.ai image and video generation key. */
+export const KIE_AUTH_KEY = "kie";
 
 /**
  * What one auth method means for a provider, so both UIs can answer "which do I
@@ -327,6 +332,19 @@ const ALL_AUTH_PROVIDERS: AuthProviderMeta[] = [
       "Pay-per-token from Hugging Face Inference Providers credits.",
     ),
   },
+  {
+    value: KIE_AUTH_KEY,
+    label: "kie.ai",
+    description: "Image and video generation · not a chat model",
+    methods: ["apikey"],
+    apiKeyLabel: "kie.ai",
+    mediaOnly: true,
+    methodDetails: apiKeyDetails(
+      "kie.ai API key",
+      "Pay-per-use from your kie.ai credits.",
+      "Used only for image and video generation.",
+    ),
+  },
 ];
 
 /**
@@ -342,13 +360,21 @@ export function requiredKeyLabel(provider: string, storageKeys: string[]): strin
   return `Needs ${/^[aeiou]/i.test(names) ? "an" : "a"} ${names} key`;
 }
 
-/** Every provider a user can connect right now, in login-screen order. */
+/** Every chat provider a user can connect right now, in login-screen order. */
 export const AUTH_PROVIDERS: AuthProviderMeta[] = ALL_AUTH_PROVIDERS.filter(
-  (p) => !isHiddenProvider(p.value),
+  (p) => !isHiddenProvider(p.value) && !p.mediaOnly,
 );
 
+/** Keys used only for image and video generation, never for chat models. */
+export const MEDIA_AUTH_PROVIDERS: AuthProviderMeta[] = ALL_AUTH_PROVIDERS.filter(
+  (p) => !isHiddenProvider(p.value) && p.mediaOnly,
+);
+
+/** What the terminal login screen offers: chat providers first, then media keys. */
+export const LOGIN_PROVIDERS: AuthProviderMeta[] = [...AUTH_PROVIDERS, ...MEDIA_AUTH_PROVIDERS];
+
 export function getAuthProvider(value: string): AuthProviderMeta | undefined {
-  return AUTH_PROVIDERS.find((p) => p.value === value);
+  return LOGIN_PROVIDERS.find((p) => p.value === value);
 }
 
 /**

@@ -4,7 +4,6 @@ import { readFileSync } from "node:fs";
 import { dirname, join } from "node:path";
 import { fileURLToPath } from "node:url";
 import chalk from "chalk";
-import type { Provider } from "@kenkaiiii/gg-ai";
 
 // Resolve the package version by walking up from this module to the nearest
 // package.json. A bare `require("../../package.json")` breaks when this module
@@ -122,7 +121,8 @@ export function requireInteractiveTTY(): void {
   process.exit(1);
 }
 
-export function displayName(provider: Provider): string {
+export function displayName(provider: string): string {
+  if (provider === "kie") return "kie.ai";
   if (provider === "anthropic") return "Anthropic";
   if (provider === "xiaomi") return "Xiaomi (MiMo)";
   if (provider === "gemini") return "Gemini";

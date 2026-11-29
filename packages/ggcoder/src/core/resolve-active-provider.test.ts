@@ -66,3 +66,11 @@ describe("resolveActiveProvider with an Azure key but no deployment", () => {
     });
   });
 });
+
+describe("resolveActiveProvider with only a kie.ai media key", () => {
+  it("never treats kie.ai as a chat provider", async () => {
+    await expect(
+      resolveActiveProvider(auth("kie" as Provider), "kie" as Provider, undefined),
+    ).rejects.toThrow("Not logged in to any provider");
+  });
+});

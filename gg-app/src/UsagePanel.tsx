@@ -2,6 +2,7 @@ import type { ReactNode } from "react";
 import type { AgentState, ProgressSnapshot, TrophySnapshot } from "./agent";
 import { PanelHead } from "./DeckPanelHead";
 import { Icon } from "./icons";
+import { KieCreditsRow } from "./KieCreditsRow";
 import {
   PROJECT_HEALTH_TIER_LABELS,
   projectHealthTier,
@@ -105,6 +106,7 @@ export function UsagePanel({
           />
         )}
       </div>
+      <KieCreditsRow />
       {projectHealth && (
         <div className="deck-prow">
           <button

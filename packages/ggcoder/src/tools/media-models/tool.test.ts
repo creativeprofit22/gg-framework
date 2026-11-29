@@ -26,9 +26,11 @@ const fixture = (name: string): unknown =>
 let server: FakeKieServer;
 let cacheDir: string;
 
+// "openai-plan" = signed in to OpenAI through the ChatGPT plan only (no API key).
 function fakeAuth(connected: string[]) {
   return {
-    hasProviderAuth: async (p: string) => connected.includes(p),
+    hasProviderAuth: async (p: string) =>
+      connected.includes(p) || (p === "openai" && connected.includes("openai-plan")),
     resolveApiKey: async (p: string) => {
       if (!connected.includes(p)) throw new Error(`not connected: ${p}`);
       return { accessToken: p === "kie" ? KEY : "sk-fake" };
@@ -224,6 +226,23 @@ describe("media_models", () => {
     const result = await run([]);
     expect(result.isError).toBe(true);
     expect(result.content).toMatch(/No media provider is connected/);
+  });
+
+  it("leaves OpenAI models out when OpenAI is signed in through the ChatGPT plan only", async () => {
+    routeFixtures();
+    const { content, isError } = await run(["openai-plan", "kie"]);
+    expect(isError).toBeUndefined();
+    expect(content).not.toContain("[openai]");
+    expect(content).not.toContain("(default)");
+    expect(content).toContain("Note: OpenAI is signed in through the ChatGPT plan only");
+    expect(content).toContain("from kie.ai:");
+  });
+
+  it("is an error naming the API-key need when only the ChatGPT plan is signed in", async () => {
+    const result = await run(["openai-plan"]);
+    expect(result.isError).toBe(true);
+    expect(result.content).toMatch(/ChatGPT plan only; image models need an OpenAI API key/);
+    expect(result.content).not.toMatch(/No media provider is connected/);
   });
 
   it("keeps output bounded for a 300-model catalog with large enums", async () => {

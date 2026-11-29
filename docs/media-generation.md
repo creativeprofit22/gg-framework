@@ -54,7 +54,7 @@ A model whose spec is missing (`openapi: null`), can't be parsed, or couldn't be
 
 ### Gating and default marker
 
-The tool is registered in `tools/index.ts` only when OpenAI or kie.ai is connected, and it is pushed after every other tool so no existing tool moves (prompt cache). It is a deferred tool (`tool-tiers.ts`), loaded through `tool_search`. At run time it checks both providers again; with neither connected it returns an error. The `(default)` marker comes from the optional `getDefaultImageModel` option of `createTools`; without it, OpenAI's generation model is marked when OpenAI is connected, because that is what `generate_image` uses.
+The tool is registered in `tools/index.ts` only when OpenAI or kie.ai is connected, and it is pushed after every other tool so no existing tool moves (prompt cache). It is a deferred tool (`tool-tiers.ts`), loaded through `tool_search`. At run time it checks both providers again. OpenAI counts only when an OpenAI API key resolves, because `generate_image` needs one: with a ChatGPT-plan sign-in alone, OpenAI models are left out and a note says an API key is needed, and if kie.ai isn't connected either the tool returns an error with that explanation. With neither provider connected it returns an error. The `(default)` marker comes from the optional `getDefaultImageModel` option of `createTools`; without it, OpenAI's generation model is marked when an OpenAI API key is connected, because that is what `generate_image` uses.
 
 ### Cache behaviour
 

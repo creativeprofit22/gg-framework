@@ -41,6 +41,17 @@ async function kieClientFor(
   }
 }
 
+const CHATGPT_PLAN_ONLY_NOTE =
+  "OpenAI is signed in through the ChatGPT plan only; image models need an OpenAI API key.";
+
+async function hasOpenAIKey(auth: MediaModelsAuth): Promise<boolean> {
+  try {
+    return Boolean((await auth.resolveApiKey("openai")).accessToken);
+  } catch {
+    return false;
+  }
+}
+
 export function createMediaModelsTool(
   options: MediaModelsToolOptions,
 ): AgentTool<typeof MediaModelsParams> {
@@ -54,9 +65,13 @@ export function createMediaModelsTool(
     async execute(args: MediaModelsArgs, context: ToolContext): Promise<StructuredToolResult> {
       const fail = (content: string): StructuredToolResult => ({ content, isError: true });
       if (context.signal.aborted) return fail("Model listing cancelled.");
-      const openai = await connected(() => auth.hasProviderAuth("openai"));
+      const openaiSignedIn = await connected(() => auth.hasProviderAuth("openai"));
+      // generate_image needs the API key; a ChatGPT-plan sign-in alone can't run image models.
+      const openai = openaiSignedIn && (await hasOpenAIKey(auth));
       const kie = await kieClientFor(auth, options.kieClientOptions);
+      const planOnly = openaiSignedIn && !openai;
       if (!openai && !kie) {
+        if (planOnly) return fail(`${CHATGPT_PLAN_ONLY_NOTE} Connect an OpenAI API key first.`);
         return fail("No media provider is connected. Connect an OpenAI or kie.ai key first.");
       }
       let listing;
@@ -66,6 +81,7 @@ export function createMediaModelsTool(
         if (context.signal.aborted) return fail("Model listing cancelled.");
         throw err;
       }
+      if (planOnly) listing = { ...listing, notes: [CHATGPT_PLAN_ONLY_NOTE, ...listing.notes] };
       const providers = [openai ? "OpenAI" : "", kie ? "kie.ai" : ""].filter(Boolean);
       const defaultModelId =
         options.getDefaultImageModel?.() ?? (openai ? OPENAI_GENERATION_MODEL.id : undefined);

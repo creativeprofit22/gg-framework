@@ -206,3 +206,51 @@ While kie.ai reports a job as waiting or queuing (`queued` in the media contract
 ### Settings
 
 Every number above lives in `MEDIA_WAIT_CONFIG` in `wait-schedule.ts`. Tests pass a fake clock to `waitForMediaJob`, so they never really sleep.
+
+## kie.ai jobs
+
+`packages/ggcoder/src/media/kie/` runs a kie.ai job from submit to saved files. It is not wired into a tool yet.
+
+- `jobs.ts`: `runKieJob({ client, model, input, kind, outPath?, cwd, clock?, fetch?, timingsFile?, signal? })` reads the typical time for `timingKey(model, input)`, submits, waits with `waitForMediaJob`, then saves the results. `resumeKieJob({ client, taskId, kind, … })` collects a job by id. `submitKieJob` and `checkKieJob` are the single calls underneath.
+- `job-results.ts`: `parseKieRecord(data)` and `mapKieState(state)` turn a `recordInfo` reply into plain fields. Pure, no I/O.
+- `download.ts`: `downloadResults({ links, outPath?, cwd, … })` saves result files.
+
+### Submit and wait
+
+- Submit is `POST /api/v1/jobs/createTask` with exactly `{ model, input }`. `callBackUrl` is never sent: a desktop app can't receive webhooks. A reply without `taskId` is an error.
+- Checks are `GET /api/v1/jobs/recordInfo?taskId=<encoded id>`, timed by the schedule in "Waiting for results". kie.ai's `waiting` and `queuing` count as queued; an unknown state counts as still generating, so the wait goes on.
+
+### Reading results
+
+- `resultJson` is a JSON string (null or empty when the job failed). A parsed `response` object is used when `resultJson` is empty. A bad or empty value gives no files, never a crash.
+- Links come from `resultUrls`, Seedance's `lastFrameUrl` and OmniHuman's `resultObject.mask_urls` (these expire after 1 hour, so results are downloaded straight away). Only `http(s)` links are kept, without duplicates.
+- Text output (`resultObject`) is returned as it is; a job with no files is still a success.
+- `param` is JSON text whose `input` is JSON text again; it is parsed twice to rebuild the timing key when resuming.
+
+### Downloads
+
+- Files are streamed to disk (big videos are never held in memory) through `providerFetch`, without the kie.ai key: the file host never sees it.
+- Default path: `<cwd>/.gg/generated/<timestamp>.<ext>`. The caller can give a file or a folder (an existing folder, or a path ending in `/`); relative paths resolve against `cwd`. A file path with no extension gets one. Several files are numbered `_1`, `_2`, ….
+- Each file is created exclusively (flag `wx`). If the name is taken, `<name>_2`, `<name>_3`, … are tried, so an existing file is never overwritten.
+- The extension comes from the link, then the `Content-Type`, else `bin`.
+- A failed or cancelled download removes only the partial file it created; earlier files stay.
+
+### Outcomes
+
+Every outcome carries `jobId`.
+
+| Status            | Meaning                                                                                                                                                                         |
+| ----------------- | ------------------------------------------------------------------------------------------------------------------------------------------------------------------------------- |
+| `done`            | A `MediaJobResult` with `files`, `creditsUsed` (`creditsConsumed`) and `durationSec` (`costTime`), plus `links` and `resultObject`. `costTime` is recorded in the timings file. |
+| `failed`          | No download, no timing. Error: `kie.ai couldn't finish the job (code <failCode>): <failMsg>`.                                                                                   |
+| `timed-out`       | "Stopped waiting after <time>. The job may still finish and be charged on kie.ai; collect it later with job id <id>."                                                           |
+| `cancelled`       | "Stopped waiting. The job may still run and be charged on kie.ai; collect it later with job id <id>." Cancelling never stops the job on kie.ai.                                 |
+| `download-failed` | The files saved so far and the links left. kie.ai keeps result files for 14 days, so resuming downloads them again.                                                             |
+
+A check that fails after submit (network error, 5xx) throws `KieJobError` with `jobId` and the same "may still finish and be charged" note, so the id is never lost. Cancelling before the submit finishes just rethrows the abort.
+
+### Resume
+
+`resumeKieJob` checks once. A finished job is finished the same way as above. A running job is waited on with the schedule anchored at kie.ai's `createTime` (now when missing); the model and timing key come from the record.
+
+Tests use the fake kie.ai server (which can also serve raw file bytes), an injected clock and temp folders; no test calls the real API.

@@ -15,7 +15,7 @@ export interface FakeKieRequest {
 export interface FakeKieReply {
   status?: number;
   headers?: Record<string, string>;
-  /** Sent as JSON unless it is already a string. */
+  /** Sent as JSON unless it is already a string or a Buffer (sent as raw bytes). */
   body: unknown;
 }
 
@@ -61,7 +61,10 @@ export async function startFakeKie(): Promise<FakeKieServer> {
         handler ? handler(recorded) : { status: 404, body: { code: 404, msg: "Not found" } },
       )
         .then((reply) => {
-          const text = typeof reply.body === "string" ? reply.body : JSON.stringify(reply.body);
+          const text =
+            typeof reply.body === "string" || Buffer.isBuffer(reply.body)
+              ? reply.body
+              : JSON.stringify(reply.body);
           res.writeHead(reply.status ?? 200, {
             "Content-Type": "application/json",
             ...reply.headers,

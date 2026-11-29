@@ -46,6 +46,8 @@ export type KieJobOutcome =
       /** Files that were saved before the failure; they stay on disk. */
       files: MediaSavedFile[];
       remaining: string[];
+      /** The user cancelled while saving, rather than a download failing. */
+      cancelled: boolean;
       creditsUsed: number | null;
       durationSec: number | null;
       error: string;
@@ -156,10 +158,13 @@ async function finish(
       jobId,
       files: err.saved,
       remaining: err.remaining,
+      cancelled: err.cancelled,
       creditsUsed,
       durationSec,
       error: err.message,
-      note: `The job finished, but not every file was saved. kie.ai keeps result files for 14 days; collect them again with job id ${jobId}.`,
+      note: err.cancelled
+        ? `Saving was cancelled. kie.ai keeps result files for 14 days; collect them again with job id ${jobId}.`
+        : `The job finished, but not every file was saved. kie.ai keeps result files for 14 days; collect them again with job id ${jobId}.`,
     };
   }
   return {

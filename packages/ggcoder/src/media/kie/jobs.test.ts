@@ -212,7 +212,35 @@ describe("runKieJob", () => {
     expect(outcome).toMatchObject({ status: "download-failed", jobId: "task/1", files: [] });
     if (outcome.status !== "download-failed") return;
     expect(outcome.remaining).toEqual([`${server.baseUrl}/files/gone.png`]);
+    expect(outcome.cancelled).toBe(false);
     expect(outcome.note).toContain("14 days");
+  });
+
+  it("reports a cancel during saving as cancelled, keeping the files saved so far", async () => {
+    const controller = new AbortController();
+    const second = `${server.baseUrl}/files/second.png`;
+    server.route("GET", "/files/second.png", () => {
+      controller.abort();
+      return { body: PNG, headers: { "Content-Type": "image/png" } };
+    });
+    answerChecks([
+      success({
+        resultJson: JSON.stringify({ resultUrls: [`${server.baseUrl}/files/out.png`, second] }),
+      }),
+    ]);
+    const outcome = await runKieJob({
+      ...options(controller.signal),
+      model: "m/one",
+      input: { prompt: "cat" },
+    });
+    expect(outcome).toMatchObject({ status: "download-failed", jobId: "task/1", cancelled: true });
+    if (outcome.status !== "download-failed") return;
+    expect(outcome.note).toBe(
+      "Saving was cancelled. kie.ai keeps result files for 14 days; collect them again with job id task/1.",
+    );
+    expect(outcome.files).toHaveLength(1);
+    expect(await fs.readFile(outcome.files[0]!.path)).toEqual(PNG);
+    expect(outcome.remaining).toEqual([second]);
   });
 });
 

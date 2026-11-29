@@ -239,13 +239,13 @@ Every number above lives in `MEDIA_WAIT_CONFIG` in `wait-schedule.ts`. Tests pas
 
 Every outcome carries `jobId`.
 
-| Status            | Meaning                                                                                                                                                                         |
-| ----------------- | ------------------------------------------------------------------------------------------------------------------------------------------------------------------------------- |
-| `done`            | A `MediaJobResult` with `files`, `creditsUsed` (`creditsConsumed`) and `durationSec` (`costTime`), plus `links` and `resultObject`. `costTime` is recorded in the timings file. |
-| `failed`          | No download, no timing. Error: `kie.ai couldn't finish the job (code <failCode>): <failMsg>`.                                                                                   |
-| `timed-out`       | "Stopped waiting after <time>. The job may still finish and be charged on kie.ai; collect it later with job id <id>."                                                           |
-| `cancelled`       | "Stopped waiting. The job may still run and be charged on kie.ai; collect it later with job id <id>." Cancelling never stops the job on kie.ai.                                 |
-| `download-failed` | The files saved so far and the links left. kie.ai keeps result files for 14 days, so resuming downloads them again.                                                             |
+| Status            | Meaning                                                                                                                                                                                                       |
+| ----------------- | ------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------- |
+| `done`            | A `MediaJobResult` with `files`, `creditsUsed` (`creditsConsumed`) and `durationSec` (`costTime`), plus `links` and `resultObject`. `costTime` is recorded in the timings file.                               |
+| `failed`          | No download, no timing. Error: `kie.ai couldn't finish the job (code <failCode>): <failMsg>`.                                                                                                                 |
+| `timed-out`       | "Stopped waiting after <time>. The job may still finish and be charged on kie.ai; collect it later with job id <id>."                                                                                         |
+| `cancelled`       | "Stopped waiting. The job may still run and be charged on kie.ai; collect it later with job id <id>." Cancelling never stops the job on kie.ai.                                                               |
+| `download-failed` | The files saved so far and the links left. kie.ai keeps result files for 14 days, so resuming downloads them again. `cancelled: true` (note "Saving was cancelled. …") means the user cancelled while saving. |
 
 A check that fails after submit (network error, 5xx) throws `KieJobError` with `jobId` and the same "may still finish and be charged" note, so the id is never lost. Cancelling before the submit finishes just rethrows the abort.
 

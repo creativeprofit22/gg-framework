@@ -136,7 +136,7 @@ A 429 (in the body or as HTTP status) is retried up to 3 times: it honours `Retr
 
 ### Catalog and spec cache
 
-- `listModels()` fetches `GET /api/v1/models` once, unfiltered (filter locally), and caches it in `~/.gg/media-cache/kie/catalog.json`.
+- `listModels()` fetches `GET /api/v1/models` once, unfiltered (filter locally), and caches it in `~/.gg/media-cache/kie/catalog.json`. kie.ai wraps the list as `data: { total, models: [...] }` (per kie.ai's agent skill, `kie-models.tar.gz` → `references/en.md`, checked 2026-11-28); `listModels` unwraps it and caches the flat list.
 - `getModelSpec(id)` fetches `GET /api/v1/models/{id}/schema` and caches it in `~/.gg/media-cache/kie/schemas/<encoded id>.json`. Each id segment is encoded but the `/` between segments is kept, as kie.ai expects. Ids with empty, `.` or `..` segments are rejected before any request. The raw `{ model, openapi }` data goes to `parseKieModelSpec`.
 - Cache entries are `{ fetchedAt, data }` and last 24 hours (`ttlMs` changes this). A missing, corrupt or expired file is refetched; `{ refresh: true }` always refetches. Writes are atomic (temp file, then replace), so two processes never leave a half-written file; the last writer wins.
 

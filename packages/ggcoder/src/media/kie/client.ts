@@ -97,6 +97,11 @@ function isCatalogEntry(value: unknown): value is KieCatalogEntry {
   );
 }
 
+// kie.ai wraps the catalog as `{ total, models: [...] }` (kie.ai agent skill, references/en.md).
+function unwrapCatalog(data: unknown): unknown {
+  return isRecord(data) && Array.isArray(data.models) ? data.models : data;
+}
+
 function isRecord(value: unknown): value is Record<string, unknown> {
   return typeof value === "object" && value !== null && !Array.isArray(value);
 }
@@ -208,7 +213,8 @@ export function createKieClient(options: KieClientOptions): KieClient {
         catalogCacheFile(cacheDir),
         refresh,
         (data): data is KieCatalogEntry[] => Array.isArray(data) && data.every(isCatalogEntry),
-        () => request("GET", "/api/v1/models", { signal, discovery: true }),
+        async () =>
+          unwrapCatalog(await request("GET", "/api/v1/models", { signal, discovery: true })),
       );
     },
     async getModelSpec(id, { refresh, signal } = {}) {

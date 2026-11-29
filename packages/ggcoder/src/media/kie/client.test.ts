@@ -21,6 +21,8 @@ const CATALOG = [
     pricingDesc: "4 credits per image",
   },
 ];
+// GET /api/v1/models wraps the list, as documented in kie.ai's agent skill.
+const CATALOG_DATA = { total: CATALOG.length, models: CATALOG };
 const SPEC = { model: "kling/v2-text-to-video", openapi: { openapi: "3.0.0" } };
 
 let server: FakeKieServer;
@@ -165,7 +167,7 @@ describe("request", () => {
 
 describe("listModels", () => {
   it("fetches once, then serves the disk cache", async () => {
-    server.route("GET", "/api/v1/models", [kieOk(CATALOG)]);
+    server.route("GET", "/api/v1/models", [kieOk(CATALOG_DATA)]);
     expect(await client().listModels()).toEqual(CATALOG);
     expect(await client().listModels()).toEqual(CATALOG);
     expect(server.requests).toHaveLength(1);
@@ -174,7 +176,7 @@ describe("listModels", () => {
   });
 
   it("refetches after the time limit and on refresh", async () => {
-    server.route("GET", "/api/v1/models", [kieOk(CATALOG)]);
+    server.route("GET", "/api/v1/models", [kieOk(CATALOG_DATA)]);
     await client().listModels();
     time += KIE_CACHE_TTL_MS - 1;
     await client().listModels();
@@ -188,17 +190,27 @@ describe("listModels", () => {
 
   it("treats a corrupt cache file as a miss and replaces it", async () => {
     await fs.writeFile(path.join(cacheDir, "catalog.json"), "{not json");
-    server.route("GET", "/api/v1/models", [kieOk(CATALOG)]);
+    server.route("GET", "/api/v1/models", [kieOk(CATALOG_DATA)]);
     expect(await client().listModels()).toEqual(CATALOG);
     const saved = JSON.parse(await fs.readFile(path.join(cacheDir, "catalog.json"), "utf8"));
     expect(saved).toEqual({ fetchedAt: time, data: CATALOG });
   });
 
-  it("rejects a catalog in the wrong shape without caching it", async () => {
-    server.route("GET", "/api/v1/models", [kieOk({ nope: true })]);
-    await failure(client().listModels());
-    await expect(fs.readdir(cacheDir)).resolves.toEqual([]);
+  it("returns the wrapped catalog as a flat list and caches the flat list", async () => {
+    server.route("GET", "/api/v1/models", [kieOk(CATALOG_DATA)]);
+    expect(await client().listModels()).toEqual(CATALOG);
+    const saved = JSON.parse(await fs.readFile(path.join(cacheDir, "catalog.json"), "utf8"));
+    expect(saved.data).toEqual(CATALOG);
   });
+
+  it.each([{ nope: true }, { total: 1, models: [{ slug: "no-model-id" }] }])(
+    "rejects a catalog in the wrong shape without caching it (%j)",
+    async (data) => {
+      server.route("GET", "/api/v1/models", [kieOk(data)]);
+      await failure(client().listModels());
+      await expect(fs.readdir(cacheDir)).resolves.toEqual([]);
+    },
+  );
 });
 
 describe("getModelSpec", () => {
@@ -226,7 +238,7 @@ describe("getModelSpec", () => {
   );
 
   it("shares one paced budget with the catalog", async () => {
-    server.route("GET", "/api/v1/models", [kieOk(CATALOG)]);
+    server.route("GET", "/api/v1/models", [kieOk(CATALOG_DATA)]);
     server.route("GET", "/api/v1/models/a/schema", [kieOk(SPEC)]);
     server.route("GET", "/api/v1/models/b/schema", [kieOk(SPEC)]);
     const kie = client();
@@ -237,7 +249,7 @@ describe("getModelSpec", () => {
   });
 
   it("paces every 429 retry of a discovery call too", async () => {
-    server.route("GET", "/api/v1/models", [kieFail(429, "slow"), kieOk(CATALOG)]);
+    server.route("GET", "/api/v1/models", [kieFail(429, "slow"), kieOk(CATALOG_DATA)]);
     await client().listModels();
     // Backoff of 1 s already covers the pacer's 1 s gap, so no extra wait.
     expect(sleeps).toEqual([1000]);

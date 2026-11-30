@@ -16,7 +16,7 @@ import {
 const TIMEOUT_MS = 30_000;
 /** discover/recent hit GitHub; give them longer. */
 const NETWORK_TIMEOUT_MS = 60_000;
-/** The CLI rewrites the whole corpus database after every add: tens of minutes on a large corpus. */
+/** add extends the index; on a large corpus that is still tens of minutes. */
 const INGEST_TIMEOUT_MS = ADD_TIMEOUT_MS;
 const REPO_NAME = /^[\w.-]+\/[\w.-]+$/;
 const MAX_STDOUT = 1024 * 1024;
@@ -210,7 +210,7 @@ const DESCRIPTION = `Current open-source code. Use it when local evidence leaves
 - changes: a release's contents from the repo's changelog (version, default latest); pattern='form|param' returns those items whole.
 - files: one repo's files by folder. repos: repo='axios' finds indexed repos with version.
 - discover: find GitHub repos; query 'topic:X language:Y' or 2-3 keywords (4+ words finds nothing). found=0: retry once with 2 words or topic:. add=true indexes all found (ask the user first).
-- add: index chosen repos (owner/name); on an indexed one, re-fetches latest. Slow: each call rebuilds the whole index (can take tens of minutes), so put every repo in ONE add call. Results say when their code is from; refresh only if the task truly needs newer code. Only NEW repos need the user's agreement.
+- add: index chosen repos (owner/name); on an indexed one, re-fetches latest. Each call extends the search index; it can still take many minutes on a large corpus, so put every repo in ONE add call. Results say when their code is from; refresh only if the task truly needs newer code. Only NEW repos need the user's agreement.
 - recent: upstream changes in the last N hours.
 repo/language are case-insensitive; a path without globs is a prefix.
 Topic not covered = corpus gap, not a bad query: don't retry variants; discover, propose repos, add once the user agrees.`;

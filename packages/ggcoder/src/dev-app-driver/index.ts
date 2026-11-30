@@ -113,3 +113,4 @@ export {
   startFakeProvider,
   type FakeProvider,
 } from "./fake-provider.js";
+export { seedClaudeCode } from "./claude-code-seed.js";

@@ -37,6 +37,7 @@ import {
   resolveKey,
   seedAgentPaneScript,
   snapshotScript,
+  seedClaudeCode,
   startFakeProvider,
   systemClock,
   textAppears,
@@ -981,6 +982,7 @@ export function createDevAppTool(
     const logFile = path.join(root, "launch.log");
     try {
       profile = createIsolatedProfile(root);
+      seedClaudeCode(profile, LOCAL_FORK_IDENTITY, env.USERPROFILE ?? env.HOME ?? "");
       if (fake) {
         provider = await startProvider();
         configureFakeProvider(profile, LOCAL_FORK_IDENTITY);

@@ -122,6 +122,11 @@ describe("time text", () => {
     expect(elapsedText(5_000, 0)).toBe("0:05");
   });
 
+  it("only says longer once the shown time is past the usual one", () => {
+    expect(elapsedText(60_400, 60_000)).toBe("1:00 of about 1:00");
+    expect(elapsedText(61_000, 60_000)).toBe("1:01, longer than the usual 1:00");
+  });
+
   it("caps progress below done", () => {
     expect(jobProgress(35_000, 70_000)).toBe(50);
     expect(jobProgress(200_000, 70_000)).toBe(95);

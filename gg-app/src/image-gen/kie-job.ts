@@ -145,7 +145,8 @@ export function clockText(ms: number): string {
 
 export function elapsedText(elapsedMs: number, expectedMs: number): string {
   if (!(expectedMs > 0)) return clockText(elapsedMs);
-  if (elapsedMs > expectedMs) {
+  // Compare whole shown seconds, so it never reads "1:00, longer than the usual 1:00".
+  if (Math.floor(elapsedMs / 1000) > Math.floor(expectedMs / 1000)) {
     return `${clockText(elapsedMs)}, longer than the usual ${clockText(expectedMs)}`;
   }
   return `${clockText(elapsedMs)} of about ${clockText(expectedMs)}`;

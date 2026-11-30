@@ -564,9 +564,77 @@ pub(crate) fn open_with_default(target: &str) -> Result<(), String> {
     }
     #[cfg(not(unix))]
     {
+        if let Some(env) = dev_smoke_browser_env() {
+            let mut cmd = Command::new("rundll32.exe");
+            cmd.arg("url.dll,FileProtocolHandler").arg(target).envs(env);
+            hide_console(&mut cmd);
+            let mut child = cmd.spawn().map_err(|e| e.to_string())?;
+            std::thread::spawn(move || {
+                let _ = child.wait();
+            });
+            return Ok(());
+        }
         // Windows opens through ShellExecuteW: no child process, no zombie.
         tauri_plugin_opener::open_url(target, None::<&str>).map_err(|e| e.to_string())
     }
+}
+
+// Local Fork: the dev-app launch moves USERPROFILE/APPDATA/LOCALAPPDATA into a
+// throwaway profile, so a browser started from it opened a second, empty Chrome.
+// Opened links get the user's real profile back (HOMEDRIVE/HOMEPATH stay real).
+#[cfg_attr(unix, allow(dead_code))]
+pub(crate) fn real_profile_browser_env(
+    enabled: bool,
+    explicit: Option<&str>,
+    home_drive: Option<&str>,
+    home_path: Option<&str>,
+    current_profile: Option<&str>,
+) -> Option<Vec<(&'static str, String)>> {
+    if !enabled {
+        return None;
+    }
+    let real = match explicit.filter(|value| !value.trim().is_empty()) {
+        Some(value) => value.trim().trim_end_matches(['\\', '/']).to_string(),
+        None => {
+            let drive = home_drive.filter(|value| !value.is_empty())?;
+            let path = home_path.filter(|value| !value.is_empty())?;
+            format!("{drive}{}", path.trim_end_matches(['\\', '/']))
+        }
+    };
+    if !Path::new(&real).is_absolute() {
+        return None;
+    }
+    let same = current_profile
+        .map(|current| {
+            current
+                .trim_end_matches(['\\', '/'])
+                .eq_ignore_ascii_case(&real)
+        })
+        .unwrap_or(false);
+    if same {
+        return None;
+    }
+    let local = format!("{real}\\AppData\\Local");
+    Some(vec![
+        ("USERPROFILE", real.clone()),
+        ("HOME", real.clone()),
+        ("APPDATA", format!("{real}\\AppData\\Roaming")),
+        ("TEMP", format!("{local}\\Temp")),
+        ("TMP", format!("{local}\\Temp")),
+        ("LOCALAPPDATA", local),
+    ])
+}
+
+#[cfg(not(unix))]
+fn dev_smoke_browser_env() -> Option<Vec<(&'static str, String)>> {
+    let var = |name: &str| std::env::var(name).ok();
+    real_profile_browser_env(
+        cfg!(debug_assertions) && phase25_dev_fixture_enabled(),
+        var("GG_DEV_APP_REAL_USERPROFILE").as_deref(),
+        var("HOMEDRIVE").as_deref(),
+        var("HOMEPATH").as_deref(),
+        var("USERPROFILE").as_deref(),
+    )
 }
 
 #[cfg(test)]
@@ -583,6 +651,40 @@ mod tests {
         assert!(!is_openable_url("javascript:alert(1)"));
         assert!(!is_openable_url("/Applications/Calculator.app"));
         assert!(!is_openable_url("vscode://file/x"));
+    }
+
+    #[cfg(windows)]
+    #[test]
+    fn dev_smoke_links_open_in_the_real_profile_browser() {
+        let isolated = Some(r"C:\Temp\gg-dev-app-1\home");
+        let env =
+            real_profile_browser_env(true, None, Some("C:"), Some(r"\Users\Ken Kai\"), isolated)
+                .expect("isolated dev profile gets the real one back");
+        let get = |key: &str| env.iter().find(|(k, _)| *k == key).map(|(_, v)| v.as_str());
+        assert_eq!(get("USERPROFILE"), Some(r"C:\Users\Ken Kai"));
+        assert_eq!(get("LOCALAPPDATA"), Some(r"C:\Users\Ken Kai\AppData\Local"));
+        assert_eq!(get("APPDATA"), Some(r"C:\Users\Ken Kai\AppData\Roaming"));
+        assert_eq!(get("TEMP"), Some(r"C:\Users\Ken Kai\AppData\Local\Temp"));
+
+        let explicit =
+            real_profile_browser_env(true, Some(r"D:\Profiles\ken"), None, None, isolated)
+                .expect("explicit profile wins");
+        assert!(explicit.contains(&("USERPROFILE", r"D:\Profiles\ken".to_string())));
+
+        // Normal app runs, an unchanged profile, or nothing to go on: the OS default opener.
+        assert!(
+            real_profile_browser_env(false, None, Some("C:"), Some(r"\Users\k"), isolated)
+                .is_none()
+        );
+        assert!(real_profile_browser_env(
+            true,
+            None,
+            Some("C:"),
+            Some(r"\Users\k"),
+            Some(r"c:\users\K\")
+        )
+        .is_none());
+        assert!(real_profile_browser_env(true, None, None, None, isolated).is_none());
     }
 
     /// Regression: opening a link must not leave a `<defunct>` child behind.

@@ -398,6 +398,12 @@ function rustToolchain(env: Record<string, string | undefined>): Record<string, 
   return toolchain;
 }
 
+// Lets the app open links in the user's own browser profile, not a fresh one in the isolated home.
+function realProfile(env: Record<string, string | undefined>): Record<string, string> {
+  const home = env.USERPROFILE ?? env.HOME;
+  return home ? { GG_DEV_APP_REAL_USERPROFILE: home } : {};
+}
+
 function budget(requested: number | undefined, fallback: number, max: number): number {
   return Math.min(requested ?? fallback, max);
 }
@@ -1020,7 +1026,7 @@ export function createDevAppTool(
         configPath: path.join(appDir, "src-tauri", "tauri.local.conf.json"),
         env: devAppEnvironment(env, profile, {
           cdpPort: port,
-          extra: { ...rustToolchain(env), ...providerEnv },
+          extra: { ...rustToolchain(env), ...realProfile(env), ...providerEnv },
         }),
         cdpPort: port,
         readyDeadlineMs: LAUNCH_READY_MS,

@@ -5,10 +5,12 @@
 // repository fails. This pass keeps upstream's cheap change test (one small,
 // unrate-limited git smart-HTTP request for HEAD per repository), then
 // re-downloads only repositories that moved, in one capped `add` per pass.
-// Every `add` ends by rewriting the corpus database, which takes tens of
-// minutes on a large corpus whatever the batch size, so splitting a pass into
-// small batches only multiplies that cost. Order is deterministic: oldest
-// indexed first, then by name.
+// Every `add` only appends to the search index; the CLI repacks it only from
+// `index`/`update`. Unrepacked, the index fills with replaced files and each
+// `add` rewrites most of the database, so a pass ends with `index`, which
+// repacks once the CLI judges it due. `compact` (which briefly needs disk for a
+// second copy of the database) runs only when enough stored bytes are orphaned.
+// Order is deterministic: oldest indexed first, then by name.
 //
 // Moved repositories that a capped or interrupted pass did not reach are kept
 // in a pending queue. The hourly retry works through that queue without
@@ -33,8 +35,8 @@ export const CHECK_CONCURRENCY = 8;
 export const BATCH_SIZE = 100;
 /** Re-downloads per pass; the rest wait for the next tick. */
 export const MAX_UPDATES_PER_PASS = 100;
-/** A pass that started this long ago without finishing is treated as dead; covers list + add + compact. */
-const CLAIM_TTL_MS = 6 * 60 * 60_000;
+/** A pass that started this long ago without finishing is treated as dead; covers list + add + compact + index. */
+const CLAIM_TTL_MS = 8 * 60 * 60_000;
 const REFS_TIMEOUT_MS = 15_000;
 /** HEAD is advertised first; this prefix is enough even for repos with thousands of refs. */
 const REFS_MAX_BYTES = 8 * 1024;
@@ -42,6 +44,12 @@ const LIST_TIMEOUT_MS = 60_000;
 /** Includes waiting for another writer's lock and the database rewrite (measured past 30 minutes). */
 export const ADD_TIMEOUT_MS = 3 * 60 * 60_000;
 const COMPACT_TIMEOUT_MS = 60 * 60_000;
+/** A full index repack reads every stored file; same budget as `add`. */
+export const INDEX_TIMEOUT_MS = ADD_TIMEOUT_MS;
+const STATS_TIMEOUT_MS = 2 * 60_000;
+/** Compact once this share of blobs.bin is bytes no stored file references. */
+export const COMPACT_MIN_WASTE_FRACTION = 0.2;
+const MAX_LOGGED_ERROR_CHARS = 2_000;
 const REPO_NAME = /^[\w.-]+\/[\w.-]+$/;
 const SHA = /^[0-9a-f]{40}$/;
 
@@ -193,6 +201,8 @@ const RepoRowSchema = z.object({
   repo: z.string(),
   commit: z.string().optional(),
   indexed_at: z.string().optional(),
+  /** Bytes this repo's live files occupy in blobs.bin. */
+  disk_bytes: z.number().optional(),
 });
 const ReposSchema = z.object({ repositories: z.array(RepoRowSchema) });
 export type CorpusRow = z.infer<typeof RepoRowSchema>;
@@ -266,6 +276,35 @@ export type SteroidsExec = (
   signal: AbortSignal,
 ) => Promise<{ ok: boolean; stdout: string; error?: string }>;
 
+/** The CLI's per-repo `FAILED` lines (its first stderr line is only progress), else its last line. */
+export function summarizeFailure(stderr: string, fallback: string): string {
+  const lines = stderr
+    .split(/\r?\n|\r/)
+    .map((line) => line.trim())
+    .filter(Boolean);
+  const failed = lines.filter((line) => line.includes("FAILED"));
+  const picked = failed.length > 0 ? failed.join("; ") : (lines.at(-1) ?? fallback);
+  return picked.length > MAX_LOGGED_ERROR_CHARS
+    ? `${picked.slice(0, MAX_LOGGED_ERROR_CHARS)}…`
+    : picked;
+}
+
+const UNIT_BYTES: Record<string, number> = { GB: 1e9, MB: 1e6, KB: 1e3, B: 1 };
+
+/** blobs.bin size from `steroids stats` ("blobs.bin : 3.1GB compressed"); null if absent. */
+export function parseBlobBytes(stats: string): number | null {
+  const m = /blobs\.bin\s*:\s*([\d.]+)\s*(GB|MB|KB|B)\b/.exec(stats);
+  const scale = m?.[2] ? UNIT_BYTES[m[2]] : undefined;
+  const value = m?.[1] ? Number(m[1]) : NaN;
+  return scale !== undefined && Number.isFinite(value) ? value * scale : null;
+}
+
+/** Pure: compact when orphaned bytes reach the threshold, or when they can't be measured. */
+export function shouldCompact(blobBytes: number | null, liveBytes: number | null): boolean {
+  if (blobBytes === null || liveBytes === null || blobBytes <= 0) return true;
+  return blobBytes - liveBytes >= blobBytes * COMPACT_MIN_WASTE_FRACTION;
+}
+
 function execWith(bin: string): SteroidsExec {
   return (args, timeout, signal) =>
     new Promise((resolve) => {
@@ -274,7 +313,7 @@ function execWith(bin: string): SteroidsExec {
         args,
         { env: steroidsEnv(), timeout, maxBuffer: 16 * 1024 * 1024, windowsHide: true, signal },
         (err, stdout, stderr) => {
-          const error = err ? String(stderr).trim().split("\n")[0] || err.message : undefined;
+          const error = err ? summarizeFailure(String(stderr), err.message) : undefined;
           resolve({ ok: !err, stdout: String(stdout), ...(error ? { error } : {}) });
         },
       );
@@ -294,6 +333,10 @@ export interface RefreshOutcome {
   unreachable: number;
   /** Left in the pending queue when the pass ended. */
   pending: number;
+  /** Whether this pass ran `compact` (skipped while little is orphaned). */
+  compacted: boolean;
+  /** Repos the pass tried to re-download that did not land. */
+  failedRepos: string[];
   error?: string;
 }
 
@@ -360,12 +403,16 @@ export async function runSteroidsRefresh(opts: RefreshOptions): Promise<RefreshO
     deferred: 0,
     unreachable: 0,
     pending: 0,
+    compacted: false,
+    failedRepos: [],
   };
+  const errors: string[] = [];
   state.pending = uniqueRepos(state.pending ?? []);
   state.lastStartedAt = now();
   await writeRefreshState(statePath, state);
   const finish = async (status: RefreshOutcome["status"]): Promise<RefreshOutcome> => {
     outcome.status = status;
+    if (errors.length > 0 && outcome.error === undefined) outcome.error = errors.join(" | ");
     outcome.pending = state.pending?.length ?? 0;
     if (outcome.pending === 0) delete state.pending;
     state.lastFinishedAt = now();
@@ -420,6 +467,7 @@ export async function runSteroidsRefresh(opts: RefreshOptions): Promise<RefreshO
     let landed = batch;
     if (!res.ok) {
       outcome.failedBatches++;
+      errors.push(`add: ${res.error ?? "failed"}`);
       // `add` commits repo by repo, so a failed or timed-out call can still
       // have refreshed most of its batch; only the rest stays queued.
       landed = await refreshedSince(rows, batch, exec, signal);
@@ -434,15 +482,45 @@ export async function runSteroidsRefresh(opts: RefreshOptions): Promise<RefreshO
   if (signal.aborted) return finish("aborted");
   // Repos that failed go behind the untried ones so they cannot hold every pass's slots.
   const failed = selected.filter((repo) => !refreshed.has(repo));
+  outcome.failedRepos = failed;
   state.pending = [...queue.slice(selected.length), ...failed];
   await writeRefreshState(statePath, state);
-  // Replaced repos orphan their old bytes; reclaim them as `update` does.
-  if (selected.length > 0) await exec(["compact"], COMPACT_TIMEOUT_MS, signal);
-  if (signal.aborted) return finish("aborted");
+  if (selected.length > 0) {
+    // Replaced repos orphan their old bytes, but reclaiming them rewrites the
+    // whole database, so wait until there is enough to be worth it.
+    if (await compactionDue(exec, signal)) {
+      if (signal.aborted) return finish("aborted");
+      const compacted = await exec(["compact"], COMPACT_TIMEOUT_MS, signal);
+      if (signal.aborted) return finish("aborted");
+      outcome.compacted = compacted.ok;
+      if (!compacted.ok) errors.push(`compact: ${compacted.error ?? "failed"}`);
+    }
+    if (signal.aborted) return finish("aborted");
+    // `add` never repacks the index; `index` does once the CLI finds it mostly stale.
+    const indexed = await exec(["index"], INDEX_TIMEOUT_MS, signal);
+    if (signal.aborted) return finish("aborted");
+    if (!indexed.ok) errors.push(`index: ${indexed.error ?? "failed"}`);
+  }
   // Only deferred work resumes on the next tick. Failed repos stay queued
   // but wait for the next daily pass, so one broken repo cannot cause hourly
   // retries.
   return finish(outcome.deferred > 0 ? "partial" : "completed");
+}
+
+/** Orphaned share of blobs.bin from `stats` and the live bytes `repos` reports. */
+async function compactionDue(exec: SteroidsExec, signal: AbortSignal): Promise<boolean> {
+  const stats = await exec(["stats"], STATS_TIMEOUT_MS, signal);
+  const blobBytes = stats.ok ? parseBlobBytes(stats.stdout) : null;
+  let liveBytes: number | null = null;
+  try {
+    const rows = await listRepos(exec, signal);
+    if (rows.every((r) => r.disk_bytes !== undefined)) {
+      liveBytes = rows.reduce((sum, r) => sum + (r.disk_bytes ?? 0), 0);
+    }
+  } catch {
+    liveBytes = null;
+  }
+  return shouldCompact(blobBytes, liveBytes);
 }
 
 export interface RefreshSchedulerOptions {
@@ -480,6 +558,13 @@ export function startSteroidsRefresh(opts: RefreshSchedulerOptions): { dispose()
         failedBatches: String(r.failedBatches),
         unreachable: String(r.unreachable),
         pending: String(r.pending),
+        compacted: String(r.compacted),
+        ...(r.failedRepos.length > 0
+          ? {
+              failedRepos:
+                r.failedRepos.slice(0, 20).join(",") + (r.failedRepos.length > 20 ? ",…" : ""),
+            }
+          : {}),
         ...(r.error ? { error: r.error } : {}),
       });
       try {

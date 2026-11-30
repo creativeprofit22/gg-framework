@@ -10,11 +10,14 @@ import {
   isRefreshDue,
   isResumePass,
   parseHeadCommit,
+  parseBlobBytes,
   planRefresh,
   queueAfterCheck,
   readRefreshState,
   runSteroidsRefresh,
+  shouldCompact,
   startSteroidsRefresh,
+  summarizeFailure,
   type RefreshOutcome,
   type SteroidsExec,
 } from "./steroids-refresh.js";
@@ -229,7 +232,8 @@ describe("runSteroidsRefresh", () => {
     expect(adds).toHaveLength(1);
     expect(adds[0]).toEqual(["add", "--", ...rows.slice(0, BATCH_SIZE).map((r) => r.repo)]);
     expect(adds.every((c) => c.length === BATCH_SIZE + 2)).toBe(true);
-    expect(calls.at(-1)).toEqual(["compact"]);
+    // Rows carry no disk_bytes, so waste can't be measured and compact runs.
+    expect(calls.slice(-2)).toEqual([["compact"], ["index"]]);
     const state = await readRefreshState(statePath);
     expect(state.verified).toEqual({
       [rows[total]?.repo ?? ""]: { commit: sha(total), at: 1_000 },
@@ -294,7 +298,7 @@ describe("runSteroidsRefresh", () => {
     expect(heads.reads()).toBe(readsAfterFirst);
     expect(retry).toMatchObject({ status: "completed", mode: "resume", updated: 16, pending: 0 });
     expect(cli.adds().slice(addsBefore).flat()).toEqual(queued);
-    expect(cli.calls.at(-1)).toEqual(["compact"]);
+    expect(cli.calls.slice(-2)).toEqual([["compact"], ["index"]]);
     const state = await readRefreshState(statePath);
     expect(state.pending).toBeUndefined();
     expect(isResumePass(state, 1_000 + HOUR + 1)).toBe(false);
@@ -527,6 +531,8 @@ describe("startSteroidsRefresh", () => {
       deferred: 0,
       unreachable: 0,
       pending: 0,
+      compacted: true,
+      failedRepos: [],
     };
     const runPass = vi.fn(async () => outcome);
     const onPass = vi.fn<(o: RefreshOutcome) => void>();
@@ -578,5 +584,52 @@ describe("startSteroidsRefresh", () => {
     } finally {
       handle.dispose();
     }
+  });
+});
+
+describe("compaction and failure reporting", () => {
+  it("reads blobs.bin from stats and compacts only past the waste threshold", () => {
+    const stats =
+      "  location     : C:\\x\n  blobs.bin    : 3.1GB compressed\n  corpus.db    : 7.7GB";
+    expect(parseBlobBytes(stats)).toBe(3.1e9);
+    expect(parseBlobBytes("no stats")).toBeNull();
+    expect(shouldCompact(3.1e9, 3.0e9)).toBe(false);
+    expect(shouldCompact(3.1e9, 2.4e9)).toBe(true);
+    expect(shouldCompact(null, 1)).toBe(true);
+    expect(shouldCompact(1, null)).toBe(true);
+  });
+
+  it("logs the per-repo FAILED lines rather than the first progress line", () => {
+    const stderr = "  100/100 fetched\n  a/b: FAILED (404)\n  ok\n  c/d: FAILED (timeout)\n";
+    expect(summarizeFailure(stderr, "exit 1")).toBe("a/b: FAILED (404); c/d: FAILED (timeout)");
+    expect(summarizeFailure("  1/1 fetched\n  disk full\n", "exit 1")).toBe("disk full");
+    expect(summarizeFailure("", "exit 1")).toBe("exit 1");
+  });
+
+  it("skips compact while little is orphaned, still reindexes, and records failed repos", async () => {
+    const rows = corpus(5).map((r) => ({ ...r, disk_bytes: 1e9 }));
+    const statePath = tempState();
+    writeState(statePath, { lastCheckedAt: 1_000, lastFinishedAt: 1_000, pending: names(rows) });
+    const calls: string[][] = [];
+    const exec: SteroidsExec = async (args) => {
+      calls.push(args);
+      if (args[0] === "repos") return { ok: true, stdout: JSON.stringify({ repositories: rows }) };
+      if (args[0] === "stats") return { ok: true, stdout: "  blobs.bin    : 5.5GB compressed\n" };
+      if (args[0] === "add") return { ok: false, stdout: "", error: "o/r0000: FAILED (404)" };
+      return { ok: true, stdout: "" };
+    };
+    const outcome = await runSteroidsRefresh({
+      bin: "steroids",
+      statePath,
+      signal: new AbortController().signal,
+      now: () => 1_000 + HOUR,
+      fetchFn: fakeHeads(() => true).fetchFn,
+      exec,
+    });
+
+    expect(calls.some((c) => c[0] === "compact")).toBe(false);
+    expect(calls.at(-1)).toEqual(["index"]);
+    expect(outcome).toMatchObject({ compacted: false, failedRepos: names(rows) });
+    expect(outcome.error).toContain("o/r0000: FAILED (404)");
   });
 });

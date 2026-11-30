@@ -5,6 +5,7 @@ import { Modal } from "./Modal";
 import { ModalDismissButton } from "./modal-embed";
 import { removeKieKey, saveKieKey, type KieKeySaveResult } from "./kie-key";
 import { CostGuardSection } from "./CostGuardSection";
+import { useKieBalance } from "./KieCreditsRow";
 
 interface Props {
   /** Whether a key is saved; null while the daemon hasn't answered yet. */
@@ -38,7 +39,7 @@ function workingBalance(snapshot: MediaBalanceSnapshot): number | null {
   return snapshot.status === "ok" && snapshot.credits !== null ? snapshot.credits : null;
 }
 
-/** What the user sees right after a save; the balance is shown this once as proof. */
+/** What the user sees right after a save; later opens show the last known balance instead. */
 export function saveNotice(result: KieKeySaveResult): Notice {
   if (!result.saved) return { tone: "error", text: KIE_KEY_COPY.rejected };
   const credits = result.problem === undefined ? workingBalance(result.snapshot) : null;
@@ -51,6 +52,7 @@ export function KieKeyModal({ saved, onClose, onChanged }: Props): React.ReactEl
   const [key, setKey] = useState("");
   const [busy, setBusy] = useState<"save" | "remove" | null>(null);
   const [notice, setNotice] = useState<Notice | null>(null);
+  const balance = useKieBalance();
   const mounted = useRef(true);
   useEffect(() => {
     mounted.current = true;
@@ -96,6 +98,7 @@ export function KieKeyModal({ saved, onClose, onChanged }: Props): React.ReactEl
   };
 
   const shown = notice ?? (saved ? { tone: "muted" as const, text: KIE_KEY_COPY.saved } : null);
+  const lastKnown = !notice && saved && balance ? workingBalance(balance) : null;
   const toneColor = {
     ok: theme.success,
     muted: theme.textMuted,
@@ -133,6 +136,7 @@ export function KieKeyModal({ saved, onClose, onChanged }: Props): React.ReactEl
           style={{ color: toneColor[shown.tone] }}
         >
           {shown.text}
+          {lastKnown !== null && <div>Balance: {creditsText(lastKnown)}.</div>}
         </div>
       )}
       <CostGuardSection />

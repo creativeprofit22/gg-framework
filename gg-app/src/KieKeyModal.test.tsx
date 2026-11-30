@@ -3,8 +3,10 @@ import { afterEach, beforeEach, describe, expect, it, vi } from "vitest";
 import { cleanup, fireEvent, render, screen, waitFor } from "@testing-library/react";
 import { KIE_KEY_COPY, KieKeyModal } from "./KieKeyModal";
 import { removeKieKey, saveKieKey } from "./kie-key";
+import { useKieBalance } from "./KieCreditsRow";
 
 vi.mock("./kie-key", () => ({ saveKieKey: vi.fn(), removeKieKey: vi.fn() }));
+vi.mock("./KieCreditsRow", () => ({ useKieBalance: vi.fn(() => null) }));
 // Never answers, so the section stays in its loading state and doesn't update outside act().
 vi.mock("./cost-guard", () => ({
   getCostGuard: vi.fn(() => new Promise(() => {})),
@@ -28,6 +30,7 @@ function paste(value = FAKE_KEY) {
 beforeEach(() => {
   vi.mocked(saveKieKey).mockReset();
   vi.mocked(removeKieKey).mockReset();
+  vi.mocked(useKieBalance).mockReset().mockReturnValue(null);
 });
 afterEach(cleanup);
 
@@ -41,8 +44,10 @@ describe("KieKeyModal", () => {
     expect(screen.getByRole("button", { name: "Save key" }).hasAttribute("disabled")).toBe(true);
   });
 
-  it("saves a working key and shows the balance once", async () => {
+  it("saves a working key and shows the balance it reported", async () => {
     vi.mocked(saveKieKey).mockResolvedValue({ saved: true, snapshot: OK });
+    // The hook's last known balance never replaces the save notice.
+    vi.mocked(useKieBalance).mockReturnValue({ ...OK, credits: 999 });
     const { onChanged, unmount } = open(false);
     paste(`  ${FAKE_KEY}  `);
     expect(screen.getByRole("status").textContent).toBe(KIE_KEY_COPY.checking);
@@ -55,10 +60,25 @@ describe("KieKeyModal", () => {
     expect(onChanged).toHaveBeenCalledWith(true);
     expect((screen.getByLabelText("kie.ai API key") as HTMLInputElement).value).toBe("");
     expect(document.body.textContent).not.toContain(FAKE_KEY);
-    // Reopened later, the window only says a key is saved: no balance repeat.
+    expect(document.body.textContent).not.toContain("999");
     unmount();
+  });
+
+  it("shows the last known balance when reopened with a saved key", () => {
+    vi.mocked(useKieBalance).mockReturnValue({ ...OK, credits: 1581.73 });
     open(true);
+    expect(screen.getByRole("status").textContent).toBe(
+      `${KIE_KEY_COPY.saved}Balance: 1,581.73 credits.`,
+    );
+  });
+
+  it("shows no balance line when the last known balance isn't a working one", () => {
+    vi.mocked(useKieBalance).mockReturnValue({ ...OK, status: "stale" });
+    const { unmount } = open(true);
     expect(screen.getByRole("status").textContent).toBe(KIE_KEY_COPY.saved);
+    unmount();
+    vi.mocked(useKieBalance).mockReturnValue({ ...OK, credits: 50 });
+    open(false);
     expect(document.body.textContent).not.toContain("Balance:");
   });
 

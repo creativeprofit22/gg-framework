@@ -328,7 +328,12 @@ import {
   saveProjectModelPrefs,
   updateAppSettings,
 } from "./app-sidecar/app-settings.js";
-import { restoredGifPreview, restoredWorkerRows } from "./app-sidecar/history-rows.js";
+import {
+  restoredGifPreview,
+  restoredKieJob,
+  restoredWorkerRows,
+} from "./app-sidecar/history-rows.js";
+import type { KieJobSummary } from "@kenkaiiii/gg-core/media";
 import { createPollClient } from "./app-sidecar/poll.js";
 import { readGitState, resolveGitCwd } from "./app-sidecar/git-target.js";
 import {
@@ -550,6 +555,8 @@ interface HistoryEntryForWire {
   role: "user" | "assistant";
   text: string;
   images?: string[];
+  /** How a kie.ai generate_image job ended (credits, or the job id after a time-out). */
+  kieJob?: KieJobSummary;
   /** Attached files and videos, by name (images ride `images`). */
   attachments?: Array<{ kind: "file" | "video"; name: string }>;
   hook?: "ideal" | "loop_break" | "regrounding" | null;
@@ -5874,11 +5881,13 @@ async function createSession(
                   });
                 }
                 const imageWarnings = extractImageWarnings(textContent);
-                if (toolImages.length > 0 || imageWarnings) {
+                const kieJob = restoredKieJob(toolName, textContent, tr.isError === true);
+                if (toolImages.length > 0 || imageWarnings || kieJob) {
                   history.push({
                     role: "assistant",
                     text: imageWarnings,
                     toolImages,
+                    ...(kieJob ? { kieJob } : {}),
                   });
                 }
               }

@@ -1,4 +1,4 @@
-import type { MediaJobResult, MediaSavedFile } from "@kenkaiiii/gg-core/media";
+import type { MediaJobProgress, MediaJobResult, MediaSavedFile } from "@kenkaiiii/gg-core/media";
 import { recordSpending } from "../spending-ledger.js";
 import { recordTiming, timingKey, typicalDurationMs } from "../timings-store.js";
 import {
@@ -28,6 +28,35 @@ export interface KieJobOptions {
   spendingFile?: string;
   config?: MediaWaitConfig;
   signal?: AbortSignal;
+  /** Live job state for the app: queued, generating, then saving. Errors it throws are ignored. */
+  onProgress?: (progress: MediaJobProgress) => void;
+}
+
+type ProgressEmitter = (state: MediaJobProgress["state"]) => void;
+
+/** Reports job state with elapsed time since submit; a failing listener must never fail a paid job. */
+function progressEmitter(
+  options: KieJobOptions,
+  jobId: string,
+  typicalMs: number,
+  submittedAt: number,
+): ProgressEmitter {
+  const clock = options.clock ?? defaultClock;
+  return (state) => {
+    if (!options.onProgress) return;
+    try {
+      options.onProgress({
+        type: "media_job",
+        provider: "kie",
+        state,
+        jobId,
+        elapsedMs: Math.max(0, clock.now() - submittedAt),
+        expectedMs: Number.isFinite(typicalMs) ? Math.max(0, typicalMs) : 0,
+      });
+    } catch {
+      // Progress is display-only.
+    }
+  };
 }
 
 export type KieJobOutcome =
@@ -125,6 +154,7 @@ async function finish(
   key: string | null,
   record: KieJobRecord,
   recordTimingFor: boolean,
+  emit?: ProgressEmitter,
 ): Promise<KieJobOutcome> {
   const creditsUsed = record.creditsUsed;
   const durationSec = record.costTimeSec;
@@ -150,6 +180,7 @@ async function finish(
       config: options.config,
     }).catch(() => false);
   }
+  emit?.("saving");
   let files: MediaSavedFile[];
   try {
     files = await downloadResults({
@@ -191,6 +222,7 @@ async function waitAndFinish(
   key: string | null,
   typicalMs: number,
   submittedAt: number,
+  emit: ProgressEmitter,
 ): Promise<KieJobOutcome> {
   const { client, kind, signal } = options;
   let record: KieJobRecord;
@@ -203,6 +235,7 @@ async function waitAndFinish(
       config: options.config,
       signal,
       submittedAt,
+      onPoll: (state) => emit(state),
     });
   } catch (err) {
     if (err instanceof MediaWaitTimeoutError) {
@@ -216,7 +249,7 @@ async function waitAndFinish(
     if (signal?.aborted) return cancelledOutcome(jobId);
     throw new KieJobError(jobId, mayStillFinish(jobId), err);
   }
-  return finish(options, jobId, key, record, true);
+  return finish(options, jobId, key, record, true, emit);
 }
 
 function cancelledOutcome(jobId: string): KieJobOutcome {
@@ -237,7 +270,9 @@ export async function runKieJob(
   const typicalMs = await typicalDurationMs(key, kind, { file: options.timingsFile, config });
   const jobId = await submitKieJob(client, { model, input, signal });
   const submittedAt = (options.clock ?? defaultClock).now();
-  return waitAndFinish(options, jobId, key, typicalMs, submittedAt);
+  const emit = progressEmitter(options, jobId, typicalMs, submittedAt);
+  emit("queued");
+  return waitAndFinish(options, jobId, key, typicalMs, submittedAt, emit);
 }
 
 /** Collects a job by id: finishes it if done, otherwise waits on the schedule from kie.ai's createTime. */
@@ -253,13 +288,15 @@ export async function resumeKieJob(
     throw new KieJobError(taskId, mayStillFinish(taskId), err);
   }
   const key = record.model ? timingKey(record.model, record.input, config) : null;
-  if (record.state === "success" || record.state === "fail") {
-    // Already finished before this call, so an earlier run or resume may have recorded it.
-    return finish(options, taskId, key, record, false);
-  }
   const typicalMs = key
     ? await typicalDurationMs(key, kind, { file: options.timingsFile, config })
     : (config ?? MEDIA_WAIT_CONFIG).coldStartMs[kind];
   const submittedAt = record.createTime ?? (options.clock ?? defaultClock).now();
-  return waitAndFinish(options, taskId, key, typicalMs, submittedAt);
+  const emit = progressEmitter(options, taskId, typicalMs, submittedAt);
+  if (record.state === "success" || record.state === "fail") {
+    // Already finished before this call, so an earlier run or resume may have recorded it.
+    return finish(options, taskId, key, record, false, emit);
+  }
+  emit(record.state);
+  return waitAndFinish(options, taskId, key, typicalMs, submittedAt, emit);
 }

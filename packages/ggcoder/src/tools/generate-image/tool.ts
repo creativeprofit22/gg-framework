@@ -217,6 +217,7 @@ export function createGenerateImageTool(
           outPath: args.out_path ? resolvePath(cwd, args.out_path) : undefined,
           signal: context.signal,
           seams: toolOptions.kieJob,
+          onUpdate: context.onUpdate,
         });
       } catch (err) {
         if (context.signal.aborted) return fail("Image generation aborted.");

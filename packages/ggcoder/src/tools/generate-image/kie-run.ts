@@ -1,6 +1,11 @@
 import { readFile } from "node:fs/promises";
 import type { StructuredToolResult } from "@kenkaiiii/gg-agent";
-import type { MediaOptionValue, MediaSavedFile } from "@kenkaiiii/gg-core/media";
+import type {
+  KieJobSummary,
+  MediaJobProgress,
+  MediaOptionValue,
+  MediaSavedFile,
+} from "@kenkaiiii/gg-core/media";
 import type { KieClient } from "../../media/kie/client.js";
 import { KieApiError } from "../../media/kie/errors.js";
 import { buildKieImageInput, type KieImageSpec } from "../../media/kie/image-input.js";
@@ -33,9 +38,27 @@ export interface KieImageRun {
   outPath?: string;
   signal: AbortSignal;
   seams?: KieJobSeams;
+  /** The tool's progress channel; receives `MediaJobProgress` while the job runs. */
+  onUpdate?: (update: MediaJobProgress) => void;
 }
 
 const fail = (content: string): StructuredToolResult => ({ content, isError: true });
+
+/** Structured end state the app reads live; the text stays the restore source. */
+function kieFail(
+  content: string,
+  summary: Omit<KieJobSummary, "creditsUsed" | "durationSec" | "savedPaths"> &
+    Partial<KieJobSummary>,
+): StructuredToolResult {
+  const details: KieJobSummary & { provider: "kie" } = {
+    provider: "kie",
+    creditsUsed: null,
+    durationSec: null,
+    savedPaths: [],
+    ...summary,
+  };
+  return { content, details, isError: true };
+}
 
 const seconds = (sec: number | null): string =>
   sec === null ? "not reported" : `${Math.round(sec * 10) / 10}s`;
@@ -80,13 +103,19 @@ async function doneResult(
   const other = result.files.filter((file) => !RASTER_TYPES.has(file.mediaType));
   const details = {
     provider: "kie",
+    outcome: "done",
     jobId,
     creditsUsed: result.creditsUsed,
     durationSec: result.durationSec,
     files: result.files,
   };
   if (result.files.length === 0) {
-    return fail(`kie.ai finished job ${jobId} but sent no image files. ${cost}`);
+    return kieFail(`kie.ai finished job ${jobId} but sent no image files. ${cost}`, {
+      jobId,
+      outcome: "failed",
+      creditsUsed: result.creditsUsed,
+      durationSec: result.durationSec,
+    });
   }
   const otherText = (files: MediaSavedFile[]): string =>
     `Saved without a preview (${files.map((f) => f.mediaType).join(", ")}): ` +
@@ -156,9 +185,12 @@ export async function runKieImage(run: KieImageRun): Promise<StructuredToolResul
       fetch: run.seams?.fetch,
       timingsFile: run.seams?.timingsFile,
       spendingFile: run.seams?.spendingFile,
+      onProgress: run.onUpdate,
     });
   } catch (err) {
-    if (err instanceof KieJobError) return fail(err.message);
+    if (err instanceof KieJobError) {
+      return kieFail(err.message, { jobId: err.jobId, outcome: "timed-out" });
+    }
     if (run.signal.aborted)
       return fail(`Image generation aborted before kie.ai started. ${NO_JOB}`);
     if (err instanceof KieApiError) return submitFailure(err);
@@ -168,19 +200,35 @@ export async function runKieImage(run: KieImageRun): Promise<StructuredToolResul
     case "done":
       return doneResult(outcome);
     case "failed":
-      return fail(`${outcome.error} Job id ${outcome.jobId}.`);
+      return kieFail(`${outcome.error} Job id ${outcome.jobId}.`, {
+        jobId: outcome.jobId,
+        outcome: "failed",
+        creditsUsed: outcome.result.creditsUsed,
+        durationSec: outcome.result.durationSec,
+      });
     case "timed-out":
-      return fail(`${outcome.error} ${outcome.note}`);
+      return kieFail(`${outcome.error} ${outcome.note}`, {
+        jobId: outcome.jobId,
+        outcome: "timed-out",
+      });
     case "cancelled":
-      return fail(`Image generation cancelled. ${outcome.note}`);
+      return kieFail(`Image generation cancelled. ${outcome.note}`, {
+        jobId: outcome.jobId,
+        outcome: "cancelled",
+      });
     case "download-failed": {
       const saved = outcome.files.map((f) => f.path);
       const kept = saved.length > 0 ? ` Saved before the failure: ${saved.join(", ")}.` : "";
-      return {
-        content: `${outcome.error}${kept} ${outcome.note} ${costLine(outcome.jobId, outcome.creditsUsed, outcome.durationSec)}`,
-        details: { provider: "kie", jobId: outcome.jobId, savedPaths: saved },
-        isError: true,
-      };
+      return kieFail(
+        `${outcome.error}${kept} ${outcome.note} ${costLine(outcome.jobId, outcome.creditsUsed, outcome.durationSec)}`,
+        {
+          jobId: outcome.jobId,
+          outcome: outcome.cancelled ? "cancelled" : "download-failed",
+          creditsUsed: outcome.creditsUsed,
+          durationSec: outcome.durationSec,
+          savedPaths: saved,
+        },
+      );
     }
   }
 }

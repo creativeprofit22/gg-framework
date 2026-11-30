@@ -26,6 +26,8 @@ export interface WaitForMediaJobOptions<T extends MediaPollResult> {
   /** When the job was submitted; defaults to now. */
   submittedAt?: number;
   config?: MediaWaitConfig;
+  /** Called after each check that finds the job still queued or generating. */
+  onPoll?: (state: "queued" | "generating", checkedAt: number) => void;
 }
 
 export class MediaWaitTimeoutError extends Error {
@@ -83,6 +85,7 @@ export async function waitForMediaJob<T extends MediaPollResult>(
     const checkedAt = clock.now();
     lastCheckAt = checkedAt;
     if (result.state === "success" || result.state === "fail") return result;
+    options.onPoll?.(result.state === "queued" ? "queued" : "generating", checkedAt);
     if (result.state === "queued") {
       // Generation can't have started yet, so the schedule starts over from here.
       anchorAt = checkedAt;

@@ -60,6 +60,23 @@ describe("waitForMediaJob", () => {
     expect(calls).toEqual([13 * S, 26 * S, 39 * S, 44 * S]);
   });
 
+  it("reports each unfinished check with its state and time", async () => {
+    const clock = fakeClock();
+    const { poll } = scriptedPoll(clock, ["queued", "generating", "success"]);
+    const seen: Array<[string, number]> = [];
+    await waitForMediaJob({
+      kind: "image",
+      typicalMs: 10 * S,
+      poll,
+      clock,
+      onPoll: (state, at) => seen.push([state, at]),
+    });
+    expect(seen).toEqual([
+      ["queued", 13 * S],
+      ["generating", 26 * S],
+    ]);
+  });
+
   it("passes a failed job straight back", async () => {
     const clock = fakeClock();
     const { poll } = scriptedPoll(clock, ["generating", "fail"]);

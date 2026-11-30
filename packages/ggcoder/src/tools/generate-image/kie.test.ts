@@ -50,7 +50,27 @@ describe("generate_image on kie.ai", () => {
       creditsUsed: 5,
       durationSec: 12,
       savedPaths: [saved],
+      outcome: "done",
     });
+  });
+
+  it("sends job progress through the tool's update channel", async () => {
+    const updates: unknown[] = [];
+    const result = await kieTool().execute(
+      { prompt: valid("a lighthouse at dusk") },
+      { ...ctx(), onUpdate: (u) => updates.push(u) },
+    );
+    expect(result).not.toMatchObject({ isError: true });
+    const states = updates.map((u) => (u as { state: string }).state);
+    expect(states[0]).toBe("queued");
+    expect(states.at(-1)).toBe("saving");
+    expect(updates[0]).toMatchObject({
+      type: "media_job",
+      provider: "kie",
+      jobId: "task-1",
+      elapsedMs: 0,
+    });
+    expect((updates[0] as { expectedMs: number }).expectedMs).toBeGreaterThan(0);
   });
 
   it("uploads references and switches to the image-to-image model", async () => {
@@ -74,9 +94,13 @@ describe("generate_image on kie.ai", () => {
 
   it("stops waiting on a time-out and names the job id", async () => {
     kie.server.route("GET", INFO, [kieOk({ ...successRecord(), state: "generating" })]);
-    const text = errorText(await kieTool().execute({ prompt: valid("a cat") }, ctx()));
+    const result = await kieTool().execute({ prompt: valid("a cat") }, ctx());
+    const text = errorText(result);
     expect(text).toContain("Stopped waiting");
     expect(text).toContain("task-1");
+    expect(result).toMatchObject({
+      details: { provider: "kie", jobId: "task-1", outcome: "timed-out", savedPaths: [] },
+    });
   });
 
   it("reports a cancel while waiting with the job id", async () => {
@@ -85,11 +109,13 @@ describe("generate_image on kie.ai", () => {
       controller.abort();
       return kieOk({ ...successRecord(), state: "generating" });
     });
-    const text = errorText(
-      await kieTool().execute({ prompt: valid("a cat") }, ctx(controller.signal)),
-    );
+    const result = await kieTool().execute({ prompt: valid("a cat") }, ctx(controller.signal));
+    const text = errorText(result);
     expect(text).toMatch(/cancelled|aborted/i);
     expect(text).toContain("task-1");
+    expect(result).toMatchObject({
+      details: { provider: "kie", jobId: "task-1", outcome: "cancelled" },
+    });
   });
 
   it("uses the configured default model", async () => {

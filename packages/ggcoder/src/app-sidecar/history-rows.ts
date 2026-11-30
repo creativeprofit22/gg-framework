@@ -1,5 +1,6 @@
 import { stat } from "node:fs/promises";
 import path from "node:path";
+import type { KieJobEndState, KieJobSummary } from "@kenkaiiii/gg-core/media";
 import { readFileBounded } from "../tools/operations.js";
 import { spawnedTasks } from "../tools/subagent-shared.js";
 import { animatedPreview } from "../utils/image.js";
@@ -62,3 +63,63 @@ export async function restoredGifPreview(
 
 const GIF_PREVIEW_CACHE_SIZE = 32;
 const gifPreviewCache = new Map<string, string>();
+
+const COST_LINE =
+  /kie\.ai job (\S+): credits used (not reported|\d+(?:\.\d+)?); generation time (not reported|\d+(?:\.\d+)?s)\./;
+
+function lastJobId(text: string): string | null {
+  const ids = [...text.matchAll(/\bjob id (\S+?)\.?(?=\s|$)/gi)];
+  return ids.at(-1)?.[1] ?? null;
+}
+
+function failureState(text: string): KieJobEndState | null {
+  if (text.includes("Saving was cancelled.")) return "cancelled";
+  if (text.includes("not every file was saved")) return "download-failed";
+  if (text.startsWith("Image generation cancelled.")) return "cancelled";
+  if (text.includes("Stopped waiting after") || text.startsWith("Couldn't check on the kie.ai job"))
+    return "timed-out";
+  if (text.startsWith("kie.ai couldn't finish the job") || / but sent no image files\./.test(text))
+    return "failed";
+  return null;
+}
+
+function savedPathsFrom(text: string, isError: boolean): string[] {
+  if (isError) {
+    const kept = /Saved before the failure: (.+?)\. (?:The job finished|Saving was cancelled)/.exec(
+      text,
+    );
+    return kept?.[1] ? kept[1].split(", ").filter((p) => p.length > 0) : [];
+  }
+  const first = text.split("\n", 1)[0]!.trim();
+  const single = /^Generated image → (.+)$/.exec(first);
+  if (single?.[1]) return [single[1]];
+  const multiple = /^Generated \d+ images → (.+)$/.exec(first);
+  return multiple?.[1] ? multiple[1].split(", ").filter((p) => p.length > 0) : [];
+}
+
+/**
+ * How a restored kie.ai generate_image job ended, read from the tool's own fixed
+ * text (details are not saved with the session). Only generate_image is trusted;
+ * null for other tools and for OpenAI results, which carry no kie.ai cost line.
+ */
+export function restoredKieJob(
+  toolName: string | undefined,
+  text: string,
+  isError: boolean,
+): KieJobSummary | null {
+  if (toolName !== "generate_image") return null;
+  const cost = COST_LINE.exec(text);
+  const outcome: KieJobEndState | null = isError ? failureState(text.trim()) : cost ? "done" : null;
+  if (!outcome) return null;
+  const jobId = cost?.[1] ?? lastJobId(text);
+  if (!jobId) return null;
+  const credits = cost && cost[2] !== "not reported" ? Number(cost[2]) : null;
+  const duration = cost && cost[3] !== "not reported" ? Number(cost[3].slice(0, -1)) : null;
+  return {
+    jobId,
+    outcome,
+    creditsUsed: credits,
+    durationSec: duration,
+    savedPaths: savedPathsFrom(text, isError),
+  };
+}

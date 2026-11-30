@@ -131,6 +131,38 @@ describe("runKieJob", () => {
     expect(timings.entries).toEqual({ "m/one?size=1%3A1": [42] });
   });
 
+  it("reports queued, generating and saving with elapsed and expected time", async () => {
+    answerChecks([kieOk(record("waiting")), kieOk(record("generating")), success()]);
+    const seen: unknown[] = [];
+    const outcome = await runKieJob({
+      ...options(),
+      model: "m/one",
+      input: { prompt: "cat", size: "1:1" },
+      onProgress: (p) => seen.push(p),
+    });
+    expect(outcome.status).toBe("done");
+    const base = { type: "media_job", provider: "kie", jobId: "task/1", expectedMs: 60 * S };
+    expect(seen).toEqual([
+      { ...base, state: "queued", elapsedMs: 0 },
+      { ...base, state: "queued", elapsedMs: 66 * S },
+      { ...base, state: "generating", elapsedMs: checks[1] },
+      { ...base, state: "saving", elapsedMs: checks[2] },
+    ]);
+  });
+
+  it("finishes the job even when the progress listener throws", async () => {
+    answerChecks([kieOk(record("generating")), success()]);
+    const outcome = await runKieJob({
+      ...options(),
+      model: "m/one",
+      input: { prompt: "cat", size: "1:1" },
+      onProgress: () => {
+        throw new Error("listener broke");
+      },
+    });
+    expect(outcome.status).toBe("done");
+  });
+
   it("reports kie.ai's failure without downloading or recording a timing", async () => {
     answerChecks([
       kieOk(
@@ -281,5 +313,19 @@ describe("resumeKieJob", () => {
     // Created 30 s ago with a 60 s cold start: next check is 66 s after creation.
     expect(checks).toEqual([0, 36 * S]);
     expect(outcome.status).toBe("done");
+  });
+
+  it("reports progress from kie.ai's createTime when resuming", async () => {
+    answerChecks([kieOk(record("generating", { createTime: START - 30 * S })), success()]);
+    const states: Array<[string, number]> = [];
+    await resumeKieJob({
+      ...options(),
+      taskId: "task/1",
+      onProgress: (p) => states.push([p.state, p.elapsedMs]),
+    });
+    expect(states).toEqual([
+      ["generating", 30 * S],
+      ["saving", 66 * S],
+    ]);
   });
 });

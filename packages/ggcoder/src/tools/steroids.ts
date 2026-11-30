@@ -7,6 +7,7 @@ import { z } from "zod";
 import type { AgentTool } from "@kenkaiiii/gg-agent";
 import { steroidsEnv } from "../core/steroids.js";
 import {
+  ADD_TIMEOUT_MS,
   defaultRefreshStatePath,
   readRefreshState,
   type VerifiedHeads,
@@ -15,8 +16,8 @@ import {
 const TIMEOUT_MS = 30_000;
 /** discover/recent hit GitHub; give them longer. */
 const NETWORK_TIMEOUT_MS = 60_000;
-/** add downloads whole repos; a batch of ten can take minutes. */
-const INGEST_TIMEOUT_MS = 10 * 60_000;
+/** The CLI rewrites the whole corpus database after every add: tens of minutes on a large corpus. */
+const INGEST_TIMEOUT_MS = ADD_TIMEOUT_MS;
 const REPO_NAME = /^[\w.-]+\/[\w.-]+$/;
 const MAX_STDOUT = 1024 * 1024;
 
@@ -316,6 +317,8 @@ export function createSteroidsTool(
     name: "steroids",
     description: DESCRIPTION,
     parameters: SteroidsParams,
+    // Each action sets its own process timeout; the loop's 5-minute default would kill add mid-rewrite.
+    timeoutMs: 0,
     async execute(args, context) {
       const indexes = args.action === "add" || (args.action === "discover" && args.add === true);
       let argv: string[];

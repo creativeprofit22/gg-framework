@@ -40,7 +40,7 @@ const REFS_TIMEOUT_MS = 15_000;
 const REFS_MAX_BYTES = 8 * 1024;
 const LIST_TIMEOUT_MS = 60_000;
 /** Includes waiting for another writer's lock and the database rewrite (measured past 30 minutes). */
-const ADD_TIMEOUT_MS = 3 * 60 * 60_000;
+export const ADD_TIMEOUT_MS = 3 * 60 * 60_000;
 const COMPACT_TIMEOUT_MS = 60 * 60_000;
 const REPO_NAME = /^[\w.-]+\/[\w.-]+$/;
 const SHA = /^[0-9a-f]{40}$/;

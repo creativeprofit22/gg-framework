@@ -371,3 +371,9 @@ describe("steroids tool", () => {
     expect(result.tools.map((t) => t.name)).toContain("steroids");
   });
 });
+
+describe("steroids tool deadline", () => {
+  it("lets add outlive the loop's default tool deadline (the corpus rewrite takes tens of minutes)", () => {
+    expect(createSteroidsTool("/nonexistent/steroids").timeoutMs).toBe(0);
+  });
+});

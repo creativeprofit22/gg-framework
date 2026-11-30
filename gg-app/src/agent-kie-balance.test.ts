@@ -51,16 +51,21 @@ describe("kie.ai balance wrappers", () => {
       commands.indexOf("agent_kie_balance"),
     );
     expect(balanceCalls().map(([, args]) => args)).toEqual([
-      { paneId: "primary", refresh: false },
-      { paneId: "primary", refresh: true },
+      { paneId: "primary", refresh: false, quiet: false },
+      { paneId: "primary", refresh: true, quiet: false },
     ]);
+  });
+
+  it("passes the quiet flag for passive refreshes", async () => {
+    await getKieBalance({ refresh: true, quiet: true });
+    expect(balanceCalls()[0]?.[1]).toEqual({ paneId: "primary", refresh: true, quiet: true });
   });
 
   it("pane clients wait for their own session and send their pane id", async () => {
     const client = createPaneAgentClient("right");
     expect(await client.getKieBalance({ refresh: true })).toEqual(SNAPSHOT);
     expect(invoke).toHaveBeenCalledWith("agent_pane_status", { paneId: "right" });
-    expect(balanceCalls()[0]?.[1]).toEqual({ paneId: "right", refresh: true });
+    expect(balanceCalls()[0]?.[1]).toEqual({ paneId: "right", refresh: true, quiet: false });
   });
 
   it("delivers media_balance events to subscribers", async () => {

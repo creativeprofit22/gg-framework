@@ -872,14 +872,21 @@ export async function getSubscriptionUsage(
 
 export type { MediaBalanceSnapshot };
 
+/** `quiet`: a failed refresh is only logged by the daemon, never posted to the chat. */
+export interface KieBalanceOptions {
+  refresh?: boolean;
+  quiet?: boolean;
+}
+
 /** The daemon-wide kie.ai balance, the same for every pane. The key never leaves the daemon. */
 export async function getKieBalance(
-  options: { refresh?: boolean } = {},
+  options: KieBalanceOptions = {},
 ): Promise<MediaBalanceSnapshot> {
   await waitForReady();
   return invoke<MediaBalanceSnapshot>("agent_kie_balance", {
     paneId: "primary",
     refresh: options.refresh ?? false,
+    quiet: options.quiet ?? false,
   });
 }
 
@@ -3411,7 +3418,7 @@ export interface PaneAgentClient extends NotesClient {
   getSubscriptionUsage(
     provider: SubscriptionUsageProvider,
   ): Promise<SubscriptionUsageProviderSnapshot>;
-  getKieBalance(options?: { refresh?: boolean }): Promise<MediaBalanceSnapshot>;
+  getKieBalance(options?: KieBalanceOptions): Promise<MediaBalanceSnapshot>;
   enhancePrompt(text: string): Promise<EnhanceResult>;
   /** Best-effort prompt-cache prewarm for this pane; never throws. */
   prewarmCache(): Promise<void>;
@@ -3843,7 +3850,10 @@ export function createPaneAgentClient(paneId: string): PaneAgentClient {
     },
     getKieBalance: async (options = {}) => {
       await ready();
-      return call("agent_kie_balance", { refresh: options.refresh ?? false });
+      return call("agent_kie_balance", {
+        refresh: options.refresh ?? false,
+        quiet: options.quiet ?? false,
+      });
     },
     enhancePrompt: async (text) => {
       await ready();

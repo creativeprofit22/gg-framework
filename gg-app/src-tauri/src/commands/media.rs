@@ -4,13 +4,15 @@
 use crate::commands::agent::sidecar_json;
 use crate::*;
 
-/// Proxy: the daemon-wide kie.ai balance (`GET /media/kie-balance[?refresh=1]`).
+/// Proxy: the daemon-wide kie.ai balance (`GET /media/kie-balance[?refresh=1[&quiet=1]]`).
+/// `quiet` makes a failed refresh log-only instead of a chat error.
 #[tauri::command]
 pub(crate) async fn agent_kie_balance(
     webview: WebviewWindow,
     pane_id: String,
     client: State<'_, reqwest::Client>,
     refresh: Option<bool>,
+    quiet: Option<bool>,
 ) -> Result<serde_json::Value, String> {
     let port = port_for(&webview).ok_or("daemon not ready")?;
     let session = pane_session_for(&webview, &pane_id).ok_or("session not ready")?;
@@ -19,6 +21,7 @@ pub(crate) async fn agent_kie_balance(
         &sidecar_base(port),
         &session,
         refresh.unwrap_or(false),
+        quiet.unwrap_or(false),
     )
     .await
 }
@@ -28,8 +31,13 @@ async fn get_kie_balance(
     base: &str,
     session: &str,
     refresh: bool,
+    quiet: bool,
 ) -> Result<serde_json::Value, String> {
-    let query = if refresh { "?refresh=1" } else { "" };
+    let query = match (refresh, quiet) {
+        (true, true) => "?refresh=1&quiet=1",
+        (true, false) => "?refresh=1",
+        (false, _) => "",
+    };
     let res = client
         .get(format!("{base}/media/kie-balance{query}"))
         .header("x-gg-session", session)
@@ -178,6 +186,7 @@ mod tests {
             &base,
             "pane-session",
             false,
+            false,
         ));
         let request = server.join().unwrap();
         assert!(
@@ -196,11 +205,35 @@ mod tests {
     #[test]
     fn kie_balance_proxy_sends_the_refresh_flag() {
         let (base, server) = serve_once("200 OK", r#"{"provider":"kie","status":"no-key"}"#);
-        tauri::async_runtime::block_on(get_kie_balance(&client(), &base, "pane-session", true))
-            .unwrap();
+        tauri::async_runtime::block_on(get_kie_balance(
+            &client(),
+            &base,
+            "pane-session",
+            true,
+            false,
+        ))
+        .unwrap();
         let request = server.join().unwrap();
         assert!(
             request.starts_with("GET /media/kie-balance?refresh=1 HTTP/1.1"),
+            "{request}"
+        );
+    }
+
+    #[test]
+    fn kie_balance_proxy_sends_the_quiet_flag_with_refresh() {
+        let (base, server) = serve_once("200 OK", r#"{"provider":"kie","status":"no-key"}"#);
+        tauri::async_runtime::block_on(get_kie_balance(
+            &client(),
+            &base,
+            "pane-session",
+            true,
+            true,
+        ))
+        .unwrap();
+        let request = server.join().unwrap();
+        assert!(
+            request.starts_with("GET /media/kie-balance?refresh=1&quiet=1 HTTP/1.1"),
             "{request}"
         );
     }
@@ -215,6 +248,7 @@ mod tests {
             &client(),
             &base,
             "pane-session",
+            false,
             false,
         ))
         .unwrap_err();

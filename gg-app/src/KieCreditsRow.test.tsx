@@ -37,7 +37,7 @@ describe("KieCreditsRow", () => {
     render(<KieCreditsRow />);
     expect(await screen.findByText((1200).toLocaleString() + " credits")).toBeTruthy();
     expect(screen.getByText("kie.ai")).toBeTruthy();
-    expect(balance.mock.calls).toEqual([[], [{ refresh: true }]]);
+    expect(balance.mock.calls).toEqual([[], [{ refresh: true, quiet: true }]]);
     expect(screen.queryByText("last known")).toBeNull();
   });
 

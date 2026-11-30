@@ -98,6 +98,36 @@ describe("kie balance route", () => {
     expect(JSON.stringify(KIE_BALANCE_ERROR_DISPLAY)).not.toContain("raw provider detail");
   });
 
+  it("only logs a failed quiet refresh, while a plain refresh still broadcasts", async () => {
+    const stale: MediaBalanceSnapshot = { ...OK, status: "stale", problem: "rate-limited" };
+    const { kieBalance, broadcastError, call } = setup(async (): Promise<KieBalanceResult> => ({
+      snapshot: stale,
+      error: new Error("429"),
+    }));
+    expect(await call("/media/kie-balance?refresh=1&quiet=1").reply).toEqual({
+      status: 200,
+      body: stale,
+    });
+    expect(kieBalance.get).toHaveBeenCalledWith({ refresh: true });
+    expect(broadcastError).not.toHaveBeenCalled();
+    await call("/media/kie-balance?refresh=1").reply;
+    expect(broadcastError).toHaveBeenCalledTimes(1);
+  });
+
+  it("still reports a crash on a quiet refresh", async () => {
+    const { broadcastError, call } = setup(async () => {
+      throw new Error("boom");
+    });
+    const reply = await call("/media/kie-balance?refresh=1&quiet=1").reply;
+    expect(reply.status).toBe(500);
+    expect(broadcastError).toHaveBeenCalledWith(
+      "error",
+      "kie balance route failed",
+      expect.any(Error),
+      KIE_BALANCE_ERROR_DISPLAY,
+    );
+  });
+
   it("does not raise a banner for a failed cached read without refresh", async () => {
     const { broadcastError, call } = setup(async () => ({
       snapshot: { ...OK, status: "unavailable", credits: null },

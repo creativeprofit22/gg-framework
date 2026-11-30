@@ -1,6 +1,7 @@
 import type http from "node:http";
 import { json } from "./http.js";
 import type { KieBalanceService } from "./kie-balance.js";
+import { log } from "../core/logger.js";
 
 /** The session's `broadcastError` from app-sidecar.ts. */
 export type KieBalanceErrorReporter = (
@@ -26,7 +27,10 @@ export const KIE_BALANCE_ERROR_DISPLAY = {
 
 export const KIE_BALANCE_CRASH_MESSAGE = "The kie.ai balance is temporarily unavailable.";
 
-/** GET /media/kie-balance[?refresh=1]: the daemon-wide kie.ai balance. True when handled. */
+/**
+ * GET /media/kie-balance[?refresh=1[&quiet=1]]: the daemon-wide kie.ai balance. True when handled.
+ * `quiet` is for passive refreshes (Usage panel open): a failure is logged, not shown in chat.
+ */
 export function handleKieBalanceRoute(
   deps: KieBalanceRouteDeps,
   _req: http.IncomingMessage,
@@ -38,10 +42,22 @@ export function handleKieBalanceRoute(
   const parsed = new URL(url, "http://sidecar.local");
   if (parsed.pathname !== ROUTE) return false;
   const refresh = parsed.searchParams.get("refresh") === "1";
+  const quiet = parsed.searchParams.get("quiet") === "1";
   void (async () => {
     const { snapshot, error } = await deps.kieBalance.get({ refresh });
     if (refresh && error !== undefined) {
-      deps.broadcastError("error", "kie balance refresh failed", error, KIE_BALANCE_ERROR_DISPLAY);
+      if (quiet) {
+        log("WARN", "app-sidecar", "kie balance refresh failed", {
+          problem: snapshot.problem ?? "failed",
+        });
+      } else {
+        deps.broadcastError(
+          "error",
+          "kie balance refresh failed",
+          error,
+          KIE_BALANCE_ERROR_DISPLAY,
+        );
+      }
     }
     json(res, 200, snapshot);
   })().catch((error: unknown) => {

@@ -3,7 +3,8 @@ import { getKieBalance, onKieBalanceChange, type MediaBalanceSnapshot } from "./
 
 /**
  * The daemon-wide kie.ai balance. Opening (mounting) shows the cached value at
- * once, then forces one refresh; generation refreshes arrive as broadcasts.
+ * once, then forces one quiet refresh (a failure shows "last known" here, not a
+ * chat error); generation refreshes arrive as broadcasts.
  */
 export function useKieBalance(): MediaBalanceSnapshot | null {
   const [snapshot, setSnapshot] = useState<MediaBalanceSnapshot | null>(null);
@@ -26,7 +27,7 @@ export function useKieBalance(): MediaBalanceSnapshot | null {
     getKieBalance()
       .then(accept, markFailed)
       .finally(() => {
-        if (live) getKieBalance({ refresh: true }).then(accept, markFailed);
+        if (live) getKieBalance({ refresh: true, quiet: true }).then(accept, markFailed);
       });
     return () => {
       live = false;

@@ -124,6 +124,50 @@ async fn kie_key_request(
     sidecar_json(res).await
 }
 
+/// Proxy: the kie.ai spending limits and today's spending (`GET /media/cost-guard`).
+#[tauri::command]
+pub(crate) async fn agent_cost_guard_get(
+    webview: WebviewWindow,
+    pane_id: String,
+    client: State<'_, reqwest::Client>,
+) -> Result<serde_json::Value, String> {
+    let port = port_for(&webview).ok_or("daemon not ready")?;
+    let session = pane_session_for(&webview, &pane_id).ok_or("session not ready")?;
+    cost_guard_request(&client, &sidecar_base(port), &session, None).await
+}
+
+/// Proxy: save the kie.ai spending limits (`POST /media/cost-guard`); the daemon validates them.
+#[tauri::command]
+pub(crate) async fn agent_cost_guard_save(
+    webview: WebviewWindow,
+    pane_id: String,
+    client: State<'_, reqwest::Client>,
+    limits: serde_json::Value,
+) -> Result<serde_json::Value, String> {
+    let port = port_for(&webview).ok_or("daemon not ready")?;
+    let session = pane_session_for(&webview, &pane_id).ok_or("session not ready")?;
+    cost_guard_request(&client, &sidecar_base(port), &session, Some(limits)).await
+}
+
+async fn cost_guard_request(
+    client: &reqwest::Client,
+    base: &str,
+    session: &str,
+    limits: Option<serde_json::Value>,
+) -> Result<serde_json::Value, String> {
+    let url = format!("{base}/media/cost-guard");
+    let request = match limits {
+        Some(limits) => client.post(url).json(&limits),
+        None => client.get(url),
+    };
+    let res = request
+        .header("x-gg-session", session)
+        .send()
+        .await
+        .map_err(|e| e.to_string())?;
+    sidecar_json(res).await
+}
+
 #[cfg(test)]
 mod tests {
     use super::*;
@@ -322,5 +366,55 @@ mod tests {
             "{request}"
         );
         assert_eq!(error, "The kie.ai key could not be changed right now.");
+    }
+
+    #[test]
+    fn cost_guard_get_proxy_attaches_the_pane_session() {
+        let view = r#"{"settings":{"enabled":false},"invalid":false,"spentToday":3}"#;
+        let (base, server) = serve_once("200 OK", view);
+        let result = tauri::async_runtime::block_on(cost_guard_request(
+            &client(),
+            &base,
+            "pane-session",
+            None,
+        ));
+        let request = server.join().unwrap();
+        assert!(
+            request.starts_with("GET /media/cost-guard HTTP/1.1"),
+            "{request}"
+        );
+        assert!(request
+            .to_ascii_lowercase()
+            .contains("x-gg-session: pane-session"));
+        assert_eq!(result.unwrap()["spentToday"], 3);
+    }
+
+    #[test]
+    fn cost_guard_save_proxy_posts_the_limits_and_passes_error_text() {
+        let (base, server) = serve_once(
+            "400 Bad Request",
+            r#"{"error":"The spending limits are not valid."}"#,
+        );
+        let error = tauri::async_runtime::block_on(cost_guard_request(
+            &client(),
+            &base,
+            "pane-session",
+            Some(serde_json::json!({ "enabled": true, "dailyCreditLimit": 40 })),
+        ))
+        .unwrap_err();
+        let request = server.join().unwrap();
+        assert!(
+            request.starts_with("POST /media/cost-guard HTTP/1.1"),
+            "{request}"
+        );
+        assert!(request
+            .to_ascii_lowercase()
+            .contains("x-gg-session: pane-session"));
+        assert!(
+            request.ends_with(r#"{"dailyCreditLimit":40,"enabled":true}"#)
+                || request.ends_with(r#"{"enabled":true,"dailyCreditLimit":40}"#),
+            "{request}"
+        );
+        assert_eq!(error, "The spending limits are not valid.");
     }
 }

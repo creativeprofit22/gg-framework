@@ -244,6 +244,8 @@ pub fn run() {
             commands::media::agent_kie_key_status,
             commands::media::agent_kie_key_save,
             commands::media::agent_kie_key_remove,
+            commands::media::agent_cost_guard_get,
+            commands::media::agent_cost_guard_save,
             commands::agent::agent_prompt,
             commands::agent::agent_continuation_handoff,
             commands::agent::agent_programmatic,

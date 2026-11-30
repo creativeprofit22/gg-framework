@@ -228,6 +228,9 @@ import { KenPromptActionProvider, Markdown } from "./LazyMarkdown";
 import { PaneIdContext, PaneIdProvider } from "./pane-context";
 import { TranscriptSkeleton } from "./Skeleton";
 import { ImageGenCard } from "./image-gen/ImageGenCard";
+import { KieJobMeta, KieJobOutcome } from "./image-gen/KieJobResult";
+import { jobOutcomeItem, type ImageJobOutcomeItem, type LiveKieJob } from "./image-gen/kie-job";
+import type { KieJobSummary } from "@kenkaiiii/gg-core/media";
 import { useAppUpdate } from "./update";
 import { formatBuildIdentity } from "./build-info";
 import {
@@ -476,7 +479,16 @@ export type Item =
   // rendered as a working critter row with critter-themed wording.
   | { kind: "hook"; id: number; hook: HookKind; verificationReason?: VerificationReason }
   // Images produced by a tool (screenshot / read of an image file).
-  | { kind: "images"; id: number; images: TranscriptImage[]; caption?: string }
+  | {
+      kind: "images";
+      id: number;
+      images: TranscriptImage[];
+      caption?: string;
+      /** A kie.ai job's saved paths, credits and time, shown under the images. */
+      kieJob?: KieJobSummary;
+    }
+  // A kie.ai image job that ended without its image (time-out, cancel, failure).
+  | ImageJobOutcomeItem
   // Image generation in progress — a shimmering square placeholder that gets
   // replaced by the final image when the tool result arrives.
   | {
@@ -488,6 +500,8 @@ export type Item =
       gif: boolean;
       /** Date.now() when the call started, for the progress estimate. */
       startedAt: number;
+      /** The kie.ai job's reported state and timing, once one arrives. */
+      job?: LiveKieJob;
     }
   // Plan-mode entry banner (ASCII logo + optional reason).
   | { kind: "plan"; id: number; reason: string }
@@ -2373,8 +2387,13 @@ export function AgentPane(props: AgentPaneProps): React.ReactElement {
                       kind: "images",
                       id: nextId(),
                       images: h.toolImages.map((img) => ({ src: img.src, path: img.path })),
+                      ...(h.kieJob ? { kieJob: h.kieJob } : {}),
                     },
+                    ...(h.kieJob && h.kieJob.outcome !== "done"
+                      ? [jobOutcomeItem(h.kieJob, nextId())]
+                      : []),
                   ];
+                if (h.kieJob) return jobOutcomeItem(h.kieJob, nextId());
                 // Sub-agent delegation group — reconstructed from persisted tool_call
                 // + tool_result pairing. toolUseCount/activities aren't persisted, so
                 // the resumed feed shows agent name + status only.
@@ -6618,12 +6637,24 @@ const TranscriptRowBody = memo(function TranscriptRowBody({
           {item.images.map((img, i) => (
             <ToolImageCard key={img.path ?? i} image={img} paneId={paneId} onLoad={onImageLoad} />
           ))}
+          {item.kieJob && <KieJobMeta summary={item.kieJob} paneId={paneId} />}
+        </div>
+      );
+    case "image_job_outcome":
+      return (
+        <div data-swap-row={item.id}>
+          <KieJobOutcome prompt={item.prompt} summary={item.kieJob} paneId={paneId} />
         </div>
       );
     case "generating_image":
       return (
         <div className="img-grid" data-swap-row={item.id}>
-          <ImageGenCard prompt={item.prompt} gif={item.gif} startedAt={item.startedAt} />
+          <ImageGenCard
+            prompt={item.prompt}
+            gif={item.gif}
+            startedAt={item.startedAt}
+            job={item.job}
+          />
         </div>
       );
     case "plan":

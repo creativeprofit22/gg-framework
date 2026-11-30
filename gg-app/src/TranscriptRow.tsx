@@ -19,6 +19,7 @@ import { ShellBlock } from "./ShellBlock";
 import type { ShellActions } from "./useShellRuns";
 import { Markdown } from "./Markdown";
 import { ImageGenCard } from "./image-gen/ImageGenCard";
+import { KieJobMeta, KieJobOutcome } from "./image-gen/KieJobResult";
 import { ImageCard } from "./ImageCard";
 import { segmentDoneMarkers, hasDoneMarker } from "./plan-steps";
 import { PLAN_STEP_TICK } from "./plan-step-tick";
@@ -423,12 +424,20 @@ function TranscriptRowBody({
               />
             );
           })}
+          {item.kieJob && <KieJobMeta summary={item.kieJob} />}
         </div>
       );
+    case "image_job_outcome":
+      return <KieJobOutcome prompt={item.prompt} summary={item.kieJob} />;
     case "generating_image":
       return (
         <div className="img-grid">
-          <ImageGenCard prompt={item.prompt} gif={item.gif} startedAt={item.startedAt} />
+          <ImageGenCard
+            prompt={item.prompt}
+            gif={item.gif}
+            startedAt={item.startedAt}
+            job={item.job}
+          />
         </div>
       );
     case "plan":

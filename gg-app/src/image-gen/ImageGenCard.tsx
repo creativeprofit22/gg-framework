@@ -11,6 +11,7 @@ import {
   turn,
   type Snake,
 } from "./board";
+import { elapsedText, jobProgress, liveElapsed, type LiveKieJob } from "./kie-job";
 
 /** Board cell size in CSS px. */
 const CELL = 16;
@@ -38,25 +39,46 @@ function durationMs(el: Element, token: string): number {
   return Number.isFinite(parsed) ? parsed : 0;
 }
 
+const JOB_PHRASES: Record<LiveKieJob["state"], string> = {
+  queued: "Waiting in kie.ai's queue",
+  generating: "Generating",
+  saving: "Saving the image",
+};
+const JOB_STATUS: Record<LiveKieJob["state"], string> = {
+  queued: "Waiting in kie.ai's queue",
+  generating: "Generating on kie.ai",
+  saving: "Saving the image from kie.ai",
+};
+
 /**
  * The placeholder a generate_image call shows until its image lands: a dot
- * board that fills in as the (estimated) progress grows, with a game of Snake
- * to play on the same grid while you wait.
+ * board that fills in as the progress grows, with a game of Snake to play on
+ * the same grid while you wait. A kie.ai job reports its real state and timing;
+ * otherwise the progress is an estimate.
  */
 export function ImageGenCard({
   prompt,
   gif,
   startedAt,
+  job,
 }: {
   prompt: string;
   gif: boolean;
   startedAt: number;
+  job?: LiveKieJob;
 }): React.ReactElement {
   const motion = useMotionLevel();
   const [now, setNow] = useState(() => Date.now());
-  const elapsed = now - startedAt;
-  const progress = estimateProgress(elapsed, gif);
-  const phrase = phraseFor(elapsed, gif);
+  const elapsed = job ? liveElapsed(job, now) : now - startedAt;
+  const progress = job
+    ? job.state === "saving"
+      ? jobProgress(Infinity, 1)
+      : jobProgress(elapsed, job.expectedMs)
+    : estimateProgress(elapsed, gif);
+  const phrase = job ? JOB_PHRASES[job.state] : phraseFor(elapsed, gif);
+  const pill = job ? elapsedText(elapsed, job.expectedMs) : `${progress}%`;
+  // Announced once per state, never every tick.
+  const status = job ? JOB_STATUS[job.state] : gif ? "Creating GIF" : "Creating image";
 
   const [shown, setShown] = useState(phrase);
   const [changing, setChanging] = useState(false);
@@ -246,15 +268,19 @@ export function ImageGenCard({
             {snake.score}
           </span>
         )}
-        <span className="img-gen-progress" aria-hidden="true">
-          {progress}%
+        <span
+          className="img-gen-progress"
+          data-job={job ? job.state : undefined}
+          aria-hidden="true"
+        >
+          {pill}
         </span>
       </div>
       <figcaption className="img-cap" title={prompt}>
         {prompt}
       </figcaption>
       <span className="sr-only" role="status">
-        {gif ? "Creating GIF" : "Creating image"}
+        {status}
       </span>
     </figure>
   );

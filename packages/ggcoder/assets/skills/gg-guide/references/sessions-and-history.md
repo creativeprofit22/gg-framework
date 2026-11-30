@@ -122,6 +122,7 @@ The deck runs along the bottom of the window. Its **More** key (shown as ⋯) op
 
 - Images GG shows you appear as cards with the file name. Click a card to open the file; use **Save image** to save a full-size copy wherever you choose.
 - While GG generates an image, a card reads **Creating image** (or **Creating GIF**). You can play a small snake game on it with the arrow keys while you wait; Escape stops it.
+- With kie.ai, the card shows the job's real state (**Waiting in kie.ai's queue**, then **Generating**) and how long it has run against the usual time. When it finishes, the line under the image shows where it was saved (click to open), the credits used and how long it took. If GG stops waiting or you cancel, a **Stopped waiting** or **Cancelled** card keeps the job id, because the job may still finish on kie.ai and be charged. These stay when you reopen the chat.
 
 ## Answering GG's questions
 

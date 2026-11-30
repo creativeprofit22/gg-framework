@@ -58,6 +58,13 @@ import { readChatError } from "./chat-error";
 import type { LiveTextStore } from "./live-text";
 import { lastIssuedId } from "./transcript-item";
 import { trimOlderToolImages } from "./transcript-images";
+import {
+  applyJobProgress,
+  endKieJob,
+  jobOutcomeItem,
+  readJobProgress,
+  readKieOutcome,
+} from "./image-gen/kie-job";
 
 /**
  * Build-session SSE event handling + assistant-streaming helpers, extracted from
@@ -999,6 +1006,13 @@ export function useAgentEvents(deps: AgentEventsDeps): AgentEvents {
           // Live progress from a running sub-agent (toolUseCount + the tool it's
           // currently running). Append distinct activities into its feed.
           const id = String(d.toolCallId ?? "");
+          // A kie.ai image job's state and timing goes on its image card.
+          const jobProgress = readJobProgress(d.update);
+          if (jobProgress) {
+            const receivedAt = Date.now();
+            setItems((prev) => applyJobProgress(prev, id, jobProgress, receivedAt));
+            break;
+          }
           const update = d.update as
             | {
                 toolUseCount?: number;
@@ -1116,9 +1130,11 @@ export function useAgentEvents(deps: AgentEventsDeps): AgentEvents {
           // Remove this call's generating_image placeholder — the tool has
           // finished (success or failure). If it produced images, they're pushed
           // below. Other tools ending must not clear a still-running generation.
-          setItems((prev) =>
-            prev.filter((it) => it.kind !== "generating_image" || it.toolCallId !== id),
-          );
+          // A kie.ai job that stopped without its image leaves a card with its job id.
+          const kieJob =
+            liveEntry?.name === "generate_image" ? readKieOutcome(details, isError) : null;
+          const outcomeId = nextId();
+          setItems((prev) => endKieJob(prev, id, kieJob, () => outcomeId));
           if (liveEntry?.name === "generate_image" && typeof result === "string") {
             const warnings = extractImageWarnings(result);
             if (warnings) {
@@ -1130,7 +1146,8 @@ export function useAgentEvents(deps: AgentEventsDeps): AgentEvents {
           // the transcript — the tool panel is text-only.
           const previews = (details as { imagePreviews?: ImagePreview[] } | undefined)
             ?.imagePreviews;
-          if (Array.isArray(previews) && previews.length > 0) {
+          const hasPreviews = Array.isArray(previews) && previews.length > 0;
+          if (hasPreviews) {
             endStreamingText();
             pushItem({
               kind: "images",
@@ -1139,7 +1156,12 @@ export function useAgentEvents(deps: AgentEventsDeps): AgentEvents {
                 src: `data:${p.mediaType};base64,${p.base64}`,
                 path: p.path,
               })),
+              ...(kieJob?.outcome === "done" ? { kieJob } : {}),
             });
+          } else if (kieJob?.outcome === "done") {
+            // Saved without a preview (for example SVG): still show where and what it cost.
+            endStreamingText();
+            pushItem(jobOutcomeItem(kieJob, nextId()));
           }
           break;
         }

@@ -60,4 +60,49 @@ describe("ImageGenCard", () => {
     expect(play.getAttribute("aria-label")).toBe("Play Snake while your image is generating");
     expect(document.querySelector(".img-gen-score")).toBeNull();
   });
+
+  const job = (state: "queued" | "generating", elapsedMs: number) => ({
+    type: "media_job" as const,
+    provider: "kie" as const,
+    state,
+    jobId: "task-1",
+    elapsedMs,
+    expectedMs: 70_000,
+    receivedAt: Date.now(),
+  });
+
+  it("shows a queued kie.ai job with its elapsed and expected time", () => {
+    render(<ImageGenCard prompt="x" gif={false} startedAt={Date.now()} job={job("queued", 0)} />);
+    expect(
+      screen.getByText("Waiting in kie.ai's queue", { selector: ".img-gen-phrase" }),
+    ).toBeTruthy();
+    expect(document.querySelector(".img-gen-progress")?.textContent).toBe("0:00 of about 1:10");
+    expect(screen.getByRole("status").textContent).toBe("Waiting in kie.ai's queue");
+  });
+
+  it("counts a generating job past its usual time without re-announcing each tick", () => {
+    const { rerender } = render(
+      <ImageGenCard prompt="x" gif={false} startedAt={Date.now()} job={job("queued", 0)} />,
+    );
+    rerender(
+      <ImageGenCard
+        prompt="x"
+        gif={false}
+        startedAt={Date.now()}
+        job={job("generating", 60_000)}
+      />,
+    );
+    act(() => {
+      vi.advanceTimersByTime(1_000);
+    });
+    expect(screen.getByRole("status").textContent).toBe("Generating on kie.ai");
+    expect(document.querySelector(".img-gen-progress")?.textContent).toBe("1:01 of about 1:10");
+    act(() => {
+      vi.advanceTimersByTime(30_000);
+    });
+    expect(document.querySelector(".img-gen-progress")?.textContent).toBe(
+      "1:31, longer than the usual 1:10",
+    );
+    expect(screen.getByRole("status").textContent).toBe("Generating on kie.ai");
+  });
 });

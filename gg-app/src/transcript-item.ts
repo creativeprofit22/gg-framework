@@ -3,6 +3,8 @@ import type { ChatErrorItem } from "./chat-error";
 import type { HookKind, VerificationReason } from "./HookNotice";
 import type { PlanDecision } from "./PlanDecisionNotice";
 import type { SubAgentLine } from "./SubAgentFeed";
+import type { KieJobSummary } from "@kenkaiiii/gg-core/media";
+import type { ImageJobOutcomeItem, LiveKieJob } from "./image-gen/kie-job";
 
 // ── Transcript model ───────────────────────────────────────
 // Tool activity lives in the pinned LiveToolPanel, never in the transcript.
@@ -58,7 +60,16 @@ export type Item =
   // rendered as a working critter row with critter-themed wording.
   | { kind: "hook"; id: number; hook: HookKind; verificationReason?: VerificationReason }
   // Images produced by a tool (screenshot / read of an image file).
-  | { kind: "images"; id: number; images: TranscriptImage[]; caption?: string }
+  | {
+      kind: "images";
+      id: number;
+      images: TranscriptImage[];
+      caption?: string;
+      /** A kie.ai job's saved paths, credits and time, shown under the images. */
+      kieJob?: KieJobSummary;
+    }
+  // A kie.ai image job that ended without its image (time-out, cancel, failure).
+  | ImageJobOutcomeItem
   // Image generation in progress — a shimmering square placeholder that gets
   // replaced by the final image when the tool result arrives.
   | {
@@ -70,6 +81,8 @@ export type Item =
       gif: boolean;
       /** Date.now() when the call started, for the progress estimate. */
       startedAt: number;
+      /** The kie.ai job's reported state and timing, once one arrives. */
+      job?: LiveKieJob;
     }
   // Plan-mode entry banner (ASCII logo + optional reason).
   | { kind: "plan"; id: number; reason: string }

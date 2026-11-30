@@ -48,7 +48,7 @@ import type {
   PromptSegment,
 } from "@kenkaiiii/gg-core/desktop-session-ux";
 import type { OpenAICodexContextProfile } from "@kenkaiiii/gg-core/models";
-import type { MediaBalanceSnapshot } from "@kenkaiiii/gg-core/media";
+import type { KieJobSummary, MediaBalanceSnapshot } from "@kenkaiiii/gg-core/media";
 import {
   isVerifyPlanApproveResult,
   isVerifyPlanStatus,
@@ -1652,6 +1652,8 @@ export interface HistoryEntry {
    *  reconstructed from ImageContent blocks in persisted tool results.
    *  `text` holds verbatim image warnings, rendered once before these images. */
   toolImages?: Array<{ src: string; path?: string }>;
+  /** How a kie.ai generate_image job ended: credits under its images, or the job id after a time-out. */
+  kieJob?: KieJobSummary;
   /** Failed MCP result restored as a durable transcript row. */
   mcpToolFailure?: { name: string; result: string };
   /** Sub-agent delegation group (same as live `subagent_group` items). */

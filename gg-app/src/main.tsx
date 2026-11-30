@@ -18,6 +18,7 @@ import "./App.css";
 import "./WorkspaceShell.css";
 import "./NotesRoadmap.css";
 import "./LocalUpdateSummaryOption.css";
+import "./image-gen/ImageGenJob.css";
 import "./Instrument.css";
 import "./Programmatic.css";
 import "./appearance.css";

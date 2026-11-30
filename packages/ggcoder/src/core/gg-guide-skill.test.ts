@@ -144,6 +144,7 @@ const COVERAGE: Record<string, string> = {
   LiveToolPanel: "sessions-and-history.md",
   ImageCard: "sessions-and-history.md",
   "image-gen/ImageGenCard": "sessions-and-history.md",
+  "image-gen/KieJobResult": "sessions-and-history.md",
   AskBand: "sessions-and-history.md",
   CompactionNotice: "sessions-and-history.md",
   ConfirmModal: "sessions-and-history.md",

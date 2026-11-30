@@ -2229,6 +2229,96 @@ describe("useAgentEvents", () => {
     expect(getItems().filter((it) => it.kind === "generating_image")).toHaveLength(0);
   });
 
+  it("puts kie.ai job progress on the image card", () => {
+    const { hook, getItems } = setup();
+    const progress = (state: string, elapsedMs: number) =>
+      ev("tool_call_update", {
+        toolCallId: "g1",
+        update: {
+          type: "media_job",
+          provider: "kie",
+          state,
+          jobId: "task-1",
+          elapsedMs,
+          expectedMs: 70_000,
+        },
+      });
+    act(() => {
+      hook.result.current.handleEvent(
+        ev("tool_call_start", { toolCallId: "g1", name: "generate_image", args: { prompt: "x" } }),
+      );
+      hook.result.current.handleEvent(progress("queued", 0));
+    });
+    expect(getItems().find((it) => it.kind === "generating_image")).toMatchObject({
+      job: { state: "queued", jobId: "task-1", elapsedMs: 0, expectedMs: 70_000 },
+    });
+    act(() => hook.result.current.handleEvent(progress("generating", 20_000)));
+    expect(getItems().find((it) => it.kind === "generating_image")).toMatchObject({
+      job: { state: "generating", elapsedMs: 20_000 },
+    });
+  });
+
+  it("leaves a card with the job id when a kie.ai job times out", () => {
+    const { hook, getItems } = setup();
+    act(() => {
+      hook.result.current.handleEvent(
+        ev("tool_call_start", {
+          toolCallId: "g1",
+          name: "generate_image",
+          args: { prompt: "a lighthouse" },
+        }),
+      );
+      hook.result.current.handleEvent(
+        ev("tool_call_end", {
+          toolCallId: "g1",
+          isError: true,
+          result: "Gave up after waiting 5m. collect it later with job id task-1.",
+          details: {
+            provider: "kie",
+            jobId: "task-1",
+            outcome: "timed-out",
+            creditsUsed: null,
+            durationSec: null,
+            savedPaths: [],
+          },
+        }),
+      );
+    });
+    expect(getItems().filter((it) => it.kind === "generating_image")).toHaveLength(0);
+    expect(getItems().find((it) => it.kind === "image_job_outcome")).toMatchObject({
+      prompt: "a lighthouse",
+      kieJob: { jobId: "task-1", outcome: "timed-out" },
+    });
+  });
+
+  it("attaches credits and paths to a finished kie.ai image", () => {
+    const { hook, getItems } = setup();
+    act(() => {
+      hook.result.current.handleEvent(
+        ev("tool_call_start", { toolCallId: "g1", name: "generate_image", args: { prompt: "x" } }),
+      );
+      hook.result.current.handleEvent(
+        ev("tool_call_end", {
+          toolCallId: "g1",
+          isError: false,
+          details: {
+            provider: "kie",
+            outcome: "done",
+            jobId: "task-1",
+            creditsUsed: 5,
+            durationSec: 12,
+            savedPaths: ["/p/a.png"],
+            imagePreviews: [{ base64: "iVBORw0K", mediaType: "image/png", path: "/p/a.png" }],
+          },
+        }),
+      );
+    });
+    expect(getItems().find((it) => it.kind === "images")).toMatchObject({
+      kieJob: { jobId: "task-1", creditsUsed: 5, savedPaths: ["/p/a.png"] },
+    });
+    expect(getItems().some((it) => it.kind === "image_job_outcome")).toBe(false);
+  });
+
   it("marks the placeholder as a GIF when requested through options.output_format", () => {
     const { hook, getItems } = setup();
     act(() => {

@@ -638,6 +638,43 @@ describe("pane-local opening (mocked native transport)", () => {
     },
   );
 
+  it("restores a kie.ai image with its credits and a timed-out job with its id", async () => {
+    const pane = client("pane-restored-kie", 1);
+    vi.mocked(pane.listHistory).mockResolvedValue([
+      {
+        role: "assistant",
+        text: "",
+        toolImages: [{ src: "data:image/png;base64,AA==", path: "/saved/kie.png" }],
+        kieJob: {
+          jobId: "task-1",
+          outcome: "done",
+          creditsUsed: 5,
+          durationSec: 12,
+          savedPaths: ["/saved/kie.png"],
+        },
+      },
+      {
+        role: "assistant",
+        text: "",
+        kieJob: {
+          jobId: "task-2",
+          outcome: "timed-out",
+          creditsUsed: null,
+          durationSec: null,
+          savedPaths: [],
+        },
+      },
+    ]);
+    const view = render(<AgentPane client={pane} target={target} workspaceOwnsSessionLifecycle />);
+    await waitFor(() => expect(view.container.querySelectorAll(".img-card")).toHaveLength(1));
+    expect(screen.getByText("5 credits used · took 12s")).toBeTruthy();
+    expect(screen.getByRole("button", { name: "/saved/kie.png" })).toBeTruthy();
+    const stopped = screen.getByRole("region", { name: "Stopped waiting" });
+    expect(stopped.textContent).toContain("The job may still finish on kie.ai and be charged.");
+    expect(stopped.querySelector(".kie-job-id")?.textContent).toBe("task-2");
+    view.unmount();
+  });
+
   it("reloads older restored screenshots from disk instead of keeping their data", async () => {
     const pane = client("pane-restored-shots", 1);
     vi.mocked(pane.listHistory).mockResolvedValue(

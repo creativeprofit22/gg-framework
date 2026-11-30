@@ -21,7 +21,8 @@ export async function runProviderSignIn(
   options: { newAccount?: boolean; signal?: AbortSignal } = {},
 ): Promise<void> {
   if (provider === "anthropic") {
-    await signInWithClaudeCode(auth, cb);
+    if (options.signal) await signInWithClaudeCode(auth, cb, { signal: options.signal });
+    else await signInWithClaudeCode(auth, cb);
   } else if (provider === "openai") {
     // The current sign-in's ID token skips the account picker; another account
     // or workspace registers afresh instead.

@@ -432,6 +432,8 @@ export async function loginClaudeCode(
       let opened = false;
       const onAbort = () => child.kill();
       opts.signal?.addEventListener("abort", onAbort, { once: true });
+      // A listener added after the abort never fires.
+      if (opts.signal?.aborted) child.kill();
 
       const open = (url: string, needsCode: boolean) => {
         if (opened) return;

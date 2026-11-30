@@ -268,6 +268,7 @@ pub fn run() {
             commands::agent::agent_export_transcript,
             commands::agent::agent_auth_oauth_start,
             commands::agent::agent_auth_oauth_code,
+            commands::agent::agent_auth_oauth_cancel,
             commands::agent::agent_mcp_elicit,
             commands::agent::agent_ask_user,
             commands::agent::agent_kill_task,

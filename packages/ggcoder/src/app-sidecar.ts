@@ -7862,6 +7862,23 @@ async function createSession(
       return;
     }
 
+    // The webview's Cancel/Close on a waiting sign-in: end it so a retry is not
+    // refused as "already in progress" (aborting kills Claude Code's login child).
+    if (method === "POST" && url === "/auth/oauth/cancel") {
+      void readBody(req, res).then(async (raw) => {
+        if (raw === null) return;
+        const attempt = oauthAttempt;
+        if (!attempt) {
+          json(res, 200, { cancelled: false });
+          return;
+        }
+        attempt.abort.abort();
+        await attempt.done;
+        json(res, 200, { cancelled: true });
+      });
+      return;
+    }
+
     if (method === "POST" && url === "/auth/oauth/code") {
       void readBody(req, res).then((raw) => {
         if (raw === null) return;

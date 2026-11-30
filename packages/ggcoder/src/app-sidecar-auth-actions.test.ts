@@ -52,6 +52,14 @@ describe("Anthropic sign-in (Claude Code)", () => {
     expect(auth.setCredentials).not.toHaveBeenCalled();
   });
 
+  it("passes the abort signal so a cancelled sign-in stops Claude Code", async () => {
+    signIn.mockResolvedValue({ loggedIn: true });
+    const { storage } = fakeAuth();
+    const signal = new AbortController().signal;
+    await runProviderSignIn("anthropic", storage, cb, { signal });
+    expect(signIn).toHaveBeenCalledWith(storage, cb, { signal });
+  });
+
   it("never shows CLI login advice in the sign-in dialog", () => {
     expect(signInErrorMessage(new GgCoreActual.NotLoggedInError("anthropic"), "Anthropic")).toBe(
       "Anthropic sign-in didn't finish. Try again.",

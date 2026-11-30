@@ -3,6 +3,7 @@ import { afterEach, beforeEach, describe, expect, it, vi } from "vitest";
 import { act, cleanup, fireEvent, render, screen, waitFor } from "@testing-library/react";
 import {
   authApiKey,
+  authOAuthCancel,
   authOAuthStart,
   authSetBaseUrl,
   openRouterCatalog,
@@ -17,6 +18,7 @@ vi.mock("./agent", () => ({
   authApiKey: vi.fn(),
   authOAuthStart: vi.fn(),
   authOAuthCode: vi.fn(),
+  authOAuthCancel: vi.fn(() => Promise.resolve()),
   authLogout: vi.fn(),
   authSetBaseUrl: vi.fn(),
   openRouterCatalog: vi.fn(),
@@ -292,6 +294,44 @@ describe("ProviderLoginModal — first ChatGPT sign-in", () => {
     await waitFor(() =>
       expect(authOAuthStart).toHaveBeenLastCalledWith("openai", { account: "new" }),
     );
+  });
+
+  // A Cancel that only closed the dialog left the daemon refusing every retry.
+  it("ends the waiting sign-in when Cancel is pressed, so a retry is accepted", async () => {
+    vi.mocked(subscribe).mockImplementation(() => () => {});
+    vi.mocked(authOAuthStart).mockResolvedValue(undefined);
+    const onClose = vi.fn();
+    const { unmount } = render(
+      <ProviderLoginModal provider={OPENAI} onClose={onClose} onChanged={vi.fn()} />,
+    );
+    fireEvent.click(screen.getAllByRole("button", { name: "Connect" })[0]!);
+    fireEvent.click(screen.getByRole("button", { name: "Continue with ChatGPT" }));
+    await waitFor(() => expect(authOAuthStart).toHaveBeenCalledWith("openai"));
+    fireEvent.click(screen.getByRole("button", { name: "Cancel" }));
+    expect(authOAuthCancel).toHaveBeenCalledTimes(1);
+    expect(onClose).toHaveBeenCalled();
+    unmount();
+    expect(authOAuthCancel).toHaveBeenCalledTimes(1);
+  });
+
+  it("ends the waiting sign-in when the dialog goes away without Cancel", async () => {
+    vi.mocked(subscribe).mockImplementation(() => () => {});
+    vi.mocked(authOAuthStart).mockResolvedValue(undefined);
+    const { unmount } = render(
+      <ProviderLoginModal provider={OPENAI} onClose={vi.fn()} onChanged={vi.fn()} />,
+    );
+    fireEvent.click(screen.getAllByRole("button", { name: "Connect" })[0]!);
+    fireEvent.click(screen.getByRole("button", { name: "Continue with ChatGPT" }));
+    await waitFor(() => expect(authOAuthStart).toHaveBeenCalledWith("openai"));
+    unmount();
+    expect(authOAuthCancel).toHaveBeenCalledTimes(1);
+  });
+
+  it("leaves a finished sign-in alone when the dialog closes", async () => {
+    localStorage.setItem("gg-chatgpt-plan-welcomed", "1");
+    await signIn(vi.fn());
+    cleanup();
+    expect(authOAuthCancel).not.toHaveBeenCalled();
   });
 
   it("confirms plan use once, with Manage usage and Got it", async () => {

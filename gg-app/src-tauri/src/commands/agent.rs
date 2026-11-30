@@ -900,6 +900,25 @@ pub(crate) async fn agent_auth_oauth_start(
     sidecar_json(res).await
 }
 
+/// Proxy: end this window's waiting OAuth login (Cancel/Close in the dialog).
+#[tauri::command]
+pub(crate) async fn agent_auth_oauth_cancel(
+    webview: WebviewWindow,
+    pane_id: String,
+    client: tauri::State<'_, reqwest::Client>,
+) -> Result<serde_json::Value, String> {
+    let port = port_for(&webview).ok_or("daemon not ready")?;
+    let gg_sid = pane_session_for(&webview, &pane_id).ok_or("session not ready")?;
+    let res = client
+        .post(format!("{}/auth/oauth/cancel", sidecar_base(port)))
+        .header("x-gg-session", &gg_sid)
+        .json(&serde_json::json!({}))
+        .send()
+        .await
+        .map_err(|e| e.to_string())?;
+    sidecar_json(res).await
+}
+
 /// Proxy: submit a pasted OAuth code to an in-flight login.
 #[tauri::command]
 pub(crate) async fn agent_auth_oauth_code(

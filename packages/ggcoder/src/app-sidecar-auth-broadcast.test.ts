@@ -700,6 +700,30 @@ describe("OAuth login across windows", () => {
     expect(streamA.types).not.toContain("auth_error");
   }, 90_000);
 
+  // Cancel/Close in the Connect dialog used to leave the daemon refusing every retry.
+  it("accepts a new sign-in after the waiting one is cancelled", async () => {
+    const windowA = await createSession();
+    const streamA = await startParkedLogin(windowA);
+
+    const cancelled = await request("POST", "/auth/oauth/cancel", { session: windowA, body: {} });
+    expect(cancelled.status).toBe(200);
+    expect(cancelled.json.cancelled).toBe(true);
+    // A cancel the user asked for is not a failure to report.
+    expect(streamA.types).not.toContain("auth_error");
+
+    const retry = await request("POST", "/auth/oauth/start", {
+      session: windowA,
+      body: { provider: "openai" },
+    });
+    expect(retry.status).toBe(202);
+
+    const none = await request("POST", "/auth/oauth/cancel", {
+      session: await createSession(),
+      body: {},
+    });
+    expect(none.json.cancelled).toBe(false);
+  }, 90_000);
+
   it("frees the provider again after a failed login", async () => {
     const windowA = await createSession();
     const windowB = await createSession();

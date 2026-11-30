@@ -9,6 +9,7 @@ import {
   authApiKey,
   authOAuthStart,
   authOAuthCode,
+  authOAuthCancel,
   authLogout,
   authSetBaseUrl,
   openRouterCatalog,
@@ -17,6 +18,15 @@ import {
   type AuthMethod,
   type SidecarEvent,
 } from "./agent";
+
+/** Tells the daemon to drop this window's waiting sign-in, once; fire-and-forget. */
+function cancelPendingSignIn(pending: { current: boolean }): void {
+  if (!pending.current) return;
+  pending.current = false;
+  authOAuthCancel().catch((err: unknown) => {
+    console.warn("Couldn't cancel the sign-in:", err);
+  });
+}
 
 function defaultVariantKey(provider: AuthProvider): string | undefined {
   return provider.apiKeyVariants?.[0]?.key;
@@ -129,6 +139,8 @@ function GenericProviderLoginModal({
   const [busy, setBusy] = useState(false);
   // This window started the sign-in (auth_done reaches every window).
   const startedSignIn = useRef(false);
+  // A sign-in this window started is still waiting; closing must end it in the daemon.
+  const signInPending = useRef(false);
   // OpenAI asks apps to confirm plan use once, after the first ChatGPT sign-in.
   const [planWelcome, setPlanWelcome] = useState(false);
   const [baseUrl, setBaseUrl] = useState(provider.currentBaseUrl ?? "");
@@ -152,6 +164,12 @@ function GenericProviderLoginModal({
     };
   }, [syncsCatalog, provider.connected]);
 
+  // Closing by any route (Escape, backdrop, parent) must not strand the daemon's sign-in.
+  useEffect(() => {
+    const pending = signInPending;
+    return () => cancelPendingSignIn(pending);
+  }, []);
+
   // Listen for OAuth progress events while this modal is open.
   useEffect(() => {
     const unsub = subscribe((e: SidecarEvent) => {
@@ -171,6 +189,7 @@ function GenericProviderLoginModal({
           break;
         case "auth_done":
           if (d.provider === provider.value) {
+            signInPending.current = false;
             setBusy(false);
             onChanged();
             if (provider.value === "openai" && startedSignIn.current && !chatgptWelcomed()) {
@@ -183,6 +202,7 @@ function GenericProviderLoginModal({
           break;
         case "auth_error":
           if (d.provider === provider.value) {
+            signInPending.current = false;
             setBusy(false);
             setNeedCode(false);
             setError(String(d.message ?? "Login failed"));
@@ -264,11 +284,13 @@ function GenericProviderLoginModal({
     setNeedCode(false);
     setStatus("Starting login…");
     startedSignIn.current = true;
+    signInPending.current = true;
     try {
       if (account) await authOAuthStart(provider.value, { account });
       else await authOAuthStart(provider.value);
     } catch (e) {
       startedSignIn.current = false;
+      signInPending.current = false;
       setError(e instanceof Error ? e.message : String(e));
       setBusy(false);
     }
@@ -598,7 +620,12 @@ function GenericProviderLoginModal({
             Back
           </button>
         )}
-        <ModalDismissButton onClick={onClose}>
+        <ModalDismissButton
+          onClick={() => {
+            cancelPendingSignIn(signInPending);
+            onClose();
+          }}
+        >
           {needCode || busy ? "Cancel" : "Close"}
         </ModalDismissButton>
         {method === "apikey" &&

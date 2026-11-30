@@ -1898,6 +1898,12 @@ export async function authOAuthCode(code: string): Promise<void> {
   await invoke("agent_auth_oauth_code", { paneId: "primary", code });
 }
 
+/** End this window's waiting OAuth login so a retry is not refused as in progress. */
+export async function authOAuthCancel(): Promise<void> {
+  await waitForReady();
+  await invoke("agent_auth_oauth_cancel", { paneId: "primary" });
+}
+
 /** How the user answered an MCP server's request for input. */
 export type McpElicitAction = "accept" | "decline" | "cancel";
 

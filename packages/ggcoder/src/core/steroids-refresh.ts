@@ -4,9 +4,10 @@
 // run with no batch or per-run limit, and exits before indexing if a single
 // repository fails. This pass keeps upstream's cheap change test (one small,
 // unrate-limited git smart-HTTP request for HEAD per repository), then
-// re-downloads only repositories that moved, in fixed-size `add` batches
-// with a per-pass cap. Each batch takes and releases the corpus write lock,
-// so agent searches and adds interleave. Order is deterministic: oldest
+// re-downloads only repositories that moved, in one capped `add` per pass.
+// Every `add` ends by rewriting the corpus database, which takes tens of
+// minutes on a large corpus whatever the batch size, so splitting a pass into
+// small batches only multiplies that cost. Order is deterministic: oldest
 // indexed first, then by name.
 //
 // Moved repositories that a capped or interrupted pass did not reach are kept
@@ -28,18 +29,19 @@ const TICK_MS = 60 * 60_000;
 const START_DELAY_MS = 10 * 60_000;
 /** HEAD checks in flight; matches the CLI's own download parallelism. */
 export const CHECK_CONCURRENCY = 8;
-/** Repositories per `add` call. */
-export const BATCH_SIZE = 10;
+/** Repositories per `add` call: the whole pass, since each call pays the full database rewrite. */
+export const BATCH_SIZE = 100;
 /** Re-downloads per pass; the rest wait for the next tick. */
 export const MAX_UPDATES_PER_PASS = 100;
-/** A pass that started this long ago without finishing is treated as dead. */
-const CLAIM_TTL_MS = 3 * 60 * 60_000;
+/** A pass that started this long ago without finishing is treated as dead; covers list + add + compact. */
+const CLAIM_TTL_MS = 6 * 60 * 60_000;
 const REFS_TIMEOUT_MS = 15_000;
 /** HEAD is advertised first; this prefix is enough even for repos with thousands of refs. */
 const REFS_MAX_BYTES = 8 * 1024;
 const LIST_TIMEOUT_MS = 60_000;
-const ADD_TIMEOUT_MS = 10 * 60_000;
-const COMPACT_TIMEOUT_MS = 30 * 60_000;
+/** Includes waiting for another writer's lock and the database rewrite (measured past 30 minutes). */
+const ADD_TIMEOUT_MS = 3 * 60 * 60_000;
+const COMPACT_TIMEOUT_MS = 60 * 60_000;
 const REPO_NAME = /^[\w.-]+\/[\w.-]+$/;
 const SHA = /^[0-9a-f]{40}$/;
 
@@ -304,14 +306,42 @@ export interface RefreshOptions {
   exec?: SteroidsExec;
 }
 
+async function listRepos(exec: SteroidsExec, signal: AbortSignal): Promise<CorpusRow[]> {
+  const listed = await exec(["repos", "--json"], LIST_TIMEOUT_MS, signal);
+  const parsed = listed.ok ? ReposSchema.safeParse(JSON.parse(listed.stdout)) : undefined;
+  if (!parsed?.success) throw new Error(listed.error ?? "unreadable repos listing");
+  return parsed.data.repositories.filter((r) => REPO_NAME.test(r.repo));
+}
+
+/** The batch repos whose indexed commit changed since `before` was listed; none if the corpus can't be read. */
+async function refreshedSince(
+  before: readonly CorpusRow[],
+  batch: readonly string[],
+  exec: SteroidsExec,
+  signal: AbortSignal,
+): Promise<string[]> {
+  let after: CorpusRow[];
+  try {
+    after = await listRepos(exec, signal);
+  } catch {
+    return [];
+  }
+  const was = new Map(before.map((r) => [r.repo, r.commit]));
+  const now = new Map(after.map((r) => [r.repo, r.commit]));
+  return batch.filter((repo) => {
+    const commit = now.get(repo);
+    return commit !== undefined && commit !== was.get(repo);
+  });
+}
+
 /**
  * One pass: list, then either work the pending queue (resume) or check every
  * HEAD (full), re-download in batches, compact, record. The pending queue is
  * re-planned once the repos are listed (and, in a full pass, after the HEAD
  * check); planning drops only entries that left the corpus or whose upstream
  * HEAD now matches the indexed commit. After that, an entry leaves the queue
- * only when its batch succeeds, so a failed listing, an offline check, a failed
- * batch or a cancel never loses an entry that still needs a refresh.
+ * only once it is refreshed, so a failed listing, an offline check, a failed
+ * `add` or a cancel never loses an entry that still needs a refresh.
  */
 export async function runSteroidsRefresh(opts: RefreshOptions): Promise<RefreshOutcome> {
   const now = opts.now ?? Date.now;
@@ -344,14 +374,11 @@ export async function runSteroidsRefresh(opts: RefreshOptions): Promise<RefreshO
     return outcome;
   };
 
-  const listed = await exec(["repos", "--json"], LIST_TIMEOUT_MS, signal);
-  if (signal.aborted) return finish("aborted");
   let rows: CorpusRow[];
   try {
-    const parsed = ReposSchema.safeParse(JSON.parse(listed.stdout));
-    if (!listed.ok || !parsed.success) throw new Error(listed.error ?? "unreadable repos listing");
-    rows = parsed.data.repositories.filter((r) => REPO_NAME.test(r.repo));
+    rows = await listRepos(exec, signal);
   } catch (err) {
+    if (signal.aborted) return finish("aborted");
     outcome.error = err instanceof Error ? err.message : String(err);
     return finish("failed");
   }
@@ -389,23 +416,31 @@ export async function runSteroidsRefresh(opts: RefreshOptions): Promise<RefreshO
     const batch = selected.slice(i, i + BATCH_SIZE);
     // `add` replaces each repo at its latest commit (tags kept) and indexes what landed.
     const res = await exec(["add", "--", ...batch], ADD_TIMEOUT_MS, signal);
+    if (signal.aborted) return finish("aborted");
+    let landed = batch;
     if (!res.ok) {
-      // The batch stays queued in place for the next pass.
       outcome.failedBatches++;
-      continue;
+      // `add` commits repo by repo, so a failed or timed-out call can still
+      // have refreshed most of its batch; only the rest stays queued.
+      landed = await refreshedSince(rows, batch, exec, signal);
+      if (signal.aborted) return finish("aborted");
     }
-    outcome.updated += batch.length;
-    for (const repo of batch) refreshed.add(repo);
+    outcome.updated += landed.length;
+    for (const repo of landed) refreshed.add(repo);
     // Persist per batch so a crash or kill mid-pass loses no progress either.
     state.pending = queue.filter((repo) => !refreshed.has(repo));
     await writeRefreshState(statePath, state);
   }
   if (signal.aborted) return finish("aborted");
+  // Repos that failed go behind the untried ones so they cannot hold every pass's slots.
+  const failed = selected.filter((repo) => !refreshed.has(repo));
+  state.pending = [...queue.slice(selected.length), ...failed];
+  await writeRefreshState(statePath, state);
   // Replaced repos orphan their old bytes; reclaim them as `update` does.
   if (selected.length > 0) await exec(["compact"], COMPACT_TIMEOUT_MS, signal);
   if (signal.aborted) return finish("aborted");
-  // Only deferred work resumes on the next tick. A failed batch stays queued
-  // but waits for the next daily pass, so one broken repo cannot cause hourly
+  // Only deferred work resumes on the next tick. Failed repos stay queued
+  // but wait for the next daily pass, so one broken repo cannot cause hourly
   // retries.
   return finish(outcome.deferred > 0 ? "partial" : "completed");
 }

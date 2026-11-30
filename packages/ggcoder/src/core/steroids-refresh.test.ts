@@ -55,15 +55,22 @@ function corpus(n: number): Row[] {
 
 const names = (rows: readonly Row[]): string[] => rows.map((r) => r.repo);
 
-/** Records every CLI call; `add` fails for batches `failAdd` matches. */
+/** Records every CLI call; `add` fails for batches `failAdd` matches; `listing` overrides what `repos` reports. */
 function fakeCli(
   rows: readonly Row[],
-  options: { failAdd?: (batch: string[]) => boolean; onAdd?: (batch: string[]) => void } = {},
+  options: {
+    failAdd?: (batch: string[]) => boolean;
+    onAdd?: (batch: string[]) => void;
+    listing?: () => readonly Row[];
+  } = {},
 ): { exec: SteroidsExec; calls: string[][]; adds: () => string[][] } {
   const calls: string[][] = [];
   const exec: SteroidsExec = async (args) => {
     calls.push(args);
-    if (args[0] === "repos") return { ok: true, stdout: JSON.stringify({ repositories: rows }) };
+    if (args[0] === "repos") {
+      const repositories = options.listing?.() ?? rows;
+      return { ok: true, stdout: JSON.stringify({ repositories }) };
+    }
     if (args[0] === "add") {
       const batch = args.slice(2);
       options.onAdd?.(batch);
@@ -178,7 +185,7 @@ describe("isRefreshDue", () => {
 });
 
 describe("runSteroidsRefresh", () => {
-  it("re-adds only moved repos, in capped batches, then compacts and records the pass", async () => {
+  it("re-adds only moved repos in one capped add, then compacts and records the pass", async () => {
     const total = MAX_UPDATES_PER_PASS + 15;
     const rows = Array.from({ length: total + 1 }, (_, i) => ({
       repo: `o/r${String(i).padStart(4, "0")}`,
@@ -218,7 +225,8 @@ describe("runSteroidsRefresh", () => {
       deferred: 15,
     });
     const adds = calls.filter((c) => c[0] === "add");
-    expect(adds).toHaveLength(MAX_UPDATES_PER_PASS / BATCH_SIZE);
+    expect(BATCH_SIZE).toBe(MAX_UPDATES_PER_PASS);
+    expect(adds).toHaveLength(1);
     expect(adds[0]).toEqual(["add", "--", ...rows.slice(0, BATCH_SIZE).map((r) => r.repo)]);
     expect(adds.every((c) => c.length === BATCH_SIZE + 2)).toBe(true);
     expect(calls.at(-1)).toEqual(["compact"]);
@@ -320,44 +328,72 @@ describe("runSteroidsRefresh", () => {
     expect((await readRefreshState(statePath)).pending).toBeUndefined();
   });
 
-  it("keeps a failed batch queued in place and lets the daily pass retry it", async () => {
+  it("credits repos a failed add still refreshed and waits a day to retry the rest", async () => {
     const rows = corpus(30);
     const statePath = tempState();
     const queued = names(rows).slice(0, 25);
     writeState(statePath, { lastCheckedAt: 1_000, lastFinishedAt: 1_000, pending: queued });
-    const cli = fakeCli(rows, { failAdd: (batch) => batch.includes("o/r0012") });
-    const heads = fakeHeads(() => true);
+    let added = false;
+    // Like a timed-out `add`: r0000-r0014 landed before it died, except r0012.
+    const after = rows.map((r, i) => (i < 15 && i !== 12 ? { ...r, commit: sha(i + 500) } : r));
+    const cli = fakeCli(rows, {
+      onAdd: () => {
+        added = true;
+      },
+      failAdd: () => true,
+      listing: () => (added ? after : rows),
+    });
     const outcome = await runSteroidsRefresh({
       bin: "steroids",
       statePath,
       signal: new AbortController().signal,
       now: () => 1_000 + HOUR,
-      fetchFn: heads.fetchFn,
+      fetchFn: fakeHeads(() => true).fetchFn,
       exec: cli.exec,
     });
 
-    expect(outcome).toMatchObject({ mode: "resume", failedBatches: 1, updated: 15, pending: 10 });
-    // Nothing was deferred, so the broken batch waits a day instead of retrying hourly.
+    expect(cli.adds()).toEqual([queued]);
+    expect(outcome).toMatchObject({ mode: "resume", failedBatches: 1, updated: 14, pending: 11 });
+    // Nothing was deferred, so the failed repos wait a day instead of retrying hourly.
     expect(outcome.status).toBe("completed");
     const state = await readRefreshState(statePath);
-    expect(state.pending).toEqual(queued.slice(10, 20));
+    expect(state.pending).toEqual(["o/r0012", ...queued.slice(15)]);
     expect(isRefreshDue(state, 1_000 + 2 * HOUR)).toBe(false);
     expect(isResumePass(state, 1_000 + REFRESH_INTERVAL_MS)).toBe(false);
   });
 
-  it("keeps every unrefreshed entry when the pass is cancelled mid-batch", async () => {
+  it("moves repos a failed add left behind after the untried ones", async () => {
+    const rows = corpus(MAX_UPDATES_PER_PASS + 5);
+    const statePath = tempState();
+    const queued = names(rows);
+    writeState(statePath, { lastCheckedAt: 1_000, lastFinishedAt: 1_000, pending: queued });
+    const cli = fakeCli(rows, { failAdd: () => true });
+    const outcome = await runSteroidsRefresh({
+      bin: "steroids",
+      statePath,
+      signal: new AbortController().signal,
+      now: () => 1_000 + HOUR,
+      fetchFn: fakeHeads(() => true).fetchFn,
+      exec: cli.exec,
+    });
+
+    expect(outcome).toMatchObject({ status: "partial", updated: 0, deferred: 5 });
+    const state = await readRefreshState(statePath);
+    expect(state.pending).toEqual([
+      ...queued.slice(MAX_UPDATES_PER_PASS),
+      ...queued.slice(0, MAX_UPDATES_PER_PASS),
+    ]);
+  });
+
+  it("keeps every unrefreshed entry in place when the pass is cancelled mid-add", async () => {
     const rows = corpus(30);
     const statePath = tempState();
     const queued = names(rows).slice(0, 30);
     writeState(statePath, { lastCheckedAt: 1_000, lastFinishedAt: 1_000, pending: queued });
     const controller = new AbortController();
-    // Cancel while the second batch runs; its `add` reports failure like a killed child.
-    let addCount = 0;
+    // Cancel while `add` runs; it reports failure like a killed child.
     const cli = fakeCli(rows, {
-      onAdd: () => {
-        addCount++;
-        if (addCount === 2) controller.abort();
-      },
+      onAdd: () => controller.abort(),
       failAdd: () => controller.signal.aborted,
     });
     const outcome = await runSteroidsRefresh({
@@ -369,10 +405,10 @@ describe("runSteroidsRefresh", () => {
       exec: cli.exec,
     });
 
-    expect(outcome).toMatchObject({ status: "aborted", updated: 10, pending: 20 });
+    expect(outcome).toMatchObject({ status: "aborted", updated: 0, pending: 30 });
     expect(cli.calls.some((c) => c[0] === "compact")).toBe(false);
     const state = await readRefreshState(statePath);
-    expect(state.pending).toEqual(queued.slice(10));
+    expect(state.pending).toEqual(queued);
     expect(isRefreshDue(state, 1_000 + HOUR + 1)).toBe(true);
   });
 

@@ -19,7 +19,7 @@ afterEach(async () => {
 
 describe("timings store", () => {
   it("uses the cold-start guess with no history", async () => {
-    expect(await typicalDurationMs("m", "image", { file })).toBe(60_000);
+    expect(await typicalDurationMs("m", "image", { file })).toBe(45_000);
     expect(await typicalDurationMs("m", "video", { file })).toBe(
       MEDIA_WAIT_CONFIG.coldStartMs.video,
     );
@@ -53,7 +53,7 @@ describe("timings store", () => {
 
     await recordTiming(a, 20, { file });
     expect(await typicalDurationMs(a, "image", { file })).toBe(20_000);
-    expect(await typicalDurationMs(timingKey("gpt-image"), "image", { file })).toBe(60_000);
+    expect(await typicalDurationMs(timingKey("gpt-image"), "image", { file })).toBe(45_000);
   });
 
   it("ignores a missing or invalid costTime", async () => {
@@ -61,13 +61,13 @@ describe("timings store", () => {
       expect(await recordTiming("m", bad, { file })).toBe(false);
     }
     await expect(fs.access(file)).rejects.toThrow();
-    expect(await typicalDurationMs("m", "image", { file })).toBe(60_000);
+    expect(await typicalDurationMs("m", "image", { file })).toBe(45_000);
   });
 
   it("treats a corrupt file as empty and recovers on the next record", async () => {
     await fs.mkdir(path.dirname(file), { recursive: true });
     await fs.writeFile(file, "{not json");
-    expect(await typicalDurationMs("m", "image", { file })).toBe(60_000);
+    expect(await typicalDurationMs("m", "image", { file })).toBe(45_000);
     expect(await recordTiming("m", 12, { file })).toBe(true);
     expect(await typicalDurationMs("m", "image", { file })).toBe(12_000);
   });

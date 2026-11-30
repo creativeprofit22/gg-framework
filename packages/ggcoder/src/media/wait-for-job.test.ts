@@ -106,7 +106,7 @@ describe("waitForMediaJob", () => {
     );
     expect(error).toBeInstanceOf(MediaWaitTimeoutError);
     expect((error as MediaWaitTimeoutError).reason).toBe("generation-time-limit");
-    expect(calls[0]).toBe(66 * S);
+    expect(calls[0]).toBe(49.5 * S);
     expect(calls.at(-1)).toBe(300 * S);
   });
 

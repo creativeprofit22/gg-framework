@@ -119,8 +119,8 @@ describe("runKieJob", () => {
       model: "m/one",
       input: { prompt: "cat", size: "1:1" },
     });
-    // Cold start for images is 60 s: first check at 66 s, the next 5 s later.
-    expect(checks).toEqual([66 * S, 71 * S]);
+    // Cold start for images is 45 s: first check at 49.5 s, the next 5 s later.
+    expect(checks).toEqual([49.5 * S, 54.5 * S]);
     expect(outcome.status).toBe("done");
     if (outcome.status !== "done") return;
     expect(outcome.jobId).toBe("task/1");
@@ -141,10 +141,10 @@ describe("runKieJob", () => {
       onProgress: (p) => seen.push(p),
     });
     expect(outcome.status).toBe("done");
-    const base = { type: "media_job", provider: "kie", jobId: "task/1", expectedMs: 60 * S };
+    const base = { type: "media_job", provider: "kie", jobId: "task/1", expectedMs: 45 * S };
     expect(seen).toEqual([
       { ...base, state: "queued", elapsedMs: 0 },
-      { ...base, state: "queued", elapsedMs: 66 * S },
+      { ...base, state: "queued", elapsedMs: 49.5 * S },
       { ...base, state: "generating", elapsedMs: checks[1] },
       { ...base, state: "saving", elapsedMs: checks[2] },
     ]);
@@ -310,8 +310,8 @@ describe("resumeKieJob", () => {
   it("waits for a running job on the schedule from kie.ai's createTime", async () => {
     answerChecks([kieOk(record("generating", { createTime: START - 30 * S })), success()]);
     const outcome = await resumeKieJob({ ...options(), taskId: "task/1" });
-    // Created 30 s ago with a 60 s cold start: next check is 66 s after creation.
-    expect(checks).toEqual([0, 36 * S]);
+    // Created 30 s ago with a 45 s cold start: next check is 49.5 s after creation.
+    expect(checks).toEqual([0, 19.5 * S]);
     expect(outcome.status).toBe("done");
   });
 
@@ -325,7 +325,7 @@ describe("resumeKieJob", () => {
     });
     expect(states).toEqual([
       ["generating", 30 * S],
-      ["saving", 66 * S],
+      ["saving", 49.5 * S],
     ]);
   });
 });

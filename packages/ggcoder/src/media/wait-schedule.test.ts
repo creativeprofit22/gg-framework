@@ -42,7 +42,7 @@ describe("nextCheck", () => {
       submittedAt: 0,
       now: 0,
     });
-    expect(decision).toEqual({ action: "check", atMs: 66 * S });
+    expect(decision).toEqual({ action: "check", atMs: 49.5 * S });
   });
 
   it.each([NaN, Infinity, -1])(
@@ -56,7 +56,7 @@ describe("nextCheck", () => {
         submittedAt: 0,
         now: 0,
       });
-      expect(decision).toEqual({ action: "check", atMs: 66 * S });
+      expect(decision).toEqual({ action: "check", atMs: 49.5 * S });
     },
   );
 

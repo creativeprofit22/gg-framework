@@ -35,7 +35,8 @@ export const MEDIA_WAIT_CONFIG: MediaWaitConfig = {
   steadyGapMs: 30 * SECOND,
   limitMultiplier: 3,
   minLimitMs: { image: 5 * MINUTE, video: 30 * MINUTE },
-  coldStartMs: { image: 60 * SECOND, video: 180 * SECOND },
+  // Images measured 27–48 s on kie.ai GPT Image 2.6 (Nov 2026); video is still a guess.
+  coldStartMs: { image: 45 * SECOND, video: 180 * SECOND },
   maxQueuedMs: { image: 30 * MINUTE, video: 120 * MINUTE },
   minCheckGapMs: 100,
   historySize: 20,

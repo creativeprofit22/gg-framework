@@ -340,6 +340,11 @@ export interface RefreshOutcome {
   error?: string;
 }
 
+export function passChangedCorpus(o: RefreshOutcome): boolean {
+  // Failed repos mean `add` and `index` still ran, even with nothing landed.
+  return o.updated > 0 || o.compacted || o.failedRepos.length > 0;
+}
+
 export interface RefreshOptions {
   bin: string;
   statePath: string;
@@ -356,7 +361,10 @@ async function listRepos(exec: SteroidsExec, signal: AbortSignal): Promise<Corpu
   return parsed.data.repositories.filter((r) => REPO_NAME.test(r.repo));
 }
 
-/** The batch repos whose indexed commit changed since `before` was listed; none if the corpus can't be read. */
+/**
+ * The batch repos whose indexed commit changed, or that were re-indexed at the
+ * same commit, since `before` was listed; none if the corpus can't be read.
+ */
 async function refreshedSince(
   before: readonly CorpusRow[],
   batch: readonly string[],
@@ -369,11 +377,17 @@ async function refreshedSince(
   } catch {
     return [];
   }
-  const was = new Map(before.map((r) => [r.repo, r.commit]));
-  const now = new Map(after.map((r) => [r.repo, r.commit]));
+  const was = new Map(before.map((r) => [r.repo, r]));
+  const now = new Map(after.map((r) => [r.repo, r]));
   return batch.filter((repo) => {
-    const commit = now.get(repo);
-    return commit !== undefined && commit !== was.get(repo);
+    const row = now.get(repo);
+    if (row?.commit === undefined) return false;
+    const old = was.get(repo);
+    if (row.commit !== old?.commit) return true;
+    const indexedAt = Date.parse(row.indexed_at ?? "");
+    if (!Number.isFinite(indexedAt)) return false;
+    const wasIndexedAt = Date.parse(old?.indexed_at ?? "");
+    return !Number.isFinite(wasIndexedAt) || indexedAt > wasIndexedAt;
   });
 }
 

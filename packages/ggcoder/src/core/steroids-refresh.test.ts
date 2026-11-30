@@ -11,6 +11,7 @@ import {
   isResumePass,
   parseHeadCommit,
   parseBlobBytes,
+  passChangedCorpus,
   planRefresh,
   queueAfterCheck,
   readRefreshState,
@@ -366,6 +367,35 @@ describe("runSteroidsRefresh", () => {
     expect(isResumePass(state, 1_000 + REFRESH_INTERVAL_MS)).toBe(false);
   });
 
+  it("credits repos a failed add re-indexed at the same commit", async () => {
+    const rows = corpus(20);
+    const statePath = tempState();
+    const queued = names(rows).slice(0, 10);
+    writeState(statePath, { lastCheckedAt: 1_000, lastFinishedAt: 1_000, pending: queued });
+    let added = false;
+    // r0000-r0005 were re-indexed at their old commit; r0006-r0009 really failed.
+    const after = rows.map((r, i) => (i < 6 ? { ...r, indexed_at: "2026-11-30T17:56:31Z" } : r));
+    const cli = fakeCli(rows, {
+      onAdd: () => {
+        added = true;
+      },
+      failAdd: () => true,
+      listing: () => (added ? after : rows),
+    });
+    const outcome = await runSteroidsRefresh({
+      bin: "steroids",
+      statePath,
+      signal: new AbortController().signal,
+      now: () => 1_000 + HOUR,
+      fetchFn: fakeHeads(() => true).fetchFn,
+      exec: cli.exec,
+    });
+
+    expect(outcome).toMatchObject({ failedBatches: 1, updated: 6, pending: 4 });
+    expect(outcome.failedRepos).toEqual(queued.slice(6));
+    expect((await readRefreshState(statePath)).pending).toEqual(queued.slice(6));
+  });
+
   it("moves repos a failed add left behind after the untried ones", async () => {
     const rows = corpus(MAX_UPDATES_PER_PASS + 5);
     const statePath = tempState();
@@ -631,5 +661,38 @@ describe("compaction and failure reporting", () => {
     expect(calls.at(-1)).toEqual(["index"]);
     expect(outcome).toMatchObject({ compacted: false, failedRepos: names(rows) });
     expect(outcome.error).toContain("o/r0000: FAILED (404)");
+  });
+});
+
+describe("passChangedCorpus", () => {
+  const base: RefreshOutcome = {
+    status: "completed",
+    mode: "full",
+    repos: 3,
+    unchanged: 3,
+    changed: 0,
+    updated: 0,
+    failedBatches: 0,
+    deferred: 0,
+    unreachable: 0,
+    pending: 0,
+    compacted: false,
+    failedRepos: [],
+  };
+
+  it("is false when the pass touched nothing", () => {
+    expect(passChangedCorpus(base)).toBe(false);
+  });
+
+  it("is true when repos were re-downloaded", () => {
+    expect(passChangedCorpus({ ...base, updated: 1 })).toBe(true);
+  });
+
+  it("is true when only compact ran", () => {
+    expect(passChangedCorpus({ ...base, compacted: true })).toBe(true);
+  });
+
+  it("is true when every add failed, since index still ran", () => {
+    expect(passChangedCorpus({ ...base, failedRepos: ["a/b"] })).toBe(true);
   });
 });

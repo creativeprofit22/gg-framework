@@ -385,7 +385,7 @@ import { downscaleForPreview, IMAGE_MEDIA_TYPES } from "./utils/image.js";
 import { readFileBounded } from "./tools/operations.js";
 import { startServeMode, type ServeController } from "./modes/serve-mode.js";
 import { installSteroids, probeSteroids } from "./core/steroids.js";
-import { startSteroidsRefresh } from "./core/steroids-refresh.js";
+import { passChangedCorpus, startSteroidsRefresh } from "./core/steroids-refresh.js";
 import { loadTelegramConfig, saveTelegramConfig, verifyBotToken } from "./core/telegram-config.js";
 import {
   addServer,
@@ -1396,10 +1396,10 @@ async function main(): Promise<void> {
   // Its state file is shared across identities (see defaultRefreshStatePath).
   const steroidsRefresh = startSteroidsRefresh({
     log: (level, message, data) => log(level, "app-sidecar", message, data),
-    // Re-downloads and `compact` change the corpus figures; refresh every
+    // Re-downloads, `compact` and `index` change the corpus figures; refresh every
     // open Steroids page, bypassing the probe cache so it isn't pre-pass data.
     onPass: (outcome) => {
-      if (outcome.updated === 0) return;
+      if (!passChangedCorpus(outcome)) return;
       void probeSteroids({ force: true })
         .then((status) => broadcastAll("steroids_change", status))
         .catch((err: unknown) => {

@@ -123,6 +123,23 @@ export type KieKeySaveResult =
   | { saved: false; problem: "key-rejected" }
   | { saved: true; snapshot: MediaBalanceSnapshot; problem?: MediaBalanceProblem };
 
+/** The `mediaCostGuard` setting: off unless `enabled` is true; an unset limit means no limit. */
+export interface MediaCostGuardLimits {
+  enabled: boolean;
+  /** Credits kie.ai may use per local calendar day. */
+  dailyCreditLimit?: number;
+  /** Refuse new jobs when the kie.ai balance is below this. */
+  minBalance?: number;
+}
+
+/** GET/POST /media/cost-guard. `invalid`: the guard is on but the saved value is bad, so kie.ai is refused. */
+export interface MediaCostGuardView {
+  settings: MediaCostGuardLimits;
+  invalid: boolean;
+  /** Credits recorded for kie.ai jobs on the current local day. */
+  spentToday: number;
+}
+
 export {
   validateMediaChoices,
   type MediaChoices,

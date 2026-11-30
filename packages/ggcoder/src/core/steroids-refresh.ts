@@ -45,10 +45,10 @@ const LIST_TIMEOUT_MS = 60_000;
 export const ADD_TIMEOUT_MS = 3 * 60 * 60_000;
 const COMPACT_TIMEOUT_MS = 60 * 60_000;
 /** A full index repack reads every stored file; same budget as `add`. */
-export const INDEX_TIMEOUT_MS = ADD_TIMEOUT_MS;
+const INDEX_TIMEOUT_MS = ADD_TIMEOUT_MS;
 const STATS_TIMEOUT_MS = 2 * 60_000;
 /** Compact once this share of blobs.bin is bytes no stored file references. */
-export const COMPACT_MIN_WASTE_FRACTION = 0.2;
+const COMPACT_MIN_WASTE_FRACTION = 0.2;
 const MAX_LOGGED_ERROR_CHARS = 2_000;
 const REPO_NAME = /^[\w.-]+\/[\w.-]+$/;
 const SHA = /^[0-9a-f]{40}$/;

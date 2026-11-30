@@ -140,6 +140,10 @@ export interface MediaCostGuardView {
   spentToday: number;
 }
 
+/** Fixed 409 text from POST /media/cost-guard when the settings file exists but can't be read; retrying can't help. */
+export const MEDIA_COST_GUARD_UNREADABLE_MESSAGE =
+  "The settings file can't be read, so the spending limits were not saved.";
+
 export {
   validateMediaChoices,
   type MediaChoices,

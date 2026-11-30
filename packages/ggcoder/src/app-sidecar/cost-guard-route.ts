@@ -1,7 +1,11 @@
 import fs from "node:fs/promises";
 import type http from "node:http";
 import { getAppPaths } from "@kenkaiiii/gg-core";
-import type { MediaCostGuardLimits, MediaCostGuardView } from "@kenkaiiii/gg-core/media";
+import {
+  MEDIA_COST_GUARD_UNREADABLE_MESSAGE,
+  type MediaCostGuardLimits,
+  type MediaCostGuardView,
+} from "@kenkaiiii/gg-core/media";
 import { SettingsManager } from "../core/settings-manager.js";
 import { MediaCostGuardSchema } from "../media/cost-guard.js";
 import { defaultSpendingFile, localDay, spentOnDay } from "../media/spending-ledger.js";
@@ -28,8 +32,7 @@ export const COST_GUARD_ERROR_DISPLAY = {
 };
 export const COST_GUARD_CRASH_MESSAGE = "The spending limits could not be changed right now.";
 export const COST_GUARD_INVALID_MESSAGE = "The spending limits are not valid.";
-export const COST_GUARD_UNREADABLE_MESSAGE =
-  "The settings file can't be read, so the spending limits were not saved.";
+export const COST_GUARD_UNREADABLE_MESSAGE = MEDIA_COST_GUARD_UNREADABLE_MESSAGE;
 
 function isRecord(value: unknown): value is Record<string, unknown> {
   return typeof value === "object" && value !== null && !Array.isArray(value);

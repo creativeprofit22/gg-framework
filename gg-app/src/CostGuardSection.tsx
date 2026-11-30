@@ -1,5 +1,6 @@
 import { useEffect, useId, useRef, useState } from "react";
 import { theme } from "./theme";
+import { MEDIA_COST_GUARD_UNREADABLE_MESSAGE } from "@kenkaiiii/gg-core/media";
 import {
   getCostGuard,
   saveCostGuard,
@@ -22,9 +23,17 @@ export const COST_GUARD_COPY = {
   savedOn: "Limits saved. They apply to the next kie.ai request.",
   savedOff: "Spending limits are off.",
   saveFailed: "Couldn't save the spending limits right now. Try again in a moment.",
+  settingsUnreadable:
+    "Your settings file can't be read, so the limits weren't saved. Fix or remove the file, then try again.",
   save: "Save limits",
   saving: "Saving…",
 } as const;
+
+/** The save was refused because the settings file can't be read, so retrying won't help. */
+function isSettingsUnreadable(error: unknown): boolean {
+  const text = error instanceof Error ? error.message : error;
+  return text === MEDIA_COST_GUARD_UNREADABLE_MESSAGE;
+}
 
 type Notice = { tone: "ok" | "error"; text: string };
 
@@ -119,9 +128,12 @@ export function CostGuardSection(): React.ReactElement {
         tone: "ok",
         text: result.settings.enabled ? COST_GUARD_COPY.savedOn : COST_GUARD_COPY.savedOff,
       });
-    } catch {
+    } catch (error) {
       // The daemon's text never reaches this window; ours is fixed.
-      if (mounted.current) setNotice({ tone: "error", text: COST_GUARD_COPY.saveFailed });
+      const text = isSettingsUnreadable(error)
+        ? COST_GUARD_COPY.settingsUnreadable
+        : COST_GUARD_COPY.saveFailed;
+      if (mounted.current) setNotice({ tone: "error", text });
     } finally {
       if (mounted.current) setSaving(false);
     }

@@ -3,6 +3,7 @@ import { afterEach, beforeEach, describe, expect, it, vi } from "vitest";
 import { cleanup, fireEvent, render, screen, waitFor } from "@testing-library/react";
 import { COST_GUARD_COPY, CostGuardSection } from "./CostGuardSection";
 import { getCostGuard, saveCostGuard, type MediaCostGuardView } from "./cost-guard";
+import { MEDIA_COST_GUARD_UNREADABLE_MESSAGE } from "@kenkaiiii/gg-core/media";
 
 vi.mock("./cost-guard", () => ({ getCostGuard: vi.fn(), saveCostGuard: vi.fn() }));
 
@@ -154,6 +155,19 @@ describe("CostGuardSection", () => {
       expect(screen.getByRole("alert").textContent).toBe(COST_GUARD_COPY.saveFailed),
     );
     expect(toggle().checked).toBe(true);
+    expect(daily().value).toBe("10");
+  });
+
+  it("says the settings file must be fixed when the daemon can't read it", async () => {
+    await open();
+    fireEvent.click(toggle());
+    type(daily(), "10");
+    // Tauri invoke rejects with the daemon's plain error string.
+    vi.mocked(saveCostGuard).mockRejectedValue(MEDIA_COST_GUARD_UNREADABLE_MESSAGE);
+    fireEvent.click(saveButton());
+    await waitFor(() =>
+      expect(screen.getByRole("alert").textContent).toBe(COST_GUARD_COPY.settingsUnreadable),
+    );
     expect(daily().value).toBe("10");
   });
 

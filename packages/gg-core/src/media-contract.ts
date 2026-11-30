@@ -95,6 +95,32 @@ export interface MediaJobResult {
   error?: string;
 }
 
+/** A kie.ai job's live state, sent as a `generate_image` tool update while the job runs. */
+export interface MediaJobProgress {
+  type: "media_job";
+  provider: "kie";
+  /** `saving`: the job finished and its files are downloading. */
+  state: "queued" | "generating" | "saving";
+  jobId: string;
+  /** Time since the job was submitted. */
+  elapsedMs: number;
+  /** How long a job like this usually takes. */
+  expectedMs: number;
+}
+
+export type KieJobEndState = "done" | "failed" | "timed-out" | "cancelled" | "download-failed";
+
+/** How a kie.ai `generate_image` job ended, for the chat card and restored chats. */
+export interface KieJobSummary {
+  jobId: string;
+  outcome: KieJobEndState;
+  /** Null when kie.ai did not report credits. */
+  creditsUsed: number | null;
+  /** Null when kie.ai did not report a duration. */
+  durationSec: number | null;
+  savedPaths: string[];
+}
+
 export type MediaBalanceStatus = "ok" | "stale" | "no-key" | "unavailable";
 
 export type MediaBalanceProblem = "key-rejected" | "rate-limited" | "unreachable" | "failed";

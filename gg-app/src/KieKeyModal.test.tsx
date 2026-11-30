@@ -5,6 +5,11 @@ import { KIE_KEY_COPY, KieKeyModal } from "./KieKeyModal";
 import { removeKieKey, saveKieKey } from "./kie-key";
 
 vi.mock("./kie-key", () => ({ saveKieKey: vi.fn(), removeKieKey: vi.fn() }));
+// Never answers, so the section stays in its loading state and doesn't update outside act().
+vi.mock("./cost-guard", () => ({
+  getCostGuard: vi.fn(() => new Promise(() => {})),
+  saveCostGuard: vi.fn(),
+}));
 
 const FAKE_KEY = "kie-fake-key-for-tests";
 const OK = { provider: "kie", status: "ok", credits: 1234, fetchedAt: 1, checkedAt: 1 } as const;

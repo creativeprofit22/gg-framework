@@ -4,6 +4,7 @@ import { theme } from "./theme";
 import { Modal } from "./Modal";
 import { ModalDismissButton } from "./modal-embed";
 import { removeKieKey, saveKieKey, type KieKeySaveResult } from "./kie-key";
+import { CostGuardSection } from "./CostGuardSection";
 
 interface Props {
   /** Whether a key is saved; null while the daemon hasn't answered yet. */
@@ -134,6 +135,7 @@ export function KieKeyModal({ saved, onClose, onChanged }: Props): React.ReactEl
           {shown.text}
         </div>
       )}
+      <CostGuardSection />
       <div className="modal-actions">
         {saved && (
           <button

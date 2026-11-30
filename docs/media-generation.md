@@ -335,7 +335,7 @@ Tests use the fake kie.ai server (which can also serve raw file bytes), an injec
 
 ## Cost guard
 
-An optional cap on kie.ai spending, checked in code as the last pre-submit check, before any upload or job submit. It is off by default, and while off it never blocks anything, reads no ledger and makes no balance request. OpenAI calls are never guarded (OpenAI has no credits). The code is `packages/ggcoder/src/media/cost-guard.ts` (settings and decisions) and `media/spending-ledger.ts` (what was spent). There is no app UI for it yet.
+An optional cap on kie.ai spending, checked in code as the last pre-submit check, before any upload or job submit. It is off by default, and while off it never blocks anything, reads no ledger and makes no balance request. OpenAI calls are never guarded (OpenAI has no credits). The code is `packages/ggcoder/src/media/cost-guard.ts` (settings and decisions) and `media/spending-ledger.ts` (what was spent). The app sets it too (see "In the app" below).
 
 ### Settings
 
@@ -361,6 +361,18 @@ A refusal reads "The cost guard stopped this request: …" followed by "No reque
 
 - "Today's kie.ai spending is 480 credits; the daily limit is 400 (it resets at local midnight). To change it, edit `mediaCostGuard.dailyCreditLimit` in <settings path>, or set `mediaCostGuard.enabled` to false."
 - "The kie.ai balance is 90 credits, below the minimum balance of 100. To change it, edit `mediaCostGuard.minBalance` in <settings path>, or set `mediaCostGuard.enabled` to false."
+
+### In the app
+
+AI Providers → Image and video → kie.ai opens the kie.ai window; its "Spending limits" section sits under the key. A "Limit kie.ai spending" checkbox (off by default) shows two optional fields, "Daily credit limit" and "Minimum balance" (blank means no limit), plus "Used today: N credits". Values are checked in the window and again by the daemon; Save stays disabled while a value is invalid or nothing changed. Turning the guard off keeps valid limits for next time. If the saved value is invalid while enabled, the window says kie.ai requests are stopped and that saving replaces it.
+
+Route: `packages/ggcoder/src/app-sidecar/cost-guard-route.ts`.
+
+- `GET /media/cost-guard` → `MediaCostGuardView` (`@kenkaiiii/gg-core/media`): `{ settings, invalid, spentToday }`. `spentToday` comes from the spending ledger for the current local day.
+- `POST /media/cost-guard` with a `MediaCostGuardLimits` body: checked with `MediaCostGuardSchema` (400 with fixed text when invalid, nothing written), then saved through `SettingsManager.set("mediaCostGuard", …)` (file lock and atomic write). A settings file that exists but isn't a readable JSON object is never overwritten (409). Answers the fresh view.
+- Crashes go through `broadcastError` with fixed text (500).
+
+Rust proxies `agent_cost_guard_get` / `agent_cost_guard_save` (`commands/media.rs`) attach the session; the typed wrappers are `gg-app/src/cost-guard.ts`, and the UI is `gg-app/src/CostGuardSection.tsx`. Since the guard re-reads the file on every kie.ai call, a save applies without a restart.
 
 ### Limits of measurement
 

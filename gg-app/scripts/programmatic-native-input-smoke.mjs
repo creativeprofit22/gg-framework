@@ -123,29 +123,37 @@ $front=[SmokeWindow]::SetForegroundWindow($h)
     await key(space ? " " : "Enter", space ? "Space" : "Enter", space ? 32 : 13);
   };
   const zoom = async (factor) => {
+    // ZoomController applies the level as inline CSS zoom on <html>; it only stores user picks.
+    const appliedZoom =
+      "Number(document.documentElement.style.zoom || getComputedStyle(document.documentElement).zoom)";
     await key("0", "Digit0", 48, 2);
-    await waitFor("100% app shortcut", () =>
-      client.evaluate(`localStorage.getItem('gg-app:zoom') === '1'`),
+    // Ctrl+0 resets to the screen default: 1.15 on screens >= 2400 CSS px wide, else 1.
+    const base = await client.evaluate(`(window.screen?.width ?? 0) >= 2400 ? 1.15 : 1`);
+    await waitFor(`reset app zoom ${base}`, () =>
+      client.evaluate(
+        `localStorage.getItem('gg-app:zoom-choice') === null && Math.abs(${appliedZoom} - ${base}) < 0.001`,
+      ),
     );
-    for (let step = 1; step <= Math.round((factor - 1) / 0.05); step++) {
-      await key("=", "Equal", 187, 2);
-      const expected = Math.round((1 + step * 0.05) * 100) / 100;
+    const steps = Math.round((factor - base) / 0.05);
+    const direction = Math.sign(steps);
+    for (let step = 1; step <= Math.abs(steps); step++) {
+      if (direction > 0) await key("=", "Equal", 187, 2);
+      else await key("-", "Minus", 189, 2);
+      const expected = Math.round((base + direction * step * 0.05) * 100) / 100;
       await waitFor(`app zoom ${expected}`, () =>
-        client.evaluate(
-          `Math.abs(Number(localStorage.getItem('gg-app:zoom')) - ${expected}) < 0.001`,
-        ),
+        client.evaluate(`Math.abs(${appliedZoom} - ${expected}) < 0.001`),
       );
     }
     await waitFor("zoom overlay cleared", () =>
       client.evaluate(`!document.querySelector('.zoom-overlay')`),
     );
     evidence.zoomMethod =
-      "Actual app Ctrl+= / Ctrl+0 keyboard shortcut, persisted by ZoomController; app uses CSS zoom, not WebView native page zoom";
+      "Actual app Ctrl+0 / Ctrl+= / Ctrl+- keyboard shortcuts, verified on the applied zoom; app uses CSS zoom, not WebView native page zoom";
     save();
   };
   const layout = async (name) => {
     const result = await client.evaluate(
-      `(() => { const e=document.querySelector('.programmatic-chat'); const r=e.getBoundingClientRect(); return {name:${JSON.stringify(name)}, zoom:getComputedStyle(document.documentElement).zoom, storedZoom:localStorage.getItem('gg-app:zoom'), viewport:{width:innerWidth,height:innerHeight,dpr:devicePixelRatio}, section:{client:e.clientWidth,scroll:e.scrollWidth,left:r.left,right:r.right}, document:{client:document.documentElement.clientWidth,scroll:document.documentElement.scrollWidth}, selected:document.querySelector('.programmatic-row[aria-pressed="true"]')?.textContent}; })()`,
+      `(() => { const e=document.querySelector('.programmatic-chat'); const r=e.getBoundingClientRect(); return {name:${JSON.stringify(name)}, zoom:getComputedStyle(document.documentElement).zoom, storedZoom:localStorage.getItem('gg-app:zoom-choice'), viewport:{width:innerWidth,height:innerHeight,dpr:devicePixelRatio}, section:{client:e.clientWidth,scroll:e.scrollWidth,left:r.left,right:r.right}, document:{client:document.documentElement.clientWidth,scroll:document.documentElement.scrollWidth}, selected:document.querySelector('.programmatic-row[aria-pressed="true"]')?.textContent}; })()`,
     );
     evidence.layouts.push(result);
     save();

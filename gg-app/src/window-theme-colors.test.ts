@@ -1,6 +1,7 @@
 // @vitest-environment jsdom
 import { describe, expect, it } from "vitest";
 import windowThemeSource from "../src-tauri/src/window_theme.rs?raw";
+import clockworkCss from "./Clockwork.css?raw";
 import { NATIVE_APPEARANCE_BACKGROUNDS } from "./appearance-native";
 
 // The native first-paint background must equal the colour the frontend applies,
@@ -32,5 +33,11 @@ describe("native window background colours", () => {
     ["Light", "light"],
   ] as const)("Rust WindowTheme::%s matches the frontend %s background", (rust, frontend) => {
     expect(nativeBackgroundHex(rust)).toBe(NATIVE_APPEARANCE_BACKGROUNDS[frontend].toLowerCase());
+  });
+
+  it("dark first paint matches the Clockwork page background", () => {
+    const tokens = [...clockworkCss.matchAll(/--cw-bg:\s*(#[0-9a-f]{6})\s*;/gi)];
+    expect(tokens).toHaveLength(1);
+    expect(tokens[0]?.[1]?.toLowerCase()).toBe(NATIVE_APPEARANCE_BACKGROUNDS.dark.toLowerCase());
   });
 });

@@ -327,8 +327,9 @@
   --glow: #4a3423;
 }
 
-/* The window behind the shell: index.html paints the old near-black on html
-   and body before any sheet loads, and the sidebar shows it through. */
+/* The window behind the shell: the sidebar shows html and body through.
+   index.html and the native window paint this same colour before any sheet
+   loads (NATIVE_APPEARANCE_BACKGROUNDS.dark), so there is no first-paint jump. */
 :root[data-theme="dark"],
 :root[data-theme="dark"] body {
   background: var(--bg);

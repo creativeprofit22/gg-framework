@@ -517,6 +517,76 @@
 .platform-macos .pane-drag-handle-agent {
   left: 82px;
 }
+/* Local Fork: the pane header's base row. Upstream's Studio header draws no
+   per-pane row, so these rules carry the fork's: status and back on the left,
+   the title taking only the room that is left (it truncates first), then the
+   actions packed at the right end. Narrow-pane rules below override this. */
+.app > .chat-head {
+  position: relative;
+  flex: none;
+  min-width: 0;
+}
+.chat-head-strip {
+  display: flex;
+  align-items: center;
+  gap: var(--space-5);
+  min-height: 38px;
+  padding: var(--space-2) var(--space-5) var(--space-2) var(--space-4);
+}
+.chat-head-lead {
+  display: flex;
+  flex: none;
+  align-items: center;
+  gap: var(--space-2);
+}
+.chat-head-title {
+  display: flex;
+  flex: 1 1 0;
+  align-items: center;
+  gap: var(--space-4);
+  min-width: 0;
+  overflow: hidden;
+  white-space: nowrap;
+  font-size: var(--fs-md);
+  font-weight: 500;
+  line-height: 1.3;
+  color: var(--bright);
+}
+.chat-head-cwd {
+  flex: 0 1 auto;
+  min-width: 0;
+  overflow: hidden;
+  text-overflow: ellipsis;
+}
+.chat-head-sub {
+  flex: 0 1 auto;
+  min-width: 0;
+  overflow: hidden;
+  text-overflow: ellipsis;
+  color: var(--text-dim);
+  font-weight: 400;
+}
+.chat-head-trail {
+  display: flex;
+  flex: 0 1 auto;
+  flex-wrap: wrap;
+  align-items: center;
+  justify-content: flex-end;
+  gap: var(--space-2);
+  min-width: 0;
+}
+/* Three groups read apart: new/notes/tasks, then preview and commit, then
+   the pane's own split and close keys behind a hairline. */
+.chat-head-trail > .title-pins {
+  margin-right: var(--space-4);
+}
+@container conversation-pane (min-width: 561px) {
+  .chat-head-trail > .chat-head-pane-chrome:not(:empty) {
+    margin-left: var(--space-3);
+    padding-left: var(--space-4);
+    border-left: 1px solid var(--border);
+  }
+}
 /* Session header: the pane's controls sit in flow at the end of the title row,
    so the conversation starts right under the header instead of below a strip
    reserved for floating buttons. */
@@ -1540,25 +1610,23 @@
 }
 /* ProjectNotes renders its own trigger (it owns the Notes/Roadmap dialog);
    seat it as a title-bar key. */
-.title-pins > .btn {
+/* Flat like Studio's keys beside it, not the Settings pill ring. */
+.title-pins > .btn.btn-ghost {
   height: 24px;
   min-height: 0;
   padding: 0 var(--space-4);
   border: 0;
   border-radius: var(--radius-button);
-  background: var(--key);
+  background: var(--wash);
   color: var(--text-secondary);
-  box-shadow:
-    inset 0 1px 0 var(--key-hi),
-    0 1px 0 var(--key-edge),
-    0 2px 4px -2px var(--key-shadow);
+  box-shadow: none;
   font-size: 11.5px;
   font-weight: 500;
   white-space: nowrap;
 }
-.title-pins > .btn:hover:not(:disabled) {
-  background: var(--surface-3);
-  color: var(--text);
+.title-pins > .btn.btn-ghost:is(:hover, [aria-expanded="true"]):not(:disabled) {
+  background: var(--wash-strong);
+  color: var(--bright);
 }
 .chat-head-trail .roadmap-draft-trigger {
   height: 24px;

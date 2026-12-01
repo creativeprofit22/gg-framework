@@ -4229,14 +4229,9 @@ export function createPaneAgentClient(paneId: string): PaneAgentClient {
       const response = await call<unknown>("agent_switch_ken_model", { model });
       return requireSwitchKenModelResult(response);
     },
-    async getSettings() {
-      try {
-        return await call<AppSettings>("agent_settings");
-      } catch {
-        return null;
-      }
-    },
-    saveSettings: (projectsRoot) => call("agent_save_settings", { projectsRoot }),
+    // Window-wide native settings, not pane-scoped.
+    getSettings: () => getSettings(),
+    saveSettings: (projectsRoot) => saveSettings(projectsRoot),
     async listProjects() {
       const response = await call<{ projects?: DiscoveredProject[] }>("agent_projects");
       return Array.isArray(response.projects) ? response.projects : [];

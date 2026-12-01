@@ -378,8 +378,6 @@ describe("pane agent client", () => {
     await c.listModels();
     await c.switchModel("m");
     await c.switchKenModel(null);
-    await c.getSettings();
-    await c.saveSettings("/projects");
     await c.listProjects();
     await c.searchFiles("q");
     await c.listSessions("/work", "all");
@@ -429,6 +427,17 @@ describe("pane agent client", () => {
       sessionPath: "/sessions/s.jsonl",
       title: "Login fix",
     });
+  });
+
+  it("routes pane settings through the native window-wide settings commands", async () => {
+    const c = createPaneAgentClient("right");
+    invoke.mockResolvedValueOnce({ projectsRoot: "/projects", configured: true });
+    await expect(c.getSettings()).resolves.toEqual({ projectsRoot: "/projects", configured: true });
+    await c.saveSettings("/projects");
+    expect(invoke.mock.calls).toEqual([
+      ["app_settings_get"],
+      ["app_settings_save", { projectsRoot: "/projects" }],
+    ]);
   });
 
   it("propagates task list and delete failures", async () => {

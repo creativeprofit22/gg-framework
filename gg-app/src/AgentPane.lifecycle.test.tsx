@@ -515,6 +515,77 @@ describe("AgentPane lifecycle", () => {
     expect(onUserTargetChange).toHaveBeenCalledTimes(2);
   });
 
+  it("starts a session for a split pane that never had one when the window sidebar opens one", async () => {
+    const renderHomePane = (pane: PaneAgentClient, generation: number) => {
+      // Native has no session for a fresh split pane: status refuses it and readiness
+      // never comes until create/restore starts one.
+      let started: number | null = null;
+      const start = async (): Promise<number> => (started = generation);
+      vi.mocked(pane.create).mockImplementation(start);
+      vi.mocked(pane.restore).mockImplementation(start);
+      const status = async () => {
+        if (started === null) throw new Error("pane 'pane-1' does not exist");
+        return { ready: true, error: null, generation: started, sessionId: "pane-1" };
+      };
+      vi.mocked(pane.status).mockImplementation(status);
+      vi.mocked(pane.waitForReady).mockImplementation(() =>
+        started === null ? new Promise(() => {}) : status(),
+      );
+      const onGenerationChange = vi.fn();
+      const actionsRef: { current: PaneInputActions | null } = { current: null };
+      render(
+        <AgentPane
+          client={pane}
+          paneId="pane-1"
+          kind="auxiliary"
+          initialTarget={null}
+          workspaceOwnsSessionLifecycle
+          onGenerationChange={onGenerationChange}
+          registerInput={(_id, actions) => {
+            actionsRef.current = actions;
+          }}
+        />,
+      );
+      return { actionsRef, onGenerationChange };
+    };
+
+    const saved = client("pane-1", 5);
+    const first = renderHomePane(saved, 5);
+    await screen.findByRole("region", { name: "Home" });
+    await act(async () =>
+      first.actionsRef.current?.openSession({
+        mode: "code",
+        cwd: "/saved",
+        sessionPath: "/saved.jsonl",
+      }),
+    );
+    expect(saved.restore).toHaveBeenCalledWith({
+      mode: "code",
+      cwd: "/saved",
+      sessionPath: "/saved.jsonl",
+    });
+    expect(saved.selectWorkspace).not.toHaveBeenCalled();
+    expect(first.onGenerationChange).toHaveBeenCalledWith(5);
+    await screen.findByRole("textbox");
+    cleanup();
+
+    const fresh = client("pane-1", 7);
+    const second = renderHomePane(fresh, 7);
+    await screen.findByRole("region", { name: "Home" });
+    act(() => second.actionsRef.current?.newSession("/project"));
+    await waitFor(() =>
+      expect(fresh.create).toHaveBeenCalledWith({
+        mode: "code",
+        cwd: "/project",
+        sessionPath: null,
+      }),
+    );
+    expect(fresh.restore).not.toHaveBeenCalled();
+    expect(fresh.selectWorkspace).not.toHaveBeenCalled();
+    await waitFor(() => expect(second.onGenerationChange).toHaveBeenCalledWith(7));
+    await screen.findByRole("textbox");
+  });
+
   it("shows a mode's picker over the open session and returns Home from the rail", async () => {
     const pane = client("pane-2", 3);
     vi.mocked(pane.selectWorkspace).mockResolvedValueOnce(4);

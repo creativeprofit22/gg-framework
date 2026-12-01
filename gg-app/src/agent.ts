@@ -3489,6 +3489,13 @@ export async function waitForReady(): Promise<void> {
   await waitForPaneReady("primary");
 }
 
+/** Native's refusal for a pane it has never started (a split pane still on Home). */
+export function isMissingPaneError(paneId: string, error: unknown): boolean {
+  return (
+    (error instanceof Error ? error.message : String(error)) === `pane '${paneId}' does not exist`
+  );
+}
+
 /** Inputs shared by pane creation/restoration and workspace selection. */
 export interface PaneSessionTarget {
   mode: WorkspaceMode;
@@ -3665,8 +3672,7 @@ export function createPaneAgentClient(paneId: string): PaneAgentClient {
     await ready(generation);
     return generation;
   };
-  const isMissingPane = (error: unknown): boolean =>
-    (error instanceof Error ? error.message : String(error)) === `pane '${paneId}' does not exist`;
+  const isMissingPane = (error: unknown): boolean => isMissingPaneError(paneId, error);
   const safeArray = async <T>(
     command: string,
     key: string,

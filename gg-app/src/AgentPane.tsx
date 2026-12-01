@@ -112,6 +112,7 @@ import {
   type SessionStatus,
   type WindowSessionMode,
   reportWindowSession,
+  isMissingPaneError,
 } from "./agent";
 import { createSafeTauriUnlisten, type SafeTauriUnlisten } from "./tauri-listener";
 import { ActivityBar } from "./ActivityBar";
@@ -5179,12 +5180,29 @@ export function AgentPane(props: AgentPaneProps): React.ReactElement {
     );
   };
   const openSessionTarget = async (next: PaneSessionTarget): Promise<void> => {
-    // A home pane has not acquired its generation yet; selecting with 0 would be stale.
-    if (generationRef.current === undefined) await waitForReady();
-    const nextGeneration = await client.selectWorkspace(
-      { ...next, sessionPath: next.sessionPath ?? null },
-      generationRef.current ?? 0,
-    );
+    const selected = { ...next, sessionPath: next.sessionPath ?? null };
+    let nextGeneration: number;
+    if (generationRef.current === undefined) {
+      // A split pane on Home has no native session, so readiness would never arrive: start one.
+      const missing = await client.status().then(
+        () => false,
+        (error: unknown) => {
+          if (!isMissingPaneError(client.paneId, error)) throw error;
+          return true;
+        },
+      );
+      if (missing) {
+        nextGeneration = await (selected.sessionPath
+          ? client.restore(selected)
+          : client.create(selected));
+      } else {
+        // A pane still starting has not acquired its generation; selecting with 0 would be stale.
+        await waitForReady();
+        nextGeneration = await client.selectWorkspace(selected, generationRef.current ?? 0);
+      }
+    } else {
+      nextGeneration = await client.selectWorkspace(selected, generationRef.current ?? 0);
+    }
     adoptGeneration(nextGeneration);
     setWorkspaceMode(next.mode);
     setDeckPanel(null);

@@ -111,7 +111,9 @@ describe("Clockwork.css", () => {
   it("moves code to Recursive Mono but leaves ASCII art on its measured Cascadia cell", () => {
     expect(css).toMatch(/--ascii:\s*"Recursive Mono", "Recursive Mono Box", "Cascadia Code"/);
     // Box drawing comes from Cascadia, scaled to Recursive Mono's 0.6em advance.
-    expect(css).toMatch(/unicode-range: U\+2300-23FF, U\+2500-25FF, U\+2700-27BF;\s*size-adjust: 102\.4%;/);
+    expect(css).toMatch(
+      /unicode-range: U\+2300-23FF, U\+2500-25FF, U\+2700-27BF;\s*size-adjust: 102\.4%;/,
+    );
     const metrics = readFileSync(new URL("./ascii-metrics.ts", import.meta.url), "utf8");
     expect(metrics).toMatch(/ASCII_FAMILY = '"Cascadia Code"/);
   });

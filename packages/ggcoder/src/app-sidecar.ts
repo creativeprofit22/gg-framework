@@ -5264,6 +5264,8 @@ async function createSession(
     sessionIdsAt,
     busyAt,
     syncMcpServer,
+    // Lazy: retargeting replaces repoWatch.
+    refreshGit: () => repoWatch.refreshGit(),
     get goal() {
       return goal;
     },

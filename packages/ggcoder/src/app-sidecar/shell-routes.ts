@@ -41,6 +41,12 @@ export function finishShellRun(ctx: SessionRouteContext, run: ShellRunEnd): void
     ...(run.displayTruncated ? { tail: run.displayTail } : {}),
     ...(run.error ? { error: run.error } : {}),
   });
+  // Branch/repo state has no poll: `!git init` or `!git checkout` would stay stale until the next run.
+  void ctx.refreshGit().catch((err: unknown) => {
+    log("WARN", "app-sidecar", "git refresh after shell run failed", {
+      message: err instanceof Error ? err.message : String(err),
+    });
+  });
 }
 
 /**

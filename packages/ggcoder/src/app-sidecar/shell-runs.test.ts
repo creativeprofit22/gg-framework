@@ -228,6 +228,7 @@ describe("POST /shell/run with an mcp command", () => {
     const finished = new Promise<unknown>((resolve) => {
       Object.assign(ctx, {
         broadcast: vi.fn(),
+        refreshGit: vi.fn(async () => {}),
         session: {
           addUserShellContext: vi.fn(),
           persistAppMarker: vi.fn(async () => {}),
@@ -245,5 +246,48 @@ describe("POST /shell/run with an mcp command", () => {
     expect(reply.status).toBe(202);
     expect(await finished).toMatchObject({ id: "m1", exitCode: 0 });
     expect(start).not.toHaveBeenCalled();
+    expect(ctx.refreshGit).toHaveBeenCalledTimes(1);
+  });
+});
+
+describe("finishShellRun", () => {
+  const run: ShellRunEnd = {
+    runId: "r1",
+    command: "git init",
+    cwd: "/p",
+    exitCode: 0,
+    signal: null,
+    durationMs: 5,
+    cancelled: false,
+    displayTail: "",
+    displayTruncated: false,
+    tail: "",
+    tailTruncated: false,
+  };
+
+  function finishCtx(refreshGit: () => Promise<void>) {
+    return {
+      session: { addUserShellContext: vi.fn(), persistAppMarker: vi.fn(async () => {}) },
+      broadcast: vi.fn(),
+      refreshGit: vi.fn(refreshGit),
+    };
+  }
+
+  it("re-reads git state so the titlebar's Git key and branch update", async () => {
+    const { finishShellRun } = await import("./shell-routes.js");
+    const ctx = finishCtx(async () => {});
+    finishShellRun(ctx as unknown as SessionRouteContext, run);
+    expect(ctx.broadcast).toHaveBeenCalledWith("shell_end", expect.objectContaining({ id: "r1" }));
+    expect(ctx.refreshGit).toHaveBeenCalledTimes(1);
+  });
+
+  it("survives a failed git refresh", async () => {
+    const { finishShellRun } = await import("./shell-routes.js");
+    const ctx = finishCtx(async () => {
+      throw new Error("git missing");
+    });
+    expect(() => finishShellRun(ctx as unknown as SessionRouteContext, run)).not.toThrow();
+    await Promise.resolve();
+    expect(ctx.refreshGit).toHaveBeenCalledTimes(1);
   });
 });

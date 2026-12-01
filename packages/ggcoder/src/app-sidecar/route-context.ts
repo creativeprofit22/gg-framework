@@ -31,6 +31,8 @@ export interface SessionRouteContext {
   /** Set when this session's cwd is a Goal folder; null for every other session. */
   goal: { dir: string; record: GoalRecord } | null;
   readonly broadcast: (type: string, data: unknown) => void;
+  /** Re-read branch, repo and uncommitted count for the titlebar (changes arrive as `extras`). */
+  readonly refreshGit: () => Promise<void>;
   readonly runAgent: (
     label: string,
     run: () => Promise<void>,

@@ -1362,6 +1362,8 @@ export function AgentPane(props: AgentPaneProps): React.ReactElement {
   // Every window starts from the mode-neutral home screen before choosing Code or Chat.
   const [entryView, setEntryView] = useState<EntryView>(initialEntryView(kind === "auxiliary"));
   const [settingsTab, setSettingsTab] = useState<SettingsTabId>("general");
+  // Local Fork: the full Settings screen (all tabs) shown over an open session.
+  const [sessionSettingsOpen, setSessionSettingsOpen] = useState(false);
   // Re-open the matching session picker over an already-open workspace.
   const [showPicker, setShowPicker] = useState(false);
   // Bumped on each workspace/session choice to force re-hydration.
@@ -5216,9 +5218,16 @@ export function AgentPane(props: AgentPaneProps): React.ReactElement {
     ...(workspaceMode === "chat" && state?.chatAgent ? { chatAgent: state.chatAgent } : {}),
   });
   const paneActions = {
-    showEntry,
-    openSession: openSessionTarget,
+    showEntry: (entry: PaneEntry): void => {
+      setSessionSettingsOpen(false);
+      showEntry(entry);
+    },
+    openSession: (next: Parameters<typeof openSessionTarget>[0]) => {
+      setSessionSettingsOpen(false);
+      return openSessionTarget(next);
+    },
     newSession: (cwd?: string): void => {
+      setSessionSettingsOpen(false);
       const boundCwd = needsProject ? null : (state?.cwd ?? null);
       if (!cwd || cwd === boundCwd) {
         if (!boundCwd) {
@@ -5243,8 +5252,10 @@ export function AgentPane(props: AgentPaneProps): React.ReactElement {
         setEntryView("settings");
         return;
       }
-      // Local Fork: over an open session, the same Settings the tray opens.
-      setShowTraySettings(true);
+      // Local Fork: over an open session, the full Settings screen (every tab)
+      // replaces the session view until it is closed.
+      setSettingsTab((tab as SettingsTabId | undefined) ?? "general");
+      setSessionSettingsOpen(true);
     },
     leaveSession: async (): Promise<void> => {
       if (state?.goal) {
@@ -5427,6 +5438,23 @@ export function AgentPane(props: AgentPaneProps): React.ReactElement {
           {showTraySettings && <SettingsModal onClose={closeTraySettings} />}
         </div>
       </>
+    );
+  }
+
+  if (sessionSettingsOpen) {
+    return (
+      <div className="app studio-main" style={{ background: theme.background }}>
+        <SettingsScreen
+          initialTab={settingsTab}
+          mcpClient={catalogClient}
+          onClose={() => {
+            setSessionSettingsOpen(false);
+            // Settings may have changed the folder or providers.
+            setHomeRefreshSignal((n) => n + 1);
+          }}
+        />
+        {showTraySettings && <SettingsModal onClose={closeTraySettings} />}
+      </div>
     );
   }
 

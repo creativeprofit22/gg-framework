@@ -63,12 +63,6 @@ pub(crate) fn restore_sibling_windows(window: &tauri::Window) {
     }
 }
 
-/// App background painted on the native window + webview BEFORE the first
-/// frame, so opening a new window never flashes white. It's the Studio's panel
-/// grey as it reads on the window glass (#27282b): most of the window is
-/// panel, so the strip a resize uncovers before the webview repaints matches.
-pub(crate) const APP_BG: tauri::window::Color = tauri::window::Color(39, 40, 43, 255);
-
 /// Per-OS window chrome decision. macOS uses the Overlay title bar (webview
 /// draws under the traffic lights); every other OS keeps native decorations.
 #[derive(Debug, Clone, Copy, PartialEq, Eq)]
@@ -287,7 +281,8 @@ pub(crate) fn apply_mac_glass<'a, R: tauri::Runtime, M: tauri::Manager<R>>(
         )
 }
 
-/// Elsewhere the window stays opaque (APP_BG); the CSS resolves the glass.
+/// Elsewhere the window stays opaque with the saved theme's background
+/// (`WindowTheme::background()`); the CSS resolves the glass.
 #[cfg(not(target_os = "macos"))]
 pub(crate) fn apply_mac_glass<'a, R: tauri::Runtime, M: tauri::Manager<R>>(
     builder: WebviewWindowBuilder<'a, R, M>,

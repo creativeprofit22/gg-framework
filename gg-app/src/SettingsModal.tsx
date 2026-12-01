@@ -134,7 +134,7 @@ export function SettingsModal({ onClose, onSaved }: Props): React.ReactElement {
     .join(" ");
 
   return (
-    <Modal title={embedded ? "General" : "Settings"} onClose={onClose}>
+    <Modal title={embedded ? "General" : "Settings"} onClose={onClose} className="settings-modal">
       {permissions?.applicable && (
         <SetSection title="Permissions">
           <FullDiskAccessRow granted={permissions.granted} />

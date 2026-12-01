@@ -246,3 +246,17 @@ describe("SettingsModal", () => {
     expect(await screen.findByRole("button", { name: /Grant access/ })).toBeTruthy();
   });
 });
+
+describe("SettingsModal dialog sizing", () => {
+  beforeEach(() => {
+    mocks.getPermissionsStatus.mockResolvedValue({ applicable: false, granted: false });
+    mocks.getSettings.mockResolvedValue({ configured: true, projectsRoot: "/saved/projects" });
+  });
+  afterEach(cleanup);
+
+  it("tags the dialog with settings-modal so the fork's 560px sizing applies", async () => {
+    renderModal();
+    await folderInput();
+    expect(screen.getByRole("dialog").classList.contains("settings-modal")).toBe(true);
+  });
+});

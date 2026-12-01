@@ -25,14 +25,15 @@
 /* The notes modal is a workspace, not a small dialog. One content cap is the
    dialog width itself, so header, tabs and every panel rail share one edge
    with no dead gutters. */
-.notes-modal {
+/* `.modal.` because Studio.css loads after this sheet and its `.modal` width would win.
+   Sizes use % of the fixed backdrop: vh/vw grow with the app's html zoom and overflow. */
+.modal.notes-modal {
   --notes-content-width: 1040px;
   box-sizing: border-box;
   display: flex;
   flex-direction: column;
-  width: min(var(--notes-content-width), calc(100vw - 32px));
-  height: min(900px, calc(100vh - 32px));
-  height: min(900px, calc(100dvh - 32px));
+  width: min(var(--notes-content-width), calc(100% - 2 * var(--space-8)));
+  height: min(900px, calc(100% - 2 * var(--space-8)));
   max-height: none;
   padding: 0;
   overflow: hidden;
@@ -3040,10 +3041,10 @@ button.notes-btn-quiet.notes-btn-danger:is(:hover, :focus-visible):not(:disabled
 }
 
 @media (max-width: 560px) {
-  .notes-modal {
-    width: calc(100vw - 12px);
-    height: calc(100vh - 12px);
-    height: calc(100dvh - 12px);
+  .modal.notes-modal {
+    max-width: none;
+    width: calc(100% - var(--space-6));
+    height: calc(100% - var(--space-6));
   }
   .notes-modal .modal-head {
     padding: var(--space-7) var(--space-7) var(--space-5);

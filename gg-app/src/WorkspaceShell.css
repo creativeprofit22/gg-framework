@@ -2042,7 +2042,9 @@
    than the window; Studio centres .modal unbounded, which pushed its title and
    close button off the top. Cap it at the window and scroll inside. */
 .modal {
-  max-height: calc(100dvh - 2 * var(--space-8));
+  /* % of the fixed backdrop, not dvh: viewport units grow with the html zoom. */
+  max-width: calc(100% - 2 * var(--space-8));
+  max-height: calc(100% - 2 * var(--space-8));
   overflow-y: auto;
   overscroll-behavior: contain;
 }

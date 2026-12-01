@@ -567,8 +567,8 @@
    dialog's width cap or its own inner scroll. */
 .modal.settings-modal {
   --settings-pad: 24px;
-  width: min(560px, 92vw);
-  max-height: min(760px, 92vh);
+  width: min(560px, 92%);
+  max-height: min(760px, calc(100% - 2 * var(--space-8)));
   overflow-y: auto;
 }
 
@@ -728,8 +728,8 @@
   font-size: var(--fs-sm);
 }
 
-.settings-modal button:focus-visible,
-.settings-modal input:focus-visible {
+.modal.settings-modal button:focus-visible,
+.modal.settings-modal input:focus-visible {
   outline: 2px solid var(--primary);
   outline-offset: 2px;
 }
@@ -737,8 +737,9 @@
 @media (max-width: 560px) {
   .modal.settings-modal {
     --settings-pad: 16px;
-    width: 96vw;
-    max-height: 94vh;
+    max-width: none;
+    width: 96%;
+    max-height: calc(100% - 2 * var(--space-8));
     padding: var(--settings-pad);
   }
   .azure-settings-heading,
@@ -771,7 +772,7 @@
 
 /* Settings scrolls; keep Close pinned to its bottom edge. The negative
    margins cover the modal's padding so content scrolls behind. */
-.settings-modal .modal-actions {
+.modal.settings-modal .modal-actions {
   position: sticky;
   bottom: calc(-1 * var(--settings-pad));
   z-index: 1;
@@ -846,7 +847,7 @@
   margin-top: -14px;
 }
 
-.settings-modal .modal-input[aria-invalid="true"] {
+.modal.settings-modal .modal-input[aria-invalid="true"] {
   border-color: var(--error);
 }
 

@@ -1,0 +1,486 @@
+/* ── Clockwork study ───────────────────────────────────────────────────────
+   Fork-only foundation for the dark "clockwork study" look: the locked
+   palette, one warm world light, the Recursive font and opt-in `cw-*`
+   material and depth recipes. Everything colour-bearing is scoped to
+   :root[data-theme="dark"], so the light theme never matches. Loads last in
+   main.tsx, so its dark tokens win over App.css, Studio.css and the fork
+   sheets. Never names a feature or component class.
+
+   Light (one source, 12 o'clock, 62° elevation, warm lamp) comes from the
+   uimaxxxing world core: regionCss(':root[data-theme="dark"]', { azimuth: 0,
+   elevation: 62, intensity: 0.5, temperature: 3000 }) +
+   fallbacks.fallbackCss(':root[data-theme="dark"]'), core 1.1.0.
+   Regenerate rather than hand-edit the GENERATED block. see sources#clockwork */
+
+/* Recursive 1.085 (Arrow Type, SIL OFL 1.1). Sans Linear is the variable
+   font's default instance; the release ships Mono Linear only as statics. */
+@font-face {
+  font-family: "Recursive";
+  font-style: oblique 0deg 15deg;
+  font-weight: 300 1000;
+  font-display: swap;
+  src: url("./assets/fonts/recursive/Recursive_VF_1.085--subset_range_english_basic.woff2")
+    format("woff2");
+  unicode-range: U+0020-007F, U+00A9, U+2190-2193, U+2018, U+2019, U+201C, U+201D, U+2022;
+}
+@font-face {
+  font-family: "Recursive";
+  font-style: oblique 0deg 15deg;
+  font-weight: 300 1000;
+  font-display: swap;
+  src: url("./assets/fonts/recursive/Recursive_VF_1.085--subset_range_latin_1.woff2")
+    format("woff2");
+  unicode-range: U+00C0-00FF;
+}
+@font-face {
+  font-family: "Recursive";
+  font-style: oblique 0deg 15deg;
+  font-weight: 300 1000;
+  font-display: swap;
+  src: url("./assets/fonts/recursive/Recursive_VF_1.085--subset_range_latin_1_punc.woff2")
+    format("woff2");
+  unicode-range: U+00A0-00A8, U+00AA-00BF, U+2194-2199;
+}
+@font-face {
+  font-family: "Recursive";
+  font-style: oblique 0deg 15deg;
+  font-weight: 300 1000;
+  font-display: swap;
+  src: url("./assets/fonts/recursive/Recursive_VF_1.085--subset_range_latin_ext.woff2")
+    format("woff2");
+  unicode-range: U+0100-017F;
+}
+/* Dashes, ellipsis, typographic marks and the rest: the release's "remaining" subset. */
+@font-face {
+  font-family: "Recursive";
+  font-style: oblique 0deg 15deg;
+  font-weight: 300 1000;
+  font-display: swap;
+  src: url("./assets/fonts/recursive/Recursive_VF_1.085--subset_range_remaining.woff2")
+    format("woff2");
+  unicode-range:
+    U+2007, U+2008, U+2009, U+200A, U+200B, U+D, U+2010, U+2012, U+2013, U+2014, U+2015, U+201A,
+    U+201E, U+2020, U+2021, U+2026, U+2030, U+2032, U+2033, U+2039, U+203A, U+203E, U+2044, U+2052,
+    U+2070, U+2074, U+2075, U+2076, U+2077, U+2078, U+2079, U+207B, U+2080, U+2081, U+2082, U+2083,
+    U+2084, U+2085, U+2086, U+2087, U+2088, U+2089, U+20A1, U+20A6, U+20A8, U+20A9, U+20AA, U+20AC,
+    U+20AD, U+20B1, U+20B2, U+20B4, U+20B5, U+20B8, U+20B9, U+20BA, U+20BC, U+20BD, U+20BF, U+F8FF,
+    U+2113, U+2116, U+2122, U+2126, U+212E, U+E132, U+E133, U+2153, U+2154, U+215B, U+215C, U+215D,
+    U+215E, U+18F, U+192, U+19D, U+1C4, U+1C5, U+1C6, U+1C7, U+1C8, U+1C9, U+1CA, U+1CB, U+1CC,
+    U+1E6, U+1E7, U+1EA, U+1EB, U+1F1, U+1F2, U+1F3, U+1FA, U+1FB, U+1FC, U+1FD, U+1FE, U+1FF,
+    U+200, U+201, U+202, U+203, U+204, U+205, U+206, U+207, U+208, U+209, U+20A, U+20B, U+20C,
+    U+20D, U+20E, U+20F, U+210, U+211, U+212, U+213, U+214, U+215, U+216, U+217, U+218, U+219,
+    U+21A, U+21B, U+2215, U+2219, U+221E, U+221A, U+22A, U+22B, U+22C, U+22D, U+222B, U+230, U+231,
+    U+232, U+233, U+2236, U+237, U+2248, U+259, U+2260, U+2261, U+2264, U+2265, U+272, U+2B9, U+2BA,
+    U+2BB, U+2BC, U+2BE, U+2BF, U+2C6, U+2C7, U+2C8, U+2C9, U+2CA, U+2CB, U+2D8, U+2D9, U+2DA,
+    U+2DB, U+2DC, U+2DD, U+300, U+301, U+FB02, U+FB03, U+302, U+303, U+304, U+FB01, U+306, U+307,
+    U+308, U+309, U+30A, U+30B, U+30C, U+30F, U+311, U+312, U+315, U+31B, U+2202, U+323, U+324,
+    U+325, U+326, U+327, U+328, U+329, U+2205, U+32E, U+2206, U+331, U+335, U+220F, U+2211, U+2212,
+    U+391, U+392, U+393, U+394, U+398, U+39B, U+39C, U+39D, U+3A0, U+3A6, U+3B1, U+3B2, U+3B3,
+    U+3B4, U+3B8, U+3BB, U+3BC, U+3BD, U+3C0, U+3C6, U+25A0, U+25A1, U+25B2, U+25B3, U+25B6, U+25B7,
+    U+25BC, U+25BD, U+25C0, U+25C1, U+25C6, U+25C7, U+25CA, U+1E08, U+1E09, U+1E0C, U+1E0D, U+1E0E,
+    U+1E0F, U+2610, U+2611, U+1E14, U+1E15, U+1E16, U+1E17, U+1E1C, U+1E1D, U+1E20, U+1E21, U+1E24,
+    U+1E25, U+1E2A, U+1E2B, U+1E2E, U+1E2F, U+1E36, U+1E37, U+1E3A, U+1E3B, U+E3F, U+1E42, U+1E43,
+    U+1E44, U+1E45, U+1E46, U+1E47, U+1E48, U+1E49, U+1E4C, U+1E4D, U+1E4E, U+1E4F, U+1E50, U+1E51,
+    U+1E52, U+1E53, U+1E5A, U+1E5B, U+1E5E, U+1E5F, U+1E60, U+2661, U+1E61, U+1E62, U+1E63, U+1E64,
+    U+1E65, U+1E66, U+1E67, U+1E68, U+1E69, U+2665, U+1E6C, U+1E6D, U+1E6E, U+1E6F, U+1E78, U+1E79,
+    U+1E7A, U+1E7B, U+1E80, U+1E81, U+1E82, U+1E83, U+1E84, U+1E85, U+1E8E, U+1E8F, U+1E92, U+1E93,
+    U+1E97, U+1E9E, U+2713, U+27E8, U+27E9;
+}
+@font-face {
+  font-family: "Recursive Mono";
+  font-weight: 400;
+  font-display: swap;
+  src: url("./assets/fonts/recursive/RecursiveMonoLnrSt-Regular.woff2") format("woff2");
+}
+@font-face {
+  font-family: "Recursive Mono";
+  font-weight: 500;
+  font-display: swap;
+  src: url("./assets/fonts/recursive/RecursiveMonoLnrSt-Med.woff2") format("woff2");
+}
+@font-face {
+  font-family: "Recursive Mono";
+  font-weight: 600;
+  font-display: swap;
+  src: url("./assets/fonts/recursive/RecursiveMonoLnrSt-SemiBold.woff2") format("woff2");
+}
+@font-face {
+  font-family: "Recursive Mono";
+  font-weight: 700;
+  font-display: swap;
+  src: url("./assets/fonts/recursive/RecursiveMonoLnrSt-Bold.woff2") format("woff2");
+}
+/* Recursive has no box-drawing, block or status-symbol glyphs. Borrow
+   Cascadia's, scaled to Recursive Mono's 0.6em cell (Cascadia's is 1200/2048),
+   so trees and tables in code still line up. Listed right after Recursive Mono
+   in the stacks, so it only fills glyphs Recursive lacks. */
+@font-face {
+  font-family: "Recursive Mono Box";
+  font-display: swap;
+  src: url("./assets/fonts/cascadia-code/CascadiaCode-Regular.woff2") format("woff2");
+  unicode-range: U+2300-23FF, U+2500-25FF, U+2700-27BF;
+  size-adjust: 102.4%;
+}
+
+/* GENERATED: uimaxxxing world core 1.1.0 — begin */
+:root[data-theme="dark"] {
+  --world-light-azimuth: 0deg;
+  --world-light-elevation: 62deg;
+  --world-light-intensity: 0.5;
+  --world-light-temperature: 3000;
+  --world-light-dx: 0;
+  --world-light-dy: 0.5317;
+  --world-light-tint: rgb(255 177 110);
+  --world-highlight: rgb(255 177 110 / 0.3);
+  --world-shade: rgb(0 0 0 / 0.25);
+  --world-highlight-solid: color-mix(in srgb, rgb(255 177 110) 30%, var(--world-surface, Canvas));
+  --world-shade-solid: color-mix(in srgb, rgb(0 0 0) 25%, var(--world-surface, Canvas));
+  --world-depth: 2;
+  --world-edge: none;
+  --world-shadow-raised:
+    inset calc(var(--world-light-dx) * 2px) calc(var(--world-light-dy) * 2px) 0 0
+      var(--world-highlight),
+    inset calc(var(--world-light-dx) * -2px) calc(var(--world-light-dy) * -2px) 0 0
+      var(--world-shade),
+    calc(var(--world-light-dx) * var(--world-depth) * 1px)
+      calc(var(--world-light-dy) * var(--world-depth) * 1px) calc(var(--world-depth) * 2px) 0
+      var(--world-shade);
+  --world-shadow-carved:
+    inset calc(var(--world-light-dx) * 2px) calc(var(--world-light-dy) * 2px) 0 0 var(--world-shade),
+    inset calc(var(--world-light-dx) * -2px) calc(var(--world-light-dy) * -2px) 0 0
+      var(--world-highlight);
+  --world-shadow-pressed: inset calc(var(--world-light-dx) * 1px) calc(var(--world-light-dy) * 1px)
+    calc(var(--world-depth) * 1.5px) 0 var(--world-shade);
+  --world-text-depth: calc(var(--world-depth) * 0.5px);
+  --world-text-floor: 15%;
+  --world-text-shadow-cut:
+    calc(var(--world-light-dx) * var(--world-text-depth) * -1)
+      calc(var(--world-light-dy) * var(--world-text-depth) * -1) 0px var(--world-shade),
+    calc(var(--world-light-dx) * var(--world-text-depth) * 1)
+      calc(var(--world-light-dy) * var(--world-text-depth) * 1) 0px var(--world-highlight);
+  --world-text-shadow-cut-deep:
+    calc(var(--world-light-dx) * var(--world-text-depth) * -1.5)
+      calc(var(--world-light-dy) * var(--world-text-depth) * -1.5) 0px var(--world-shade),
+    calc(var(--world-light-dx) * var(--world-text-depth) * -3)
+      calc(var(--world-light-dy) * var(--world-text-depth) * -3) 0px var(--world-shade),
+    calc(var(--world-light-dx) * var(--world-text-depth) * -4.5)
+      calc(var(--world-light-dy) * var(--world-text-depth) * -4.5) 0px var(--world-shade),
+    calc(var(--world-light-dx) * var(--world-text-depth) * 1.5)
+      calc(var(--world-light-dy) * var(--world-text-depth) * 1.5) 0px var(--world-highlight),
+    calc(var(--world-light-dx) * var(--world-text-depth) * 3)
+      calc(var(--world-light-dy) * var(--world-text-depth) * 3) 0px var(--world-highlight);
+  --world-text-shadow-raised:
+    calc(var(--world-light-dx) * var(--world-text-depth) * -1)
+      calc(var(--world-light-dy) * var(--world-text-depth) * -1) 0px var(--world-highlight),
+    calc(var(--world-light-dx) * var(--world-text-depth) * 1.5)
+      calc(var(--world-light-dy) * var(--world-text-depth) * 1.5)
+      calc(var(--world-text-depth) * 0.5) var(--world-shade);
+  --world-text-shadow-cast: calc(var(--world-light-dx) * var(--world-text-depth) * 2)
+    calc(var(--world-light-dy) * var(--world-text-depth) * 2) calc(var(--world-text-depth) * 1)
+    var(--world-shade);
+  --world-text-shadow-inlaid: 0px 0px calc(var(--world-text-depth) * 0.5) var(--world-shade);
+}
+
+@media (forced-colors: active) {
+  :root[data-theme="dark"] {
+    --world-shadow-raised: none;
+    --world-shadow-carved: none;
+    --world-shadow-pressed: none;
+    --world-text-shadow-cut: none;
+    --world-text-shadow-cut-deep: none;
+    --world-text-shadow-raised: none;
+    --world-text-shadow-cast: none;
+    --world-text-shadow-inlaid: none;
+    --world-text-floor: 0%;
+    --world-edge: 1px solid CanvasText;
+  }
+}
+
+@media print {
+  :root[data-theme="dark"] {
+    --world-shadow-raised: none;
+    --world-shadow-carved: none;
+    --world-shadow-pressed: none;
+    --world-text-shadow-cut: none;
+    --world-text-shadow-cut-deep: none;
+    --world-text-shadow-raised: none;
+    --world-text-shadow-cast: none;
+    --world-text-shadow-inlaid: none;
+    --world-text-floor: 0%;
+    --world-edge: 1px solid currentColor;
+  }
+}
+
+@media (prefers-reduced-transparency: reduce) {
+  :root[data-theme="dark"] {
+    --world-highlight: var(--world-highlight-solid);
+    --world-shade: var(--world-shade-solid);
+  }
+}
+/* GENERATED: uimaxxxing world core 1.1.0 — end */
+
+/* Locked palette (owner-approved style lock, 2026-12). Cyan is kept for the
+   single working gem and is not mapped to any shared token. */
+:root[data-theme="dark"] {
+  color-scheme: dark;
+  --cw-bg: #140d0a;
+  --cw-surface: #2a1912;
+  --cw-text: #e9dcc4;
+  --cw-muted: #a8937a;
+  --cw-gem: #4fd1d9;
+  --cw-brass: #c9953f;
+  --cw-danger: #a3461a;
+  --cw-success: #8fb07a;
+  --cw-warning: #e8a13c;
+  --cw-info: #67838f;
+  /* Text twins of the two locked hues that read under 4.5:1 as text:
+     danger 2.77:1 and info 4.19:1 on --surface-2. These measure 5.66:1 and
+     6.61:1 there (4.66:1 and 5.45:1 on --surface-3). Fills keep the lock. */
+  --cw-danger-text: #e8735f;
+  --cw-info-text: #8fa6ae;
+  --world-surface: var(--cw-surface);
+  --cw-grain-fine: url("data:image/svg+xml,%3Csvg xmlns='http://www.w3.org/2000/svg' width='160' height='160'%3E%3Cfilter id='g'%3E%3CfeTurbulence type='fractalNoise' baseFrequency='0.85' numOctaves='3' stitchTiles='stitch'/%3E%3CfeColorMatrix values='0 0 0 0 1 0 0 0 0 0.9 0 0 0 0 0.78 0 0 0 0.22 -0.08'/%3E%3C/filter%3E%3Crect width='100%25' height='100%25' filter='url(%23g)'/%3E%3C/svg%3E");
+  --cw-grain-paper: url("data:image/svg+xml,%3Csvg xmlns='http://www.w3.org/2000/svg' width='160' height='160'%3E%3Cfilter id='g'%3E%3CfeTurbulence type='fractalNoise' baseFrequency='0.75' numOctaves='3' stitchTiles='stitch'/%3E%3CfeColorMatrix values='0 0 0 0 0.16 0 0 0 0 0.1 0 0 0 0 0.07 0 0 0 0.3 -0.1'/%3E%3C/filter%3E%3Crect width='100%25' height='100%25' filter='url(%23g)'/%3E%3C/svg%3E");
+  --cw-grain-brushed: url("data:image/svg+xml,%3Csvg xmlns='http://www.w3.org/2000/svg' width='240' height='240'%3E%3Cfilter id='g'%3E%3CfeTurbulence type='fractalNoise' baseFrequency='0.004 0.9' numOctaves='2' stitchTiles='stitch'/%3E%3CfeColorMatrix values='0 0 0 0 1 0 0 0 0 0.94 0 0 0 0 0.86 0 0 0 0.34 -0.12'/%3E%3C/filter%3E%3Crect width='100%25' height='100%25' filter='url(%23g)'/%3E%3C/svg%3E");
+  --cw-grain-wood: url("data:image/svg+xml,%3Csvg xmlns='http://www.w3.org/2000/svg' width='320' height='320'%3E%3Cfilter id='g'%3E%3CfeTurbulence type='fractalNoise' baseFrequency='0.006 0.16' numOctaves='4' stitchTiles='stitch'/%3E%3CfeColorMatrix values='0 0 0 0 0.08 0 0 0 0 0.03 0 0 0 0 0.02 0 0 0 0.9 -0.32'/%3E%3C/filter%3E%3Crect width='100%25' height='100%25' filter='url(%23g)'/%3E%3C/svg%3E");
+  --cw-grain-pebble: url("data:image/svg+xml,%3Csvg xmlns='http://www.w3.org/2000/svg' width='160' height='160'%3E%3Cfilter id='g'%3E%3CfeTurbulence type='fractalNoise' baseFrequency='0.32' numOctaves='2' stitchTiles='stitch'/%3E%3CfeColorMatrix values='0 0 0 0 0.05 0 0 0 0 0.01 0 0 0 0 0.01 0 0 0 0.7 -0.28'/%3E%3C/filter%3E%3Crect width='100%25' height='100%25' filter='url(%23g)'/%3E%3C/svg%3E");
+}
+
+/* Shared tokens, remapped so the whole dark app takes the palette without
+   touching component rules. Light keeps its own blocks untouched. */
+:root[data-theme="dark"] {
+  --sans:
+    "Recursive", -apple-system, BlinkMacSystemFont, "SF Pro Text", "Segoe UI", system-ui, sans-serif;
+  --mono:
+    "Recursive Mono", "Recursive Mono Box", ui-monospace, SFMono-Regular, "SF Mono", Menlo, Monaco,
+    Consolas, monospace;
+  /* Code, shell and mono labels. ASCII art keeps Cascadia through its own
+     inline family (ascii-metrics.ts), so its measured cells are unaffected. */
+  --ascii:
+    "Recursive Mono", "Recursive Mono Box", "Cascadia Code", ui-monospace, "SF Mono", Menlo,
+    Consolas, monospace;
+
+  --bg: var(--cw-bg);
+  --bg-wash: none;
+  --glass: var(--cw-bg);
+  --glass-solid: var(--cw-bg);
+  --panel: color-mix(in srgb, var(--cw-surface) 88%, transparent);
+  --panel-solid: var(--cw-surface);
+  --field: rgb(8 5 3 / 0.28);
+  --field-solid: color-mix(in srgb, var(--cw-surface) 70%, var(--cw-bg));
+  --surface-1: color-mix(in srgb, var(--cw-surface) 55%, var(--cw-bg));
+  --surface-2: var(--cw-surface);
+  --surface-3: color-mix(in srgb, var(--cw-text) 8%, var(--cw-surface));
+
+  /* Warm cream ink for hairlines, washes and borders. */
+  --ink-rgb: 233 220 196;
+  --border: rgb(233 220 196 / 0.08);
+  --border-strong: rgb(233 220 196 / 0.14);
+  --wash: rgb(233 220 196 / 0.06);
+  --wash-strong: rgb(233 220 196 / 0.1);
+  --hairline: rgb(233 220 196 / 0.08);
+
+  /* Ink: 12.44:1 / 8.70:1 / 5.71:1 on --surface-2; --text-muted keeps
+     4.71:1 on --surface-3, so it doubles as the dim floor. */
+  --text: var(--cw-text);
+  --text-secondary: color-mix(in srgb, var(--cw-text) 50%, var(--cw-muted));
+  --text-muted: var(--cw-muted);
+  --text-dim: var(--cw-muted);
+  --secondary: var(--cw-text);
+  --user-text: var(--text);
+  --user-bg: rgb(233 220 196 / 0.08);
+  --shimmer-peak: #fff3dc;
+
+  /* Aged brass is the action colour and the brightest ink (6.30:1 on
+     --surface-2); its fills carry the background as ink (7.19:1). */
+  --primary: var(--cw-brass);
+  --on-primary: var(--cw-bg);
+  --primary-fill: var(--cw-brass);
+  --primary-fill-hi: color-mix(in srgb, var(--cw-brass) 82%, var(--cw-text));
+  --on-primary-fill: var(--cw-bg);
+  --bright: var(--cw-brass);
+  --on-bright: var(--cw-bg);
+  --mark: rgb(201 149 63 / 0.3);
+
+  --success: var(--cw-success);
+  --warning: var(--cw-warning);
+  --error: var(--cw-danger-text);
+  --info: var(--cw-info-text);
+  --stop-fill: var(--cw-danger);
+  --stop-fill-hi: color-mix(in srgb, var(--cw-danger) 85%, var(--cw-text));
+  --update-fill: var(--cw-success);
+  --update-fill-hi: color-mix(in srgb, var(--cw-success) 82%, var(--cw-text));
+  --on-update-fill: var(--cw-bg);
+  --steroids: var(--cw-danger-text);
+  --steroids-glow: rgb(232 115 95 / 0.45);
+
+  --ken: var(--cw-muted);
+  --ken-fill: rgb(233 220 196 / 0.1);
+  --on-ken-fill: var(--text);
+  --critter: var(--cw-muted);
+
+  --code-bg: rgb(8 5 3 / 0.3);
+  --key: rgb(233 220 196 / 0.06);
+  --well: rgb(8 5 3 / 0.24);
+  --led-off: color-mix(in srgb, var(--cw-text) 14%, var(--cw-surface));
+  /* Resting glow: a dim lamp-warm ember, never the gem. */
+  --glow: #4a3423;
+}
+
+/* The window behind the shell: index.html paints the old near-black on html
+   and body before any sheet loads, and the sidebar shows it through. */
+:root[data-theme="dark"],
+:root[data-theme="dark"] body {
+  background: var(--bg);
+}
+
+/* Native text states the browser would otherwise paint in its own colours. */
+:root[data-theme="dark"] ::placeholder {
+  color: var(--text-dim);
+}
+/* :where() keeps this at element weight so tuned surfaces (Instrument) still win. */
+:where(:root[data-theme="dark"]) ::selection {
+  background: color-mix(in srgb, var(--cw-brass) 34%, var(--cw-bg));
+  color: var(--cw-text);
+}
+:root[data-theme="dark"] :is(input, textarea, select):autofill {
+  box-shadow: inset 0 0 0 100vmax var(--field-solid);
+  -webkit-text-fill-color: var(--text);
+  caret-color: var(--text);
+}
+
+/* ── Material recipes (opt-in) ──
+   One class paints a surface's material and its ink; size, spacing and
+   border shape stay with the component. Each is lit from 12 o'clock to match
+   the world light and carries at most one procedural grain. Pair with one
+   depth recipe below. */
+:root[data-theme="dark"] .cw-gunmetal {
+  color: var(--cw-text);
+  background-color: #33363b;
+  background-image:
+    var(--cw-grain-brushed), linear-gradient(180deg, #4b4e54 0%, #33363b 38%, #24262a 100%);
+}
+
+:root[data-theme="dark"] .cw-brass {
+  color: var(--cw-bg);
+  background-color: var(--cw-brass);
+  background-image:
+    var(--cw-grain-brushed), linear-gradient(180deg, #e8c27a 0%, var(--cw-brass) 45%, #a87830 100%);
+}
+
+:root[data-theme="dark"] .cw-mahogany {
+  color: var(--cw-text);
+  background-color: #3e1c13;
+  background-image:
+    var(--cw-grain-wood), linear-gradient(180deg, #55261a 0%, #3e1c13 50%, #2c130d 100%);
+}
+
+:root[data-theme="dark"] .cw-enamel {
+  color: var(--cw-text);
+  background-color: #241d1a;
+  background-image:
+    var(--cw-grain-fine),
+    radial-gradient(120% 60% at 50% 0%, rgb(255 225 190 / 0.12), transparent 60%),
+    linear-gradient(180deg, #2e2522 0%, #1b1513 100%);
+}
+
+/* Paper carries its own dark ink, re-pointing the shared text tokens so
+   anything nested reads on it. */
+:root[data-theme="dark"] .cw-ledger {
+  --text: #2a1912;
+  --text-secondary: #4a3426;
+  --text-muted: #6b5442;
+  --text-dim: #6b5442;
+  --ink-rgb: 42 25 18;
+  color-scheme: light;
+  color: var(--text);
+  background-color: #ecdfc3;
+  background-image: var(--cw-grain-paper), linear-gradient(180deg, #f3e8cf 0%, #e4d4b2 100%);
+}
+
+:root[data-theme="dark"] .cw-leather {
+  color: var(--cw-text);
+  background-color: #461512;
+  background-image:
+    var(--cw-grain-pebble), linear-gradient(180deg, #5e1f1b 0%, #461512 55%, #33100e 100%);
+}
+
+/* Heat-blued steel runs from straw-blue at the lit top to violet at the foot. */
+:root[data-theme="dark"] .cw-blued-steel {
+  color: var(--cw-text);
+  background-color: #26405f;
+  background-image:
+    var(--cw-grain-brushed),
+    linear-gradient(180deg, #3a5577 0%, #26405f 40%, #1b2c44 75%, #2a2346 100%);
+}
+
+:root[data-theme="dark"] .cw-lamp {
+  color: var(--cw-bg);
+  background-color: var(--cw-warning);
+  background-image: radial-gradient(
+    circle at 50% 35%,
+    #ffe0a3 0%,
+    #f2b250 35%,
+    var(--cw-warning) 60%,
+    #b86f1f 100%
+  );
+}
+
+/* The single working gem: the only place cyan appears. */
+:root[data-theme="dark"] .cw-gem {
+  color: var(--cw-bg);
+  background-color: var(--cw-gem);
+  background-image: radial-gradient(
+    circle at 50% 30%,
+    #d6fbfc 0%,
+    #7fe3e9 25%,
+    var(--cw-gem) 55%,
+    #1f8a91 100%
+  );
+}
+
+/* ── Depth recipes (opt-in) ── shadows come from the generated light token. */
+:root[data-theme="dark"] .cw-raised {
+  box-shadow: var(--world-shadow-raised);
+  outline: var(--world-edge);
+}
+
+:root[data-theme="dark"] .cw-carved {
+  box-shadow: var(--world-shadow-carved);
+  outline: var(--world-edge);
+}
+
+:root[data-theme="dark"] .cw-pressed {
+  box-shadow: var(--world-shadow-pressed);
+  outline: var(--world-edge);
+}
+
+/* Grain is texture, not information: drop it where people ask for less. */
+@media (prefers-reduced-transparency: reduce), (prefers-contrast: more) {
+  :root[data-theme="dark"] {
+    --cw-grain-fine: none;
+    --cw-grain-paper: none;
+    --cw-grain-brushed: none;
+    --cw-grain-wood: none;
+    --cw-grain-pebble: none;
+  }
+}
+
+@media (forced-colors: active) {
+  :root[data-theme="dark"]
+    :is(
+      .cw-gunmetal,
+      .cw-brass,
+      .cw-mahogany,
+      .cw-enamel,
+      .cw-ledger,
+      .cw-leather,
+      .cw-blued-steel,
+      .cw-lamp,
+      .cw-gem
+    ) {
+    color: CanvasText;
+    background: Canvas;
+    outline: var(--world-edge);
+  }
+}

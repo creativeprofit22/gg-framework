@@ -27,6 +27,8 @@ import "./image-gen/ImageGenJob.css";
 import "./Instrument.css";
 import "./Programmatic.css";
 import "./appearance.css";
+// Clockwork's dark tokens must win over every sheet above, so it loads last.
+import "./Clockwork.css";
 
 // Apply saved document-wide preferences before either React entry renders.
 const stopAppearance = appearance.start();

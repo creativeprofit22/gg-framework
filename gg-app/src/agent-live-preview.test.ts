@@ -10,7 +10,12 @@ vi.mock("@tauri-apps/api/webviewWindow", () => ({
   }),
 }));
 
-import { getLivePreviewStatus, startLivePreview, stopLivePreview } from "./agent";
+import {
+  getLivePreviewPages,
+  getLivePreviewStatus,
+  startLivePreview,
+  stopLivePreview,
+} from "./agent";
 
 afterEach(() => clearMocks());
 
@@ -26,17 +31,23 @@ describe("live preview wrappers", () => {
     });
     expect(await startLivePreview("localhost:3000")).toMatchObject({ running: true });
     await startLivePreview();
+    await startLivePreview(undefined, { inApp: true });
     await stopLivePreview();
     await getLivePreviewStatus();
+    await getLivePreviewPages();
     const commands = calls.filter(([c]) => c !== "sidecar_port" && c !== "agent_pane_status");
     expect(commands.map(([c]) => c)).toEqual([
       "live_preview_start",
       "live_preview_start",
+      "live_preview_start",
       "live_preview_stop",
       "live_preview_status",
+      "live_preview_pages",
     ]);
     expect(commands[0][1]).toMatchObject({ url: "localhost:3000" });
     expect(commands[1][1]).toMatchObject({ url: null });
+    expect(commands[1][1]).not.toHaveProperty("inApp");
+    expect(commands[2][1]).toMatchObject({ url: null, inApp: true });
     // The fork waits on the pane readiness check before any live preview command.
     expect(calls[0][0]).toBe("agent_pane_status");
   });

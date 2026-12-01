@@ -37,9 +37,6 @@ vi.mock("./useProgress", async (importOriginal) =>
 vi.mock("./useAgentEvents", async (importOriginal) =>
   (await import("./test-support/agent-pane-harness")).agentEventsModuleMock(importOriginal),
 );
-vi.mock("./HomeScreen", async () =>
-  (await import("./test-support/agent-pane-harness")).homeScreenModuleMock(),
-);
 vi.mock("./SettingsScreen", async () =>
   (await import("./test-support/agent-pane-harness")).settingsScreenModuleMock(),
 );
@@ -57,9 +54,6 @@ vi.mock("./sounds", async () =>
 );
 vi.mock("./toast", async (importOriginal) =>
   (await import("./test-support/agent-pane-harness")).toastModuleMock(importOriginal),
-);
-vi.mock("./RadioButton", async () =>
-  (await import("./test-support/agent-pane-harness")).radioButtonModuleMock(),
 );
 vi.mock("./agent", async (importOriginal) =>
   (await import("./test-support/agent-pane-harness")).agentModuleMock(importOriginal),

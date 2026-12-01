@@ -1,5 +1,4 @@
 import { useEffect, useRef } from "react";
-import { theme } from "./theme";
 import type { SlashCommand } from "./agent";
 import { useScrollEdges } from "./popover";
 import { slashOptionId } from "./slash-menu-keys";
@@ -15,7 +14,7 @@ interface Props {
 }
 
 /**
- * Upward command palette anchored to the chat input. Lists "plays" — the slash
+ * Upward command palette anchored to the chat input. Lists the slash
  * commands matching the current `/prefix` — with name + description. Keyboard
  * nav (↑/↓/Enter/Esc) lives in the input's onKeyDown; this is presentational.
  */
@@ -35,8 +34,8 @@ export function SlashMenu({
   }, [id, activeIndex]);
 
   return (
-    <div className="slash-menu" style={{ background: theme.surface2, borderColor: theme.border }}>
-      <div id={`${id}-title`} className="slash-menu-title" style={{ color: theme.textMuted }}>
+    <div className="slash-menu">
+      <div id={`${id}-title`} className="slash-menu-title">
         plays
       </div>
       <div
@@ -64,21 +63,13 @@ export function SlashMenu({
               onMouseEnter={() => onHover(i)}
               onClick={() => onSelect(cmd)}
             >
-              <span className="slash-name" style={{ color: theme.commandColor }}>
-                /{cmd.name}
-              </span>
+              <span className="slash-name">/{cmd.name}</span>
               {active && cmd.argumentHint && (
-                <span
-                  className="slash-hint"
-                  style={{ color: theme.textMuted }}
-                  title={cmd.argumentHint}
-                >
+                <span className="slash-hint" title={cmd.argumentHint}>
                   {cmd.argumentHint}
                 </span>
               )}
-              <span className="slash-desc" style={{ color: theme.textMuted }}>
-                {cmd.description}
-              </span>
+              <span className="slash-desc">{cmd.description}</span>
             </button>
           );
         })}

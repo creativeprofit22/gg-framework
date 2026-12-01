@@ -11,10 +11,8 @@ import {
 } from "./agent";
 import { Badge } from "./Badge";
 import { ListSkeleton } from "./Skeleton";
+import { ScreenHead } from "./shell-head";
 import { useCachedList } from "./useCachedList";
-import { BackButton } from "./BackButton";
-import { WindowLayoutButton } from "./WindowLayoutButton";
-import { RadioButton } from "./RadioButton";
 import { NewGoalModal } from "./NewGoalModal";
 import { ConfirmModal } from "./ConfirmModal";
 
@@ -26,8 +24,6 @@ interface Props {
   openGoal: (cwd: string, sessionPath?: string) => Promise<unknown>;
   /** Called after this pane has been pointed at the goal's coordinator. */
   onChosen: (cwd: string) => void;
-  /** Back to Home. */
-  onClose?: () => void;
 }
 
 /** "2 folders · 1 file" style summary of a goal's attached context. */
@@ -58,11 +54,7 @@ const GOAL_STATUS_REFRESH_MS = 4000;
 function GoalStatusPill({ status }: { status: GoalSummary["status"] }): React.ReactElement | null {
   if (status === "running") {
     return (
-      <Badge
-        className="goal-status-running"
-        color="var(--success)"
-        title="GG Goals is working on this now"
-      >
+      <Badge className="goal-status-running" title="GG Goals is working on this now">
         Running now
       </Badge>
     );
@@ -71,16 +63,12 @@ function GoalStatusPill({ status }: { status: GoalSummary["status"] }): React.Re
     return <Badge title="Paused. Open it and press play to carry on">Paused</Badge>;
   }
   if (status === "interrupted") {
-    return (
-      <Badge color="var(--warning)" title="Stopped mid-work. Opening it carries it on">
-        Interrupted
-      </Badge>
-    );
+    return <Badge title="Stopped mid-work. Opening it carries it on">Interrupted</Badge>;
   }
   return null;
 }
 
-export function GoalPicker({ openGoal, onChosen, onClose }: Props): React.ReactElement {
+export function GoalPicker({ openGoal, onChosen }: Props): React.ReactElement {
   // Shown at once on a return visit, refreshed quietly (see useCachedList).
   const goalList = useCachedList<GoalSummary>("goals", async () => {
     await waitForReady();
@@ -171,26 +159,29 @@ export function GoalPicker({ openGoal, onChosen, onClose }: Props): React.ReactE
 
   return (
     <div className="picker">
-      <div className="picker-head" data-tauri-drag-region>
-        {onClose && <BackButton label="Back" onClick={onClose} />}
-        <span className="picker-title">Choose a goal</span>
-        {!loading && !loadError && <Badge>{goals.length}</Badge>}
-        {!loading && goals.length > 0 && (
-          <input
-            className="picker-search"
-            type="text"
-            placeholder={"Search goals\u2026"}
-            value={query}
-            onChange={(e) => setQuery(e.target.value)}
-            aria-label="Search goals"
-          />
-        )}
-        <span className="picker-head-actions">
-          {newGoalButton}
-          <RadioButton />
-          <WindowLayoutButton />
-        </span>
-      </div>
+      <ScreenHead
+        title={
+          <>
+            <span className="picker-title">Choose a goal</span>
+            {!loading && !loadError && <Badge>{goals.length}</Badge>}
+          </>
+        }
+        trail={
+          <>
+            {!loading && goals.length > 0 && (
+              <input
+                className="picker-search"
+                type="text"
+                placeholder={"Search goals\u2026"}
+                value={query}
+                onChange={(e) => setQuery(e.target.value)}
+                aria-label="Search goals"
+              />
+            )}
+            <span className="picker-head-actions">{newGoalButton}</span>
+          </>
+        }
+      />
 
       <div className="picker-list">
         {openError && (
@@ -263,7 +254,7 @@ export function GoalPicker({ openGoal, onChosen, onClose }: Props): React.ReactE
 
       {pendingDelete && (
         <ConfirmModal
-          title="Delete goal"
+          title="Delete goal?"
           message={`Delete \u201c${pendingDelete.name}\u201d and its conversation? Your attached folders and files are not touched. This can\u2019t be undone.`}
           confirmLabel="Delete"
           busy={deleting}

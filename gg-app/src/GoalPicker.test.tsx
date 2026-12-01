@@ -14,8 +14,6 @@ vi.mock("./agent", () => ({
   waitForReady: vi.fn(),
 }));
 vi.mock("@tauri-apps/plugin-dialog", () => ({ open: vi.fn() }));
-vi.mock("./RadioButton", () => ({ RadioButton: () => <button>Radio</button> }));
-vi.mock("./WindowLayoutButton", () => ({ WindowLayoutButton: () => <button>Windows</button> }));
 
 const listGoalsMock = vi.mocked(listGoals);
 const createGoalMock = vi.mocked(createGoal);
@@ -44,7 +42,7 @@ function renderPicker(goals: GoalSummary[]): { onChosen: ReturnType<typeof vi.fn
   selectProjectMock.mockReset();
   selectProjectMock.mockResolvedValue(undefined);
   const onChosen = vi.fn();
-  render(<GoalPicker openGoal={selectProjectMock} onChosen={onChosen} onClose={vi.fn()} />);
+  render(<GoalPicker openGoal={selectProjectMock} onChosen={onChosen} />);
   return { onChosen };
 }
 

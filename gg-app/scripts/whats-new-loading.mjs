@@ -45,18 +45,16 @@ try {
     await page.locator(".app").first().waitFor();
     await page.waitForLoadState("networkidle");
     if (home) {
-      // Mount the real HomeScreen independently, using only native IPC mocks.
+      // Mount the real HomeLead (Home's What's new line) independently, using only native IPC mocks.
       await page.evaluate(async () => {
         const { default: React } = await import("/node_modules/.vite/deps/react.js");
         const { default: ReactDOM } = await import("/node_modules/.vite/deps/react-dom_client.js");
-        const { HomeScreen } = await import("/src/HomeScreen.tsx");
+        const { HomeLead } = await import("/src/HomeLead.tsx");
         const container = document.createElement("div");
         document.body.append(container);
         ReactDOM.createRoot(container).render(
-          React.createElement(HomeScreen, {
-            onProjects() {},
-            onChat() {},
-            onLogin() {},
+          React.createElement(HomeLead, {
+            appUpdate: { phase: "idle", version: null, progress: null, install() {} },
           }),
         );
       });
@@ -70,7 +68,7 @@ try {
     assert.deepEqual(
       histories,
       [],
-      `${home ? "HomeScreen" : "Workspace"} requested histories before notes opened`,
+      `${home ? "HomeLead" : "Workspace"} requested histories before notes opened`,
     );
     assert.equal(await page.evaluate(() => window.__notesOpens), 0);
     if (home) {
@@ -100,7 +98,7 @@ try {
     assert.ok(histories.some((url) => url.includes("/src/changelog.ts")));
     assert.ok(histories.some((url) => url.includes("/src/local-changelog.ts")));
     console.log(
-      `${home ? "HomeScreen + focus/storage" : "Workspace"}: zero history requests before opening; both histories requested and exact capped content rendered after opening (native IPC mocked).`,
+      `${home ? "HomeLead + focus/storage" : "Workspace"}: zero history requests before opening; both histories requested and exact capped content rendered after opening (native IPC mocked).`,
     );
     await context.close();
   }

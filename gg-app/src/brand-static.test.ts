@@ -11,10 +11,10 @@ import updatePolicySource from "./update-policy.ts?raw";
 describe("static Supah Coder branding", () => {
   it("brands the web document and installer surfaces", () => {
     expect(indexHtml).toContain("<title>Supah Coder</title>");
-    expect(installerPagesSource).toContain("Drag Supah Coder into your Applications folder");
-    // NSIS sidebar and header titles.
-    expect(installerPagesSource.match(/>Supah Coder<\/div>/g)).toHaveLength(2);
-    expect(installerPagesSource).toContain('"SUPAH CODER" ASCII banner');
+    expect(installerPagesSource).toContain("Drag Supah Coder into Applications");
+    // DMG background, NSIS sidebar and header: upstream's lettered wordmark, in the fork's name.
+    expect(installerPagesSource.match(/wordmark\("Supah Coder",/g)).toHaveLength(3);
+    expect(installerPagesSource).toContain('lettered "Supah Coder"');
     expect(installerPagesSource).not.toContain("GG Coder");
   });
 

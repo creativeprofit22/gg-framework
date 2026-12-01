@@ -22,7 +22,6 @@ vi.mock("@tauri-apps/plugin-log", () => ({ attachConsole: async () => {}, error:
 vi.mock("./App", () => ({ default: () => null }));
 vi.mock("./ZoomController", () => ({ ZoomController: () => null }));
 vi.mock("./WhatsNewModal", () => ({ WhatsNewModal: () => null }));
-vi.mock("./Confetti", () => ({ Confetti: () => null }));
 vi.mock("./sounds", () => ({ playSound: vi.fn() }));
 vi.mock("./agent", () => ({
   getVerifiedDecisions: async () => [],

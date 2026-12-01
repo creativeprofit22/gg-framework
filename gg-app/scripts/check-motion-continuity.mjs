@@ -938,7 +938,7 @@ try {
             traces,
           );
           for (const [kind, item] of [
-            ["plays", "/fictional"],
+            ["plays", "fictional"],
             ["files", "fictional.ts"],
           ]) {
             await page.getByRole("button", { name: `Open fixture ${kind}` }).click();

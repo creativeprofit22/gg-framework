@@ -5,16 +5,21 @@ import App from "./App";
 import { AppErrorBoundary } from "./AppErrorBoundary";
 import { ZoomController } from "./ZoomController";
 import { TooltipLayer } from "./TooltipLayer";
+import { ImageViewerHost } from "./ImageViewer";
 import { WhatsNewModal } from "./WhatsNewModal";
 import { Toaster } from "./Toaster";
 import { tagPlatform } from "./platform";
 import { installColorScheme } from "./color-scheme";
 import { parseMode } from "./whatsnew-content";
 import { installMotionAttribute } from "./window-motion";
+import { installResizeQuiet } from "./resize-quiet";
+import { installTitleBar } from "./title-bar";
 import { appearance } from "./appearance";
 import { startNativeAppearance } from "./appearance-native";
 import "./App.css";
-// Local Fork-owned sheets split out of App.css; they must load directly after it, in this order.
+import "./Studio.css";
+import "./LocalForkCarry.css";
+// Local Fork-owned sheets load after the shared upstream sheets, in this order.
 import "./WorkspaceShell.css";
 import "./NotesRoadmap.css";
 import "./LocalUpdateSummaryOption.css";
@@ -58,6 +63,12 @@ tagPlatform();
 // <html data-motion> drives every CSS loop's play state (App.css), so set it
 // before the first paint: a window restored in the background starts still.
 installMotionAttribute();
+
+// A resizing window drops its blurs and loops for the drag (resize-quiet.ts).
+installResizeQuiet();
+
+// macOS: title-bar drags and double-click zooms run by the app (title-bar.ts).
+if (document.documentElement.classList.contains("platform-macos")) installTitleBar();
 
 // <html data-theme> picks the light or dark token set (App.css); set it before
 // the first paint so a light window never flashes dark.
@@ -104,6 +115,7 @@ if (params.get("whatsnew") === "1") {
       </AppErrorBoundary>
       <ZoomController />
       <TooltipLayer />
+      <ImageViewerHost />
       <WhatsNewModal />
     </>,
   );

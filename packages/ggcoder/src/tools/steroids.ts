@@ -210,7 +210,7 @@ const DESCRIPTION = `Current open-source code. Use it when local evidence leaves
 - changes: a release's contents from the repo's changelog (version, default latest); pattern='form|param' returns those items whole.
 - files: one repo's files by folder. repos: repo='axios' finds indexed repos with version.
 - discover: find GitHub repos; query 'topic:X language:Y' or 2-3 keywords (4+ words finds nothing). found=0: retry once with 2 words or topic:. add=true indexes all found (ask the user first).
-- add: index chosen repos (owner/name); on an indexed one, re-fetches latest. Each call extends the search index; it can still take many minutes on a large corpus, so put every repo in ONE add call. Results say when their code is from; refresh only if the task truly needs newer code. Only NEW repos need the user's agreement.
+- add: index repos (owner/name); re-adding one re-fetches latest. Each call extends the index and can take many minutes on a large corpus: put every repo in ONE add call. Results are dated; refresh only if the task needs newer code. Only NEW repos need the user's agreement.
 - recent: upstream changes in the last N hours.
 repo/language are case-insensitive; a path without globs is a prefix.
 Topic not covered = corpus gap, not a bad query: don't retry variants; discover, propose repos, add once the user agrees.`;

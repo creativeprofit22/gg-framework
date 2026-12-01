@@ -12,7 +12,13 @@ import {
   type RestoreTarget,
 } from "./agent";
 import { createSafeTauriUnlisten, type SafeTauriUnlisten } from "./tauri-listener";
-import { type AgentPaneProps, type PaneInputActions, type PaneSnapshot } from "./AgentPane";
+import {
+  type AgentPaneProps,
+  type PaneInputActions,
+  type PaneSnapshot,
+  type PreviewHost,
+} from "./AgentPane";
+import { WorkspaceStudioChrome, type PreviewAsideState } from "./WorkspaceStudioChrome";
 import { PANE_DRAG_MIME } from "./PaneDropOverlay";
 import {
   focusWorkspacePane,
@@ -226,6 +232,13 @@ function ReadyWorkspaceShell({
   );
   const warnedRestorePanesRef = useRef(new Set<WorkspacePaneId>());
   const inputActionsRef = useRef(new Map<string, PaneInputActions>());
+  // Local Fork: the primary pane's live preview, shown in the window's aside.
+  const [previewAside, setPreviewAside] = useState<PreviewAsideState | null>(null);
+  const [previewHostEl, setPreviewHostEl] = useState<HTMLElement | null>(null);
+  const paneActions = useCallback(
+    (paneId: string): PaneInputActions | undefined => inputActionsRef.current.get(paneId),
+    [],
+  );
   const paneGenerationsRef = useRef(new Map<WorkspacePaneId, number>());
   const closingPaneIdsRef = useRef(new Set<WorkspacePaneId>());
   const nativeDragPaneRef = useRef<WorkspacePaneId | null>(null);
@@ -773,78 +786,105 @@ function ReadyWorkspaceShell({
   const canRearrange = leafIds.length > 1;
 
   return (
-    <main className={`workspace-shell${activePaneDrag ? " pane-drag-active" : ""}`}>
-      <p id={PANE_DRAG_INSTRUCTIONS_ID} className="visually-hidden">
-        Drag this handle onto the left, right, top, or bottom edge of another workspace pane. Press
-        Escape to cancel.
-      </p>
-      <div className="visually-hidden" aria-live="polite" aria-atomic="true">
-        {rearrangementAnnouncement}
-      </div>
-      <div className="visually-hidden" aria-live="polite" aria-atomic="true">
-        {copyAnnouncement}
-      </div>
-      <p id={PANE_SWAP_HELP_ID} className="visually-hidden">
-        {swaps.help}
-      </p>
-      <div className="visually-hidden" role="status" aria-live="polite" aria-atomic="true">
-        {swaps.announcement}
-      </div>
-      <div
-        className="workspace-grid"
-        data-pane-count={leafIds.length}
-        ref={gridRef}
-        tabIndex={-1}
-        aria-label="Conversation workspace"
-      >
-        <WorkspaceNode
-          node={layout.root}
-          swaps={swaps}
-          focusedPaneId={layout.focusedPaneId}
-          panes={layout.panes}
-          windowFocused={windowFocused}
-          canSplit={leafIds.length < MAX_WORKSPACE_PANES}
-          canRearrange={canRearrange}
-          rearrangementEnabled={rearrangementEnabled}
-          onToggleRearrangement={toggleRearrangement}
-          activePaneDragSourceId={activePaneDrag?.sourcePaneId ?? null}
-          hoveredPaneDrop={hoveredPaneDrop}
-          dragInstructionsId={PANE_DRAG_INSTRUCTIONS_ID}
-          renderPane={renderPane}
-          onFocusPane={focusPane}
-          onSnapshot={updateSnapshot}
-          onGenerationChange={updatePaneGeneration}
-          onLifecycleError={handlePaneLifecycleError}
-          registerInput={registerInput}
-          onSplitPane={splitPane}
-          onCopyPane={(paneId) => void copyPane(paneId)}
-          copyingPaneId={copyingPaneId}
-          closingPaneIds={closingPaneIds}
-          onClosePane={closePane}
-          onPaneDragStart={startPaneDrag}
-          onPaneDragEnd={finishPaneDrag}
-          onPaneDropHover={hoverPaneDrop}
-          onPaneDrop={commitPaneDrop}
-          onPaneDropReject={cancelPaneDrag}
-          onResizeByKeyboard={resizeByKeyboard}
-          onStartPointerResize={startPointerResize}
-        />
-      </div>
-      {confirmPaneCloseId && (
-        <ConfirmModal
-          title="Close Pane"
-          message={`Pane ${confirmPaneCloseId} has active work. Closing it will stop that work and dispose its session.`}
-          confirmLabel="Close Pane"
-          busy={closingPaneIds.has(confirmPaneCloseId)}
-          onConfirm={() => void performClosePane(confirmPaneCloseId)}
-          onClose={() => {
-            if (closingPaneIdsRef.current.has(confirmPaneCloseId)) return;
-            const paneId = confirmPaneCloseId;
-            setConfirmPaneCloseId(null);
-            requestAnimationFrame(() => focusPaneInput(paneId));
-          }}
-        />
+    <WorkspaceStudioChrome
+      focusedPaneId={layout.focusedPaneId}
+      snapshots={snapshots}
+      paneActions={paneActions}
+      focusPane={focusPane}
+      previewAside={previewAside}
+      onPreviewHost={setPreviewHostEl}
+    >
+      {({ asideOverlay }) => (
+        <PreviewHostScope element={previewHostEl} overlay={asideOverlay} report={setPreviewAside}>
+          {(previewHost) => (
+            <main className={`workspace-shell${activePaneDrag ? " pane-drag-active" : ""}`}>
+              <p id={PANE_DRAG_INSTRUCTIONS_ID} className="visually-hidden">
+                Drag this handle onto the left, right, top, or bottom edge of another workspace
+                pane. Press Escape to cancel.
+              </p>
+              <div className="visually-hidden" aria-live="polite" aria-atomic="true">
+                {rearrangementAnnouncement}
+              </div>
+              <div className="visually-hidden" aria-live="polite" aria-atomic="true">
+                {copyAnnouncement}
+              </div>
+              <p id={PANE_SWAP_HELP_ID} className="visually-hidden">
+                {swaps.help}
+              </p>
+              <div className="visually-hidden" role="status" aria-live="polite" aria-atomic="true">
+                {swaps.announcement}
+              </div>
+              <div
+                className="workspace-grid"
+                data-pane-count={leafIds.length}
+                ref={gridRef}
+                tabIndex={-1}
+                aria-label="Conversation workspace"
+              >
+                <WorkspaceNode
+                  node={layout.root}
+                  swaps={swaps}
+                  focusedPaneId={layout.focusedPaneId}
+                  panes={layout.panes}
+                  windowFocused={windowFocused}
+                  canSplit={leafIds.length < MAX_WORKSPACE_PANES}
+                  canRearrange={canRearrange}
+                  rearrangementEnabled={rearrangementEnabled}
+                  onToggleRearrangement={toggleRearrangement}
+                  activePaneDragSourceId={activePaneDrag?.sourcePaneId ?? null}
+                  hoveredPaneDrop={hoveredPaneDrop}
+                  dragInstructionsId={PANE_DRAG_INSTRUCTIONS_ID}
+                  renderPane={renderPane}
+                  previewHost={previewHost}
+                  onFocusPane={focusPane}
+                  onSnapshot={updateSnapshot}
+                  onGenerationChange={updatePaneGeneration}
+                  onLifecycleError={handlePaneLifecycleError}
+                  registerInput={registerInput}
+                  onSplitPane={splitPane}
+                  onCopyPane={(paneId) => void copyPane(paneId)}
+                  copyingPaneId={copyingPaneId}
+                  closingPaneIds={closingPaneIds}
+                  onClosePane={closePane}
+                  onPaneDragStart={startPaneDrag}
+                  onPaneDragEnd={finishPaneDrag}
+                  onPaneDropHover={hoverPaneDrop}
+                  onPaneDrop={commitPaneDrop}
+                  onPaneDropReject={cancelPaneDrag}
+                  onResizeByKeyboard={resizeByKeyboard}
+                  onStartPointerResize={startPointerResize}
+                />
+              </div>
+              {confirmPaneCloseId && (
+                <ConfirmModal
+                  title="Close Pane"
+                  message={`Pane ${confirmPaneCloseId} has active work. Closing it will stop that work and dispose its session.`}
+                  confirmLabel="Close Pane"
+                  busy={closingPaneIds.has(confirmPaneCloseId)}
+                  onConfirm={() => void performClosePane(confirmPaneCloseId)}
+                  onClose={() => {
+                    if (closingPaneIdsRef.current.has(confirmPaneCloseId)) return;
+                    const paneId = confirmPaneCloseId;
+                    setConfirmPaneCloseId(null);
+                    requestAnimationFrame(() => focusPaneInput(paneId));
+                  }}
+                />
+              )}
+            </main>
+          )}
+        </PreviewHostScope>
       )}
-    </main>
+    </WorkspaceStudioChrome>
   );
+}
+
+/** Keeps the preview host object stable while its element and overlay don't change. */
+function PreviewHostScope({
+  element,
+  overlay,
+  report,
+  children,
+}: PreviewHost & { children: (host: PreviewHost) => React.ReactNode }): React.ReactElement {
+  const host = useMemo(() => ({ element, overlay, report }), [element, overlay, report]);
+  return <>{children(host)}</>;
 }

@@ -1,5 +1,48 @@
 # @kenkaiiii/ggcoder
 
+## 6.2.2
+
+### Patch Changes
+
+- Keep a session alive in the background when it still has a running app (like a dev server) after its window switches away, without listing it as working
+  - @kenkaiiii/gg-ai@6.2.2
+  - @kenkaiiii/gg-agent@6.2.2
+  - @kenkaiiii/gg-core@6.2.2
+
+## 6.2.1
+
+### Patch Changes
+
+- Prune stale Claude Code transcripts, session folders and subagent records on a daily retention pass, and stop listing OS temp folders as projects.
+  - @kenkaiiii/gg-ai@6.2.1
+  - @kenkaiiii/gg-agent@6.2.1
+  - @kenkaiiii/gg-core@6.2.1
+
+## 6.2.0
+
+### Minor Changes
+
+- fb704ef: ACP clients can now list and run a project's tasks natively. GG Coder advertises `agentCapabilities._meta.gg.tasks: 1`, answers `_gg/tasks` with the project's task list, and runs a task when a prompt carries `_meta.gg.taskRun: { id }`: it resets the context, marks the task in progress, emits `_gg/session_reset` with `task: { id, title }`, runs the task's prompt without Autopilot, then prunes done tasks. Goal sessions, and tasks that are missing, running or done, are refused with InvalidParams.
+- App sidecar support for the gg-app Studio shell: sessions keep running in the background when a window switches away (detached sessions), new session file routes rename, archive and move sessions to `~/.gg/trash/sessions`, project discovery and goals feed the session sidebar, and the weekly poll routes are removed. The bundled `gg-guide` skill now documents the Studio layout.
+
+### Patch Changes
+
+- @kenkaiiii/gg-ai@6.2.0
+- @kenkaiiii/gg-agent@6.2.0
+- @kenkaiiii/gg-core@6.2.0
+
+## 6.1.0
+
+### Minor Changes
+
+- Live preview: every browser tab gets its own chat session, pasted and dropped files reach the agent with image thumbnails in the chat, and music-fit rejects an out-of-range `--land` before beat analysis.
+
+### Patch Changes
+
+- @kenkaiiii/gg-ai@6.1.0
+- @kenkaiiii/gg-agent@6.1.0
+- @kenkaiiii/gg-core@6.1.0
+
 ## 6.0.2
 
 ### Patch Changes

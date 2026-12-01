@@ -1,5 +1,6 @@
 import { createContext, useContext } from "react";
 import { withViewTransition } from "./view-transition";
+import { Pill } from "./settings-ui";
 
 /**
  * Lets a modal's content render as a page section instead of a floating
@@ -80,9 +81,7 @@ export function ModalDismissButton({
 }): React.ReactElement | null {
   if (useModalEmbedState() === "panel") return null;
   return (
-    <button
-      className="modal-btn"
-      type="button"
+    <Pill
       disabled={disabled}
       onClick={() => {
         if (animateDismiss) withViewTransition(onClick);
@@ -90,6 +89,6 @@ export function ModalDismissButton({
       }}
     >
       {children}
-    </button>
+    </Pill>
   );
 }

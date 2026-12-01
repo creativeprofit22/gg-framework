@@ -44,6 +44,7 @@ import { openProjectPath, openUrlStrict, readChatImage, sendPrompt } from "./age
 import { PRODUCT_DISPLAY_NAME } from "./brand";
 import { STEROIDS_COLLAPSIBLE_TABLE_MARKER } from "@kenkaiiii/gg-core/slash-command-contract";
 import { ImageCard } from "./ImageCard";
+import { openImage } from "./ImageViewer";
 import { codeLanguage, codeNodeText } from "./markdown-prompt";
 import { KenPromptActionContext } from "./ken-prompt-context";
 import { PaneIdContext } from "./pane-context";
@@ -133,6 +134,8 @@ function isExternalHref(href: string): boolean {
   return Boolean(scheme && scheme !== "file" && scheme.length > 1);
 }
 
+const IMAGE_FILE = /\.(png|jpe?g|gif|webp|bmp)([?#].*)?$/i;
+
 /**
  * Anchor that opens outside the webview. Browser links go to the OS browser;
  * file-ish links from the agent (`src/App.tsx`, `/abs/file.ts`, `file://…`) open
@@ -156,11 +159,17 @@ function ExternalLink({
         // blanked by react-markdown's URL filter), an unsafe one the filter
         // removed, or `[x]()`. Following an empty href would reload the app.
         if (!href) return;
+        // Captured before any await: React clears currentTarget afterwards.
+        const link = e.currentTarget;
         try {
           if (isExternalHref(href)) {
             await openUrlStrict(href);
+          } else if (IMAGE_FILE.test(href)) {
+            // A picture the agent points at opens in the app, like one shown inline.
+            const url = await readChatImage(href, paneId).catch(() => null);
+            if (url) openImage(url, link);
+            else await openProjectPath(href, paneId, "url");
           } else {
-            const { openProjectPath } = await import("./agent");
             await openProjectPath(href, paneId, "url");
           }
         } catch (error) {
@@ -318,9 +327,6 @@ function MarkdownImage({ src, alt }: { src?: string; alt?: string }): React.Reac
       </span>
     );
   }
-  const open = (): void => {
-    if (local) void openProjectPath(local, paneId, "url");
-  };
   return (
     <ImageCard
       inline
@@ -331,7 +337,6 @@ function MarkdownImage({ src, alt }: { src?: string; alt?: string }): React.Reac
       pathKind="url"
       caption={local ? alt || fileName(local) : undefined}
       title={local}
-      onOpen={local ? open : undefined}
       onError={() => setBroken(url)}
     />
   );

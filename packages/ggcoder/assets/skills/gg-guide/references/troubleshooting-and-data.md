@@ -103,9 +103,9 @@ A window stuck loading or showing an error:
 
 MCP server not working (Settings, MCP):
 
-- A green tick with a tool count means the server is connected.
-- A lock with **Requires login** means the server needs a sign-in. Click **Sign in**.
-- A red cross shows the connection error under the server's row. Errors that start with "blocked" are safety blocks. Tools hidden by the safety guard are listed under the row.
+- **Ready** with a ✓ and a tool count means the server is connected.
+- **Needs you** with **Requires login** means the server needs a sign-in. Click **Sign in**.
+- **Failed** with a × shows the connection error under the server's row. Errors that start with "blocked" are safety blocks. Tools hidden by the safety guard are listed under the row.
 - A server from a project's `.gg/mcp.json` stays disconnected until that project is trusted, because the file can run commands chosen by the repo. Adding or re-adding the server for that project in the MCP screen trusts that project.
 - If the list says "Couldn't reach the agent to list servers.", use **Try again**.
 - The built-in **drivah** row says "Supa Drivah wasn't found" when the program isn't installed. Install Supa Drivah, put `drivah` on PATH, or save its full path in `~/.gg/settings.json` as `builtinMcpServers.drivah.path`. Its **Use** switch turns it off without removing it.

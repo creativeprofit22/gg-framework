@@ -48,9 +48,6 @@ vi.mock("./useProgress", async (importOriginal) =>
 vi.mock("./useAgentEvents", async (importOriginal) =>
   (await import("./test-support/agent-pane-harness")).agentEventsModuleMock(importOriginal),
 );
-vi.mock("./HomeScreen", async () =>
-  (await import("./test-support/agent-pane-harness")).homeScreenModuleMock(),
-);
 vi.mock("./SettingsScreen", async () =>
   (await import("./test-support/agent-pane-harness")).settingsScreenModuleMock(),
 );
@@ -69,14 +66,19 @@ vi.mock("./sounds", async () =>
 vi.mock("./toast", async (importOriginal) =>
   (await import("./test-support/agent-pane-harness")).toastModuleMock(importOriginal),
 );
-vi.mock("./RadioButton", async () =>
-  (await import("./test-support/agent-pane-harness")).radioButtonModuleMock(),
-);
 vi.mock("./agent", async (importOriginal) =>
   (await import("./test-support/agent-pane-harness")).agentModuleMock(importOriginal),
 );
 
 installAgentPaneHooks();
+
+// The empty-conversation Home art animates (aria-hidden); compare only the readable transcript.
+function transcriptText(container: HTMLElement): string | undefined {
+  const transcript = container.querySelector(".transcript")?.cloneNode(true) as
+    HTMLElement | undefined;
+  transcript?.querySelectorAll('[aria-hidden="true"]').forEach((node) => node.remove());
+  return transcript?.textContent ?? undefined;
+}
 
 describe("AgentPane lifecycle", () => {
   it.each(
@@ -403,7 +405,7 @@ describe("AgentPane lifecycle", () => {
       fireEvent.change(input, { target: { value: "New conversation prompt" } });
       fireEvent.keyDown(input, { key: "Enter" });
       expect(pane.sendPrompt).toHaveBeenCalledTimes(2);
-      const transcript = view.container.querySelector(".transcript")?.textContent;
+      const transcript = transcriptText(view.container);
       await act(async () => {
         if (outcome === "rejected") old.reject(new Error("Obsolete submission failure"));
         else
@@ -413,7 +415,7 @@ describe("AgentPane lifecycle", () => {
               : { queued: false, count: 0 },
           );
       });
-      expect(view.container.querySelector(".transcript")?.textContent).toBe(transcript);
+      expect(transcriptText(view.container)).toBe(transcript);
       expect(view.container.querySelector(".queued-pill")).toBeNull();
       expect(screen.queryByText("Obsolete submission failure")).toBeNull();
       expect(screen.queryByText("Couldn’t send the prompt. Try again.")).toBeNull();

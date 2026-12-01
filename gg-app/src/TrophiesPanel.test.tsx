@@ -8,7 +8,8 @@ vi.mock("./agent", () => ({ getTrophies: vi.fn(), subscribe: vi.fn(() => () => {
 import type { Trophy, TrophySnapshot } from "./agent";
 import { TrophiesPanel } from "./TrophiesPanel";
 import { trophiesToCelebrate } from "./useTrophies";
-import { trophyTimeline } from "./TrophyUnlock";
+import { cupFrame, trophyTimeline } from "./TrophyUnlock";
+import { PIXEL_MARKS, pixelText } from "./PixelMark";
 
 afterEach(cleanup);
 
@@ -129,7 +130,7 @@ describe("trophy unlock layering", () => {
     expect(css).not.toMatch(/(^|\n)(\.app > )?\.trophy-unlock\s*\{/);
     // Lifted over the deck (z-index 3) only while filing into its trophies key.
     expect(css).toMatch(/\.app > \.dock > \.trophy-unlock\[data-leaving\]\s*\{\s*z-index:\s*4;/);
-    expect(css).toMatch(/\.tu-wrap\s*\{[^}]*width:\s*min\(360px, 100%\);/);
+    expect(css).toMatch(/\.trophy-unlock > \.tu-card\s*\{[^}]*width:\s*min\(360px, 100%\);/);
 
     const pane = readFileSync("src/AgentPane.tsx", "utf8");
     const dock = pane.indexOf('<div ref={dockRef} className="dock">');
@@ -140,5 +141,21 @@ describe("trophy unlock layering", () => {
     expect(unlock).toBeGreaterThan(dock);
     expect(pane.slice(unlock, deck)).toMatch(/^<TrophyUnlock[^<]*\/>\s*\)\}\s*$/);
     expect(pane.indexOf("<TrophyUnlock", unlock + 1)).toBe(-1);
+  });
+});
+
+describe("cupFrame", () => {
+  const cells = pixelText(PIXEL_MARKS.trophy).replace(/\n/g, "").length;
+  const seeds = Array.from({ length: cells }, (_, i) => 0.4 + (i / cells) * 0.6);
+
+  it("prints the whole pixel cup once the chime has played", () => {
+    expect(cupFrame(1, seeds, 0)).toBe(pixelText(PIXEL_MARKS.trophy));
+  });
+
+  it("starts blank and passes cells through grains on the way in", () => {
+    expect(cupFrame(0, seeds, 0).trim()).toBe("");
+    const mid = cupFrame(0.6, seeds, 3);
+    expect(mid).toMatch(/[░▒▓]/);
+    expect(mid.split("\n")).toHaveLength(pixelText(PIXEL_MARKS.trophy).split("\n").length);
   });
 });

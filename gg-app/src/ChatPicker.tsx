@@ -13,16 +13,16 @@ import {
 } from "./agent";
 import { chatWorkspacePath, motionWorkspacePath } from "./motion-workspace";
 import { Badge } from "./Badge";
-import { BackButton } from "./BackButton";
 import { ListSkeleton } from "./Skeleton";
+import { ScreenHead } from "./shell-head";
 import { useCachedList } from "./useCachedList";
-import { RadioButton } from "./RadioButton";
-import { WindowLayoutButton } from "./WindowLayoutButton";
+import { BackButton } from "./BackButton";
 import { describeActionFailure, describeOpenFailure, type FailureCopy } from "./open-failure";
 import { PickerError } from "./PickerError";
 
 interface Props {
   onChosen: (cwd: string) => void;
+  /** Local Fork: returns this pane to where the picker was opened from. */
   onClose?: () => void;
   initialAgent?: ChatAgentId;
   /** Which non-coding workspace this picker opens. Defaults to chat. */
@@ -39,7 +39,6 @@ interface Props {
     sessionPath: string | undefined,
     chatAgent: ChatAgentId,
   ) => Promise<unknown>;
-  showWindowControls?: boolean;
 }
 
 const COPY = {
@@ -69,7 +68,6 @@ export function ChatPicker({
   readSettings = readAppSettings,
   discoverSessions = listSessions,
   bindChat = (cwd, sessionPath, chatAgent) => selectWorkspace(mode, cwd, sessionPath, chatAgent),
-  showWindowControls = true,
 }: Props): React.ReactElement {
   const copy = COPY[mode];
   const [projectsRoot, setProjectsRoot] = useState("");
@@ -171,13 +169,17 @@ export function ChatPicker({
 
   return (
     <div className="picker chat-picker">
-      <div className="picker-head" data-tauri-drag-region>
-        {/* The page's own controls share the list's column; window controls stay at the edge. */}
-        <div className="picker-head-main" data-tauri-drag-region>
-          {onClose ? <BackButton label="Back" onClick={onClose} /> : null}
-          <span className="picker-title">{copy.title}</span>
-          {!loading && !error && <Badge>{sessions.length}</Badge>}
-          <span className="picker-head-actions" data-tauri-drag-region>
+      <ScreenHead
+        title={
+          <>
+            {/* Local Fork: pickers are pane views, so the pane gets its own way back. */}
+            {onClose ? <BackButton label="Back" onClick={onClose} /> : null}
+            <span className="picker-title">{copy.title}</span>
+            {!loading && !error && <Badge>{sessions.length}</Badge>}
+          </>
+        }
+        trail={
+          <span className="picker-head-actions">
             <button
               type="button"
               className="btn btn-primary btn-sm"
@@ -187,14 +189,8 @@ export function ChatPicker({
               {copy.newLabel}
             </button>
           </span>
-        </div>
-        {showWindowControls && (
-          <span className="picker-head-window" data-tauri-drag-region>
-            <RadioButton />
-            <WindowLayoutButton />
-          </span>
-        )}
-      </div>
+        }
+      />
 
       <div className="picker-list">
         {selectionError && !failedRowShown && selectionErrorBlock}

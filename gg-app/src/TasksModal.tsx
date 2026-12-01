@@ -4,10 +4,10 @@ import {
   isManuallyRunnableTaskStatus,
   isRunnableTaskStatus,
 } from "@kenkaiiii/gg-core/project-task-contract";
-import { theme } from "./theme";
 import { Modal } from "./Modal";
 import { useTasksController } from "./useTasksController";
 import type { ProjectTask } from "./agent";
+import { FormActions, Pill, SetNote, SetRow, Val } from "./settings-ui";
 
 /**
  * Task list modal. Mirrors the CLI's task pane: shows every project task with
@@ -47,12 +47,16 @@ interface Props {
   onRetryLoad?: () => void;
 }
 
-const UNKNOWN_STATUS_STYLE = { label: "unknown", color: theme.textMuted };
-const STATUS_STYLE: Partial<Record<ProjectTask["status"], { label: string; color: string }>> = {
-  pending: { label: "pending", color: theme.textMuted },
-  "in-progress": { label: "running", color: theme.warning },
-  done: { label: "done", color: theme.success },
-  blocked: { label: "blocked", color: theme.textMuted },
+type StatusLook = { label: string; glyph?: string; tone?: "ok" | "ask" | "bad" };
+
+// The Studio's marks, as upstream: ✓ done, ? running. Local Fork: the
+// lowercase words and the blocked / needs-review / unknown states stay.
+const UNKNOWN_STATUS: StatusLook = { label: "unknown" };
+const STATUS: Partial<Record<ProjectTask["status"], StatusLook>> = {
+  pending: { label: "pending" },
+  "in-progress": { label: "running", glyph: "?", tone: "ask" },
+  done: { label: "done", glyph: "✓", tone: "ok" },
+  blocked: { label: "blocked" },
 };
 
 /**
@@ -94,20 +98,23 @@ function outcomeSentence(task: ProjectTask): string | null {
   return reason === undefined ? null : (OUTCOME_SENTENCE[reason] ?? null);
 }
 
-const NEEDS_REVIEW_STYLE = { label: "needs review", color: theme.warning };
+const NEEDS_REVIEW: StatusLook = { label: "needs review", glyph: "?", tone: "ask" };
 
 /** A block that waits on the user reads as such, not as a plain "blocked". */
-function statusStyle(task: ProjectTask): { label: string; color: string } {
+function statusLook(task: ProjectTask): StatusLook {
   if (task.status === "blocked" && task.lastOutcome?.reason === "needs-review") {
-    return NEEDS_REVIEW_STYLE;
+    return NEEDS_REVIEW;
   }
-  return STATUS_STYLE[task.status] ?? UNKNOWN_STATUS_STYLE;
+  return STATUS[task.status] ?? UNKNOWN_STATUS;
 }
 
-function statusGlyph(status: ProjectTask["status"]): string {
-  if (status === "done") return "\u2713";
-  if (status === "in-progress") return "\u23FA";
-  return "\u25CB";
+function StatusVal({ task }: { task: ProjectTask }): React.ReactElement {
+  const look = statusLook(task);
+  return (
+    <Val glyph={look.glyph} tone={look.tone}>
+      {look.label}
+    </Val>
+  );
 }
 
 function formatCreatedAt(value: string): string | null {
@@ -143,7 +150,6 @@ export function TasksModal({
 
   const titleRefs = useRef(new Map<string, HTMLButtonElement>());
   const deleteRefs = useRef(new Map<string, HTMLButtonElement>());
-  const runAllRef = useRef<HTMLButtonElement | null>(null);
   const emptyRef = useRef<HTMLDivElement | null>(null);
   const keepTaskRef = useRef<HTMLButtonElement | null>(null);
   const listRef = useRef<HTMLDivElement | null>(null);
@@ -191,38 +197,39 @@ export function TasksModal({
     const label = runLabel(task.status);
     const busy = isPending("run", task.id);
     return (
-      <button
-        className={`btn btn-sm ${wide ? "btn-primary" : "btn-ghost"} tasks-run-one`}
-        type="button"
+      <Pill
+        primary={wide}
         disabled={running || actionsBlocked}
         aria-label={`${label}: ${task.title}`}
         title={`${label} this task in a fresh session`}
         onClick={() => controller.run(task.id)}
       >
         {busy ? "Starting…" : label}
-      </button>
+      </Pill>
     );
   }
 
   function deleteButton(task: ProjectTask, wide: boolean): React.ReactElement {
     return (
-      <button
-        ref={(element) => {
+      <Pill
+        ref={(element: HTMLButtonElement | null) => {
           if (element) deleteRefs.current.set(task.id, element);
           else deleteRefs.current.delete(task.id);
         }}
-        className={wide ? "btn btn-sm btn-ghost tasks-delete-wide" : "tasks-delete"}
-        type="button"
-        style={wide ? undefined : { color: theme.textDim }}
+        className={wide ? "lead" : "icon"}
         disabled={actionsBlocked}
         aria-label={`Delete task: ${task.title}`}
         title={`Delete task: ${task.title}`}
         onClick={() => controller.requestDelete(task.id)}
       >
         {wide ? "Delete task" : <XIcon size={12} weight="bold" aria-hidden="true" />}
-      </button>
+      </Pill>
     );
   }
+
+  const errorNote = error !== null && confirmDeleteId === null && (
+    <SetNote tone="bad">{error}</SetNote>
+  );
 
   const confirmation = confirmingTask && (
     <div
@@ -231,37 +238,26 @@ export function TasksModal({
       aria-labelledby="tasks-confirm-title"
       aria-describedby="tasks-confirm-message"
     >
-      <h4 id="tasks-confirm-title">{`Delete \u201c${confirmingTask.title}\u201d?`}</h4>
-      <p id="tasks-confirm-message" style={{ color: theme.textSecondary }}>
+      <h4 id="tasks-confirm-title">{`Delete “${confirmingTask.title}”?`}</h4>
+      <p id="tasks-confirm-message">
         This removes the task and its prompt from this project. It cannot be undone — there is no
         recovery for deleted tasks.
         {confirmingTask.status === "in-progress" &&
           " This task is running now, and deleting it does not stop the run in progress."}
       </p>
-      {error !== null && (
-        <p className="tasks-error" role="alert" style={{ color: theme.error }}>
-          {error}
-        </p>
-      )}
-      <div className="tasks-confirm-actions">
-        <button
-          ref={keepTaskRef}
-          className="modal-btn"
-          type="button"
-          disabled={confirmBusy}
-          onClick={controller.cancelDelete}
-        >
+      {error !== null && <SetNote tone="bad">{error}</SetNote>}
+      <FormActions>
+        <Pill ref={keepTaskRef} disabled={confirmBusy} onClick={controller.cancelDelete}>
           Keep task
-        </button>
-        <button
-          className="modal-btn tasks-confirm-delete"
-          type="button"
+        </Pill>
+        <Pill
+          className="tasks-confirm-delete"
           disabled={confirmBusy}
           onClick={controller.confirmDelete}
         >
           {confirmBusy ? "Deleting…" : "Delete task"}
-        </button>
-      </div>
+        </Pill>
+      </FormActions>
     </div>
   );
 
@@ -271,14 +267,8 @@ export function TasksModal({
   if (tasks.length === 0 && loadState === "loading") {
     return (
       <Modal title="Tasks" className="tasks-modal" onClose={onClose}>
-        <div
-          ref={emptyRef}
-          className="tasks-empty"
-          tabIndex={-1}
-          role="status"
-          style={{ color: theme.textMuted }}
-        >
-          Loading tasks…
+        <div ref={emptyRef} className="tasks-empty" tabIndex={-1} role="status">
+          <SetNote>Loading tasks…</SetNote>
         </div>
       </Modal>
     );
@@ -294,23 +284,20 @@ export function TasksModal({
           aria-labelledby="tasks-load-error-title"
           role="group"
         >
-          <h3
-            id="tasks-load-error-title"
-            className="tasks-empty-title"
-            style={{ color: theme.text }}
-          >
+          <h3 id="tasks-load-error-title" className="tasks-empty-title">
             Couldn’t load tasks
           </h3>
-          <p className="tasks-empty-text" role="alert" style={{ color: theme.textMuted }}>
+          {/* An alert so the failure is announced, in the note's quiet ink. */}
+          <p className="cs-note" role="alert">
             Saved tasks may still exist. Try again once the session is ready.
           </p>
         </div>
         {onRetryLoad && (
-          <div className="tasks-actions tasks-empty-actions">
-            <button className="btn btn-sm btn-primary" type="button" onClick={onRetryLoad}>
+          <FormActions>
+            <Pill primary onClick={onRetryLoad}>
               Try again
-            </button>
-          </div>
+            </Pill>
+          </FormActions>
         )}
       </Modal>
     );
@@ -326,83 +313,64 @@ export function TasksModal({
           aria-labelledby="tasks-empty-title"
           role="group"
         >
-          <h3 id="tasks-empty-title" className="tasks-empty-title" style={{ color: theme.text }}>
+          <h3 id="tasks-empty-title" className="tasks-empty-title">
             No tasks yet
           </h3>
-          <p className="tasks-empty-text" style={{ color: theme.textMuted }}>
+          <SetNote>
             Tasks are saved steps you can run one at a time. Ask the agent to break work into tasks.
-          </p>
+          </SetNote>
         </div>
         {notice !== null && (
-          <p className="tasks-notice" role="status" style={{ color: theme.textSecondary }}>
+          <p className="cs-note" role="status">
             {notice}
           </p>
         )}
         {onDraftTasks && (
-          <div className="tasks-actions tasks-empty-actions">
-            <span className="tasks-empty-note" style={{ color: theme.textMuted }}>
-              Fills the message box. Nothing is sent.
-            </span>
-            <button className="btn btn-sm btn-primary" type="button" onClick={onDraftTasks}>
+          <FormActions>
+            <span className="lead tasks-empty-note">Fills the message box. Nothing is sent.</span>
+            <Pill primary onClick={onDraftTasks}>
               Draft a task request
-            </button>
-          </div>
+            </Pill>
+          </FormActions>
         )}
       </Modal>
     );
   }
 
   if (selectedTask) {
-    const status = statusStyle(selectedTask);
     const created = formatCreatedAt(selectedTask.createdAt);
     const outcome = outcomeSentence(selectedTask);
     return (
       <Modal title="Tasks" className="tasks-modal" onClose={onClose}>
         <div className="tasks-detail">
-          <button
-            className="btn btn-sm btn-ghost tasks-back"
-            type="button"
-            onClick={controller.back}
-          >
-            {"\u2190 Back to tasks"}
-          </button>
-          <h3 className="tasks-detail-title" style={{ color: theme.text }}>
-            {selectedTask.title}
-          </h3>
+          <Pill className="tasks-back" onClick={controller.back}>
+            {"← Back to tasks"}
+          </Pill>
+          <h3 className="tasks-detail-title">{selectedTask.title}</h3>
           <div className="tasks-detail-meta">
-            <span className="tasks-status" style={{ color: status.color }}>
-              {status.label}
-            </span>
-            {created !== null && (
-              <span style={{ color: theme.textMuted }}>{`Added ${created}`}</span>
-            )}
+            <StatusVal task={selectedTask} />
+            {created !== null && <span>{`Added ${created}`}</span>}
           </div>
           {outcome !== null && (
             <div className="tasks-detail-meta" data-testid="tasks-last-outcome">
-              <span style={{ color: theme.textMuted }}>{outcome}</span>
+              <span>{outcome}</span>
             </div>
           )}
           {(selectedTask.prompt ?? "").trim() === "" ? (
             // Legacy/hand-edited records can carry an empty or missing prompt; the runner
             // falls back to the title, so say that instead of showing an empty box.
-            <p className="tasks-empty" style={{ color: theme.textMuted }}>
+            <SetNote>
               This task has no separate prompt. Running it sends its title as the instruction.
-            </p>
+            </SetNote>
           ) : (
-            <p className="tasks-detail-prompt" style={{ color: theme.textSecondary }}>
-              {selectedTask.prompt}
-            </p>
+            <p className="tasks-detail-prompt">{selectedTask.prompt}</p>
           )}
-          {error !== null && confirmDeleteId === null && (
-            <p className="tasks-error" role="alert" style={{ color: theme.error }}>
-              {error}
-            </p>
-          )}
+          {errorNote}
           {confirmation}
-          <div className="tasks-actions">
+          <FormActions>
             {deleteButton(selectedTask, true)}
             {runButton(selectedTask, true)}
-          </div>
+          </FormActions>
         </div>
       </Modal>
     );
@@ -411,56 +379,50 @@ export function TasksModal({
   return (
     <Modal title="Tasks" className="tasks-modal" onClose={onClose}>
       {notice !== null && (
-        <p className="tasks-notice" role="status" style={{ color: theme.textSecondary }}>
+        <p className="cs-note" role="status">
           {notice}
         </p>
       )}
       <div className="tasks-list" ref={listRef}>
-        {tasks.map((task) => {
-          const status = statusStyle(task);
-          const isDone = task.status === "done";
-          return (
-            <div
-              className={`tasks-item${task.id === lastViewedId ? " is-viewed" : ""}`}
-              key={task.id}
+        {tasks.map((task) => (
+          // Local Fork: the last task opened stays marked on the way back.
+          <div
+            className="tasks-item"
+            data-viewed={task.id === lastViewedId || undefined}
+            key={task.id}
+          >
+            <SetRow
+              name={
+                <button
+                  ref={(element) => {
+                    if (element) titleRefs.current.set(task.id, element);
+                    else titleRefs.current.delete(task.id);
+                  }}
+                  className="tasks-title"
+                  type="button"
+                  aria-label={`Inspect task: ${task.title}`}
+                  aria-expanded={false}
+                  title={task.prompt}
+                  data-done={task.status === "done" || undefined}
+                  onClick={() => openDetail(task)}
+                >
+                  {task.title}
+                </button>
+              }
+              desc={<StatusVal task={task} />}
+              on={task.status === "in-progress"}
             >
-              <span className="tasks-dot" style={{ color: status.color }} title={status.label}>
-                {statusGlyph(task.status)}
-              </span>
-              <button
-                ref={(element) => {
-                  if (element) titleRefs.current.set(task.id, element);
-                  else titleRefs.current.delete(task.id);
-                }}
-                className="tasks-title"
-                type="button"
-                aria-label={`Inspect task: ${task.title}`}
-                aria-expanded={false}
-                style={{ color: isDone ? theme.textMuted : theme.text }}
-                onClick={() => openDetail(task)}
-              >
-                {task.title}
-              </button>
-              <span className="tasks-status" style={{ color: status.color }}>
-                {status.label}
-              </span>
               {runButton(task, false)}
               {deleteButton(task, false)}
-            </div>
-          );
-        })}
+            </SetRow>
+          </div>
+        ))}
       </div>
-      {error !== null && confirmDeleteId === null && (
-        <p className="tasks-error" role="alert" style={{ color: theme.error }}>
-          {error}
-        </p>
-      )}
+      {errorNote}
       {confirmation}
-      <div className="tasks-actions">
-        <button
-          ref={runAllRef}
-          className="btn btn-sm btn-primary"
-          type="button"
+      <FormActions>
+        <Pill
+          primary
           disabled={running || !hasRunnable || actionsBlocked}
           title={
             hasRunnable
@@ -470,8 +432,8 @@ export function TasksModal({
           onClick={controller.runAll}
         >
           {isPending("run-all", null) ? "Starting…" : `Run all (${runnable.length})`}
-        </button>
-      </div>
+        </Pill>
+      </FormActions>
     </Modal>
   );
 }

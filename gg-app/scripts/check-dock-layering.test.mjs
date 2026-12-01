@@ -8,7 +8,7 @@ function pane({ inDock = "", besideDock = "", root = "" } = {}) {
     export function Pane() {
       return (
         <div className={\`app agent-pane\${focused ? " pane-focused" : ""}\`}>
-          <WorkspaceHeader />
+          <PaneHeader />
           <Activity mode="visible">
             <div className="conversation-stack">
               <div className="transcript-frame" />

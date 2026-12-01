@@ -287,12 +287,15 @@ it("refreshes separately mounted hubs and forms after save and remove in another
     await screen.findByText(
       connected ? "Saved connection — not remotely verified" : "No saved connection",
     );
-    // Brain bay cards (upstream 0.102.2) mark a connected provider with `is-on`.
-    const card = within(hub.container).getByRole("button", { name: /^Qwen Cloud/ });
-    expect(card.classList.contains("is-on")).toBe(connected);
-    expect(card.getAttribute("aria-label")).toMatch(
-      connected ? /connected with API key$/ : /not connected$/,
+    // Studio provider rows (upstream 0.124) name the action by state and mark a
+    // connected provider's row `on`, with how it is connected underneath.
+    const action = within(hub.container).getByRole("button", { name: /Qwen Cloud/ });
+    expect(action.getAttribute("aria-label")).toBe(
+      `${connected ? "Manage" : "Connect"} Qwen Cloud (Token Plan)`,
     );
+    const row = action.closest(".cs-row");
+    expect(row?.classList.contains("on")).toBe(connected);
+    expect(row?.textContent).toContain(connected ? "Connected with an API key" : "Not connected");
     expect(screen.queryByRole("button", { name: "Remove connection" }) !== null).toBe(connected);
     expect(
       (

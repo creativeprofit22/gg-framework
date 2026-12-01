@@ -20,10 +20,9 @@ import { Badge } from "./Badge";
 import { sourceStyle } from "./source-style";
 import { PRODUCT_DISPLAY_NAME } from "./brand";
 import { ListSkeleton } from "./Skeleton";
-import { useCachedList } from "./useCachedList";
+import { ScreenHead } from "./shell-head";
 import { BackButton } from "./BackButton";
-import { WindowLayoutButton } from "./WindowLayoutButton";
-import { RadioButton } from "./RadioButton";
+import { useCachedList } from "./useCachedList";
 import { NewProjectModal } from "./NewProjectModal";
 import { describeActionFailure, describeOpenFailure, type FailureCopy } from "./open-failure";
 import { PickerError } from "./PickerError";
@@ -78,7 +77,7 @@ interface Props {
    * project list if the path isn't among the discovered projects.
    */
   initialProjectPath?: string | null;
-  /** Shown when the picker is reachable from an open project (enables "back"). */
+  /** Local Fork: returns this pane to where the picker was opened from. */
   onClose?: () => void;
   waitForCatalogReady?: () => Promise<unknown>;
   discoverProjects?: () => Promise<DiscoveredProject[]>;
@@ -88,7 +87,6 @@ interface Props {
   bindProject: (cwd: string, sessionPath?: string) => Promise<unknown>;
   saveProjectsRoot?: (projectsRoot: string) => Promise<unknown>;
   refreshSignal?: number;
-  showWindowControls?: boolean;
 }
 
 /** A stand-in for a project not yet discovered: its folder name and path. */
@@ -114,7 +112,6 @@ export function ProjectPicker({
   bindProject,
   saveProjectsRoot = saveSettings,
   refreshSignal = 0,
-  showWindowControls = true,
 }: Props): React.ReactElement {
   // Both lists are shown at once on a return visit and refreshed quietly
   // (see useCachedList). Discovery failing shows plain words + Details instead
@@ -389,7 +386,10 @@ export function ProjectPicker({
       title: "Open project directly",
     })
       .then((picked) => {
-        if (typeof picked === "string") choose(picked);
+        if (typeof picked !== "string") return;
+        // Removed from the sidebar earlier? Opening it again brings it back.
+        void setProjectHidden(picked, false).catch(() => {});
+        choose(picked);
       })
       .catch((reason: unknown) => {
         setFolderError(describeActionFailure("open the folder picker", reason));
@@ -446,91 +446,96 @@ export function ProjectPicker({
 
   return (
     <div className="picker">
-      <div className="picker-head" data-tauri-drag-region>
-        {/* The page's own controls share the list's column; window controls stay at the edge. */}
-        <div className="picker-head-main" data-tauri-drag-region>
-          {selected ? (
-            <BackButton
-              label="All projects"
-              onClick={() => {
-                setSelected(null);
-                setRenaming(null);
-              }}
-            />
-          ) : onClose ? (
-            <BackButton label="Back" onClick={onClose} />
-          ) : null}
-          <span className="picker-title">{selected ? selected.name : "Choose a project"}</span>
-          {!selected && !loading && <Badge>{projects.length}</Badge>}
-          {!selected && !loading && projects.length > 0 && (
-            <input
-              className="picker-search"
-              type="text"
-              placeholder={"Search projects\u2026"}
-              value={query}
-              onChange={(e) => setQuery(e.target.value)}
-              aria-label="Search projects"
-            />
-          )}
-          <span className="picker-head-actions" data-tauri-drag-region>
+      <ScreenHead
+        title={
+          <>
+            {/* Local Fork: pickers are pane views, so the pane gets its own way back. */}
             {selected ? (
-              <button
-                type="button"
-                className="btn btn-primary btn-sm"
-                disabled={busy}
-                onClick={() => choose(selected.path)}
-              >
-                {"+ New session"}
-              </button>
-            ) : (
-              <>
-                {/* Wide panes show the secondary actions inline; narrow panes
-                    (container query in App.css) fold them into More. */}
-                <span className="picker-actions-wide" data-tauri-drag-region>
-                  <button
-                    className="btn btn-ghost btn-sm"
-                    disabled={busy}
-                    onMouseDown={(e) => e.stopPropagation()}
-                    onClick={addProjectsFolder}
-                  >
-                    {"Add projects folder"}
-                  </button>
-                  <button
-                    className="btn btn-ghost btn-sm"
-                    disabled={busy}
-                    onMouseDown={(e) => e.stopPropagation()}
-                    onClick={openExisting}
-                  >
-                    {"Open project directly"}
-                  </button>
-                </span>
-                <span className="picker-actions-narrow">
-                  <PickerMoreMenu
-                    disabled={busy}
-                    items={[
-                      { label: "Add projects folder", onSelect: addProjectsFolder },
-                      { label: "Open project directly", onSelect: openExisting },
-                    ]}
-                  />
-                </span>
+              <BackButton
+                label="All projects"
+                onClick={() => {
+                  setSelected(null);
+                  setRenaming(null);
+                }}
+              />
+            ) : onClose ? (
+              <BackButton label="Back" onClick={onClose} />
+            ) : null}
+            <span className="picker-title">{selected ? selected.name : "Choose a project"}</span>
+            {!selected && !loading && !projectsError && <Badge>{projects.length}</Badge>}
+          </>
+        }
+        trail={
+          <>
+            {!selected && !loading && projects.length > 0 && (
+              <input
+                className="picker-search"
+                type="text"
+                placeholder={"Search projects\u2026"}
+                value={query}
+                onChange={(e) => setQuery(e.target.value)}
+                aria-label="Search projects"
+              />
+            )}
+            <span className="picker-head-actions">
+              {selected ? (
                 <button
                   type="button"
                   className="btn btn-primary btn-sm"
-                  onClick={() => setShowNew(true)}
+                  disabled={busy}
+                  onClick={() => choose(selected.path)}
                 >
-                  {"+ New project"}
+                  {"+ New session"}
                 </button>
-              </>
-            )}
-          </span>
-        </div>
-        {showWindowControls && (
-          <span className="picker-head-window" data-tauri-drag-region>
-            <RadioButton />
-            <WindowLayoutButton />
-          </span>
-        )}
-      </div>
+              ) : (
+                <>
+                  {/* Local Fork: wide heads show both folder actions inline;
+                      narrow ones fold them into More (WorkspaceShell.css). */}
+                  <span className="picker-actions-wide">
+                    <button
+                      type="button"
+                      className="btn btn-ghost btn-sm"
+                      disabled={busy}
+                      onMouseDown={(e) => e.stopPropagation()}
+                      onClick={addProjectsFolder}
+                    >
+                      {"Add projects folder"}
+                    </button>
+                    <button
+                      type="button"
+                      className="btn btn-ghost btn-sm"
+                      disabled={busy}
+                      onMouseDown={(e) => e.stopPropagation()}
+                      onClick={openExisting}
+                    >
+                      {"Open project directly"}
+                    </button>
+                  </span>
+                  <span className="picker-actions-narrow">
+                    <PickerMoreMenu
+                      disabled={busy}
+                      items={[
+                        { label: "Add projects folder", onSelect: addProjectsFolder },
+                        { label: "Open project directly", onSelect: openExisting },
+                      ]}
+                    />
+                  </span>
+                  <button
+                    type="button"
+                    className="btn btn-primary btn-sm"
+                    aria-label="+ New project"
+                    onClick={() => setShowNew(true)}
+                  >
+                    <span>
+                      + New<span className="head-long"> project</span>
+                    </span>
+                  </button>
+                </>
+              )}
+            </span>
+          </>
+        }
+      />
 
       {!selected ? (
         <div className="picker-list">
@@ -597,12 +602,8 @@ export function ProjectPicker({
                     {/* Where the project comes from, as tinted glass pills. */}
                     <span className="picker-sources">
                       {p.sources.map((s) => {
-                        const { label, color } = sourceStyle(s);
-                        return (
-                          <Badge key={s} color={color}>
-                            {label}
-                          </Badge>
-                        );
+                        const { label } = sourceStyle(s);
+                        return <Badge key={s}>{label}</Badge>;
                       })}
                     </span>
                   </button>
@@ -730,10 +731,7 @@ export function ProjectPicker({
                         </span>
                         <span className="picker-meta" style={{ color: theme.textMuted }}>
                           {isForeignSession(s) && (
-                            <Badge
-                              className="picker-source-tag"
-                              color={sourceStyle(s.source ?? "").color}
-                            >
+                            <Badge className="picker-source-tag">
                               {sourceStyle(s.source ?? "").label}
                             </Badge>
                           )}

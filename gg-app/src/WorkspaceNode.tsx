@@ -8,7 +8,7 @@ import {
   SquareSplitHorizontalIcon,
   SquareSplitVerticalIcon,
 } from "./phosphor-icons";
-import { AgentPane, type AgentPaneProps } from "./AgentPane";
+import { AgentPane, type AgentPaneProps, type PreviewHost } from "./AgentPane";
 import { PaneDropOverlay, PANE_DRAG_MIME } from "./PaneDropOverlay";
 import { PRIMARY_PANE_ID } from "./pane-routing";
 import { PaneSwapButton } from "./PaneSwapButton";
@@ -47,6 +47,8 @@ export interface WorkspaceNodeProps {
   hoveredPaneDrop: { targetPaneId: WorkspacePaneId; placement: PanePlacement } | null;
   dragInstructionsId: string;
   renderPane?: (props: AgentPaneProps) => React.ReactNode;
+  /** Local Fork: the window's preview aside; only the primary pane uses it. */
+  previewHost?: PreviewHost;
   onFocusPane: (paneId: WorkspacePaneId) => void;
   onSnapshot: NonNullable<AgentPaneProps["onSnapshot"]>;
   onGenerationChange: (paneId: WorkspacePaneId, generation: number) => void;
@@ -82,6 +84,18 @@ function isPaneDragHandle(target: EventTarget | null): boolean {
 
 export function WorkspaceNode({ path = [], ...props }: WorkspaceNodeProps): React.ReactElement {
   const { paneGeometry, dividerGeometry } = workspaceGeometry(props.node, path);
+  // Local Fork: reading order (top, then left) for a narrow window, where panes stack.
+  const stackOrder = new Map(
+    [...paneGeometry.entries()]
+      .sort(
+        ([, a], [, b]) =>
+          a.rect.top.percent - b.rect.top.percent ||
+          a.rect.top.pixels - b.rect.top.pixels ||
+          a.rect.left.percent - b.rect.left.percent ||
+          a.rect.left.pixels - b.rect.left.pixels,
+      )
+      .map(([paneId], index) => [paneId, index]),
+  );
 
   return (
     <>
@@ -91,7 +105,7 @@ export function WorkspaceNode({ path = [], ...props }: WorkspaceNodeProps): Reac
           <WorkspaceAgentLeaf
             key={`pane:${paneId}`}
             paneId={paneId}
-            style={rectStyle(geometry.rect)}
+            style={{ ...rectStyle(geometry.rect), order: stackOrder.get(paneId) ?? 0 }}
             {...props}
           />
         ) : null;
@@ -150,6 +164,7 @@ function WorkspaceAgentLeaf({
   hoveredPaneDrop,
   dragInstructionsId,
   renderPane,
+  previewHost,
   onFocusPane,
   onSnapshot,
   onGenerationChange,
@@ -206,6 +221,7 @@ function WorkspaceAgentLeaf({
     registerSwapViewState: swaps?.registerViewState,
     preserveWorkspaceFocus: swaps?.preserveFocus,
     paneChromeSlotRef: setChromeSlot,
+    ...(paneId === PRIMARY_PANE_ID && previewHost ? { previewHost } : {}),
   };
 
   const registerHost = swaps?.registerHost;

@@ -28,86 +28,52 @@
   line-height: 1.45;
 }
 
-/* Home and What's new title: the fork's "Supah Coder" lettering (HomeTitle.tsx)
-   is 285×48 art px, wider than upstream's 201×39 "GG Coder", so it drops to 1×
-   sooner to stay inside narrow windows. */
-.home-title-art {
-  width: calc(285px * var(--title-scale));
-  height: calc(48px * var(--title-scale));
-}
-@media (max-width: 639px), (max-height: 420px) {
-  .home-title {
-    --title-scale: 1;
-  }
-}
-.wn-lounge .wn-lounge-title {
-  width: calc(285px * 2);
-  height: calc(48px * 2);
-}
-@media (max-width: 639px) {
-  .wn-lounge .wn-lounge-title {
-    width: 285px;
-    height: 48px;
-  }
-}
-
-/* What's new source tabs (WhatsNewWindow.tsx) on the lounge's board: the board
-   stacks the tablist over its scroller, and the tabs take the lounge's m5x7
-   lettering and gold accent instead of the app's sans pills. */
+/* What's new source tabs (WhatsNewWindow.tsx): Upstream, Local Fork and
+   Decisions over the board's scroller. Studio's quiet underline tabs: muted
+   words, the selected one in full ink over an accent rule. */
 .wn-lounge .wn-board {
   flex-direction: column;
 }
 .wn-lounge .whatsnew-tabs {
-  margin: var(--wn-px) var(--wn-px) 0;
-  padding: 0 calc(var(--wn-px) * 7);
-  border-bottom: var(--wn-px) solid #4e343f;
+  margin: 0;
+  padding: 0 var(--space-5);
+  border-bottom: 1px solid var(--border);
 }
 .wn-lounge .whatsnew-tab {
-  min-height: calc(var(--wn-px) * 16);
-  padding: calc(var(--wn-px) * 2) calc(var(--wn-px) * 6);
-  border-bottom-width: var(--wn-px);
-  color: #c9a08c;
-  font-family: "m5x7", monospace;
-  font-size: calc(var(--wn-px) * 16);
-  font-weight: 400;
-  line-height: calc(var(--wn-px) * 12);
+  min-height: 32px;
+  padding: var(--space-2) var(--space-5);
+  border-bottom-width: 2px;
+  color: var(--text-muted);
+  font-family: var(--sans);
+  font-size: var(--fs-sm);
+  font-weight: 500;
 }
 .wn-lounge .whatsnew-tab:hover,
 .wn-lounge .whatsnew-tab[aria-selected="true"] {
-  color: var(--wn-cream);
-  font-weight: 400;
+  color: var(--text);
 }
 .wn-lounge .whatsnew-tab[aria-selected="true"] {
-  border-bottom-color: var(--wn-gold);
+  border-bottom-color: var(--primary);
 }
 .wn-lounge .whatsnew-tab:focus-visible {
-  outline: var(--wn-px) solid var(--wn-gold);
-}
-.wn-lounge .whatsnew-unread-dot {
-  width: calc(var(--wn-px) * 3);
-  height: calc(var(--wn-px) * 3);
-  border-radius: 0;
+  outline: 2px solid var(--primary);
+  outline-offset: -2px;
 }
 .wn-lounge .whatsnew-empty {
-  color: var(--wn-text);
-  font-size: inherit;
-  line-height: inherit;
+  color: var(--text-secondary);
 }
 @media (forced-colors: active) {
   .wn-lounge .whatsnew-tab[aria-selected="true"] {
     border-bottom-color: Highlight;
   }
 }
-/* Narrow windows: the three source names don't fit the board at 2× m5x7, so
-   the tabs drop to the font's native 1× size (still whole art pixels). */
+/* Narrow windows: the three source names stay on one line. */
 @media (max-width: 479px) {
   .wn-lounge .whatsnew-tabs {
-    padding: 0 calc(var(--wn-px) * 3);
+    padding: 0 var(--space-2);
   }
   .wn-lounge .whatsnew-tab {
-    padding-inline: calc(var(--wn-px) * 3);
-    font-size: calc(var(--wn-px) * 8);
-    line-height: calc(var(--wn-px) * 6);
+    padding-inline: var(--space-3);
     white-space: nowrap;
   }
 }

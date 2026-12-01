@@ -1,0 +1,126 @@
+// @vitest-environment jsdom
+import { render, screen, waitFor, within } from "@testing-library/react";
+import { describe, expect, it, vi } from "vitest";
+import type * as AgentModule from "./agent";
+import { AgentPane } from "./AgentPane";
+import {
+  target,
+  agentState,
+  projectTask,
+  client,
+  installAgentPaneHooks,
+} from "./test-support/agent-pane-harness";
+// Vitest hoists vi.mock only from the test file itself; the factories live in the harness.
+vi.mock("./ProgrammaticChat", async (importOriginal) =>
+  (await import("./test-support/agent-pane-harness")).programmaticChatModuleMock(importOriginal),
+);
+vi.mock("@tauri-apps/api/core", async () =>
+  (await import("./test-support/agent-pane-harness")).tauriCoreModuleMock(),
+);
+vi.mock("@tauri-apps/api/webview", async () =>
+  (await import("./test-support/agent-pane-harness")).tauriWebviewModuleMock(),
+);
+vi.mock("@tauri-apps/plugin-dialog", async () =>
+  (await import("./test-support/agent-pane-harness")).tauriDialogModuleMock(),
+);
+vi.mock("@tauri-apps/api/webviewWindow", async () =>
+  (await import("./test-support/agent-pane-harness")).tauriWebviewWindowModuleMock(),
+);
+vi.mock("./useKenMentor", async (importOriginal) =>
+  (await import("./test-support/agent-pane-harness")).kenMentorModuleMock(importOriginal),
+);
+vi.mock("./useProgress", async (importOriginal) =>
+  (await import("./test-support/agent-pane-harness")).progressModuleMock(importOriginal),
+);
+vi.mock("./useAgentEvents", async (importOriginal) =>
+  (await import("./test-support/agent-pane-harness")).agentEventsModuleMock(importOriginal),
+);
+vi.mock("./SettingsScreen", async () =>
+  (await import("./test-support/agent-pane-harness")).settingsScreenModuleMock(),
+);
+vi.mock("./ProjectPicker", async () =>
+  (await import("./test-support/agent-pane-harness")).projectPickerModuleMock(),
+);
+vi.mock("./update", async () =>
+  (await import("./test-support/agent-pane-harness")).updateModuleMock(),
+);
+vi.mock("./build-info", async () =>
+  (await import("./test-support/agent-pane-harness")).buildInfoModuleMock(),
+);
+vi.mock("./sounds", async () =>
+  (await import("./test-support/agent-pane-harness")).soundsModuleMock(),
+);
+vi.mock("./toast", async (importOriginal) =>
+  (await import("./test-support/agent-pane-harness")).toastModuleMock(importOriginal),
+);
+vi.mock("./agent", async (importOriginal) =>
+  (await import("./test-support/agent-pane-harness")).agentModuleMock(importOriginal),
+);
+
+installAgentPaneHooks();
+
+const commitCommand: AgentModule.SlashCommand = {
+  name: "commit",
+  aliases: [],
+  description: "Commit changes",
+  source: "built-in",
+  input: { text: "optional", references: "optional", attachments: "optional" },
+};
+
+// Local Fork inventory: every pane's header keeps these controls through upstream syncs.
+describe.each([
+  { kind: "primary" as const, paneId: "primary" },
+  { kind: "auxiliary" as const, paneId: "pane-2" },
+])("Local Fork pane header ($kind pane)", ({ kind, paneId }) => {
+  it("shows New chat, Notes, Tasks with its pending count, Commit and both dial options", async () => {
+    const pane = client(paneId, 1);
+    vi.mocked(pane.listCommands).mockResolvedValue([commitCommand]);
+    vi.mocked(pane.listTasks).mockResolvedValue([
+      projectTask,
+      { ...projectTask, id: "task-2" },
+      { ...projectTask, id: "task-3", status: "done" },
+    ]);
+    vi.mocked(pane.getState).mockResolvedValue({
+      ...agentState("azure:gpt-test"),
+      isGitRepo: true,
+      gitDirtyFileCount: 3,
+    });
+    const { container } = render(
+      <AgentPane client={pane} target={target} paneId={paneId} kind={kind} />,
+    );
+
+    const actions = await screen.findByRole("group", { name: "Workspace actions" });
+    expect(within(actions).getByRole("button", { name: "New session" })).toBeTruthy();
+    expect(within(actions).getByRole("button", { name: /^Notes/u })).toBeTruthy();
+    expect(await within(actions).findByRole("button", { name: "Tasks, 2 pending" })).toBeTruthy();
+    expect(await screen.findByRole("button", { name: "Commit 3 files" })).toBeTruthy();
+    expect(screen.queryByRole("button", { name: "Initialize Git" })).toBeNull();
+
+    // The closed dial ring is inert, so read its options from their markers.
+    const options = Array.from(
+      container.querySelectorAll<HTMLElement>(".action-dial-ring [data-dial-option]"),
+    ).map((item) => item.getAttribute("aria-label"));
+    expect(options).toEqual(expect.arrayContaining(["Opportunities", "Post-check"]));
+    expect(screen.getByRole("button", { name: "Opportunities" })).toBeTruthy();
+  });
+
+  it("offers Initialize Git instead of Commit outside a repository", async () => {
+    const pane = client(`${paneId}-no-git`, 1);
+    vi.mocked(pane.listCommands).mockResolvedValue([commitCommand]);
+    vi.mocked(pane.getState).mockResolvedValue({
+      ...agentState("azure:gpt-test"),
+      isGitRepo: false,
+    });
+    render(<AgentPane client={pane} target={target} paneId={paneId} kind={kind} />);
+
+    expect(await screen.findByRole("button", { name: "Initialize Git" })).toBeTruthy();
+    expect(screen.queryByRole("button", { name: /^Commit/u })).toBeNull();
+    await waitFor(() =>
+      expect(
+        within(screen.getByRole("group", { name: "Workspace actions" })).getByRole("button", {
+          name: "Tasks",
+        }),
+      ).toBeTruthy(),
+    );
+  });
+});

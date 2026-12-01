@@ -2,26 +2,22 @@
 import { afterEach, describe, expect, it, vi } from "vitest";
 import { act, cleanup, fireEvent, render, screen } from "@testing-library/react";
 
+const mcpClientStub = vi.hoisted(() => ({}) as McpPaneClient);
+
 // Each page is exercised by its own tests; here they are stand-ins, so this
 // file covers only the screen: the header, the tabs, and Back.
-vi.mock("./SettingsModal", () => ({ SettingsModal: () => <p>general page</p> }));
-vi.mock("./McpModal", () => ({ McpModal: () => <p>mcp page</p> }));
-vi.mock("./SteroidsModal", () => ({ SteroidsModal: () => <p>steroids page</p> }));
+// Local Fork: General is the embedded SettingsModal panel, and MCP takes the
+// pane-bound client.
+vi.mock("./SettingsModal", () => ({ SettingsModal: () => <p>general panel</p> }));
+vi.mock("./McpPage", () => ({
+  McpPage: ({ client }: { client: unknown }) => (
+    <p>{client === mcpClientStub ? "mcp page: pane client" : "mcp page"}</p>
+  ),
+}));
+vi.mock("./SteroidsPage", () => ({ SteroidsPage: () => <p>steroids page</p> }));
 vi.mock("./AboutPage", () => ({ AboutPage: () => <p>about page</p> }));
-vi.mock("./TelegramSettingsModal", () => ({ TelegramSettingsModal: () => <p>telegram setup</p> }));
-vi.mock("./LoginScreen", async () => {
-  const { SettingsHeaderStatus } = await import("./settings-header");
-  return {
-    LoginScreen: () => (
-      <>
-        <SettingsHeaderStatus>
-          <span>3 connected</span>
-        </SettingsHeaderStatus>
-        <p>providers page</p>
-      </>
-    ),
-  };
-});
+
+vi.mock("./LoginScreen", () => ({ LoginScreen: () => <p>providers page</p> }));
 vi.mock("./agent", () => ({
   waitForReady: () => Promise.resolve(),
   hasModelSource: () => Promise.resolve(false),
@@ -31,14 +27,15 @@ vi.mock("./agent", () => ({
   setRemoteActive: vi.fn(),
   getSteroidsStatus: () => Promise.resolve({ installed: true, connected: true }),
   onSteroidsChange: () => () => {},
+  getTelegramStatus: () => Promise.resolve({ configured: false }),
+  saveTelegramConfig: vi.fn(),
+  openUrl: vi.fn(),
 }));
 
 import { getServeStatus } from "./agent";
 import { SETTINGS_PAGE_WAIT_MS } from "./settings-ready";
 import { SettingsScreen } from "./SettingsScreen";
-import type { McpPaneClient } from "./McpModal";
-
-const mcpClientStub = {} as McpPaneClient;
+import type { McpPaneClient } from "./McpPage";
 
 afterEach(() => {
   cleanup();
@@ -68,13 +65,13 @@ describe("SettingsScreen", () => {
     await renderScreen();
 
     expect(heading()).toBe("General");
-    expect(screen.getByText("general page")).toBeTruthy();
+    expect(screen.getByText("general panel")).toBeTruthy();
 
     fireEvent.click(screen.getByRole("tab", { name: "MCP" }));
 
     expect(heading()).toBe("MCP");
-    expect(screen.getByText("mcp page")).toBeTruthy();
-    expect(screen.queryByText("general page")).toBeNull();
+    expect(screen.getByText("mcp page: pane client")).toBeTruthy();
+    expect(screen.queryByText("general panel")).toBeNull();
   });
 
   it("opens on the requested tab", async () => {
@@ -84,17 +81,6 @@ describe("SettingsScreen", () => {
     expect(screen.getByRole("tab", { name: "Steroids" }).getAttribute("aria-selected")).toBe(
       "true",
     );
-  });
-
-  it("shows a page's status in the header only while that page is open", async () => {
-    await renderScreen();
-    expect(screen.queryByText("3 connected")).toBeNull();
-
-    fireEvent.click(screen.getByRole("tab", { name: "AI Providers" }));
-    expect(screen.getByText("3 connected")).toBeTruthy();
-
-    fireEvent.click(screen.getByRole("tab", { name: "General" }));
-    expect(screen.queryByText("3 connected")).toBeNull();
   });
 
   it("holds a page back until its first load lands, so it never paints half-loaded", async () => {
@@ -115,7 +101,7 @@ describe("SettingsScreen", () => {
     });
 
     expect(waiting()).toBe(false);
-    expect(document.querySelector(".picker-head")?.textContent).toContain("Live");
+    expect(screen.getByText("Live")).toBeTruthy();
   });
 
   it("stops waiting on a slow page and lets its own loading state show", async () => {
@@ -137,41 +123,32 @@ describe("SettingsScreen", () => {
     expect(waiting()).toBe(false);
   });
 
-  it("puts Remote's state and its start button in the header bar", async () => {
+  it("lays Remote out as rows: the bot's setup, then serving with its state", async () => {
     await renderScreen({ initialTab: "remote" });
 
     expect(heading()).toBe("Remote");
-    const header = document.querySelector(".picker-head");
-    expect(header?.textContent).toContain("Off");
+    expect(document.querySelector(".cs-head button")).toBeNull();
     const start = screen.getByRole("button", { name: "Start serving" });
-    // In the header bar's right-aligned action group, not the page body.
-    expect(start.closest(".settings-head-actions")).not.toBeNull();
+    expect(start.closest(".cs-row")?.textContent).toContain("Off");
     // No bot configured yet: serving cannot start, and the hover says why.
     expect(start.hasAttribute("disabled")).toBe(true);
     expect(start.getAttribute("title")).toBe("Save your bot first");
-    expect(screen.getByText("telegram setup")).toBeTruthy();
+    expect(screen.getByRole("textbox", { name: "Bot token" })).toBeTruthy();
   });
 
-  it("leaves the header's action slot empty on General", async () => {
+  it("shows the fork's General panel and hands the pane's client to MCP", async () => {
     await renderScreen();
-    expect(heading()).toBe("General");
-    // Save folder lives beside its field (see SettingsModal.test.tsx).
-    expect(document.querySelector(".settings-head-actions")?.childElementCount).toBe(0);
-  });
-
-  it("clears a page's header buttons when another tab opens", async () => {
-    await renderScreen({ initialTab: "remote" });
-    expect(screen.queryByRole("button", { name: "Start serving" })).not.toBeNull();
+    expect(screen.getByText("general panel")).toBeTruthy();
 
     fireEvent.click(screen.getByRole("tab", { name: "MCP" }));
 
-    expect(screen.queryByRole("button", { name: "Start serving" })).toBeNull();
+    expect(screen.getByText("mcp page: pane client")).toBeTruthy();
   });
 
   it("ends with the About tab", async () => {
     await renderScreen();
     const tabs = screen.getAllByRole("tab");
-    expect(tabs[tabs.length - 1]?.getAttribute("aria-label")).toBe("About");
+    expect(tabs[tabs.length - 1]?.textContent).toBe("About");
 
     fireEvent.click(screen.getByRole("tab", { name: "About" }));
 

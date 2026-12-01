@@ -24,17 +24,9 @@ export function AzureConnectionSettings({ onConnectionChanged }: Props): React.R
           </p>
         </div>
         {formState.pending === "loading" ? (
-          <Badge color={theme.textMuted}>Checking</Badge>
+          <Badge>Checking</Badge>
         ) : (
-          <Badge
-            color={
-              formState.connected
-                ? theme.success
-                : formState.environmentManaged
-                  ? theme.info
-                  : theme.textMuted
-            }
-          >
+          <Badge>
             {formState.connected
               ? "Connected"
               : formState.environmentManaged

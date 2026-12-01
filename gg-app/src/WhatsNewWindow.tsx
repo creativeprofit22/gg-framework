@@ -17,6 +17,7 @@ import { availableWhatsNewFeeds, type WhatsNewEntry } from "./whats-new";
 import { shortDate, type WhatsNewMode } from "./whatsnew-content";
 import { LoungeStories, WhatsNewLounge } from "./WhatsNewLounge";
 import { releaseText } from "./WhatsNewParts";
+import { StudioIcon } from "./studio-icons";
 import "./WhatsNew.css";
 
 export { releaseText } from "./WhatsNewParts";
@@ -412,7 +413,7 @@ export function WhatsNewWindow({
       />
       <button className="wn-close" type="button" aria-label="Close" title="Close" onClick={close}>
         {/* A 5×5 pixel x, drawn rather than typed so it sits dead centre. */}
-        <span className="wn-close-x" aria-hidden="true" />
+        <StudioIcon name="x" />
       </button>
     </div>
   );

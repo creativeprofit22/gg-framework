@@ -138,11 +138,13 @@ describe("TrophyUnlock in split panes", () => {
         keyScope={() => earning}
       />,
     );
-    // Let the charge and spin play out so the card goes live, then dismiss it.
+    // Let the cup print itself out, then dismiss the card. (Upstream 0.124
+    // replaced the charge/spin stage and its `.tu-wrap[data-flat]` with a
+    // plain `.tu-card` that is live from the start.)
     act(() => {
       vi.advanceTimersByTime(5000);
     });
-    expect(document.querySelector(".tu-wrap[data-flat]")).not.toBeNull();
+    expect(document.querySelector(".trophy-unlock .tu-card")).not.toBeNull();
     fireEvent.click(screen.getByRole("button", { name: "Dismiss" }));
     await act(async () => {
       await Promise.resolve();

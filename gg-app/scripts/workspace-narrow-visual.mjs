@@ -215,7 +215,7 @@ async function verifyPromptControls(page, width, mode, screenshot, outputDir, sc
       failures.push(`${label}: ${error.message}`);
       if (label.startsWith("Continuation cancel")) {
         const cancel = page
-          .locator(".modal-actions")
+          .locator(".continuation-confirmation")
           .getByRole("button", { name: "Cancel", exact: true });
         if (await cancel.count()) await cancel.evaluate((element) => element.click());
       }
@@ -291,7 +291,7 @@ async function verifyPromptControls(page, width, mode, screenshot, outputDir, sc
         initial === "stable" ? "experimental" : "stable",
       );
       const cancel = page
-        .locator(".modal-actions")
+        .locator(".continuation-confirmation")
         .getByRole("button", { name: "Cancel", exact: true });
       await assertControlReachable(cancel, `${mode} continuation Cancel`);
       await page.keyboard.press("Enter");

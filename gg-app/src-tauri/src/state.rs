@@ -483,6 +483,14 @@ pub(crate) struct EventStreamClient(pub(crate) reqwest::Client);
 #[derive(Default)]
 pub(crate) struct AppExiting(pub(crate) AtomicBool);
 
+impl AppExiting {
+    /// Mark the quit; true only for the first caller, so the quit work runs
+    /// once whichever exit event arrives first.
+    pub(crate) fn begin(&self) -> bool {
+        !self.0.swap(true, std::sync::atomic::Ordering::SeqCst)
+    }
+}
+
 /// One window's active target (mode, cwd, and optional session), returned by
 /// `window_restore_target` so the webview can recover without showing Home.
 #[derive(Clone, serde::Serialize)]
@@ -1283,5 +1291,13 @@ mod tests {
         assert!(remove_copy_operation(&mut copies, "main", "copy-id").is_some());
         assert!(copies.operations.is_empty());
         assert!(copies.target_owners.is_empty());
+    }
+
+    #[test]
+    fn the_quit_work_runs_once_whichever_exit_event_comes_first() {
+        let exiting = AppExiting::default();
+        assert!(exiting.begin());
+        assert!(!exiting.begin());
+        assert!(exiting.0.load(std::sync::atomic::Ordering::SeqCst));
     }
 }

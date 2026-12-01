@@ -49,8 +49,11 @@ const allowedDockSiblings = [(el) => el.classes.includes("conversation-stack")];
  */
 const allowedRootChildren = [
   (el) => el.tag === "Activity",
-  (el) => el.tag === "WorkspaceHeader",
-  (el) => el.tag === "Confetti",
+  // Local Fork (0.124): each pane's own header row sits at the top of the pane.
+  (el) => el.tag === "PaneHeader",
+  // The conversation fills the pane; the dock floats over its bottom.
+  (el) => el.classes.includes("conversation-stack"),
+  (el) => el.classes.length === 1 && el.classes[0] === "dock",
   (el) => el.tag === "Toaster",
   (el) => /Modal$/.test(el.tag),
   (el) => el.classes.includes("visually-hidden") || el.classes.includes("sr-only"),
@@ -185,6 +188,12 @@ export function checkDockLayering(source, fileName = "AgentPane.tsx") {
     for (const sibling of renderedChildren(dockParent, sourceFile)) {
       if (sibling.node === dock.node || allowedDockSiblings.some((allow) => allow(sibling)))
         continue;
+      // The dock may sit directly in the pane root (no goal-world wrapper since
+      // 0.124); root children known to stay out of its band are fine beside it.
+      const rootPane =
+        dockParent.classes?.includes?.("agent-pane") ||
+        describe(dockParent, sourceFile).classes.includes("agent-pane");
+      if (rootPane && allowedRootChildren.some((allow) => allow(sibling))) continue;
       problems.push(
         `${at(sibling)}: <${sibling.tag}${sibling.classes.length ? ` className="${sibling.classes.join(" ")}"` : ""}> ` +
           `is a sibling of the floating dock (${at(dock)}) and would be hidden underneath it. ` +

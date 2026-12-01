@@ -14,6 +14,7 @@ import { useDeckEscape } from "./deck-escape";
 import { GitPanel } from "./GitPanel";
 import { EmbeddedModal } from "./modal-embed";
 import { Icon } from "./icons";
+import { PaperclipIcon } from "./phosphor-icons";
 import { modelDisplayName } from "./model-name";
 import { ModelPanel, type SecondAgent } from "./ModelPanel";
 import type { ProjectHealth } from "./project-health";
@@ -24,6 +25,7 @@ import { TrophiesPanel } from "./TrophiesPanel";
 import { UsagePanel } from "./UsagePanel";
 import { useRadio, type Radio } from "./useRadio";
 import { pluralize } from "./workspace-title";
+import { RowsSkeleton } from "./Skeleton";
 
 export { UNPUSHED_BRANCH_NOTE, gitHubOpenTarget } from "./GitPanel";
 
@@ -108,6 +110,8 @@ export interface DeckProps {
   tools: Partial<Record<DeckToolId, DeckTool>>;
   /** Runs `/commit` in the chat; the Git panel offers it when a branch switch is blocked by changes. */
   onCommitFirst?: () => void;
+  /** Attach files to the next message: the footer's first key. */
+  onAttach?: () => void;
 }
 
 /**
@@ -244,6 +248,7 @@ function Rail({
   radio,
   toggle,
   menu,
+  onAttach,
 }: DeckProps & {
   radio: Radio;
   toggle: (id: DeckPanelId, event: React.MouseEvent<HTMLElement>) => void;
@@ -265,6 +270,17 @@ function Rail({
 
   return (
     <div className="deck-rail" aria-label="Readouts">
+      {onAttach && (
+        <button
+          type="button"
+          className="key rail-key key-icon attach-key"
+          title="Attach files"
+          aria-label="Attach files"
+          onClick={onAttach}
+        >
+          <PaperclipIcon size={15} />
+        </button>
+      )}
       {showGit && branch && (
         <button
           type="button"
@@ -548,7 +564,7 @@ export function TasksPanel({
           </button>
         </div>
       )}
-      <ul className="deck-list deck-rows">
+      <ul className="deck-list deck-rows bg-tasks">
         {tasks.map((task) => {
           const live = isBackgroundTaskRunning(task);
           const first = task.command.split("\n")[0] ?? task.command;
@@ -593,7 +609,9 @@ function RadioPanel({ radio, onClose }: { radio: Radio; onClose: () => void }): 
     <div className="deck-panel">
       <PanelHead title="Radio" meta={current !== null ? "Playing" : undefined} onClose={onClose} />
       <div className="deck-list radio-list" role="listbox" aria-label="Stations">
-        {stations.length === 0 && <p className="deck-note">Loading stations{"\u2026"}</p>}
+        {stations.length === 0 && (
+          <RowsSkeleton rows={6} lead={false} trail={false} label="Loading stations…" />
+        )}
         {stations.map((station) => (
           <div
             key={station.id}

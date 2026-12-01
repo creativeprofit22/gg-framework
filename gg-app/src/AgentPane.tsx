@@ -6,7 +6,6 @@ import {
   isPendingAskSnapshot,
 } from "@kenkaiiii/gg-core/desktop-session-ux";
 import {
-  Activity,
   createElement,
   lazy,
   memo,
@@ -31,7 +30,6 @@ import { WorkingBeam } from "./WorkingBeam";
 import { ChatErrorNotice } from "./ChatErrorNotice";
 import { showScreen } from "./view-transition";
 import { nextDockHeight } from "./dock-height";
-import { finishEntrances } from "./finish-entrances";
 import { parseProjectHealth } from "./project-health";
 import { activeChatErrorId, readChatError, type ChatErrorItem } from "./chat-error";
 import { usePaneSwapViewState, type RegisterPaneSwapViewState } from "./usePaneSwapViewState";
@@ -43,7 +41,13 @@ import { sendKeyAction } from "./send-key";
 import { LivePreviewPanel } from "./LivePreviewPanel";
 import { livePreviewAvailable, START_DEV_SERVER_PROMPT } from "./livePreviewAvailable";
 import { useLivePreview } from "./useLivePreview";
-import { chatTitle } from "./chat-title";
+import { chatTitle, firstPromptTitle, firstUserPrompt } from "./chat-title";
+import { createPortal } from "react-dom";
+import { AppPreview, type PickedOnPage } from "./AppPreview";
+import { useAppPreview } from "./useAppPreview";
+import { devUrlFor, pickedLabel } from "./preview-pages";
+import { draftKey, useSessionDrafts } from "./session-drafts";
+import { markRead, markUnread } from "./session-unread";
 import { pageKeyDirection, shouldPageTranscript, transcriptPageStep } from "./transcript-page-keys";
 import { pinAfterScroll, pinAfterWheel } from "./transcript-pin";
 import {
@@ -63,6 +67,7 @@ import {
   createPaneAgentClient,
   isSwitchModelError,
   newWindow,
+  openProjectPath,
   parseContextProfileEligibility,
   focusWindowByOffset,
   arrangeAllWindows,
@@ -77,7 +82,6 @@ import {
   setWindowTitle,
   getDroppedPathInfo,
   readDroppedFileAttachment,
-  openImageDataUrl,
   type AgentState,
   type WorkspaceMode,
   type ChatAgentId,
@@ -104,6 +108,10 @@ import {
   resumeGoal,
   setCritterModel,
   type AttachmentChip,
+  type PromptMeta,
+  type SessionStatus,
+  type WindowSessionMode,
+  reportWindowSession,
 } from "./agent";
 import { createSafeTauriUnlisten, type SafeTauriUnlisten } from "./tauri-listener";
 import { ActivityBar } from "./ActivityBar";
@@ -111,43 +119,31 @@ import { KenActivityBar } from "./KenActivityBar";
 import { useTaskActivity } from "./useTaskActivity";
 import { useKenMentor } from "./useKenMentor";
 import { useAutopilot } from "./useAutopilot";
-import { useAgentEvents, type RunEnd } from "./useAgentEvents";
+import { useAgentEvents } from "./useAgentEvents";
 import { HookNotice, type HookKind, type VerificationReason } from "./HookNotice";
 import { PlanDecisionNotice, type PlanDecision } from "./PlanDecisionNotice";
 import { StreamingMarkdown } from "./StreamingMarkdown";
 import { createLiveTextStore, LiveTextContext, useLiveText } from "./live-text";
-import { LiveToolPanel, type LiveToolEntry } from "./LiveToolPanel";
+import { LiveToolPanel } from "./LiveToolPanel";
 import { SubAgentFeed, type SubAgentLine } from "./SubAgentFeed";
-import { CritterFloor, collectFloorAgents, type CritterGroup } from "./CritterFloor";
-import { COORDINATOR_KEY, goalViewFor } from "./goal-world-agents";
+import { collectFloorAgents, type CritterGroup } from "./floor-agents";
+import { AsciiLane } from "./AsciiLane";
+import { CritterMark } from "./CritterMark";
+import { KEN_CRITTER } from "./KenPowerBanner";
+import { openImage } from "./ImageViewer";
+import { emptyTranscriptStatus } from "./transcript-status";
 import {
+  COORDINATOR_KEY,
   EMPTY_TALLY,
-  blockingAsk,
   coordinatorAtWork,
   floorPhase,
   tallyGoal,
   type GoalTally,
 } from "./goal-progress";
-import { latestKenLine } from "./goal-ken-talk";
-import { kenStatusOf, lastRunOf } from "./goal-ken-status";
-import type { Item as GoalTranscriptItem, ShellItem } from "./transcript-item";
+import type { LiveToolEntry, ShellItem } from "./transcript-item";
 import { ShellBlock } from "./ShellBlock";
 import type { ShellActions } from "./useShellRuns";
-import {
-  FINISH_SETTLE_MS,
-  goalFinishOf,
-  goalIsQuiet,
-  openStretch,
-  recordRun,
-  type GoalFinish,
-  type GoalRun,
-} from "./goal-finish";
-import { dropHiddenFocus } from "./hidden-focus";
 import { GoalSettingsModal } from "./GoalSettingsModal";
-// The farm loads on demand; it is only needed once a goal has started.
-const GoalWorld = lazy(() =>
-  import("./GoalWorld").then((module) => ({ default: module.GoalWorld })),
-);
 import { CompactionNotice } from "./CompactionNotice";
 import { ModelSelect } from "./ModelSelect";
 import { SlashMenu } from "./SlashMenu";
@@ -177,7 +173,6 @@ import { ChecklistScreen, type ChecklistLoad, type ChecklistNotice } from "./Che
 import { ProjectNotes, type ProjectNotesPromptActions } from "./ProjectNotes";
 import { MemoryModal } from "./MemoryModal";
 import { ShimmerText } from "./ShimmerText";
-import { WakeScreen } from "./WakeScreen";
 import { MotionStarters } from "./MotionStarters";
 import { ComposerStarters } from "./ComposerStarters";
 import { CHAT_STARTERS, CODE_STARTERS, TASKS_DRAFT_PROMPT } from "./session-starters";
@@ -189,9 +184,8 @@ import {
 import { LocalUpdateConfirmModal } from "./LocalUpdateConfirmModal";
 import { InitGitModal } from "./InitGitModal";
 import { PlanModeLogo } from "./PlanModeLogo";
-import { KenPowerBanner } from "./KenPowerBanner";
+import { AsciiNotice, KenPowerBanner } from "./KenPowerBanner";
 import { VerifyPlanNotice } from "./VerifyPlanNotice";
-import { KenFace } from "./KenFace";
 import { PlanReviewModal } from "./PlanReviewModal";
 import { ReviewDock, type ReviewDockItem } from "./ReviewDock";
 import { McpElicitModal } from "./McpElicitModal";
@@ -200,7 +194,6 @@ import { ProjectPicker } from "./ProjectPicker";
 import { ChatPicker } from "./ChatPicker";
 import { BackButton } from "./BackButton";
 import { Badge } from "./Badge";
-import { HomeScreen } from "./HomeScreen";
 // Lazy: Goals is an opt-in surface; keep its picker out of the startup bundle.
 const GoalPicker = lazy(() =>
   import("./GoalPicker").then((module) => ({ default: module.GoalPicker })),
@@ -210,11 +203,9 @@ import { initialEntryView, type EntryView } from "./app-entry-view";
 import { submitDisposition } from "./submit-disposition";
 import { Toaster } from "./Toaster";
 import { RankBadge } from "./RankBadge";
-import { Confetti } from "./Confetti";
 import { ScorecardPanel } from "./Scorecard";
 import { ProjectHealthPanel } from "./ProjectHealthBadge";
-import { WorkspaceHeader } from "./WorkspaceHeader";
-import { DeckMenu, TitleBarActions } from "./WorkspaceHeaderActions";
+import { DeckMenu, TitleBarActions, type LiveKeyState } from "./WorkspaceHeaderActions";
 import { Deck, type DeckPanelId } from "./Deck";
 import { ContextMeter } from "./ContextMeter";
 import "./Deck.css";
@@ -231,7 +222,14 @@ import { ImageGenCard } from "./image-gen/ImageGenCard";
 import { KieJobMeta, KieJobOutcome } from "./image-gen/KieJobResult";
 import { jobOutcomeItem, type ImageJobOutcomeItem, type LiveKieJob } from "./image-gen/kie-job";
 import type { KieJobSummary } from "@kenkaiiii/gg-core/media";
-import { useAppUpdate } from "./update";
+import { useAppUpdate, type UpdateInfo } from "./update";
+import { HomeView, type HomeCard } from "./HomeView";
+import { HomeLead } from "./HomeLead";
+import { paradeOf, type ParadeWalker } from "./CritterParade";
+import { projectCritter } from "./critter-silhouette";
+import { StudioIcon } from "./studio-icons";
+import { StatusGlyph } from "./StatusGlyph";
+import { WorkspaceHomeContext } from "./workspace-home-data";
 import { formatBuildIdentity } from "./build-info";
 import {
   MENTOR_DISPLAY_NAME,
@@ -265,7 +263,7 @@ import {
   writeComposerAction,
   type ComposerActionId,
 } from "./composer-actions";
-import { AttachmentBar } from "./AttachmentBar";
+import { AttachmentBar, PickedElementBar } from "./AttachmentBar";
 import { AskBand } from "./AskBand";
 import {
   dropSupersededAsks,
@@ -274,7 +272,7 @@ import {
   reconcilePendingAsks,
   type AskAnswerDelta,
 } from "./ask-user";
-import { glowPlacement, glowStateFor, glowVars } from "./window-glow";
+import { glowPlacement, glowStateFor, glowVars, type GlowState } from "./window-glow";
 import {
   type DraftEnhancement,
   EnhancedSegments,
@@ -606,10 +604,31 @@ export interface PaneSnapshot {
   activeWork: boolean;
 }
 
+/** Pane-scoped actions the window chrome (rail, sidebar) drives. */
+export type PaneEntry = "home" | "code" | "chat" | "goal" | "motion";
 export interface PaneInputActions {
   focus: () => void;
   setNativeFileDragOver: (dragging: boolean) => void;
   handleNativeDrop: (paths: string[]) => void;
+  /** Open that saved session in this pane (Rust detaches the replaced one). */
+  openSession: (target: PaneSessionTarget) => Promise<void>;
+  /** A fresh session in this pane, in `cwd` or the pane's current project. */
+  newSession: (cwd?: string) => void;
+  /** The pane's home, or that mode's session picker. */
+  showEntry: (entry: PaneEntry) => void;
+  openSettings: (tab?: string) => void;
+  /** Before this pane's own session is deleted: move off it. */
+  leaveSession: () => Promise<void>;
+}
+
+/** Where the window hosts this pane's live preview (stage 2 renders into it). */
+export interface PreviewHost {
+  element: HTMLElement | null;
+  /** A narrow window lays the preview over the panes. */
+  overlay: boolean;
+  report: (
+    state: { open: boolean; width: number | null; onWidth: (w: number) => void } | null,
+  ) => void;
 }
 
 export interface AgentPaneProps {
@@ -634,12 +653,201 @@ export interface AgentPaneProps {
   generation?: number | null;
   onGenerationChange?: (generation: number) => void;
   onLifecycleError?: (error: unknown) => void;
+  previewHost?: PreviewHost;
+}
+
+/** The pane's glow state as upstream's session status mark. */
+const GLYPH_STATUS: Record<GlowState, "run" | "ok" | "idle"> = {
+  working: "run",
+  done: "ok",
+  idle: "idle",
+};
+const STATUS_LABEL: Record<GlowState, string> = {
+  working: "Working",
+  done: "Finished",
+  idle: "Idle",
+};
+
+/**
+ * Local Fork: each pane's own header row (the Studio window draws none):
+ * status, back, folder and session title on the left; actions on the right.
+ */
+function PaneHeader({
+  workspaceMode,
+  cwd,
+  goalName,
+  title,
+  gitBranch,
+  gitDirtyFileCount = 0,
+  gitHubIssues = null,
+  gitHubPRs = null,
+  additionalRoots = [],
+  status,
+  subtitle,
+  leading,
+  trailing,
+  paneChromeSlotRef,
+}: {
+  workspaceMode: WorkspaceMode;
+  cwd?: string;
+  goalName: string | null;
+  title: string | null;
+  gitBranch?: string | null;
+  gitDirtyFileCount?: number;
+  gitHubIssues?: number | null;
+  gitHubPRs?: number | null;
+  additionalRoots?: string[];
+  status: GlowState;
+  subtitle: string | null;
+  leading: React.ReactNode;
+  trailing: React.ReactNode;
+  paneChromeSlotRef?: (el: HTMLElement | null) => void;
+}): React.ReactElement {
+  const paneId = useContext(PaneIdContext);
+  const fallbackTitle = workspaceProductName(workspaceMode, goalName !== null);
+  const folder = cwd?.split(/[\\/]/).filter(Boolean).pop();
+  const sessionTitle = title ?? goalName;
+  return (
+    // data-cwd: native smokes prove cross-pane project isolation against it.
+    <div className="chat-head" data-cwd={cwd}>
+      <div className="chat-head-strip" data-tauri-drag-region>
+        <div className="chat-head-lead" data-tauri-drag-region>
+          {/* A dot for the eye, words for screen readers (not an img: it would
+              crowd the transcript's real images). */}
+          <span className="chat-head-status" aria-hidden="true" title={STATUS_LABEL[status]}>
+            <StatusGlyph status={GLYPH_STATUS[status]} size={12} />
+          </span>
+          <span className="sr-only">{STATUS_LABEL[status]}</span>
+          {leading}
+        </div>
+        {/* One tooltip for the whole title: the project's context. */}
+        <span
+          className="chat-head-title"
+          data-tauri-drag-region
+          title={formatWorkspaceTitle(
+            cwd,
+            gitBranch,
+            fallbackTitle,
+            gitDirtyFileCount,
+            gitHubIssues,
+            gitHubPRs,
+            additionalRoots,
+          )}
+        >
+          {folder ? (
+            <button
+              type="button"
+              className="chat-head-cwd chat-head-link"
+              aria-label={`${folder}. Open the folder`}
+              onClick={() => cwd && void openProjectPath(cwd, paneId)}
+            >
+              {folder}
+            </button>
+          ) : (
+            <span className="chat-head-cwd" data-tauri-drag-region>
+              {fallbackTitle}
+            </span>
+          )}
+          {sessionTitle && sessionTitle !== folder && (
+            <span className="chat-head-session" data-tauri-drag-region>
+              {sessionTitle}
+            </span>
+          )}
+          {subtitle && (
+            <span className="chat-head-sub" data-tauri-drag-region>
+              {subtitle}
+            </span>
+          )}
+        </span>
+        <div className="chat-head-trail" data-tauri-drag-region>
+          {trailing}
+          {paneChromeSlotRef && <span className="chat-head-pane-chrome" ref={paneChromeSlotRef} />}
+        </div>
+      </div>
+    </div>
+  );
+}
+
+/** " in <folder>" for a suggestion's wording, or nothing. */
+/** A session's title for the sidebar and title row: its first prompt, one line. */
+function sessionTitleOf(prompt: string | null | undefined): string {
+  const text = prompt?.replace(/\s+/g, " ").trim() ?? "";
+  if (!text) return "New session";
+  const chars = Array.from(text);
+  return chars.length <= 60 ? text : `${chars.slice(0, 60).join("").trimEnd()}\u2026`;
+}
+
+function folderNameOf(cwd: string | undefined): string {
+  const name = cwd?.split(/[\\/]/).filter(Boolean).pop();
+  return name ? ` in ${name}` : "";
+}
+
+/**
+ * Upstream's Home (ASCII hero, critter parade, suggestions, start key) for an
+ * unbound pane. Local Fork: the lead names the fork, and a split pane keeps its
+ * own way into each mode, since the window rail only reaches the focused pane.
+ */
+function PaneHome({
+  walkers,
+  cards,
+  appUpdate,
+  onEntry,
+  onSettings,
+}: {
+  walkers: readonly ParadeWalker[];
+  cards: readonly HomeCard[];
+  appUpdate: UpdateInfo;
+  onEntry: (entry: Exclude<PaneEntry, "home">) => void;
+  onSettings: () => void;
+}): React.ReactElement {
+  return (
+    <section className="pane-home" aria-label="Home">
+      <HomeView
+        walkers={walkers}
+        cards={cards}
+        lead={
+          <>
+            <span className="pane-home-product">{PRODUCT_DISPLAY_NAME}</span>
+            <HomeLead appUpdate={appUpdate} />
+          </>
+        }
+      >
+        <button type="button" className="start-deck" onClick={() => onEntry("code")}>
+          <span className="ph">Open a project to start a session</span>
+          <span className="send" aria-hidden="true">
+            <StudioIcon name="up" size={14} />
+          </span>
+        </button>
+        <div className="pane-home-actions">
+          <button type="button" className="ghost-link" onClick={() => onEntry("code")}>
+            Open projects
+          </button>
+          <button type="button" className="ghost-link" onClick={() => onEntry("chat")}>
+            Open chats
+          </button>
+          <button type="button" className="ghost-link" onClick={() => onEntry("motion")}>
+            Open motion
+          </button>
+          <button type="button" className="ghost-link" onClick={() => onEntry("goal")}>
+            Open goals
+          </button>
+          <button type="button" className="ghost-link" onClick={onSettings}>
+            Settings
+          </button>
+        </div>
+      </HomeView>
+    </section>
+  );
 }
 
 export function AgentPane(props: AgentPaneProps): React.ReactElement {
   const paneId = props.paneId ?? props.client?.paneId ?? "primary";
   const kind = props.kind ?? (paneId === "primary" ? "primary" : "auxiliary");
   const { onUserTargetChange, onSnapshot, registerInput } = props;
+  // Unmounting clears this pane's preview from the window's aside.
+  const previewHostRef = useRef(props.previewHost);
+  previewHostRef.current = props.previewHost;
+  useEffect(() => () => previewHostRef.current?.report(null), []);
   const generatedClient = useMemo(() => createPaneAgentClient(paneId), [paneId]);
   const client = props.client ?? generatedClient;
   const ownsWindowGlobals = kind === "primary" && props.client === undefined;
@@ -785,10 +993,11 @@ export function AgentPane(props: AgentPaneProps): React.ReactElement {
   const trophyKeyScope = useCallback(() => paneRootRef.current, []);
   const [xpChips, setXpChips] = useState<Array<{ id: string; label: string }>>([]);
   const lastProgressXpRef = useRef<number | null>(null);
-  const [confettiNonce, setConfettiNonce] = useState<string | null>(null);
   // Local Fork: the level-up badge flourish survives the one-row title bar —
   // it appears in the title bar only while a level/rank celebration plays.
   const [rankCelebrateNonce, setRankCelebrateNonce] = useState<string | null>(null);
+  // Upstream's level-up notice over the chat (it replaced the confetti).
+  const [levelNotice, setLevelNotice] = useState<{ key: string; label: string } | null>(null);
   const [input, setInput] = useState("");
   const [shellSuggestions, setShellSuggestions] = useState<ShellSuggestion[]>([]);
   const [shellIndex, setShellIndex] = useState(0);
@@ -1253,13 +1462,20 @@ export function AgentPane(props: AgentPaneProps): React.ReactElement {
   // Bumped to ask HomeScreen to re-read serve/auth state after the tray changed
   // it. A counter, not a boolean, so repeat tray clicks always re-fire.
   const [homeRefreshSignal, setHomeRefreshSignal] = useState(0);
+  // Home's suggestions come from what the app already knows (upstream).
+  // Local Fork: read once per window by the Studio chrome (workspace-home-data.ts).
+  const homeData = useContext(WorkspaceHomeContext);
+  const setupReady = homeData.setup;
+  const sidebarProjects = homeData;
+  const refreshHome = homeData.refresh;
 
   const closeTraySettings = useCallback((): void => {
     setShowTraySettings(false);
     // Home gates Code/Chat on the projects folder + a provider; re-read them in
     // case this modal is where they were just set.
     setHomeRefreshSignal((n) => n + 1);
-  }, []);
+    refreshHome();
+  }, [refreshHome]);
 
   // Rust owns the tray menu but not the updater — the webview polls GitHub. Push
   // availability down so "Update now" shows only while an update is pending.
@@ -1635,17 +1851,10 @@ export function AgentPane(props: AgentPaneProps): React.ReactElement {
     if (levelUpOrigin) playSound("levelUp");
     setRankCelebrateNonce(levelUpNonce);
     const clearRank = window.setTimeout(() => setRankCelebrateNonce(null), 2400);
-
-    let clearConfetti = 0;
-    setConfettiNonce(null);
-    if (levelUp.tierChanged) {
-      setConfettiNonce(levelUpNonce);
-      clearConfetti = window.setTimeout(() => setConfettiNonce(null), 1900);
-    }
+    setLevelNotice({ key: levelUpNonce, label: `LEVEL ${levelUp.to}` });
 
     return () => {
       window.clearTimeout(clearRank);
-      if (clearConfetti) window.clearTimeout(clearConfetti);
     };
   }, [levelUp, levelUpNonce, levelUpOrigin]);
 
@@ -2165,14 +2374,6 @@ export function AgentPane(props: AgentPaneProps): React.ReactElement {
       ),
     );
   }, [paneId]);
-  // Every run of a started goal, for its finish card (see goal-finish).
-  const [goalRuns, setGoalRuns] = useState<readonly GoalRun[]>([]);
-  const goalRunTargetRef = useRef<string | null>(null);
-  const recordGoalRun = useCallback((run: RunEnd) => {
-    const goalId = goalRunTargetRef.current;
-    if (goalId) setGoalRuns((runs) => recordRun(runs, { ...run, goalId }));
-  }, []);
-
   // `!cmd`: the user's own commands, run through this pane's client.
   const focusComposer = useCallback(() => inputRef.current?.focus(), []);
   const shellRuns = useShellRuns({ setItems, nextId, liveText, focusComposer, toast, api: client });
@@ -2239,7 +2440,6 @@ export function AgentPane(props: AgentPaneProps): React.ReactElement {
       shouldApplySessionReset,
       onContinuationAccepted,
       onGoalNeedsResume: resumeCutOffGoal,
-      onRunEnd: recordGoalRun,
     });
 
   const { programmaticBusy, performProgrammatic, runSelectedProgrammatic } =
@@ -3006,6 +3206,8 @@ export function AgentPane(props: AgentPaneProps): React.ReactElement {
   const canLivePreview =
     kind === "primary" && livePreviewAvailable(workspaceMode, needsProject, state);
   const livePreview = useLivePreview(canLivePreview);
+  // An element picked in the live preview, staged for the next message.
+  const [previewPick, setPreviewPick] = useState<PickedOnPage | null>(null);
   const sendAction = sendKeyAction({ shellMode, running, kenRunning, autopilotReviewing });
   const sendStopping = sendAction !== "send";
   const clampedFileIndex = fileMatches.length > 0 ? fileIndex % fileMatches.length : 0;
@@ -3032,6 +3234,89 @@ export function AgentPane(props: AgentPaneProps): React.ReactElement {
   const needsGitInit = state?.isGitRepo === false;
   // Default repo name = the project folder name.
   const defaultRepoName = (state?.cwd ?? "").split(/[\\/]/).filter(Boolean).pop() ?? "";
+
+  // Home: the parade is the projects' own critters (upstream).
+  const homeWalkers = paradeOf(
+    sidebarProjects.projects.length > 0
+      ? sidebarProjects.projects.slice(0, 4).map((p) => projectCritter(p.path))
+      : ["fox", "owl", "crab", "bunny"],
+  );
+  const openSettingsTab = (tab: SettingsTabId): void => {
+    setSettingsTab(tab);
+    setEntryView("settings");
+  };
+  const startCards: HomeCard[] = !setupReady.checked
+    ? []
+    : !setupReady.folderSet
+      ? [
+          {
+            id: "folder",
+            icon: "folder",
+            text: "Choose the folder where your projects live.",
+            onPick: () => openSettingsTab("general"),
+          },
+        ]
+      : !setupReady.providerConnected
+        ? [
+            {
+              id: "provider",
+              icon: "key",
+              text: "Connect an AI provider to start working.",
+              onPick: () => openSettingsTab("providers"),
+            },
+          ]
+        : sidebarProjects.projects.slice(0, 3).map((p): HomeCard => ({
+            id: p.path,
+            icon: "folder",
+            text: `Pick up where you left off in ${p.name}.`,
+            // Local Fork: a fresh session in this pane, on that project.
+            onPick: () =>
+              void openSessionTarget({ mode: "code", cwd: p.path, sessionPath: null }).catch(
+                (e: unknown) =>
+                  toast(
+                    `Couldn't start a session: ${e instanceof Error ? e.message : String(e)}`,
+                    "error",
+                  ),
+              ),
+          }));
+  const sessionCards: HomeCard[] = [];
+  if (workspaceMode === "code" && !state?.goal) {
+    const failing =
+      checklistLoad.kind === "ready"
+        ? checklistLoad.snapshot.items.filter((i) => i.status === "needs-work")
+        : [];
+    const first = failing[0];
+    if (first)
+      sessionCards.push({
+        id: "check",
+        icon: "shield",
+        text: `Fix the failing ${first.title} check${folderNameOf(state?.cwd)}.`,
+        onPick: () =>
+          fillComposer(`Fix the failing ${first.title} check${folderNameOf(state?.cwd)}.`),
+      });
+    const dirty = state?.gitDirtyFileCount ?? 0;
+    if (dirty > 0)
+      sessionCards.push({
+        id: "commit",
+        icon: "diff",
+        text: `Review and commit the ${dirty} changed file${dirty === 1 ? "" : "s"}.`,
+        onPick: () =>
+          commitCommand
+            ? void submitText(
+                `/${commitCommand}`,
+                hasCommit ? "Committing\u2026" : "Setting up commits\u2026",
+              )
+            : fillComposer(`Review and commit the ${dirty} changed files.`),
+      });
+    const issues = state?.gitHubIssues ?? 0;
+    if (issues > 0)
+      sessionCards.push({
+        id: "issues",
+        icon: "issue",
+        text: `Triage the ${issues} open GitHub issue${issues === 1 ? "" : "s"} by size.`,
+        onPick: () => fillComposer(`Triage the ${issues} open GitHub issues by size.`),
+      });
+  }
 
   const showStarters =
     hydrated &&
@@ -3436,6 +3721,160 @@ export function AgentPane(props: AgentPaneProps): React.ReactElement {
   const submitTextRef = useRef(submitText);
   submitTextRef.current = submitText;
 
+  // Local Fork: unsent text is kept per pane, so two panes never share a draft.
+  useSessionDrafts(
+    needsProject || !state
+      ? null
+      : draftKey(
+          { ...state, sessionPath: state.sessionPath ?? undefined },
+          `${windowLabel}:${paneId}`,
+        ),
+    input,
+    setInput,
+  );
+
+  // Local Fork: each pane keeps its own session's unread mark: read while it
+  // shows here and the window has focus, unread when its run ends unwatched.
+  const paneWindowFocused = windowFocused && props.windowFocused !== false;
+  const unreadPath = needsProject ? null : state?.sessionPath || null;
+  useEffect(() => {
+    if (paneWindowFocused && unreadPath) markRead(unreadPath);
+  }, [paneWindowFocused, unreadPath]);
+  const wasRunningRef = useRef(running);
+  useEffect(() => {
+    const finished = wasRunningRef.current && !running;
+    wasRunningRef.current = running;
+    if (finished && !paneWindowFocused && unreadPath) markUnread(unreadPath);
+  }, [running, paneWindowFocused, unreadPath]);
+
+  // What this pane shows, for the sidebar and other windows (upstream App.tsx,
+  // reported per pane).
+  const openQuestion = items.some(
+    (item) => item.kind === "ask" && !item.sent && !item.cancelled && !item.deferred,
+  );
+  const selfStatus: SessionStatus = running
+    ? "run"
+    : openQuestion || planReview !== null
+      ? "ask"
+      : currentErrorId !== null
+        ? "bad"
+        : hasFinishedRun
+          ? "ok"
+          : "idle";
+  // Local Fork: the pane's Item adds kinds chat-title doesn't know; it only reads user rows.
+  const userItems = items.filter(
+    (item): item is Extract<Item, { kind: "user" }> => item.kind === "user",
+  );
+  const firstPrompt = firstPromptTitle(userItems);
+  const sessionTitle = state?.goal
+    ? state.goal.name
+    : workspaceMode === "chat"
+      ? (chatHeaderTitle ?? "New chat")
+      : sessionTitleOf(firstPrompt ?? state?.sessionTitle);
+  const reportTitle =
+    (state?.goal
+      ? state.goal.name
+      : workspaceMode === "chat"
+        ? (state?.sessionTitle ?? firstUserPrompt(userItems))
+        : (firstPrompt ?? state?.sessionTitle)
+    )
+      ?.replace(/\s+/g, " ")
+      .trim() || sessionTitle;
+  const reportMode: WindowSessionMode = state?.goal ? "goal" : workspaceMode;
+  const sessionOpen = !needsProject && restoreChecked && hydrated;
+  useEffect(() => {
+    void reportWindowSession({
+      paneId,
+      mode: reportMode,
+      cwd: sessionOpen ? (state?.cwd ?? null) : null,
+      sessionPath: sessionOpen ? state?.sessionPath || null : null,
+      title: sessionOpen ? reportTitle : null,
+      status: sessionOpen ? selfStatus : "idle",
+      open: sessionOpen,
+    });
+  }, [
+    paneId,
+    reportMode,
+    sessionOpen,
+    state?.cwd,
+    state?.sessionPath,
+    reportTitle,
+    selfStatus,
+    hydrateNonce,
+    transcriptEpoch,
+  ]);
+
+  // Local Fork: the window's preview aside belongs to the primary pane; it renders
+  // into the window's host (previewHost) instead of the shell's aside slot.
+  const startDevServer = useCallback(() => {
+    submitTextRef.current(START_DEV_SERVER_PROMPT, "Start the dev server", { keepInput: true });
+  }, []);
+  const appPreview = useAppPreview({
+    enabled: canLivePreview,
+    cwd: state?.cwd ?? null,
+    running,
+    onStartDevServer: startDevServer,
+  });
+  const liveKeyState: LiveKeyState =
+    appPreview.phase === "starting"
+      ? "starting"
+      : appPreview.phase === "stopped"
+        ? "stopped"
+        : appPreview.status?.running
+          ? "live"
+          : appPreview.phase === "none"
+            ? "none"
+            : "off";
+  const { setOpen: setPreviewOpen, setWidth: setPreviewWidth } = appPreview;
+  const previewShown = canLivePreview && appPreview.open && !showPicker;
+  const previewOverlay = props.previewHost?.overlay ?? false;
+  const reportPreview = props.previewHost?.report;
+  useEffect(() => {
+    reportPreview?.(
+      canLivePreview
+        ? { open: previewShown, width: appPreview.width, onWidth: setPreviewWidth }
+        : null,
+    );
+  }, [reportPreview, canLivePreview, previewShown, appPreview.width, setPreviewWidth]);
+  // Another session or folder in this pane: the preview closes and the pick goes.
+  const previewSessionKey = `${state?.cwd ?? ""}\n${state?.sessionPath ?? ""}`;
+  const previewSessionKeyRef = useRef(previewSessionKey);
+  useEffect(() => {
+    if (previewSessionKeyRef.current === previewSessionKey) return;
+    previewSessionKeyRef.current = previewSessionKey;
+    setPreviewOpen(false);
+    setPreviewPick(null);
+  }, [previewSessionKey, setPreviewOpen]);
+  const closePreview = useCallback(() => {
+    setPreviewOpen(false);
+    document.getElementById("live-key")?.focus({ preventScroll: true });
+  }, [setPreviewOpen]);
+  // A picked element lands in the composer as a chip (the latest pick replaces it).
+  const pickIntoComposer = useCallback(
+    (picked: PickedOnPage) => {
+      setPreviewPick(picked);
+      // Over the chat, the panel steps back so the message box shows.
+      if (previewOverlay) setPreviewOpen(false);
+      requestAnimationFrame(() => focusComposer());
+    },
+    [previewOverlay, setPreviewOpen, focusComposer],
+  );
+  const previewElement = props.previewHost?.element ?? null;
+  const previewPortal =
+    canLivePreview && previewElement
+      ? createPortal(
+          <AppPreview
+            preview={appPreview}
+            project={folderNameOf(state?.cwd).replace(/^ in /, "") || "This project"}
+            overlay={previewOverlay}
+            toolsHost={null}
+            onClose={closePreview}
+            onPick={pickIntoComposer}
+          />,
+          previewElement,
+        )
+      : null;
+
   // Return to chat without consuming the draft. Agent setup runs the existing
   // /init workflow; audits require a recorded result, never an inferred pass.
   function handleRunChecklistItem(item: ChecklistEntry): void {
@@ -3524,8 +3963,7 @@ export function AgentPane(props: AgentPaneProps): React.ReactElement {
     [items],
   );
 
-  // ── Goal world ── (ported from upstream App.tsx; goal calls are pane-scoped)
-  const [goalChatFor, setGoalChatFor] = useState<string | null>(null);
+  // ── Goal ── (ported from upstream App.tsx; goal calls are pane-scoped)
   const setGoalPaused = useCallback(
     (paused: boolean) => {
       const act = paused
@@ -3548,47 +3986,17 @@ export function AgentPane(props: AgentPaneProps): React.ReactElement {
     },
     [paneId, running, requestCancel, state?.goal?.paused],
   );
-  const workspaceHeaderRef = useRef<HTMLDivElement>(null);
-  const { activeGoalId, view: goalView } = goalViewFor(state?.goal, goalChatFor);
-  const goalWorldOpen = goalView === "workers";
-  // When the current run began, for the activity bar's timer (survives the chat hiding).
+  // A started goal: the header counts its workers' tasks and offers pause.
+  const activeGoalId = state?.goal?.phase === "active" ? state.goal.id : null;
+  // When the current run began, for the activity bar's timer.
   const [runStartedAt, setRunStartedAt] = useState<number | null>(null);
   useEffect(() => {
     setRunStartedAt((prev) => (running ? (prev ?? Date.now()) : null));
   }, [running]);
-  const chatScrollOnHideRef = useRef<{ pinned: boolean; top: number } | null>(null);
-  useLayoutEffect(() => {
-    if (goalWorldOpen) {
-      chatScrollOnHideRef.current = {
-        pinned: stickToBottomRef.current,
-        top: lastScrollTopRef.current,
-      };
-      dropHiddenFocus();
-      return;
-    }
-    const saved = chatScrollOnHideRef.current;
-    chatScrollOnHideRef.current = null;
-    // Shown again, not opened: every entrance inside lands at its end at once
-    // (see finish-entrances.ts), so the deck and its notices don't replay.
-    if (saved) finishEntrances([transcriptFrameRef.current, dockElRef.current]);
-    const el = scrollRef.current;
-    if (!saved || !el) return;
-    stickToBottomRef.current = saved.pinned;
-    if (saved.pinned) scrollToBottom();
-    else {
-      el.scrollTop = saved.top;
-      lastScrollTopRef.current = el.scrollTop;
-    }
-  }, [goalWorldOpen, scrollToBottom]);
-  useEffect(() => {
-    if (!goalWorldOpen) return;
-    document.addEventListener("focusin", dropHiddenFocus);
-    return () => document.removeEventListener("focusin", dropHiddenFocus);
-  }, [goalWorldOpen]);
   // Page Up / Page Down page the focused pane's transcript, even from the
   // composer (rules in transcript-page-keys.ts).
   useEffect(() => {
-    if (!paneKeyFocus || goalWorldOpen) return;
+    if (!paneKeyFocus) return;
     const onKey = (e: KeyboardEvent): void => {
       const direction = pageKeyDirection(e);
       const el = scrollRef.current;
@@ -3614,94 +4022,10 @@ export function AgentPane(props: AgentPaneProps): React.ReactElement {
     };
     window.addEventListener("keydown", onKey);
     return () => window.removeEventListener("keydown", onKey);
-  }, [paneKeyFocus, goalWorldOpen]);
+  }, [paneKeyFocus]);
   const goalWorkers = useMemo(
     () => (activeGoalId ? collectFloorAgents(critterGroups) : []),
     [activeGoalId, critterGroups],
-  );
-  const goalWaitingOnUser = useMemo(
-    () =>
-      activeGoalId !== null &&
-      items.some((item) => item.kind === "ask" && !item.sent && !item.cancelled),
-    [activeGoalId, items],
-  );
-  // The fork's pane Item is a superset of upstream's transcript Item; goal helpers read only shared kinds.
-  const goalItems = items as unknown as readonly GoalTranscriptItem[];
-  const goalAsk = useMemo(
-    () => (activeGoalId ? blockingAsk(goalItems) : null),
-    [activeGoalId, goalItems],
-  );
-  const [seenGoalAsks, setSeenGoalAsks] = useState<ReadonlySet<string>>(() => new Set());
-  useEffect(() => {
-    if (!goalAsk || goalView !== "chat") return;
-    setSeenGoalAsks((seen) => (seen.has(goalAsk.id) ? seen : new Set([...seen, goalAsk.id])));
-  }, [goalAsk, goalView]);
-  const goalAskNotice = useMemo(
-    () =>
-      goalAsk && !seenGoalAsks.has(goalAsk.id)
-        ? { question: goalAsk.question, more: goalAsk.more }
-        : null,
-    [goalAsk, seenGoalAsks],
-  );
-  const kenSaid = useMemo(
-    () => (activeGoalId ? latestKenLine(goalItems, (id) => liveText.get(id) !== undefined) : null),
-    [activeGoalId, goalItems, liveText],
-  );
-  useEffect(() => {
-    goalRunTargetRef.current = activeGoalId;
-  }, [activeGoalId]);
-  const [goalClosedAt, setGoalClosedAt] = useState(0);
-  const [goalFinish, setGoalFinish] = useState<GoalFinish | null>(null);
-  const goalStretch = useMemo(
-    () => (activeGoalId ? openStretch(goalRuns, activeGoalId, goalClosedAt) : []),
-    [activeGoalId, goalRuns, goalClosedAt],
-  );
-  const goalQuiet =
-    goalStretch.length > 0 &&
-    goalIsQuiet({
-      paused: state?.goal?.paused === true,
-      running,
-      waitingOnUser: goalWaitingOnUser,
-      workers: goalWorkers,
-    });
-  const finishInputsRef = useRef({ groups: critterGroups, said: kenSaid });
-  useEffect(() => {
-    finishInputsRef.current = { groups: critterGroups, said: kenSaid };
-  }, [critterGroups, kenSaid]);
-  useEffect(() => {
-    if (!goalQuiet) return;
-    const timer = window.setTimeout(() => {
-      const { groups, said } = finishInputsRef.current;
-      const last = goalStretch[goalStretch.length - 1];
-      if (last) setGoalClosedAt(last.endedAt);
-      setGoalFinish(goalFinishOf(goalStretch, groups, said));
-    }, FINISH_SETTLE_MS);
-    return () => window.clearTimeout(timer);
-  }, [goalQuiet, goalStretch]);
-  useEffect(() => {
-    if (goalFinish && (running || goalView === "chat")) setGoalFinish(null);
-  }, [goalFinish, running, goalView]);
-  const shownGoalFinish = goalFinish?.goalId === activeGoalId ? goalFinish : null;
-  // What Ken is doing right now, for the Workers view's status pill and the
-  // thought mark over his head (see goal-ken-status).
-  const goalPaused = state?.goal?.paused === true;
-  const goalLastRun = useMemo(
-    () => (activeGoalId ? lastRunOf(goalRuns, activeGoalId, goalItems) : null),
-    [activeGoalId, goalRuns, goalItems],
-  );
-  const kenStatus = useMemo(
-    () =>
-      activeGoalId
-        ? kenStatusOf({
-            running,
-            paused: goalPaused,
-            waitingOnUser: goalWaitingOnUser,
-            liveTools: liveToolFeed,
-            workers: goalWorkers,
-            lastRun: goalLastRun,
-          })
-        : null,
-    [activeGoalId, running, goalPaused, goalWaitingOnUser, liveToolFeed, goalWorkers, goalLastRun],
   );
   const tallySource = `${activeGoalId ?? ""}:${transcriptEpoch}`;
   const tallyInput = useMemo(
@@ -4419,6 +4743,26 @@ export function AgentPane(props: AgentPaneProps): React.ReactElement {
       enhancement && enhancement.plain === input
         ? (rebaseSegments(enhancement.segments, input, trimmed) ?? undefined)
         : undefined;
+    // A picked element rides as meta: the agent gets its context, the bubble a chip.
+    const pick = previewPick;
+    const pickMeta: PromptMeta | undefined = pick
+      ? {
+          livePreview: {
+            url: devUrlFor(pick.url, appPreview.status?.target),
+            element: pick.element,
+            inApp: true,
+          },
+        }
+      : undefined;
+    const withPick = (chips: AttachmentChip[] | undefined): AttachmentChip[] | undefined =>
+      pick ? [...(chips ?? []), { kind: "file", name: pickedLabel(pick.element) }] : chips;
+    const meta: PromptMeta | undefined =
+      sentEnhancements || pickMeta
+        ? { ...(sentEnhancements ? { enhancements: sentEnhancements } : {}), ...pickMeta }
+        : undefined;
+    const acceptPick = (): void => {
+      if (pick) setPreviewPick((current) => (current === pick ? null : current));
+    };
     // While a run is in flight, the message is QUEUED as steering (the sidecar
     // injects it mid-loop). Attachments queue too — they're persisted and ride
     // the same native-block path when the queue drains. Queued rows render
@@ -4433,18 +4777,15 @@ export function AgentPane(props: AgentPaneProps): React.ReactElement {
         text: trimmed,
         command: isWorkflowCommand(trimmed),
         images: queuedImgs.length > 0 ? queuedImgs : undefined,
-        attachments: attachmentChips(attachments),
+        attachments: withPick(attachmentChips(attachments)),
         files: mentionedPaths.length > 0 ? mentionedPaths : undefined,
         enhancements: sentEnhancements,
       };
-      void sendPrompt(
-        prompt,
-        queuedWire,
-        sentEnhancements ? { enhancements: sentEnhancements } : undefined,
-      )
+      void sendPrompt(prompt, queuedWire, meta)
         .then((submission) => {
           if (!isCurrent()) return;
           acceptComposer();
+          acceptPick();
           if (supersedesQuestion) dismissOpenAsks();
           // Server-decided: a deferred question does not make this prompt steer.
           const steers = submission.queued && submission.steers;
@@ -4467,7 +4808,7 @@ export function AgentPane(props: AgentPaneProps): React.ReactElement {
       text: trimmed,
       command: isWorkflowCommand(trimmed),
       images: imgPreviews.length > 0 ? imgPreviews : undefined,
-      attachments: attachmentChips(attachments),
+      attachments: withPick(attachmentChips(attachments)),
       files: mentionedPaths.length > 0 ? mentionedPaths : undefined,
       enhancements: sentEnhancements,
     };
@@ -4483,10 +4824,11 @@ export function AgentPane(props: AgentPaneProps): React.ReactElement {
       });
     }
     endStreamingText();
-    void sendPrompt(prompt, wire, sentEnhancements ? { enhancements: sentEnhancements } : undefined)
+    void sendPrompt(prompt, wire, meta)
       .then((submission) => {
         if (!isCurrent()) return;
         acceptComposer();
+        acceptPick();
         acceptSubmission(pendingUserItem, submission);
         if (!submission.queued) planResumePromptRef.current = prompt;
       })
@@ -4806,8 +5148,113 @@ export function AgentPane(props: AgentPaneProps): React.ReactElement {
     workspaceMode,
   ]);
 
+  // The window's rail and sidebar act through these. They read this render's
+  // state through a ref, so the registration below doesn't churn every render.
+  const showEntry = (entry: PaneEntry): void => {
+    setDeckPanel(null);
+    if (entry === "home") {
+      setShowPicker(false);
+      setNeedsProject(true);
+      setEntryView("home");
+      return;
+    }
+    const mode: WorkspaceMode = entry === "chat" || entry === "motion" ? entry : "code";
+    setWorkspaceMode(mode);
+    // Over an open session the picker overlays it (like the tray's New Chat);
+    // a goal list over a plain session, or the reverse, goes through Home's.
+    if (!needsProject && (entry === "goal") === Boolean(state?.goal)) {
+      setShowPicker(true);
+      return;
+    }
+    setShowPicker(false);
+    setNeedsProject(true);
+    setEntryView(
+      entry === "chat"
+        ? "chats"
+        : entry === "motion"
+          ? "motion"
+          : entry === "goal"
+            ? "goals"
+            : "projects",
+    );
+  };
+  const openSessionTarget = async (next: PaneSessionTarget): Promise<void> => {
+    // A home pane has not acquired its generation yet; selecting with 0 would be stale.
+    if (generationRef.current === undefined) await waitForReady();
+    const nextGeneration = await client.selectWorkspace(
+      { ...next, sessionPath: next.sessionPath ?? null },
+      generationRef.current ?? 0,
+    );
+    adoptGeneration(nextGeneration);
+    setWorkspaceMode(next.mode);
+    setDeckPanel(null);
+    setShowPicker(false);
+    handlePickerChosen();
+  };
+  const freshTarget = (cwd: string): PaneSessionTarget => ({
+    mode: state?.goal ? "code" : workspaceMode,
+    cwd,
+    sessionPath: null,
+    ...(workspaceMode === "chat" && state?.chatAgent ? { chatAgent: state.chatAgent } : {}),
+  });
+  const paneActions = {
+    showEntry,
+    openSession: openSessionTarget,
+    newSession: (cwd?: string): void => {
+      const boundCwd = needsProject ? null : (state?.cwd ?? null);
+      if (!cwd || cwd === boundCwd) {
+        if (!boundCwd) {
+          showEntry(
+            workspaceMode === "chat" || workspaceMode === "motion" ? workspaceMode : "code",
+          );
+          return;
+        }
+        // The same confirmed New session the header offers.
+        setDeckPanel(null);
+        setShowPicker(false);
+        setConfirmNewSession(true);
+        return;
+      }
+      void openSessionTarget(freshTarget(cwd)).catch((e: unknown) =>
+        toast(`Couldn't start a session: ${e instanceof Error ? e.message : String(e)}`, "error"),
+      );
+    },
+    openSettings: (tab?: string): void => {
+      if (needsProject) {
+        setSettingsTab((tab as SettingsTabId | undefined) ?? "general");
+        setEntryView("settings");
+        return;
+      }
+      // Local Fork: over an open session, the same Settings the tray opens.
+      setShowTraySettings(true);
+    },
+    leaveSession: async (): Promise<void> => {
+      if (state?.goal) {
+        showEntry("goal");
+        return;
+      }
+      const cwd = state?.cwd ?? target?.cwd;
+      if (!cwd) {
+        showEntry("home");
+        return;
+      }
+      await openSessionTarget(freshTarget(cwd));
+    },
+  };
+  const paneActionsRef = useRef(paneActions);
+  const showEntryRef = useRef(showEntry);
+  useLayoutEffect(() => {
+    paneActionsRef.current = paneActions;
+    showEntryRef.current = showEntry;
+  });
+
   useEffect(() => {
     registerInput?.(paneId, {
+      openSession: (next) => paneActionsRef.current.openSession(next),
+      newSession: (cwd) => paneActionsRef.current.newSession(cwd),
+      showEntry: (entry) => paneActionsRef.current.showEntry(entry),
+      openSettings: (tab) => paneActionsRef.current.openSettings(tab),
+      leaveSession: () => paneActionsRef.current.leaveSession(),
       focus: () => inputRef.current?.focus(),
       setNativeFileDragOver: (dragging) => {
         setIsFileDragOver(dragging && canHandleWindowFileDrop());
@@ -4838,7 +5285,7 @@ export function AgentPane(props: AgentPaneProps): React.ReactElement {
   // indistinguishable from a dead/black webview during a slow recovery.
   if (needsProject && !restoreChecked) {
     return (
-      <div className="app app-restoring" style={{ background: theme.background }}>
+      <div className="app studio-main app-restoring" style={{ background: theme.background }}>
         <div className="app-restoring-status" role="status" aria-live="polite">
           <span className="app-restoring-dot" aria-hidden="true" />
           Restoring workspace…
@@ -4850,31 +5297,15 @@ export function AgentPane(props: AgentPaneProps): React.ReactElement {
   if (needsProject) {
     return (
       <>
-        <div className="app" style={{ background: theme.background }}>
+        <div className="app studio-main" style={{ background: theme.background }}>
           {entryView === "home" ? (
-            <HomeScreen
-              onProjects={() => {
-                setWorkspaceMode("code");
-                setEntryView("projects");
-              }}
-              onChat={() => {
-                setWorkspaceMode("chat");
-                setEntryView("chats");
-              }}
-              onMotion={() => {
-                setWorkspaceMode("motion");
-                setEntryView("motion");
-              }}
-              onGoals={() => {
-                setWorkspaceMode("code");
-                setEntryView("goals");
-              }}
-              onSettings={(tab) => {
-                setSettingsTab(tab ?? "general");
-                setEntryView("settings");
-              }}
-              refreshSignal={homeRefreshSignal}
-              waitForAgentReady={catalogClient.waitForReady}
+            // Local Fork: the pane's own entry point (upstream's Home moved to the window).
+            <PaneHome
+              walkers={homeWalkers}
+              cards={startCards}
+              appUpdate={appUpdate}
+              onEntry={(entry) => showEntryRef.current(entry)}
+              onSettings={() => openSettingsTab("general")}
             />
           ) : entryView === "settings" ? (
             <SettingsScreen
@@ -4895,15 +5326,10 @@ export function AgentPane(props: AgentPaneProps): React.ReactElement {
               waitForCatalogReady={catalogClient.waitForReady}
               discoverSessions={catalogClient.listSessions}
               bindChat={bindPickerChat}
-              showWindowControls={kind === "primary"}
             />
           ) : entryView === "goals" ? (
             <Suspense fallback={null}>
-              <GoalPicker
-                openGoal={bindPickerProject}
-                onChosen={handleGoalChosen}
-                onClose={() => setEntryView("home")}
-              />
+              <GoalPicker openGoal={bindPickerProject} onChosen={handleGoalChosen} />
             </Suspense>
           ) : entryView === "motion" ? (
             <ChatPicker
@@ -4913,7 +5339,6 @@ export function AgentPane(props: AgentPaneProps): React.ReactElement {
               waitForCatalogReady={catalogClient.waitForReady}
               discoverSessions={catalogClient.listSessions}
               bindChat={bindPickerMotion}
-              showWindowControls={kind === "primary"}
             />
           ) : (
             <ProjectPicker
@@ -4924,7 +5349,6 @@ export function AgentPane(props: AgentPaneProps): React.ReactElement {
               renameSession={catalogClient.renameSession}
               bindProject={bindPickerProject}
               refreshSignal={homeRefreshSignal}
-              showWindowControls={kind === "primary"}
               onClose={() => setEntryView("home")}
             />
           )}
@@ -4951,11 +5375,10 @@ export function AgentPane(props: AgentPaneProps): React.ReactElement {
       waitForCatalogReady: catalogClient.waitForReady,
       discoverSessions: catalogClient.listSessions,
       refreshSignal: homeRefreshSignal,
-      showWindowControls: kind === "primary",
     };
     return (
       <>
-        <div className="app" style={{ background: theme.background }}>
+        <div className="app studio-main" style={{ background: theme.background }}>
           {workspaceMode === "chat" ? (
             <ChatPicker
               initialAgent={state?.chatAgent ?? "general"}
@@ -4972,7 +5395,6 @@ export function AgentPane(props: AgentPaneProps): React.ReactElement {
                   setShowPicker(false);
                   handleGoalChosen();
                 }}
-                onClose={pickerProps.onClose}
               />
             </Suspense>
           ) : (
@@ -5102,7 +5524,7 @@ export function AgentPane(props: AgentPaneProps): React.ReactElement {
 
   const content = (
     <div
-      className={`app agent-pane${props.focused !== false ? " pane-focused" : ""}${isFileDragOver ? " app-file-dragover" : ""}${windowFocused && props.windowFocused !== false ? " window-focused" : ""}${workspaceMode === "code" && showChecklist ? " checklist-open" : ""}${goalWorldOpen && !showChecklist ? " goal-world-open" : ""}`}
+      className={`app studio-main agent-pane${props.focused !== false ? " pane-focused" : ""}${isFileDragOver ? " app-file-dragover" : ""}${windowFocused && props.windowFocused !== false ? " window-focused" : ""}${workspaceMode === "code" && showChecklist ? " checklist-open" : ""}`}
       data-glow={glowState}
       style={{ background: "var(--workspace-pane-bg, var(--bg))", ...glowStyle }}
       onPointerDown={() => props.onFocus?.(paneId)}
@@ -5112,10 +5534,7 @@ export function AgentPane(props: AgentPaneProps): React.ReactElement {
       onDrop={handleWindowDrop}
       ref={paneRootRef}
     >
-      {confettiNonce && <Confetti key={confettiNonce} />}
-
-      <WorkspaceHeader
-        ref={workspaceHeaderRef}
+      <PaneHeader
         workspaceMode={workspaceMode}
         cwd={state?.cwd}
         goalName={state?.goal?.name ?? null}
@@ -5125,6 +5544,7 @@ export function AgentPane(props: AgentPaneProps): React.ReactElement {
         gitHubIssues={state?.gitHubIssues}
         gitHubPRs={state?.gitHubPRs}
         additionalRoots={state?.additionalRoots}
+        status={glowState}
         subtitle={
           workspaceMode === "chat"
             ? state?.chatAgent === "therapist"
@@ -5150,12 +5570,10 @@ export function AgentPane(props: AgentPaneProps): React.ReactElement {
                 />
               </div>
             )}
+            {previewPortal}
             <TitleBarActions
               workspaceMode={workspaceMode}
               isGoal={Boolean(state?.goal)}
-              goalView={goalView}
-              onGoalViewChange={(view) => setGoalChatFor(view === "chat" ? activeGoalId : null)}
-              goalNeedsAnswer={goalWaitingOnUser}
               goalTally={goalTally}
               goalState={
                 state?.goal?.paused
@@ -5177,6 +5595,11 @@ export function AgentPane(props: AgentPaneProps): React.ReactElement {
                   `/${commitCommand}`,
                   hasCommit ? "Committing\u2026" : "Setting up commits\u2026",
                 )
+              }
+              liveKey={
+                canLivePreview
+                  ? { state: liveKeyState, open: appPreview.open, onToggle: appPreview.toggle }
+                  : undefined
               }
               onNewSession={() => setConfirmNewSession(true)}
               newSessionDisabled={running || autopilotReviewing || newSessionBusy}
@@ -5210,216 +5633,198 @@ export function AgentPane(props: AgentPaneProps): React.ReactElement {
         }
       />
 
-      {/* Kept alive while hidden (Chat view), so switching back doesn't rebuild the farm. */}
-      {activeGoalId && (
-        <Activity mode={goalWorldOpen ? "visible" : "hidden"}>
-          <Suspense fallback={null}>
-            <GoalWorld
-              key={activeGoalId}
-              headerRef={workspaceHeaderRef}
-              goalId={activeGoalId}
-              running={running}
-              liveTools={liveToolFeed}
-              waitingOnUser={goalWaitingOnUser}
-              workers={goalWorkers}
-              ask={goalAskNotice}
-              kenSaid={kenSaid}
-              onShowChat={() => setGoalChatFor(activeGoalId)}
-              finish={shownGoalFinish}
-              onCloseFinish={() => setGoalFinish(null)}
-              kenStatus={kenStatus}
-            />
-          </Suspense>
-        </Activity>
-      )}
-
-      {/* React owns chat visibility rather than a stylesheet override. Activity
-          keeps the draft and transcript state, and suspends hidden child effects. */}
-      <Activity mode={goalWorldOpen ? "hidden" : "visible"}>
-        {/* Non-scrolling frame the same size as the chat viewport. The banner
+      {/* Non-scrolling frame the same size as the chat viewport. The banner
           lives HERE, not inside `.transcript` — `.transcript` scrolls, and an
           absolutely positioned child of a scrolling container is pinned to the
           top of the scrolled CONTENT, not the visible viewport, so in an
           existing session scrolled down it rendered far above what's on
           screen. Anchoring to this non-scrolling sibling keeps it pinned to
           what the user is actually looking at, at any scroll position. */}
-        <div className="conversation-stack">
-          <div ref={transcriptFrameRef} className="transcript-frame">
-            {workspaceMode === "code" && kenPowerBanner && (
-              <KenPowerBanner mode={kenPowerBanner} onDone={() => setKenPowerBanner(null)} />
-            )}
-            <div
-              className="transcript"
-              ref={attachTranscript}
-              onScroll={onTranscriptScroll}
-              onWheel={onTranscriptWheel}
-            >
-              {!hydrated && items.length === 0 ? (
-                <TranscriptSkeleton />
-              ) : (
-                <>
-                  {items.length === 0 &&
-                    (connectError !== null ? (
-                      <div className="picker-empty transcript-reveal" role="alert">
-                        <span>Couldn't connect to the agent.</span>
-                        <span style={{ color: theme.textDim }}>{connectError}</span>
-                        <button
-                          type="button"
-                          className="btn btn-sm btn-ghost"
-                          onClick={() => setHydrateNonce((n) => n + 1)}
-                        >
-                          Try again
-                        </button>
-                      </div>
-                    ) : status === "ready" ? (
-                      <WakeScreen
-                        chat={workspaceMode === "chat"}
-                        motion={workspaceMode === "motion"}
-                      />
-                    ) : (
-                      <div className="line transcript-reveal" style={{ color: theme.textDim }}>
-                        {`\u273b ${status}`}
-                      </div>
-                    ))}
-                  <KenPromptActionProvider value={kenPromptDispatcher}>
-                    <LiveTextContext.Provider value={liveText}>
-                      {items.map((it) =>
-                        createElement(TranscriptRow, {
-                          key: it.id,
-                          item: it,
-                          view: chatView,
-                          animateIn: it.id >= liveFromId,
-                          consumeEntrance: entrances.consume,
-                          kenTalking: it.id === talkingKenId,
-                          errorActive: it.id === currentErrorId,
-                          errorModelPicker:
-                            it.kind === "error" && it.id === currentErrorId ? (
-                              <ModelSelect
-                                models={models}
-                                currentModel={
-                                  it.scope === "ken_error" || it.scope === "autopilot_error"
-                                    ? (state?.kenModel ?? state?.model ?? "")
-                                    : (state?.model ?? "")
-                                }
-                                onSelect={
-                                  it.scope === "ken_error" || it.scope === "autopilot_error"
-                                    ? onSelectKenModel
-                                    : onSelectModel
-                                }
-                                disabled={running || kenRunning || autopilotReviewing}
-                                title={
-                                  it.scope === "ken_error" || it.scope === "autopilot_error"
-                                    ? `Switch ${MENTOR_DISPLAY_NAME}'s model`
-                                    : "Switch model"
-                                }
-                                label={
-                                  it.reason === "usage_limit" ? "Switch provider" : "Choose model"
-                                }
-                                color={theme.primary}
-                              />
-                            ) : undefined,
-                          onImageLoad: maybeScrollToBottom,
-                          onAskAnswer: handleAskAnswer,
-                          onAskType: handleAskType,
-                          queueId:
-                            it.kind === "user" &&
-                            it.queued &&
-                            it.queueId !== undefined &&
-                            cancellableQueueIds.has(it.queueId)
-                              ? it.queueId
-                              : undefined,
-                          onCancelQueued: cancelQueuedMessage,
-                          shellActions,
-                        }),
-                      )}
-                    </LiveTextContext.Provider>
-                  </KenPromptActionProvider>
-                  {workspaceMode === "code" && (
-                    <VerifyPlanNotice client={client} refreshKey={verifyPlanRefresh} />
-                  )}
-                  {workspaceMode === "code" &&
-                    programmaticOpen &&
-                    programmatic.generation === programmaticGeneration && (
-                      <ProgrammaticChat
-                        state={programmatic}
-                        busy={programmaticBusy}
-                        planMode={state?.planMode ?? false}
-                        onAction={(request) => void performProgrammatic(request)}
-                        onSelect={(id) => {
-                          dispatchProgrammatic({ type: "select", id });
-                          void performProgrammatic({ version: 1, action: "detail", id });
-                        }}
-                        onSelectCandidate={(source, id) => {
-                          if (source === "history" && programmaticBusy) return;
-                          dispatchProgrammatic({ type: "select-candidate", source, id });
-                          if (source === "history")
-                            void performProgrammatic({
-                              version: 1,
-                              action: "history-detail",
-                              candidateId: id,
-                              offset: 0,
-                            });
-                        }}
-                        onRun={() => void runSelectedProgrammatic()}
-                        onStop={requestCancel}
-                      />
+      <div className="conversation-stack">
+        <div ref={transcriptFrameRef} className="transcript-frame">
+          {workspaceMode === "code" && kenPowerBanner ? (
+            <KenPowerBanner mode={kenPowerBanner} onDone={() => setKenPowerBanner(null)} />
+          ) : (
+            levelNotice && (
+              <AsciiNotice
+                key={levelNotice.key}
+                label={levelNotice.label}
+                // Local Fork: names the notice for the pane's tests.
+                className="level-notice"
+                onDone={() => setLevelNotice(null)}
+              />
+            )
+          )}
+          <div
+            className="transcript"
+            ref={attachTranscript}
+            onScroll={onTranscriptScroll}
+            onWheel={onTranscriptWheel}
+          >
+            {!hydrated && items.length === 0 ? (
+              <TranscriptSkeleton />
+            ) : (
+              <>
+                {items.length === 0 &&
+                  (connectError !== null ? (
+                    <div className="picker-empty transcript-reveal" role="alert">
+                      <span>Couldn't connect to the agent.</span>
+                      <span style={{ color: theme.textDim }}>{connectError}</span>
+                      <button
+                        type="button"
+                        className="btn btn-sm btn-ghost"
+                        onClick={() => setHydrateNonce((n) => n + 1)}
+                      >
+                        Try again
+                      </button>
+                    </div>
+                  ) : status === "ready" ? (
+                    <HomeView walkers={homeWalkers} cards={sessionCards} />
+                  ) : emptyTranscriptStatus(status) ? (
+                    <div className="line transcript-reveal" style={{ color: theme.textDim }}>
+                      {`\u273b ${emptyTranscriptStatus(status)}`}
+                    </div>
+                  ) : null)}
+                <KenPromptActionProvider value={kenPromptDispatcher}>
+                  <LiveTextContext.Provider value={liveText}>
+                    {items.map((it) =>
+                      createElement(TranscriptRow, {
+                        key: it.id,
+                        item: it,
+                        view: chatView,
+                        animateIn: it.id >= liveFromId,
+                        consumeEntrance: entrances.consume,
+                        kenTalking: it.id === talkingKenId,
+                        errorActive: it.id === currentErrorId,
+                        errorModelPicker:
+                          it.kind === "error" && it.id === currentErrorId ? (
+                            <ModelSelect
+                              models={models}
+                              currentModel={
+                                it.scope === "ken_error" || it.scope === "autopilot_error"
+                                  ? (state?.kenModel ?? state?.model ?? "")
+                                  : (state?.model ?? "")
+                              }
+                              onSelect={
+                                it.scope === "ken_error" || it.scope === "autopilot_error"
+                                  ? onSelectKenModel
+                                  : onSelectModel
+                              }
+                              disabled={running || kenRunning || autopilotReviewing}
+                              title={
+                                it.scope === "ken_error" || it.scope === "autopilot_error"
+                                  ? `Switch ${MENTOR_DISPLAY_NAME}'s model`
+                                  : "Switch model"
+                              }
+                              label={
+                                it.reason === "usage_limit" ? "Switch provider" : "Choose model"
+                              }
+                              color={theme.primary}
+                            />
+                          ) : undefined,
+                        onImageLoad: maybeScrollToBottom,
+                        onAskAnswer: handleAskAnswer,
+                        onAskType: handleAskType,
+                        queueId:
+                          it.kind === "user" &&
+                          it.queued &&
+                          it.queueId !== undefined &&
+                          cancellableQueueIds.has(it.queueId)
+                            ? it.queueId
+                            : undefined,
+                        onCancelQueued: cancelQueuedMessage,
+                        shellActions,
+                      }),
                     )}
-                </>
-              )}
-            </div>
+                  </LiveTextContext.Provider>
+                </KenPromptActionProvider>
+                {workspaceMode === "code" && (
+                  <VerifyPlanNotice client={client} refreshKey={verifyPlanRefresh} />
+                )}
+                {workspaceMode === "code" &&
+                  programmaticOpen &&
+                  programmatic.generation === programmaticGeneration && (
+                    <ProgrammaticChat
+                      state={programmatic}
+                      busy={programmaticBusy}
+                      planMode={state?.planMode ?? false}
+                      onAction={(request) => void performProgrammatic(request)}
+                      onSelect={(id) => {
+                        dispatchProgrammatic({ type: "select", id });
+                        void performProgrammatic({ version: 1, action: "detail", id });
+                      }}
+                      onSelectCandidate={(source, id) => {
+                        if (source === "history" && programmaticBusy) return;
+                        dispatchProgrammatic({ type: "select-candidate", source, id });
+                        if (source === "history")
+                          void performProgrammatic({
+                            version: 1,
+                            action: "history-detail",
+                            candidateId: id,
+                            offset: 0,
+                          });
+                      }}
+                      onRun={() => void runSelectedProgrammatic()}
+                      onStop={requestCancel}
+                    />
+                  )}
+              </>
+            )}
           </div>
         </div>
+      </div>
 
-        {/* The dock: everything below the conversation, floating over its
+      {/* The dock: everything below the conversation, floating over its
           bottom edge (the transcript reserves its height as --dock-h).
           Anything that must stay visible above the conversation — pending
           reviews, their recovery notice, update banners — lives INSIDE it:
           the dock paints over its siblings, so a sibling placed after or
           beside it is hidden underneath (scripts/check-dock-layering.mjs
           fails the build on that). */}
-        <div ref={dockRef} className="dock">
-          {/* Until history replay applies (readyRef, the submission gate), say
+      <div ref={dockRef} className="dock">
+        {/* Until history replay applies (readyRef, the submission gate), say
             so — the removed footer used to carry this connecting status. */}
-          {!readyRef.current && (
-            <span className="dock-status" role="status" style={{ color: theme.textDim }}>
-              {status}
-            </span>
-          )}
-          <ReviewDock
-            items={reviewItems}
-            expanded={expandedReview}
-            onExpandedChange={setExpandedReview}
-            onLayoutChange={maybeScrollToBottom}
-            fallbackFocus={() => inputRef.current?.focus()}
-          />
-          {roadmapDraftRefreshError && (
-            <div role="status" className="roadmap-draft-refresh-error">
-              {roadmapDraftRefreshError}
-              <button type="button" className="btn btn-ghost" onClick={refreshRoadmapDraft}>
-                Retry Roadmap review
-              </button>
-            </div>
-          )}
-          {/* Sub-agents walk on top of the pinned region as critters. */}
-          <CritterFloor groups={critterGroups} />
-          <div ref={liveRegionRef} className="liveregion">
-            {/* Starting points sit just above the activity bar, only for an empty,
+        {!readyRef.current && (
+          <span className="dock-status" role="status" style={{ color: theme.textDim }}>
+            {status}
+          </span>
+        )}
+        <ReviewDock
+          items={reviewItems}
+          expanded={expandedReview}
+          onExpandedChange={setExpandedReview}
+          onLayoutChange={maybeScrollToBottom}
+          fallbackFocus={() => inputRef.current?.focus()}
+        />
+        {roadmapDraftRefreshError && (
+          <div role="status" className="roadmap-draft-refresh-error">
+            {roadmapDraftRefreshError}
+            <button type="button" className="btn btn-ghost" onClick={refreshRoadmapDraft}>
+              Retry Roadmap review
+            </button>
+          </div>
+        )}
+        {/* Sub-agents walk on top of the pinned region as critters; the lane
+            opens only while one is out. */}
+        <AsciiLane groups={critterGroups} />
+        <div ref={liveRegionRef} className="liveregion">
+          {/* Starting points sit just above the activity bar, only for an empty,
               loaded, ready conversation. They fill the composer (never send) and
               hide as soon as the user types or attaches something. */}
-            {showStarters &&
-              (workspaceMode === "motion" ? (
-                <MotionStarters onPick={fillComposer} />
-              ) : (
-                <ComposerStarters
-                  starters={workspaceMode === "chat" ? CHAT_STARTERS : CODE_STARTERS}
-                  label="Ways to start"
-                  onPick={fillComposer}
-                />
-              ))}
-            {!toolsHidden && <LiveToolPanel entries={liveToolFeed} />}
-          </div>
+          {showStarters &&
+            (workspaceMode === "motion" ? (
+              <MotionStarters onPick={fillComposer} />
+            ) : (
+              <ComposerStarters
+                starters={workspaceMode === "chat" ? CHAT_STARTERS : CODE_STARTERS}
+                label="Ways to start"
+                onPick={fillComposer}
+              />
+            ))}
+          {!toolsHidden && <LiveToolPanel entries={liveToolFeed} />}
+        </div>
 
-          {/* One trophy at a time, in the order earned; it files itself into this
+        {/* One trophy at a time, in the order earned; it files itself into this
             pane's deck trophies key. Only the pane whose action earned it queues it.
             Local Fork: in the dock, in flow just above the deck, so it takes its
             room from the conversation (--dock-h) instead of covering the input.
@@ -5427,790 +5832,782 @@ export function AgentPane(props: AgentPaneProps): React.ReactElement {
             hidden (effects suspended, deck key hidden too), so an earned trophy
             stays queued in useTrophies and its card, motion and chime play on
             return to chat. Locked in by trophies-panes.test.tsx. */}
-          {trophies.queue[0] && (
-            <TrophyUnlock
-              key={trophies.queue[0].id}
-              trophy={trophies.queue[0]}
-              snapshot={trophies.snapshot}
-              onOpenTrophies={() => setDeckPanel("trophies")}
-              onDone={trophies.shift}
-              keyScope={trophyKeyScope}
-            />
-          )}
+        {trophies.queue[0] && (
+          <TrophyUnlock
+            key={trophies.queue[0].id}
+            trophy={trophies.queue[0]}
+            snapshot={trophies.snapshot}
+            onOpenTrophies={() => setDeckPanel("trophies")}
+            onDone={trophies.shift}
+            keyScope={trophyKeyScope}
+          />
+        )}
 
-          <Deck
-            focused={props.focused !== false}
-            paneId={paneId}
-            state={state}
-            hydrated={hydrated}
-            showGit={workspaceMode === "code"}
-            panel={deckPanel}
-            onPanelChange={setDeckPanel}
-            onCommitFirst={
-              commitCommand
-                ? () =>
-                    submitText(
-                      `/${commitCommand}`,
-                      hasCommit ? "Committing\u2026" : "Setting up commits\u2026",
-                    )
-                : undefined
-            }
-            running={running}
-            contextPct={contextPct}
-            models={models}
-            modelsFailed={modelsFailed}
-            onSelectModel={onSelectModel}
-            second={
-              state?.goal
-                ? {
-                    name: "Critters",
-                    followLabel: "GG Goals",
-                    model: state.goal.critterModel ?? state.model,
-                    following: !state.goal.critterModel,
-                    disabled: false,
-                    onSelect: onSelectCritterModel,
-                  }
-                : workspaceMode === "code" && state
-                  ? {
-                      name: MENTOR_DISPLAY_NAME,
-                      followLabel: PRODUCT_DISPLAY_NAME,
-                      model: state.kenModel ?? state.model,
-                      following: !state.kenModelOverride,
-                      disabled: running || kenRunning || autopilotReviewing,
-                      onSelect: onSelectKenModel,
-                      title: state.kenModelOverride
-                        ? `${MENTOR_DISPLAY_NAME} is pinned to a separate model — click to change`
-                        : `${MENTOR_DISPLAY_NAME} follows ${PRODUCT_DISPLAY_NAME}'s model — click to pin one`,
-                      role: KEN_MODEL_ROLE,
-                      primaryTitle: `Switch ${workspaceProductName(workspaceMode)}'s model`,
-                      primaryRole: ggModelRole(workspaceMode),
-                    }
-                  : null
-            }
-            tasks={tasks}
-            schedules={schedules}
-            onStopSchedule={stopSchedule}
-            projectHealth={projectHealth}
-            onReviewHealth={reviewProjectHealth}
-            tools={{
-              preview: canLivePreview
-                ? {
-                    title: "Live preview",
-                    meta: livePreview.status?.running ? "Running" : undefined,
-                    fit: true,
-                    body: (
-                      <LivePreviewPanel
-                        preview={livePreview}
-                        onStartDevServer={() => {
-                          if (
-                            submitText(
-                              START_DEV_SERVER_PROMPT,
-                              "Start the dev server and open the live preview",
-                              { keepInput: true },
-                            )
-                          )
-                            setDeckPanel(null);
-                        }}
-                      />
-                    ),
-                  }
-                : undefined,
-              todo:
-                workspaceMode === "code" && !state?.goal
-                  ? {
-                      title: "Tasks",
-                      meta: `${projectTasks.filter((t) => t.status !== "done").length} pending`,
-                      body: (
-                        <TasksModal
-                          tasks={projectTasks}
-                          loadState={tasksLoad}
-                          onRetryLoad={openTasks}
-                          running={running || autopilotReviewing || newSessionBusy}
-                          onRun={handleRunTask}
-                          onRunAll={handleRunAllTasks}
-                          onDelete={handleDeleteTask}
-                          onClose={() => closeDeckPanel("todo")}
-                          onDraftTasks={() => {
-                            // Draft only: close the list and hand the user an editable
-                            // request. Unsent text is kept as the work to break down.
-                            closeDeckPanel("todo");
-                            const existing = input.trim();
-                            fillComposer(
-                              existing ? `${TASKS_DRAFT_PROMPT}${existing}` : TASKS_DRAFT_PROMPT,
-                            );
-                          }}
-                        />
-                      ),
-                    }
-                  : undefined,
-              checklist:
-                workspaceMode === "code" && !state?.goal
-                  ? {
-                      title: "Checklist",
-                      meta:
-                        checklistLoad.kind === "ready"
-                          ? `${checklistLoad.snapshot.items.filter((i) => i.status === "passed").length} of ${checklistLoad.snapshot.items.length} passing`
-                          : undefined,
-                      body: (
-                        <ChecklistScreen
-                          load={checklistLoad}
-                          running={running || checklistRunId !== null}
-                          activeId={checklistRunId}
-                          notice={checklistNotice}
-                          onRun={handleRunChecklistItem}
-                          onRetry={() => {
-                            setChecklistLoad({ kind: "loading" });
-                            void refreshChecklist();
-                          }}
-                        />
-                      ),
-                    }
-                  : undefined,
-              // Goal windows show the attached project's score too (Usage →
-              // Project Health), so the breakdown must open there as well.
-              health:
-                workspaceMode === "code"
-                  ? {
-                      title: "Project Health",
-                      body: (
-                        <ProjectHealthPanel
-                          health={projectHealth}
-                          onReview={reviewProjectHealth}
-                          onDone={() => closeDeckPanel("health")}
-                        />
-                      ),
-                    }
-                  : undefined,
-              goal: state?.goal
-                ? {
-                    title: "Goal settings",
-                    body: (
-                      <GoalSettingsModal
-                        context={state.goal.context ?? []}
-                        instructions={state.goal.instructions ?? ""}
-                        busy={running}
-                        onClose={() => closeDeckPanel("goal")}
-                        onSaved={(next) => {
-                          setState((s) => (s?.goal ? { ...s, goal: { ...s.goal, ...next } } : s));
-                          // Newly attached repos bring their own slash commands.
-                          void refreshCommands();
-                        }}
-                      />
-                    ),
-                  }
-                : undefined,
-              scorecard: progress
-                ? { title: "Scorecard", body: <ScorecardPanel snapshot={progress} /> }
-                : undefined,
-              brain:
-                workspaceMode === "chat"
-                  ? {
-                      title: "Brain",
-                      body: <MemoryModal onClose={() => closeDeckPanel("brain")} />,
-                    }
-                  : undefined,
-            }}
-            progress={progress}
-            trophies={trophies.snapshot}
-            usageExtras={
-              windowTotal > 1 &&
-              windowIndex !== null && (
-                <span
-                  className={`deck-pm${isThisFocused ? "" : " dim"}`}
-                  title={`Window ${windowIndex} of ${windowTotal} · ⌘\` to cycle`}
-                >
-                  Window {windowIndex} of {windowTotal}
-                </span>
-              )
-            }
-            menu={
-              <DeckMenu
-                workspaceMode={workspaceMode}
-                isGoal={Boolean(state?.goal)}
-                running={running}
-                autopilot={state?.autopilot ?? false}
-                autopilotReviewing={autopilotReviewing}
-                autopilotDisabled={newSessionBusy || !state || !!autopilotPending?.()}
-                onAutopilotChange={(next) => void handleAutopilotChange(next)}
-                onOpenMemories={() => setDeckPanel("brain")}
-                showChecklist={showChecklist}
-                onOpenChecklist={openChecklist}
-                onOpenLivePreview={
-                  canLivePreview
-                    ? () => {
-                        setDeckPanel("preview");
-                        void livePreview.start();
-                      }
-                    : undefined
+        <Deck
+          focused={props.focused !== false}
+          paneId={paneId}
+          state={state}
+          hydrated={hydrated}
+          showGit={workspaceMode === "code"}
+          panel={deckPanel}
+          onPanelChange={setDeckPanel}
+          onCommitFirst={
+            commitCommand
+              ? () =>
+                  submitText(
+                    `/${commitCommand}`,
+                    hasCommit ? "Committing\u2026" : "Setting up commits\u2026",
+                  )
+              : undefined
+          }
+          running={running}
+          contextPct={contextPct}
+          models={models}
+          modelsFailed={modelsFailed}
+          onSelectModel={onSelectModel}
+          second={
+            state?.goal
+              ? {
+                  name: "Critters",
+                  followLabel: "GG Goals",
+                  model: state.goal.critterModel ?? state.model,
+                  following: !state.goal.critterModel,
+                  disabled: false,
+                  onSelect: onSelectCritterModel,
                 }
-                livePreviewRunning={livePreview.status?.running ?? false}
-                hasHealth={projectHealth !== null}
-                onOpenHealth={() => setDeckPanel("health")}
-                onOpenRadio={() => setDeckPanel("radio")}
-                onOpenGoalSettings={state?.goal ? () => setDeckPanel("goal") : undefined}
-                canExport={items.length > 0}
-                exporting={exporting}
-                onExport={closeDeckThen(() => void exportTranscript())}
-                onArrange={() => setToolsHiddenPersisted(true)}
-                onBack={closeDeckThen(goBack)}
-                backLabel={backLabel}
-                extras={
-                  <>
-                    {BUILD_IDENTITY && (
-                      <span className="key footer-custom-build" title="Local build">
-                        {`\u25C6 ${BUILD_IDENTITY}`}
-                      </span>
-                    )}
-                    <WindowLayoutButton />
-                    {showContextProfileSelector && (
-                      <>
-                        <span className="astra-control-group" aria-busy={astraControlsBusy}>
-                          <label
-                            className="model-picker"
-                            style={{ color: theme.secondary }}
-                            title={
-                              contextProfileLockReason ??
-                              "OpenAI Codex context window: stable 272K or experimental 872K"
+              : workspaceMode === "code" && state
+                ? {
+                    name: MENTOR_DISPLAY_NAME,
+                    followLabel: PRODUCT_DISPLAY_NAME,
+                    model: state.kenModel ?? state.model,
+                    following: !state.kenModelOverride,
+                    disabled: running || kenRunning || autopilotReviewing,
+                    onSelect: onSelectKenModel,
+                    title: state.kenModelOverride
+                      ? `${MENTOR_DISPLAY_NAME} is pinned to a separate model — click to change`
+                      : `${MENTOR_DISPLAY_NAME} follows ${PRODUCT_DISPLAY_NAME}'s model — click to pin one`,
+                    role: KEN_MODEL_ROLE,
+                    primaryTitle: `Switch ${workspaceProductName(workspaceMode)}'s model`,
+                    primaryRole: ggModelRole(workspaceMode),
+                  }
+                : null
+          }
+          tasks={tasks}
+          schedules={schedules}
+          onStopSchedule={stopSchedule}
+          projectHealth={projectHealth}
+          onReviewHealth={reviewProjectHealth}
+          tools={{
+            preview: canLivePreview
+              ? {
+                  title: "Live preview",
+                  meta: livePreview.status?.running ? "Running" : undefined,
+                  fit: true,
+                  body: (
+                    <LivePreviewPanel
+                      preview={livePreview}
+                      onStartDevServer={() => {
+                        if (
+                          submitText(
+                            START_DEV_SERVER_PROMPT,
+                            "Start the dev server and open the live preview",
+                            { keepInput: true },
+                          )
+                        )
+                          setDeckPanel(null);
+                      }}
+                    />
+                  ),
+                }
+              : undefined,
+            todo:
+              workspaceMode === "code" && !state?.goal
+                ? {
+                    title: "Tasks",
+                    meta: `${projectTasks.filter((t) => t.status !== "done").length} pending`,
+                    body: (
+                      <TasksModal
+                        tasks={projectTasks}
+                        loadState={tasksLoad}
+                        onRetryLoad={openTasks}
+                        running={running || autopilotReviewing || newSessionBusy}
+                        onRun={handleRunTask}
+                        onRunAll={handleRunAllTasks}
+                        onDelete={handleDeleteTask}
+                        onClose={() => closeDeckPanel("todo")}
+                        onDraftTasks={() => {
+                          // Draft only: close the list and hand the user an editable
+                          // request. Unsent text is kept as the work to break down.
+                          closeDeckPanel("todo");
+                          const existing = input.trim();
+                          fillComposer(
+                            existing ? `${TASKS_DRAFT_PROMPT}${existing}` : TASKS_DRAFT_PROMPT,
+                          );
+                        }}
+                      />
+                    ),
+                  }
+                : undefined,
+            checklist:
+              workspaceMode === "code" && !state?.goal
+                ? {
+                    title: "Checklist",
+                    meta:
+                      checklistLoad.kind === "ready"
+                        ? `${checklistLoad.snapshot.items.filter((i) => i.status === "passed").length} of ${checklistLoad.snapshot.items.length} passing`
+                        : undefined,
+                    body: (
+                      <ChecklistScreen
+                        load={checklistLoad}
+                        running={running || checklistRunId !== null}
+                        activeId={checklistRunId}
+                        notice={checklistNotice}
+                        onRun={handleRunChecklistItem}
+                        onRetry={() => {
+                          setChecklistLoad({ kind: "loading" });
+                          void refreshChecklist();
+                        }}
+                      />
+                    ),
+                  }
+                : undefined,
+            // Goal windows show the attached project's score too (Usage →
+            // Project Health), so the breakdown must open there as well.
+            health:
+              workspaceMode === "code"
+                ? {
+                    title: "Project Health",
+                    body: (
+                      <ProjectHealthPanel
+                        health={projectHealth}
+                        onReview={reviewProjectHealth}
+                        onDone={() => closeDeckPanel("health")}
+                      />
+                    ),
+                  }
+                : undefined,
+            goal: state?.goal
+              ? {
+                  title: "Goal settings",
+                  body: (
+                    <GoalSettingsModal
+                      context={state.goal.context ?? []}
+                      instructions={state.goal.instructions ?? ""}
+                      busy={running}
+                      onClose={() => closeDeckPanel("goal")}
+                      onSaved={(next) => {
+                        setState((s) => (s?.goal ? { ...s, goal: { ...s.goal, ...next } } : s));
+                        // Newly attached repos bring their own slash commands.
+                        void refreshCommands();
+                      }}
+                    />
+                  ),
+                }
+              : undefined,
+            scorecard: progress
+              ? { title: "Scorecard", body: <ScorecardPanel snapshot={progress} /> }
+              : undefined,
+            brain:
+              workspaceMode === "chat"
+                ? {
+                    title: "Brain",
+                    body: <MemoryModal onClose={() => closeDeckPanel("brain")} />,
+                  }
+                : undefined,
+          }}
+          progress={progress}
+          trophies={trophies.snapshot}
+          usageExtras={
+            windowTotal > 1 &&
+            windowIndex !== null && (
+              <span
+                className={`deck-pm${isThisFocused ? "" : " dim"}`}
+                title={`Window ${windowIndex} of ${windowTotal} · ⌘\` to cycle`}
+              >
+                Window {windowIndex} of {windowTotal}
+              </span>
+            )
+          }
+          menu={
+            <DeckMenu
+              workspaceMode={workspaceMode}
+              isGoal={Boolean(state?.goal)}
+              running={running}
+              autopilot={state?.autopilot ?? false}
+              autopilotReviewing={autopilotReviewing}
+              autopilotDisabled={newSessionBusy || !state || !!autopilotPending?.()}
+              onAutopilotChange={(next) => void handleAutopilotChange(next)}
+              onOpenMemories={() => setDeckPanel("brain")}
+              showChecklist={showChecklist}
+              onOpenChecklist={openChecklist}
+              onOpenLivePreview={
+                canLivePreview
+                  ? // Local Fork: the More menu opens the preview aside; the deck's
+                    // Live preview panel stays reachable from the Deck.
+                    () => appPreview.setOpen(true)
+                  : undefined
+              }
+              livePreviewRunning={livePreview.status?.running ?? false}
+              hasHealth={projectHealth !== null}
+              onOpenHealth={() => setDeckPanel("health")}
+              onOpenRadio={() => setDeckPanel("radio")}
+              onOpenGoalSettings={state?.goal ? () => setDeckPanel("goal") : undefined}
+              canExport={items.length > 0}
+              exporting={exporting}
+              onExport={closeDeckThen(() => void exportTranscript())}
+              onBack={closeDeckThen(goBack)}
+              backLabel={backLabel}
+              extras={
+                <>
+                  {BUILD_IDENTITY && (
+                    <span className="key footer-custom-build" title="Local build">
+                      {`\u25C6 ${BUILD_IDENTITY}`}
+                    </span>
+                  )}
+                  <WindowLayoutButton />
+                  {showContextProfileSelector && (
+                    <>
+                      <span className="astra-control-group" aria-busy={astraControlsBusy}>
+                        <label
+                          className="model-picker"
+                          style={{ color: theme.secondary }}
+                          title={
+                            contextProfileLockReason ??
+                            "OpenAI Codex context window: stable 272K or experimental 872K"
+                          }
+                        >
+                          <span className="model-select-text">
+                            Context {state.openAICodexContextProfile}
+                          </span>
+                          <select
+                            aria-label="OpenAI Codex context profile"
+                            className="model-select"
+                            value={state.openAICodexContextProfile}
+                            title={contextProfileLockReason}
+                            aria-describedby={
+                              contextProfileLockReason ? contextProfileDescriptionId : undefined
+                            }
+                            disabled={
+                              running ||
+                              autopilotReviewing ||
+                              astraControlsBusy ||
+                              !contextProfileEligibility.canChange
+                            }
+                            onChange={(event) =>
+                              onSelectContextProfile(event.target.value, event.currentTarget)
                             }
                           >
-                            <span className="model-select-text">
-                              Context {state.openAICodexContextProfile}
-                            </span>
-                            <select
-                              aria-label="OpenAI Codex context profile"
-                              className="model-select"
-                              value={state.openAICodexContextProfile}
-                              title={contextProfileLockReason}
-                              aria-describedby={
-                                contextProfileLockReason ? contextProfileDescriptionId : undefined
-                              }
-                              disabled={
-                                running ||
-                                autopilotReviewing ||
-                                astraControlsBusy ||
-                                !contextProfileEligibility.canChange
-                              }
-                              onChange={(event) =>
-                                onSelectContextProfile(event.target.value, event.currentTarget)
-                              }
-                            >
-                              <option value="stable">Stable · 272K</option>
-                              <option value="experimental">Experimental · 872K</option>
-                            </select>
-                          </label>
-                          {contextProfileLockReason && (
-                            <span id={contextProfileDescriptionId} hidden>
-                              {contextProfileLockReason}
-                            </span>
-                          )}
-                        </span>
-                      </>
-                    )}
-                    {/* Shown for every provider with a known window, as the old footer did. */}
-                    {state && state.contextWindow > 0 && (
-                      <ContextMeter used={contextTokens} window={state.contextWindow} />
-                    )}
-                  </>
-                }
-              />
-            }
-            status={
-              <>
-                {state?.planMode && workspaceMode === "code" && (
-                  <span className="footer-plan">
-                    <ShimmerText base={theme.secondary} bright="#ddd6fe">
-                      {"\u25C6 plan mode"}
-                    </ShimmerText>
-                  </span>
-                )}
-                {/* Automatic review stays in this pane's task row; manual @Ken keeps its own bar. */}
-                {workspaceMode === "code" && kenRunning && !running && !autopilotReviewing ? (
-                  <KenActivityBar
-                    runStartTs={kenRunStartTs}
-                    tokens={kenTokens}
-                    toolsHidden={toolsHidden}
-                    onToggleTools={toggleTools}
-                  />
+                            <option value="stable">Stable · 272K</option>
+                            <option value="experimental">Experimental · 872K</option>
+                          </select>
+                        </label>
+                        {contextProfileLockReason && (
+                          <span id={contextProfileDescriptionId} hidden>
+                            {contextProfileLockReason}
+                          </span>
+                        )}
+                      </span>
+                    </>
+                  )}
+                  {/* Shown for every provider with a known window, as the old footer did. */}
+                  {state && state.contextWindow > 0 && (
+                    <ContextMeter used={contextTokens} window={state.contextWindow} />
+                  )}
+                </>
+              }
+            />
+          }
+          status={
+            <>
+              {state?.planMode && workspaceMode === "code" && (
+                <span className="footer-plan">
+                  <ShimmerText base={theme.secondary} bright="#ddd6fe">
+                    {"\u25C6 plan mode"}
+                  </ShimmerText>
+                </span>
+              )}
+              {/* Automatic review stays in this pane's task row; manual @Ken keeps its own bar. */}
+              {workspaceMode === "code" && kenRunning && !running && !autopilotReviewing ? (
+                <KenActivityBar
+                  runStartTs={kenRunStartTs}
+                  tokens={kenTokens}
+                  toolsHidden={toolsHidden}
+                  onToggleTools={toggleTools}
+                />
+              ) : (
+                <ActivityBar
+                  runStartedAt={runStartedAt}
+                  running={running}
+                  activity={activity}
+                  cancelling={cancelling}
+                  tokens={tokens}
+                  doneStatus={doneStatus}
+                  isThinking={isThinking}
+                  thinkingStartTs={thinkingStartTs}
+                  thinkingAccumMs={thinkingAccumMs}
+                  planTotal={workspaceMode !== "code" ? 0 : planTotal}
+                  planDone={workspaceMode !== "code" ? 0 : Math.min(planDone.size, planTotal)}
+                  toolsHidden={toolsHidden}
+                  hasToolFeed={liveToolFeed.length > 0}
+                  onToggleTools={toggleTools}
+                />
+              )}
+            </>
+          }
+          composer={
+            <>
+              <div
+                className={`inputwrap${isFileDragOver ? " dragover" : ""}${
+                  scheduleInvalid ? " schedule-invalid" : ""
+                }${shellMode ? " shell-mode" : ""}`}
+              >
+                <WorkingBeam active={running || kenRunning || autopilotReviewing} />
+                {scheduleDraft ? (
+                  <ScheduleHint input={input} caret={caret} onPickInterval={fillScheduleInterval} />
                 ) : (
-                  <ActivityBar
-                    runStartedAt={runStartedAt}
-                    running={running}
-                    activity={activity}
-                    cancelling={cancelling}
-                    tokens={tokens}
-                    doneStatus={doneStatus}
-                    isThinking={isThinking}
-                    thinkingStartTs={thinkingStartTs}
-                    thinkingAccumMs={thinkingAccumMs}
-                    planTotal={workspaceMode !== "code" ? 0 : planTotal}
-                    planDone={workspaceMode !== "code" ? 0 : Math.min(planDone.size, planTotal)}
-                    toolsHidden={toolsHidden}
-                    hasToolFeed={liveToolFeed.length > 0}
-                    onToggleTools={toggleTools}
+                  slashOpen && (
+                    <SlashMenu
+                      id={slashListId}
+                      commands={slashMatches}
+                      activeIndex={clampedSlashIndex}
+                      onSelect={pickSlashCommand}
+                      onHover={setSlashIndex}
+                    />
+                  )
+                )}
+                {paletteOpen && (
+                  <CommandPalette
+                    commands={collectionCommands}
+                    problems={paletteProblems}
+                    onClose={() => setPaletteOpen(false)}
+                    onInsert={(cmd) => {
+                      setPaletteOpen(false);
+                      pickSlashCommand(cmd);
+                    }}
+                    onSend={(cmd) => {
+                      setPaletteOpen(false);
+                      submitText(`/${cmd.name}`);
+                    }}
                   />
                 )}
-              </>
-            }
-            composer={
-              <>
-                <div
-                  className={`inputwrap${isFileDragOver ? " dragover" : ""}${
-                    scheduleInvalid ? " schedule-invalid" : ""
-                  }${shellMode ? " shell-mode" : ""}`}
-                >
-                  <WorkingBeam active={running || kenRunning || autopilotReviewing} />
-                  {scheduleDraft ? (
-                    <ScheduleHint
-                      input={input}
-                      caret={caret}
-                      onPickInterval={fillScheduleInterval}
-                    />
-                  ) : (
-                    slashOpen && (
-                      <SlashMenu
-                        id={slashListId}
-                        commands={slashMatches}
-                        activeIndex={clampedSlashIndex}
-                        onSelect={pickSlashCommand}
-                        onHover={setSlashIndex}
-                      />
-                    )
-                  )}
-                  {paletteOpen && (
-                    <CommandPalette
-                      commands={collectionCommands}
-                      problems={paletteProblems}
-                      onClose={() => setPaletteOpen(false)}
-                      onInsert={(cmd) => {
-                        setPaletteOpen(false);
-                        pickSlashCommand(cmd);
-                      }}
-                      onSend={(cmd) => {
-                        setPaletteOpen(false);
-                        submitText(`/${cmd.name}`);
-                      }}
-                    />
-                  )}
-                  {shellMenuOpen && (
-                    <ShellCommandMenu
-                      suggestions={shellMatches}
-                      activeIndex={shellActiveIndex}
-                      trusted={shellTrusted}
-                      onRevokeTrust={() => void revokeShellTrust()}
-                      onSelect={pickShellSuggestion}
-                      onHover={setShellIndex}
-                    />
-                  )}
-                  {mentionOpen && !noReferenceSlashCommand && (
-                    <FileMentionMenu
-                      files={fileMatches}
-                      activeIndex={clampedFileIndex}
-                      isRecent={mention?.query === ""}
-                      onSelect={pickMentionFile}
-                      onHover={setFileIndex}
-                    />
-                  )}
-                  <AttachmentBar
-                    attachments={attachments}
-                    onRemove={removeAttachment}
-                    onOpenImage={(src) => void openImageDataUrl(src)}
+                {shellMenuOpen && (
+                  <ShellCommandMenu
+                    suggestions={shellMatches}
+                    activeIndex={shellActiveIndex}
+                    trusted={shellTrusted}
+                    onRevokeTrust={() => void revokeShellTrust()}
+                    onSelect={pickShellSuggestion}
+                    onHover={setShellIndex}
                   />
-                  <ReferencedFiles paths={mentionedPaths} onRemove={removeMentionChip} />
-                  <QueuedBar messages={strayQueuedMessages} onCancel={cancelQueuedMessage} />
-                  <div className="inputrow">
-                    <input
-                      ref={fileInputRef}
-                      type="file"
-                      multiple
-                      accept="image/*,video/*"
-                      disabled={planReview !== null || noAttachmentSlashCommand !== null}
-                      style={{ display: "none" }}
-                      onChange={(event) => {
-                        if (event.target.files) void addFiles(event.target.files);
-                        event.target.value = "";
-                      }}
-                    />
-                    <button
-                      className="icon-circle"
-                      aria-label="Attach files"
-                      title={
-                        noAttachmentSlashCommand
-                          ? `/${noAttachmentSlashCommand.name} does not accept attachments`
-                          : planReview !== null
-                            ? "Resolve the pending plan first"
-                            : "Attach files"
-                      }
-                      disabled={planReview !== null || noAttachmentSlashCommand !== null}
-                      onClick={() => fileInputRef.current?.click()}
-                    >
-                      <PaperclipIcon size={15} />
-                    </button>
-                    <div className="input-stack">
-                      {enhanceAnim && (
-                        <EnhanceDissolve
-                          oldText={enhanceAnim.oldText}
-                          newText={enhanceAnim.newText}
-                          onDone={onEnhanceAnimDone}
-                        />
-                      )}
-                      {/* `@Ken` active: a textarea can't color just one token, so we mirror
+                )}
+                {mentionOpen && !noReferenceSlashCommand && (
+                  <FileMentionMenu
+                    files={fileMatches}
+                    activeIndex={clampedFileIndex}
+                    isRecent={mention?.query === ""}
+                    onSelect={pickMentionFile}
+                    onHover={setFileIndex}
+                  />
+                )}
+                <PickedElementBar
+                  picked={
+                    previewPick
+                      ? {
+                          label: pickedLabel(previewPick.element),
+                          title: `${previewPick.page?.route ?? previewPick.url} · ${previewPick.element.selector}`,
+                        }
+                      : null
+                  }
+                  onRemove={() => setPreviewPick(null)}
+                />
+                <AttachmentBar
+                  attachments={attachments}
+                  onRemove={removeAttachment}
+                  onOpenImage={(src, from) => openImage(src, from)}
+                />
+                <ReferencedFiles paths={mentionedPaths} onRemove={removeMentionChip} />
+                <QueuedBar messages={strayQueuedMessages} onCancel={cancelQueuedMessage} />
+                <div className="inputrow">
+                  <input
+                    ref={fileInputRef}
+                    type="file"
+                    multiple
+                    accept="image/*,video/*"
+                    disabled={planReview !== null || noAttachmentSlashCommand !== null}
+                    style={{ display: "none" }}
+                    onChange={(event) => {
+                      if (event.target.files) void addFiles(event.target.files);
+                      event.target.value = "";
+                    }}
+                  />
+                  <button
+                    className="icon-circle"
+                    aria-label="Attach files"
+                    title={
+                      noAttachmentSlashCommand
+                        ? `/${noAttachmentSlashCommand.name} does not accept attachments`
+                        : planReview !== null
+                          ? "Resolve the pending plan first"
+                          : "Attach files"
+                    }
+                    disabled={planReview !== null || noAttachmentSlashCommand !== null}
+                    onClick={() => fileInputRef.current?.click()}
+                  >
+                    <PaperclipIcon size={15} />
+                  </button>
+                  <div className="input-stack">
+                    {enhanceAnim && (
+                      <EnhanceDissolve
+                        oldText={enhanceAnim.oldText}
+                        newText={enhanceAnim.newText}
+                        onDone={onEnhanceAnimDone}
+                      />
+                    )}
+                    {/* `@Ken` active: a textarea can't color just one token, so we mirror
                       the input in an aligned overlay where the leading `@Ken` shimmers
                       in Ken's color. The textarea text below is made transparent (caret
                       stays visible) so only this styled copy shows. Metrics match
                       `.input` 1:1 so wrapping/caret line up. */}
-                      {kenActive && kenInputParts && (
-                        <div className="ken-input-highlight" aria-hidden="true">
-                          {kenInputParts.lead}
-                          <ShimmerText base={theme.ken}>{kenInputParts.token}</ShimmerText>
-                          {kenInputParts.rest}
-                        </div>
-                      )}
-                      <textarea
-                        ref={attachInput}
-                        className={`input${enhanceAnim ? " input-anim" : ""}${kenActive ? " input-ken" : ""}${shellMode ? " input-shell" : ""}`}
-                        rows={1}
-                        // No-input commands stay keyboard-submittable while preventing edits.
-                        readOnly={enhanceAnim !== null || noInputSlashCommand !== null}
-                        disabled={planReview !== null}
-                        title={
-                          noInputSlashCommand
-                            ? `Send /${noInputSlashCommand.name} as-is; it accepts no added input`
-                            : undefined
-                        }
-                        value={input}
-                        {...slashMenuInputAria({
-                          open: slashOpen,
-                          listId: slashListId,
-                          activeIndex: clampedSlashIndex,
-                        })}
-                        placeholder={
-                          planReview !== null
-                            ? "Approve or dismiss the pending plan to continue…"
-                            : workspaceMode === "chat"
-                              ? "Ask anything…"
-                              : workspaceMode === "motion"
-                                ? "Describe a video, paste a link, or drop a PDF…"
-                                : displayPlaceholder
-                        }
-                        onPaste={(event) => {
-                          if (noInputSlashCommandRef.current) {
-                            event.preventDefault();
-                            return;
-                          }
-                          const files = Array.from(event.clipboardData.files);
-                          if (files.length === 0) return;
+                    {kenActive && kenInputParts && (
+                      <div className="ken-input-highlight" aria-hidden="true">
+                        {kenInputParts.lead}
+                        <ShimmerText base={theme.ken}>{kenInputParts.token}</ShimmerText>
+                        {kenInputParts.rest}
+                      </div>
+                    )}
+                    <textarea
+                      ref={attachInput}
+                      className={`input${enhanceAnim ? " input-anim" : ""}${kenActive ? " input-ken" : ""}${shellMode ? " input-shell" : ""}`}
+                      rows={1}
+                      // No-input commands stay keyboard-submittable while preventing edits.
+                      readOnly={enhanceAnim !== null || noInputSlashCommand !== null}
+                      disabled={planReview !== null}
+                      title={
+                        noInputSlashCommand
+                          ? `Send /${noInputSlashCommand.name} as-is; it accepts no added input`
+                          : undefined
+                      }
+                      value={input}
+                      {...slashMenuInputAria({
+                        open: slashOpen,
+                        listId: slashListId,
+                        activeIndex: clampedSlashIndex,
+                      })}
+                      placeholder={
+                        planReview !== null
+                          ? "Approve or dismiss the pending plan to continue…"
+                          : workspaceMode === "chat"
+                            ? "Ask anything…"
+                            : workspaceMode === "motion"
+                              ? "Describe a video, paste a link, or drop a PDF…"
+                              : displayPlaceholder
+                      }
+                      onPaste={(event) => {
+                        if (noInputSlashCommandRef.current) {
                           event.preventDefault();
-                          if (!noAttachmentSlashCommandRef.current) void addFiles(files);
-                        }}
-                        onChange={(event) => {
-                          if (noInputSlashCommandRef.current) return;
-                          const now = Date.now();
-                          if (!running && now - lastKeystrokeAtRef.current > 4 * 60_000) {
-                            void client.prewarmCache();
-                          }
-                          lastKeystrokeAtRef.current = now;
-                          setInput(event.target.value);
-                          setSlashIndex(0);
-                          setSlashDismissedFor(null);
-                          setCaret(event.target.selectionStart ?? event.target.value.length);
-                          // Typing exits history-recall mode so ↑/↓ start fresh next time.
-                          if (historyIndex !== null) setHistoryIndex(null);
-                          // Re-anchor the corrected terms onto the edited text so their
-                          // highlights survive edits; terms the edit touched are dropped.
-                          if (enhancement && event.target.value !== enhancement.plain)
-                            setEnhancement(followDraftEdit(enhancement, input, event.target.value));
-                          updateMention(
-                            event.target.value,
-                            event.target.selectionStart ?? event.target.value.length,
-                          );
-                        }}
-                        onClick={(e) => {
-                          const el = e.currentTarget;
-                          setCaret(el.selectionStart ?? el.value.length);
+                          return;
+                        }
+                        const files = Array.from(event.clipboardData.files);
+                        if (files.length === 0) return;
+                        event.preventDefault();
+                        if (!noAttachmentSlashCommandRef.current) void addFiles(files);
+                      }}
+                      onChange={(event) => {
+                        if (noInputSlashCommandRef.current) return;
+                        const now = Date.now();
+                        if (!running && now - lastKeystrokeAtRef.current > 4 * 60_000) {
+                          void client.prewarmCache();
+                        }
+                        lastKeystrokeAtRef.current = now;
+                        setInput(event.target.value);
+                        setSlashIndex(0);
+                        setSlashDismissedFor(null);
+                        setCaret(event.target.selectionStart ?? event.target.value.length);
+                        // Typing exits history-recall mode so ↑/↓ start fresh next time.
+                        if (historyIndex !== null) setHistoryIndex(null);
+                        // Re-anchor the corrected terms onto the edited text so their
+                        // highlights survive edits; terms the edit touched are dropped.
+                        if (enhancement && event.target.value !== enhancement.plain)
+                          setEnhancement(followDraftEdit(enhancement, input, event.target.value));
+                        updateMention(
+                          event.target.value,
+                          event.target.selectionStart ?? event.target.value.length,
+                        );
+                      }}
+                      onClick={(e) => {
+                        const el = e.currentTarget;
+                        setCaret(el.selectionStart ?? el.value.length);
+                        updateMention(el.value, el.selectionStart ?? el.value.length);
+                      }}
+                      onKeyUp={(e) => {
+                        const el = e.currentTarget;
+                        setCaret(el.selectionStart ?? el.value.length);
+                        if (e.key === "ArrowLeft" || e.key === "ArrowRight") {
                           updateMention(el.value, el.selectionStart ?? el.value.length);
-                        }}
-                        onKeyUp={(e) => {
-                          const el = e.currentTarget;
-                          setCaret(el.selectionStart ?? el.value.length);
-                          if (e.key === "ArrowLeft" || e.key === "ArrowRight") {
-                            updateMention(el.value, el.selectionStart ?? el.value.length);
+                        }
+                      }}
+                      onKeyDown={(e) => {
+                        // While the dissolve→decode animation plays the input is locked;
+                        // swallow keys so Enter can't submit the un-enhanced draft.
+                        if (enhanceAnim) {
+                          e.preventDefault();
+                          return;
+                        }
+                        const slashAction =
+                          slashOpen && !mentionOpen && slashToken !== null
+                            ? slashMenuKeyAction({
+                                key: e.key,
+                                shiftKey: e.shiftKey,
+                                token: slashToken,
+                                matches: slashMatches,
+                                activeIndex: clampedSlashIndex,
+                              })
+                            : null;
+                        if (shellMenuOpen && (e.key === "ArrowDown" || e.key === "ArrowUp")) {
+                          e.preventDefault();
+                          const n = shellMatches.length;
+                          const delta = e.key === "ArrowDown" ? 1 : -1;
+                          setShellIndex((i) => (((i + delta) % n) + n) % n);
+                          setShellNavigatedFor(input);
+                        } else if (
+                          shellMenuOpen &&
+                          (e.key === "Tab" ||
+                            (e.key === "Enter" &&
+                              !e.shiftKey &&
+                              shellEnterPicks(input, shellNavigatedFor)))
+                        ) {
+                          e.preventDefault();
+                          const picked = shellMatches[shellActiveIndex];
+                          if (picked) pickShellSuggestion(picked);
+                        } else if (shellMenuOpen && e.key === "Escape") {
+                          e.preventDefault();
+                          setShellMenuDismissedFor(input);
+                        } else if (mentionOpen && (e.key === "ArrowDown" || e.key === "ArrowUp")) {
+                          e.preventDefault();
+                          const delta = e.key === "ArrowDown" ? 1 : -1;
+                          setFileIndex(
+                            (i) => (i + delta + fileMatches.length) % fileMatches.length,
+                          );
+                        } else if (
+                          mentionOpen &&
+                          (e.key === "Tab" || (e.key === "Enter" && !e.shiftKey))
+                        ) {
+                          e.preventDefault();
+                          const file = fileMatches[clampedFileIndex];
+                          if (file) pickMentionFile(file);
+                        } else if (mentionOpen && e.key === "Escape") {
+                          e.preventDefault();
+                          setMention(null);
+                        } else if (slashAction) {
+                          e.preventDefault();
+                          runSlashMenuAction(slashAction);
+                        } else if (e.key === "ArrowUp" || e.key === "ArrowDown") {
+                          // Menus are closed here (handled above), so arrows recall sent
+                          // prompts shell-style — unless the caret is mid-text in a
+                          // multi-line draft, where navigateHistory declines and the
+                          // cursor moves normally.
+                          if (navigateHistory(e.key === "ArrowUp" ? -1 : 1, e.currentTarget)) {
+                            e.preventDefault();
                           }
-                        }}
-                        onKeyDown={(e) => {
-                          // While the dissolve→decode animation plays the input is locked;
-                          // swallow keys so Enter can't submit the un-enhanced draft.
-                          if (enhanceAnim) {
-                            e.preventDefault();
-                            return;
-                          }
-                          const slashAction =
-                            slashOpen && !mentionOpen && slashToken !== null
-                              ? slashMenuKeyAction({
-                                  key: e.key,
-                                  shiftKey: e.shiftKey,
-                                  token: slashToken,
-                                  matches: slashMatches,
-                                  activeIndex: clampedSlashIndex,
-                                })
-                              : null;
-                          if (shellMenuOpen && (e.key === "ArrowDown" || e.key === "ArrowUp")) {
-                            e.preventDefault();
-                            const n = shellMatches.length;
-                            const delta = e.key === "ArrowDown" ? 1 : -1;
-                            setShellIndex((i) => (((i + delta) % n) + n) % n);
-                            setShellNavigatedFor(input);
-                          } else if (
-                            shellMenuOpen &&
-                            (e.key === "Tab" ||
-                              (e.key === "Enter" &&
-                                !e.shiftKey &&
-                                shellEnterPicks(input, shellNavigatedFor)))
-                          ) {
-                            e.preventDefault();
-                            const picked = shellMatches[shellActiveIndex];
-                            if (picked) pickShellSuggestion(picked);
-                          } else if (shellMenuOpen && e.key === "Escape") {
-                            e.preventDefault();
-                            setShellMenuDismissedFor(input);
-                          } else if (
-                            mentionOpen &&
-                            (e.key === "ArrowDown" || e.key === "ArrowUp")
-                          ) {
-                            e.preventDefault();
-                            const delta = e.key === "ArrowDown" ? 1 : -1;
-                            setFileIndex(
-                              (i) => (i + delta + fileMatches.length) % fileMatches.length,
-                            );
-                          } else if (
-                            mentionOpen &&
-                            (e.key === "Tab" || (e.key === "Enter" && !e.shiftKey))
-                          ) {
-                            e.preventDefault();
-                            const file = fileMatches[clampedFileIndex];
-                            if (file) pickMentionFile(file);
-                          } else if (mentionOpen && e.key === "Escape") {
-                            e.preventDefault();
-                            setMention(null);
-                          } else if (slashAction) {
-                            e.preventDefault();
-                            runSlashMenuAction(slashAction);
-                          } else if (e.key === "ArrowUp" || e.key === "ArrowDown") {
-                            // Menus are closed here (handled above), so arrows recall sent
-                            // prompts shell-style — unless the caret is mid-text in a
-                            // multi-line draft, where navigateHistory declines and the
-                            // cursor moves normally.
-                            if (navigateHistory(e.key === "ArrowUp" ? -1 : 1, e.currentTarget)) {
-                              e.preventDefault();
-                            }
-                          } else if (e.key === "Enter" && !e.shiftKey) {
-                            // Enter sends; Shift+Enter inserts a newline (textarea default).
-                            e.preventDefault();
-                            submit();
-                          } else if (e.key === "Escape") {
-                            // Escape stops whatever the send key would stop.
-                            if (sendAction === "stop-run" && !cancelling) requestCancel();
-                            else if (sendAction === "stop-ken") cancelCurrentKen();
-                          }
-                        }}
-                        autoFocus
-                      />
-                    </div>
-                    {workspaceMode === "code" && (
-                      <ActionDial<ComposerActionId>
-                        selected={composerAction}
-                        onSelect={selectComposerAction}
-                        options={COMPOSER_ACTION_IDS.map((id) => ({
-                          id,
-                          ...composerActionOptions[id],
-                        }))}
-                      />
-                    )}
-                    {workspaceMode === "code" && (
-                      <button
-                        type="button"
-                        className="ken-next-pill"
-                        title={
-                          planReview !== null
-                            ? "Resolve the pending plan first"
-                            : kenRunning
-                              ? "Ken is already running"
-                              : "Ask Ken what to do next"
-                        }
-                        disabled={kenRunning || planReview !== null}
-                        onClick={() => sendToKen("next?", `${MENTOR_HANDLE} next?`, true)}
-                      >
-                        Ken, next?
-                      </button>
-                    )}
-                    <div className="inputactions-trailing">
-                      <ActionMetal
-                        active={
-                          !running &&
-                          !cancelling &&
-                          readyRef.current &&
-                          planReview === null &&
-                          (!!input.trim() || attachments.length > 0 || mentionedPaths.length > 0)
-                        }
-                        windowFocused={
-                          windowFocused && props.windowFocused !== false && props.focused !== false
-                        }
-                      />
-                      <button
-                        type="button"
-                        className={`icon-circle icon-circle-primary composer-send-icon${sendStopping ? " is-stop icon-circle-stop" : ""}`}
-                        aria-label={
-                          shellMode
-                            ? "Run command"
-                            : sendAction === "stop-run"
-                              ? "Stop response"
-                              : sendAction === "stop-ken"
-                                ? "Stop Ken"
-                                : "Send message"
-                        }
-                        title={
-                          shellMode
-                            ? "Run command"
-                            : sendAction === "stop-run"
-                              ? cancelling
-                                ? "Stopping…"
-                                : "Stop response"
-                              : sendAction === "stop-ken"
-                                ? "Stop Ken"
-                                : attachmentsLoading
-                                  ? "Loading attachments…"
-                                  : "Send message"
-                        }
-                        disabled={
-                          shellMode
-                            ? !readyRef.current ||
-                              planReview !== null ||
-                              !shellCommandFromInput(input)
-                            : sendStopping
-                              ? cancelling
-                              : !readyRef.current ||
-                                planReview !== null ||
-                                attachmentsLoading ||
-                                (!input.trim() &&
-                                  attachments.length === 0 &&
-                                  mentionedPaths.length === 0)
-                        }
-                        // The send key is the only Stop control (the activity bars have none).
-                        // A command runs alongside the agent, so mid-run this is Run, not Stop.
-                        onClick={() => {
-                          if (sendAction === "stop-run") requestCancel();
+                        } else if (e.key === "Enter" && !e.shiftKey) {
+                          // Enter sends; Shift+Enter inserts a newline (textarea default).
+                          e.preventDefault();
+                          submit();
+                        } else if (e.key === "Escape") {
+                          // Escape stops whatever the send key would stop.
+                          if (sendAction === "stop-run" && !cancelling) requestCancel();
                           else if (sendAction === "stop-ken") cancelCurrentKen();
-                          else submit();
-                        }}
-                      >
-                        {sendStopping ? (
-                          <SquareIcon size={12} weight="fill" />
-                        ) : (
-                          <ArrowUpIcon size={16} />
-                        )}
-                      </button>
-                    </div>
+                        }
+                      }}
+                      autoFocus
+                    />
                   </div>
-                  {!enhanceAnim && (
-                    // Pill pinned to the center of the input box (.inputwrap) top border,
-                    // overlapping it. Decoupled from text flow, so it never overlaps text,
-                    // drifts, or shifts the caret/height; centered (not in a corner) to
-                    // stay clear of the status row's "esc to cancel". Always mounted (so it
-                    // can transition both ways); the `visible` class fades/slides it in
-                    // when there's text and out when there isn't.
-                    <div className={`enhance-pill-host${enhancePillVisible ? " visible" : ""}`}>
-                      <ActionMetal
-                        active={
-                          enhancePillVisible &&
-                          !enhancing &&
-                          !enhanceOverLimit &&
-                          planReview === null
-                        }
-                        windowFocused={
-                          windowFocused && props.windowFocused !== false && props.focused !== false
-                        }
-                        variant="button"
-                      />
-                      <button
-                        className={`enhance-pill${enhancing ? " enhancing" : ""}`}
-                        title={
-                          enhanceOverLimit
-                            ? enhanceLimitReason
-                            : "Enhance prompt — clearer wording + correct terms"
-                        }
-                        aria-describedby={
-                          enhanceOverLimit && enhancePillVisible ? enhanceLimitReasonId : undefined
-                        }
-                        disabled={
-                          planReview !== null ||
-                          enhancing ||
-                          !enhancePillVisible ||
-                          enhanceOverLimit
-                        }
-                        aria-hidden={!enhancePillVisible}
-                        onClick={() => void runEnhance()}
-                      >
-                        {enhancing ? "Enhancing…" : "Enhance?"}
-                      </button>
-                    </div>
+                  {workspaceMode === "code" && (
+                    <ActionDial<ComposerActionId>
+                      selected={composerAction}
+                      onSelect={selectComposerAction}
+                      options={COMPOSER_ACTION_IDS.map((id) => ({
+                        id,
+                        ...composerActionOptions[id],
+                      }))}
+                    />
                   )}
+                  {workspaceMode === "code" && (
+                    <button
+                      type="button"
+                      className="ken-next-pill"
+                      title={
+                        planReview !== null
+                          ? "Resolve the pending plan first"
+                          : kenRunning
+                            ? "Ken is already running"
+                            : "Ask Ken what to do next"
+                      }
+                      disabled={kenRunning || planReview !== null}
+                      onClick={() => sendToKen("next?", `${MENTOR_HANDLE} next?`, true)}
+                    >
+                      Ken, next?
+                    </button>
+                  )}
+                  <div className="inputactions-trailing">
+                    <ActionMetal
+                      active={
+                        !running &&
+                        !cancelling &&
+                        readyRef.current &&
+                        planReview === null &&
+                        (!!input.trim() || attachments.length > 0 || mentionedPaths.length > 0)
+                      }
+                      windowFocused={
+                        windowFocused && props.windowFocused !== false && props.focused !== false
+                      }
+                    />
+                    <button
+                      type="button"
+                      className={`icon-circle icon-circle-primary composer-send-icon${sendStopping ? " is-stop icon-circle-stop" : ""}`}
+                      aria-label={
+                        shellMode
+                          ? "Run command"
+                          : sendAction === "stop-run"
+                            ? "Stop response"
+                            : sendAction === "stop-ken"
+                              ? "Stop Ken"
+                              : "Send message"
+                      }
+                      title={
+                        shellMode
+                          ? "Run command"
+                          : sendAction === "stop-run"
+                            ? cancelling
+                              ? "Stopping…"
+                              : "Stop response"
+                            : sendAction === "stop-ken"
+                              ? "Stop Ken"
+                              : attachmentsLoading
+                                ? "Loading attachments…"
+                                : "Send message"
+                      }
+                      disabled={
+                        shellMode
+                          ? !readyRef.current ||
+                            planReview !== null ||
+                            !shellCommandFromInput(input)
+                          : sendStopping
+                            ? cancelling
+                            : !readyRef.current ||
+                              planReview !== null ||
+                              attachmentsLoading ||
+                              (!input.trim() &&
+                                attachments.length === 0 &&
+                                mentionedPaths.length === 0)
+                      }
+                      // The send key is the only Stop control (the activity bars have none).
+                      // A command runs alongside the agent, so mid-run this is Run, not Stop.
+                      onClick={() => {
+                        if (sendAction === "stop-run") requestCancel();
+                        else if (sendAction === "stop-ken") cancelCurrentKen();
+                        else submit();
+                      }}
+                    >
+                      {sendStopping ? (
+                        <SquareIcon size={12} weight="fill" />
+                      ) : (
+                        <ArrowUpIcon size={16} />
+                      )}
+                    </button>
+                  </div>
                 </div>
-
-                {enhanceOverLimit && enhancePillVisible && (
-                  <p id={enhanceLimitReasonId} role="status" style={{ color: theme.textDim }}>
-                    {enhanceLimitReason}
-                  </p>
+                {!enhanceAnim && (
+                  // Pill pinned to the center of the input box (.inputwrap) top border,
+                  // overlapping it. Decoupled from text flow, so it never overlaps text,
+                  // drifts, or shifts the caret/height; centered (not in a corner) to
+                  // stay clear of the status row's "esc to cancel". Always mounted (so it
+                  // can transition both ways); the `visible` class fades/slides it in
+                  // when there's text and out when there isn't.
+                  <div className={`enhance-pill-host${enhancePillVisible ? " visible" : ""}`}>
+                    <ActionMetal
+                      active={
+                        enhancePillVisible && !enhancing && !enhanceOverLimit && planReview === null
+                      }
+                      windowFocused={
+                        windowFocused && props.windowFocused !== false && props.focused !== false
+                      }
+                      variant="button"
+                    />
+                    <button
+                      className={`enhance-pill${enhancing ? " enhancing" : ""}`}
+                      title={
+                        enhanceOverLimit
+                          ? enhanceLimitReason
+                          : "Enhance prompt — clearer wording + correct terms"
+                      }
+                      aria-describedby={
+                        enhanceOverLimit && enhancePillVisible ? enhanceLimitReasonId : undefined
+                      }
+                      disabled={
+                        planReview !== null || enhancing || !enhancePillVisible || enhanceOverLimit
+                      }
+                      aria-hidden={!enhancePillVisible}
+                      onClick={() => void runEnhance()}
+                    >
+                      {enhancing ? "Enhancing…" : "Enhance?"}
+                    </button>
+                  </div>
                 )}
-              </>
-            }
-          />
+              </div>
 
-          {/* Update banners ride the bottom of the dock, as upstream's
+              {enhanceOverLimit && enhancePillVisible && (
+                <p id={enhanceLimitReasonId} role="status" style={{ color: theme.textDim }}>
+                  {enhanceLimitReason}
+                </p>
+              )}
+            </>
+          }
+        />
+
+        {/* Update banners ride the bottom of the dock, as upstream's
             UpdateBanner does, so the floating dock never covers them. */}
-          {appUpdate.phase === "available" && !appUpdate.localPatched && (
-            <button
-              className="update-banner"
-              title={appUpdate.installTitle}
-              onClick={() => {
-                if (shouldConfirmLocalUpdate(appUpdate.localPatched, appUpdate.phase)) {
-                  setSummarizeDecisions(false);
-                  setShowLocalUpdateConfirm(true);
-                } else {
-                  void appUpdate.install();
-                }
-              }}
-            >
+        {appUpdate.phase === "available" && !appUpdate.localPatched && (
+          <button
+            className="update-banner"
+            title={appUpdate.installTitle}
+            onClick={() => {
+              if (shouldConfirmLocalUpdate(appUpdate.localPatched, appUpdate.phase)) {
+                setSummarizeDecisions(false);
+                setShowLocalUpdateConfirm(true);
+              } else {
+                void appUpdate.install();
+              }
+            }}
+          >
+            <span className="update-banner-dot" />
+            {appUpdate.localPatched
+              ? `${appUpdate.installLabel} — click to review the protected source update`
+              : `${MENTOR_DISPLAY_NAME} just updated ${PRODUCT_DISPLAY_NAME}!`}
+            {!appUpdate.localPatched && <Badge>Install</Badge>}
+          </button>
+        )}
+        {appUpdate.phase === "installing" && !appUpdate.localPatched && (
+          <div
+            className="update-banner update-banner-busy update-banner-progress"
+            role="progressbar"
+            aria-valuenow={appUpdate.progress ?? 0}
+            aria-valuemin={0}
+            aria-valuemax={100}
+            aria-label="Downloading update"
+          >
+            <span className="update-banner-fill" style={{ width: `${appUpdate.progress ?? 0}%` }} />
+            <span className="update-banner-pct">{`${appUpdate.progress ?? 0}%`}</span>
+          </div>
+        )}
+        {appUpdate.localPatched &&
+          ["installing", "completed", "error"].includes(appUpdate.phase) && (
+            <div className="update-banner update-banner-busy" title={appUpdate.installTitle}>
               <span className="update-banner-dot" />
-              {appUpdate.localPatched
-                ? `${appUpdate.installLabel} — click to review the protected source update`
-                : `${MENTOR_DISPLAY_NAME} just updated ${PRODUCT_DISPLAY_NAME}!`}
-              {!appUpdate.localPatched && <Badge>Install</Badge>}
-            </button>
-          )}
-          {appUpdate.phase === "installing" && !appUpdate.localPatched && (
-            <div
-              className="update-banner update-banner-busy update-banner-progress"
-              role="progressbar"
-              aria-valuenow={appUpdate.progress ?? 0}
-              aria-valuemin={0}
-              aria-valuemax={100}
-              aria-label="Downloading update"
-            >
-              <span
-                className="update-banner-fill"
-                style={{ width: `${appUpdate.progress ?? 0}%` }}
-              />
-              <span className="update-banner-pct">{`${appUpdate.progress ?? 0}%`}</span>
+              {appUpdate.statusMessage ?? appUpdate.installLabel}
             </div>
           )}
-          {appUpdate.localPatched &&
-            ["installing", "completed", "error"].includes(appUpdate.phase) && (
-              <div className="update-banner update-banner-busy" title={appUpdate.installTitle}>
-                <span className="update-banner-dot" />
-                {appUpdate.statusMessage ?? appUpdate.installLabel}
-              </div>
-            )}
-        </div>
-      </Activity>
+      </div>
 
       {workspaceMode === "code" && showInitGit && (
         <InitGitModal
@@ -6327,9 +6724,18 @@ function AssistantReply({
   );
 }
 
+/** Ken's mark and name on their own row above his reply (the mark walks while he types). */
+function KenByline({ talking = false }: { talking?: boolean }): React.ReactElement {
+  return (
+    <div className="ken-byline">
+      <CritterMark critter={KEN_CRITTER} size={18} walking={talking} />
+      <span className="ken-byline-name">Ken</span>
+    </div>
+  );
+}
+
 /**
- * Ken Kai's reply: led by his little pixel face (it talks while the reply
- * streams in) instead of the dot, framed by a teal rule. No badge, no byline.
+ * Ken Kai's reply: his byline (mark and name) on its own row above the text.
  * The Markdown component special-cases ```prompt fences into a "Send to GG
  * Coder" button. Streams through the live-text store like `AssistantReply`.
  */
@@ -6346,10 +6752,8 @@ function KenReply({
 }): React.ReactElement {
   const { text, streaming } = useLiveText(id, stored);
   return (
-    <div className="assistant-msg ken-msg" data-swap-row={id}>
-      <span className="assistant-dot ken-face-slot">
-        <KenFace mood="chat" talking={talking} />
-      </span>
+    <div className="assistant-msg ken-msg" data-swap-row={id} data-talking={talking || undefined}>
+      <KenByline talking={talking} />
       <div className="assistant-text">
         <StreamingMarkdown text={text} streaming={streaming} onGrow={onGrow} />
       </div>
@@ -6498,7 +6902,7 @@ const TranscriptRowBody = memo(function TranscriptRowBody({
                   className="user-img-open"
                   aria-label="Open attached image"
                   title="Open in image viewer"
-                  onClick={() => void openImageDataUrl(src)}
+                  onClick={(e) => openImage(src, e.currentTarget)}
                 >
                   <img className="user-img" src={src} alt="" onLoad={onImageLoad} />
                 </button>
@@ -6563,9 +6967,7 @@ const TranscriptRowBody = memo(function TranscriptRowBody({
       };
       return (
         <div className="assistant-msg ken-msg" data-swap-row={item.id}>
-          <span className="assistant-dot ken-face-slot">
-            <KenFace mood="chat" />
-          </span>
+          <KenByline />
           <div className="assistant-text">
             <Markdown>{copy[item.phase]}</Markdown>
           </div>

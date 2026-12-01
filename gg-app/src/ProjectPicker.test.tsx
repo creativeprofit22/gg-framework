@@ -16,6 +16,7 @@ import {
 } from "./agent";
 import { describeOpenFailure } from "./open-failure";
 import { ProjectPicker } from "./ProjectPicker";
+import { ShellHeadContext } from "./shell-head";
 
 vi.mock("@tauri-apps/plugin-dialog", () => ({ open: vi.fn() }));
 vi.mock("./agent", () => ({
@@ -31,8 +32,6 @@ vi.mock("./agent", () => ({
   setProjectHidden: vi.fn(),
   waitForReady: vi.fn(),
 }));
-vi.mock("./RadioButton", () => ({ RadioButton: () => <button>Radio</button> }));
-vi.mock("./WindowLayoutButton", () => ({ WindowLayoutButton: () => <button>Windows</button> }));
 
 const openFolderDialogMock = vi.mocked(openFolderDialog);
 const bindProjectMock = vi.fn<(cwd: string, sessionPath?: string) => Promise<void>>();
@@ -198,10 +197,10 @@ describe("ProjectPicker project creation", () => {
     render(
       <>
         <div data-testid="picker-a">
-          <ProjectPicker onChosen={chosenA} bindProject={bindA} showWindowControls={false} />
+          <ProjectPicker onChosen={chosenA} bindProject={bindA} />
         </div>
         <div data-testid="picker-b">
-          <ProjectPicker onChosen={chosenB} bindProject={bindB} showWindowControls={false} />
+          <ProjectPicker onChosen={chosenB} bindProject={bindB} />
         </div>
       </>,
     );
@@ -241,24 +240,12 @@ describe("ProjectPicker project creation", () => {
     listProjectsMock.mockResolvedValue([]);
 
     const { rerender } = render(
-      <ProjectPicker
-        onChosen={vi.fn()}
-        bindProject={bindProjectMock}
-        refreshSignal={0}
-        showWindowControls={false}
-      />,
+      <ProjectPicker onChosen={vi.fn()} bindProject={bindProjectMock} refreshSignal={0} />,
     );
     await waitFor(() => expect(getSettingsMock).toHaveBeenCalledTimes(1));
 
     getSettingsMock.mockResolvedValue({ projectsRoot: "/Users/new-root", configured: true });
-    rerender(
-      <ProjectPicker
-        onChosen={vi.fn()}
-        bindProject={bindProjectMock}
-        refreshSignal={1}
-        showWindowControls={false}
-      />,
-    );
+    rerender(<ProjectPicker onChosen={vi.fn()} bindProject={bindProjectMock} refreshSignal={1} />);
     await waitFor(() => expect(getSettingsMock).toHaveBeenCalledTimes(2));
 
     // The empty-list state shows a second "+ New project" button; either opens the modal.
@@ -336,11 +323,10 @@ describe("ProjectPicker session list", () => {
     // The foreign row is labelled; the native one carries no source tag.
     const badge = screen.getByText("Claude Code");
     expect(badge.className).toContain("picker-source-tag");
-    // Upstream's badge carries source colour on a decorative dot. Theme token,
-    // not raw hex, so Light can swap in readable ink.
-    const dot = badge.querySelector<HTMLElement>(".badge-dot");
-    expect(dot?.getAttribute("aria-hidden")).toBe("true");
-    expect(dot?.style.background).toBe("var(--source-claude-code)");
+    // Studio badges are neutral wells: the words name the source, with no
+    // coloured dot or inline colour for a theme to fight.
+    expect(badge.querySelector(".badge-dot")).toBeNull();
+    expect(badge.hasAttribute("style")).toBe(false);
     expect(badge.outerHTML).not.toMatch(/#[0-9a-f]{3,8}\b/i);
 
     const foreignRow = screen.getByText(FOREIGN_SESSION.preview).closest("button");
@@ -549,24 +535,78 @@ describe("ProjectPicker session list", () => {
 });
 
 describe("ProjectPicker header", () => {
-  it("keeps the drag region on the wrappers and off every control", async () => {
+  it("keeps the drag region on the head and off every control", async () => {
     await renderProjectList([PROJECT]);
     const head = document.querySelector(".picker-head") as HTMLElement;
-    for (const selector of [".picker-head-main", ".picker-head-window", ".picker-head-actions"]) {
-      expect(head.querySelector(selector)?.hasAttribute("data-tauri-drag-region")).toBe(true);
-    }
     expect(head.hasAttribute("data-tauri-drag-region")).toBe(true);
     const controls = head.querySelectorAll("button, input, select, [role='menuitem']");
     expect(controls.length).toBeGreaterThan(0);
     for (const control of controls) {
       expect(control.hasAttribute("data-tauri-drag-region")).toBe(false);
     }
-    // Window controls sit outside the page column.
-    const windowControls = head.querySelector(".picker-head-window");
-    expect(windowControls?.parentElement).toBe(head);
-    expect(
-      within(windowControls as HTMLElement).getByRole("button", { name: "Radio" }),
-    ).toBeTruthy();
+  });
+
+  it("has no window arrange button on the project list", async () => {
+    await renderProjectList([PROJECT]);
+    expect(screen.queryByRole("button", { name: /arrange/i })).toBeNull();
+    expect(screen.queryByRole("button", { name: /window layout|radio/i })).toBeNull();
+  });
+
+  it("puts its title and actions into the Studio shell's head row", async () => {
+    const title = document.createElement("div");
+    const trail = document.createElement("div");
+    document.body.append(title, trail);
+    try {
+      getSettingsMock.mockResolvedValue({ projectsRoot: "/Users/dev", configured: true });
+      waitForReadyMock.mockResolvedValue();
+      listProjectsMock.mockResolvedValue([PROJECT]);
+      render(
+        <ShellHeadContext.Provider value={{ title, trail }}>
+          <ProjectPicker onChosen={vi.fn()} bindProject={bindProjectMock} />
+        </ShellHeadContext.Provider>,
+      );
+      await screen.findByText(PROJECT.name);
+      expect(document.querySelector(".picker .picker-head")).toBeNull();
+      expect(title.textContent).toContain("Choose a project");
+      expect(within(trail).getByRole("button", { name: "Add projects folder" })).toBeTruthy();
+      expect(within(trail).getByRole("button", { name: "Open project directly" })).toBeTruthy();
+      expect(within(trail).getByRole("button", { name: "+ New project" })).toBeTruthy();
+    } finally {
+      cleanup();
+      title.remove();
+      trail.remove();
+    }
+  });
+
+  it("goes back to the pane's previous view, and from a project to all projects", async () => {
+    getSettingsMock.mockResolvedValue({ projectsRoot: "/Users/dev", configured: true });
+    waitForReadyMock.mockResolvedValue();
+    listProjectsMock.mockResolvedValue([PROJECT]);
+    listSessionsMock.mockResolvedValue([]);
+    const onClose = vi.fn();
+    render(<ProjectPicker onChosen={vi.fn()} bindProject={bindProjectMock} onClose={onClose} />);
+    fireEvent.click(await screen.findByText(PROJECT.name));
+
+    fireEvent.click(screen.getByRole("button", { name: "All projects" }));
+    expect(await screen.findByText("Choose a project")).toBeTruthy();
+    expect(onClose).not.toHaveBeenCalled();
+
+    fireEvent.click(screen.getByRole("button", { name: "Back" }));
+    expect(onClose).toHaveBeenCalledOnce();
+  });
+
+  it("brings a hidden project back when it is opened directly", async () => {
+    openFolderDialogMock.mockResolvedValue("/Users/dev/hidden-app");
+    setProjectHiddenMock.mockResolvedValue();
+    bindProjectMock.mockResolvedValue();
+    await renderProjectList([PROJECT]);
+
+    fireEvent.click(screen.getByRole("button", { name: "Open project directly" }));
+
+    await waitFor(() =>
+      expect(bindProjectMock).toHaveBeenCalledWith("/Users/dev/hidden-app", undefined),
+    );
+    expect(setProjectHiddenMock).toHaveBeenCalledWith("/Users/dev/hidden-app", false);
   });
 });
 

@@ -17,28 +17,6 @@ vi.mock("./agent", () => ({
   },
 }));
 
-vi.mock("./provider-logos", () => ({ providerLogo: () => null, providerLogoIsMono: () => false }));
-
-// The brain is three.js + WebGL, which jsdom lacks; record what the page asks of it instead.
-const bay = vi.hoisted(() => ({
-  mount: vi.fn(),
-  setConnected: vi.fn(),
-  setMotion: vi.fn(),
-  setHot: vi.fn(),
-  dispose: vi.fn(),
-}));
-vi.mock("./brain/brain-bay", () => ({
-  mountBrainBay: (opts: unknown) => {
-    bay.mount(opts);
-    return {
-      setConnected: bay.setConnected,
-      setMotion: bay.setMotion,
-      setHot: bay.setHot,
-      dispose: bay.dispose,
-    };
-  },
-}));
-
 // Observe the hub's modal metadata and callback without invoking native auth.
 vi.mock("./ProviderLoginModal", () => ({
   ProviderLoginModal: ({
@@ -97,16 +75,16 @@ function qwenProviders(connected: boolean): AuthProvider[] {
   ];
 }
 
-// Brain bay cards (upstream 0.102.2) name their state in the label and mark it with `is-on`.
+// Studio provider rows (upstream 0.124) name the action by state: Manage when connected.
 function expectQwen(connected: boolean) {
-  const tile = screen.getByRole("button", { name: /Qwen Cloud/ });
-  expect(tile.getAttribute("aria-label")).toBe(
-    `Qwen Cloud (Token Plan): ${connected ? "connected with API key" : "not connected"}`,
+  const action = screen.getByRole("button", { name: /Qwen Cloud/ });
+  expect(action.getAttribute("aria-label")).toBe(
+    `${connected ? "Manage" : "Connect"} Qwen Cloud (Token Plan)`,
   );
-  expect(tile.classList.contains("is-on")).toBe(connected);
+  expect(action.closest(".cs-row")?.classList.contains("on")).toBe(connected);
   expect(screen.getByText(`${connected ? 2 : 1} connected`)).toBeTruthy();
-  expect(screen.getByRole("button", { name: /^Anthropic/ }).classList.contains("is-on")).toBe(true);
-  expect(screen.getByRole("button", { name: /^xAI/ }).classList.contains("is-on")).toBe(false);
+  expect(screen.getByRole("button", { name: "Manage Anthropic" })).toBeTruthy();
+  expect(screen.getByRole("button", { name: "Connect xAI (Grok)" })).toBeTruthy();
 }
 
 function expectActive(connected: boolean) {
@@ -135,7 +113,6 @@ beforeEach(() => {
   vi.mocked(authStatus).mockReset();
   kie.status.mockReset();
   kie.status.mockResolvedValue({ saved: false });
-  for (const fn of Object.values(bay)) fn.mockReset();
 });
 afterEach(cleanup);
 
@@ -317,12 +294,13 @@ describe("LoginScreen cross-window auth", () => {
     // Not clicking them: the real modals would call agent functions this test's
     // minimal mock doesn't define. The tiles themselves are what need pinning.
     expect(screen.getByText("Local models")).toBeTruthy();
-    expect(screen.getByTitle(/LM Studio.*OpenAI-compatible endpoint/)).toBeTruthy();
-    expect(screen.getByTitle("Hugging Face: download models to Ollama")).toBeTruthy();
+    expect(screen.getByText(/LM Studio.*OpenAI-compatible endpoint/)).toBeTruthy();
+    expect(screen.getByText("Download models to Ollama")).toBeTruthy();
+    expect(screen.getByRole("button", { name: "Browse Hugging Face models" })).toBeTruthy();
   });
 });
 
-describe("LoginScreen brain bay", () => {
+describe("LoginScreen providers list", () => {
   const list = (connected: string[]): AuthProvider[] =>
     [
       { value: "anthropic", label: "Anthropic", methods: ["oauth"] },
@@ -343,30 +321,23 @@ describe("LoginScreen brain bay", () => {
     const us = screen.getByRole("region", { name: "United States" });
     expect(us.textContent).toContain("1 of 2");
     expect(screen.getByRole("region", { name: "China" }).textContent).toContain("DeepSeek");
-    expect(screen.getByRole("button", { name: "OpenAI: connected with OAuth" })).toBeTruthy();
-    expect(screen.getByRole("button", { name: "Anthropic: not connected" })).toBeTruthy();
+    expect(screen.getByRole("button", { name: "Manage OpenAI" })).toBeTruthy();
+    expect(screen.getByRole("button", { name: "Connect Anthropic" })).toBeTruthy();
+    expect(us.textContent).toContain("Connected with your account");
   });
 
-  it("wires the brain to the providers and re-wires it when another window connects one", async () => {
+  it("updates when another window connects one", async () => {
     vi.mocked(authStatus).mockResolvedValue(list(["openai"]));
     await act(async () => {
       render(<LoginScreen onClose={vi.fn()} />);
     });
-    await act(async () => {
-      await Promise.resolve();
-    });
-    expect(bay.mount).toHaveBeenCalledTimes(1);
-    expect(bay.mount.mock.calls[0]?.[0]).toMatchObject({
-      providers: ["anthropic", "deepseek", "openai"],
-    });
-    expect(bay.setConnected).toHaveBeenLastCalledWith(["openai"]);
+    expect(screen.getByRole("button", { name: "Connect DeepSeek" })).toBeTruthy();
 
     vi.mocked(authStatus).mockResolvedValue(list(["openai", "deepseek"]));
     await emit("auth_change", { provider: "deepseek" });
 
-    // A new connection re-wires the existing brain; it isn't rebuilt.
-    expect(bay.mount).toHaveBeenCalledTimes(1);
-    expect(bay.setConnected).toHaveBeenLastCalledWith(["deepseek", "openai"]);
+    expect(screen.getByRole("button", { name: "Manage DeepSeek" })).toBeTruthy();
+    expect(screen.getByRole("region", { name: "China" }).textContent).toContain("1 of 1");
   });
 });
 
@@ -409,23 +380,20 @@ describe("LoginScreen retired sign-ins", () => {
   });
 });
 
-describe("LoginScreen kie.ai card", () => {
-  it("sits in its own Image and video group, outside the brain's providers", async () => {
+describe("LoginScreen kie.ai row", () => {
+  it("sits in its own Image and video group, outside the AI providers' count", async () => {
     vi.mocked(authStatus).mockResolvedValue(providers(["anthropic"]));
     await act(async () => {
       render(<LoginScreen onClose={vi.fn()} />);
     });
     const group = screen.getByRole("region", { name: "Image and video" });
-    const card = screen.getByRole("button", {
+    const action = screen.getByRole("button", {
       name: "kie.ai: image and video generation, no key saved",
     });
-    expect(group.contains(card)).toBe(true);
-    expect(card.hasAttribute("data-bay-card")).toBe(false);
-    expect(card.querySelector("[data-bay-port]")).toBeNull();
-    expect(card.classList.contains("is-on")).toBe(false);
-    await vi.waitFor(() => expect(bay.mount).toHaveBeenCalled());
-    const { providers: brainProviders } = bay.mount.mock.calls[0]![0] as { providers: string[] };
-    expect(brainProviders).not.toContain("kie");
+    expect(group.contains(action)).toBe(true);
+    expect(action.textContent).toBe("Set up");
+    expect(action.closest(".cs-row")?.classList.contains("on")).toBe(false);
+    expect(screen.getByRole("region", { name: "United States" }).contains(action)).toBe(false);
     expect(screen.getByText("1 connected")).toBeTruthy();
   });
 
@@ -437,10 +405,11 @@ describe("LoginScreen kie.ai card", () => {
     fireEvent.click(screen.getByRole("button", { name: /^kie\.ai:/ }));
     expect(screen.getByTestId("kie-saved").textContent).toBe("false");
     fireEvent.click(screen.getByRole("button", { name: "Pretend saved" }));
-    const card = screen.getByRole("button", {
+    const action = screen.getByRole("button", {
       name: "kie.ai: image and video generation, key saved",
     });
-    expect(card.classList.contains("is-on")).toBe(true);
+    expect(action.textContent).toBe("Manage");
+    expect(action.closest(".cs-row")?.classList.contains("on")).toBe(true);
   });
 
   it("re-reads the kie.ai key when auth changes anywhere", async () => {

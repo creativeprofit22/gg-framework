@@ -3,7 +3,6 @@ import { afterEach, describe, expect, it, vi } from "vitest";
 import { act, cleanup, fireEvent, render, screen, waitFor } from "@testing-library/react";
 import type { ProjectTask } from "./agent";
 import { TasksModal } from "./TasksModal";
-import { theme } from "./theme";
 
 afterEach(cleanup);
 
@@ -61,18 +60,19 @@ describe("TasksModal", () => {
     renderModal([taskWithStatus("blocked")]);
 
     expect(screen.getByRole("dialog", { name: "Tasks" })).toBeTruthy();
+    // The Studio's quiet ink: a plain state with no mark and no tone.
     const status = screen.getByText("blocked");
-    const expected = document.createElement("span");
-    expected.style.color = theme.textMuted;
-    expect(status.style.color).toBe(expected.style.color);
+    expect(status.classList.contains("cs-val")).toBe(true);
+    expect(status.hasAttribute("data-tone")).toBe(false);
+    expect(status.querySelector(".g")).toBeNull();
   });
 
   it("falls back safely when a future task status is unknown", () => {
     renderModal([taskWithStatus("paused-by-policy")]);
 
-    const expected = document.createElement("span");
-    expected.style.color = theme.textMuted;
-    expect(screen.getByText("unknown").style.color).toBe(expected.style.color);
+    const status = screen.getByText("unknown");
+    expect(status.classList.contains("cs-val")).toBe(true);
+    expect(status.hasAttribute("data-tone")).toBe(false);
   });
 
   it("runs pending and blocked tasks automatically without selecting unsafe statuses", async () => {
@@ -149,9 +149,8 @@ describe("TasksModal", () => {
 
     const note = screen.getByText(/no separate prompt/u);
     expect(note.textContent).toContain("title");
-    const expected = document.createElement("p");
-    expected.style.color = theme.textMuted;
-    expect(note.style.color).toBe(expected.style.color);
+    expect(note.classList.contains("cs-note")).toBe(true);
+    expect(note.hasAttribute("data-tone")).toBe(false);
     expect(document.querySelector(".tasks-detail-prompt")).toBeNull();
   });
 
@@ -169,9 +168,7 @@ describe("TasksModal", () => {
 
     const line = screen.getByText(/Last run stopped: the session was in plan mode/u);
     expect(line.closest(".tasks-detail-meta")).not.toBeNull();
-    const expected = document.createElement("span");
-    expected.style.color = theme.textMuted;
-    expect(line.style.color).toBe(expected.style.color);
+    expect(line.closest("[data-tone]")).toBeNull();
   });
 
   it("labels a task Autopilot handed back as needing review, not plain blocked", () => {
@@ -182,9 +179,10 @@ describe("TasksModal", () => {
       },
     ]);
     expect(screen.queryByText("blocked")).toBeNull();
-    const expected = document.createElement("span");
-    expected.style.color = theme.warning;
-    expect(screen.getByText("needs review").style.color).toBe(expected.style.color);
+    // Needs you: the "?" mark, a step brighter, as in the sidebar.
+    const status = screen.getByText("needs review");
+    expect(status.getAttribute("data-tone")).toBe("ask");
+    expect(status.querySelector(".g")?.textContent).toBe("?");
     // Still retryable: eligibility follows the stored status.
     expect(screen.getByRole("button", { name: `Retry: ${TITLE}` })).toBeTruthy();
 

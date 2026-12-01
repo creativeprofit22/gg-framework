@@ -59,9 +59,6 @@ vi.mock("./useProgress", async (importOriginal) =>
 vi.mock("./useAgentEvents", async (importOriginal) =>
   (await import("./test-support/agent-pane-harness")).agentEventsModuleMock(importOriginal),
 );
-vi.mock("./HomeScreen", async () =>
-  (await import("./test-support/agent-pane-harness")).homeScreenModuleMock(),
-);
 vi.mock("./SettingsScreen", async () =>
   (await import("./test-support/agent-pane-harness")).settingsScreenModuleMock(),
 );
@@ -79,9 +76,6 @@ vi.mock("./sounds", async () =>
 );
 vi.mock("./toast", async (importOriginal) =>
   (await import("./test-support/agent-pane-harness")).toastModuleMock(importOriginal),
-);
-vi.mock("./RadioButton", async () =>
-  (await import("./test-support/agent-pane-harness")).radioButtonModuleMock(),
 );
 vi.mock("./agent", async (importOriginal) =>
   (await import("./test-support/agent-pane-harness")).agentModuleMock(importOriginal),
@@ -156,7 +150,8 @@ describe("empty session starting points", () => {
     render(<AgentPane client={pane} target={target} />);
 
     const group = await screen.findByRole("group", { name: "Ways to start" });
-    expect(screen.getByText("Pick a starting point below or type your own request.")).toBeTruthy();
+    // Upstream's empty-session home replaced the wake screen's hint.
+    expect(document.querySelector(".transcript > .home2")).toBeTruthy();
     fireEvent.click(within(group).getByRole("button", { name: "Fix a bug" }));
 
     const input = screen.getByRole("textbox") as HTMLTextAreaElement;

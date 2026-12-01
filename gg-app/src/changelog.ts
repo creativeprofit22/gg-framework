@@ -22,6 +22,45 @@ export interface ChangelogEntry {
 /** Newest first. Prepended by the `/release` flow. */
 export const CHANGELOG: ChangelogEntry[] = [
   {
+    version: "0.124.0",
+    date: "2026-11-30",
+    items: [
+      "Never miss a finished task again. Sessions that wrap up while you are busy elsewhere now light up as `Unread` in the sidebar, in every window, and stay bright until you open them.",
+      "Switch away from a session that is running your app and it keeps going. Your `dev server` stays up in the background, waiting quietly until you come back.",
+      "Updates are one click from anywhere. A green `Update ready` key now sits at the bottom of the sidebar and fills a slick ASCII progress bar while it installs.",
+      "Smoother getting around. Pressing `Settings` again takes you right back to where you were, and switching sessions no longer flashes a stale checkmark.",
+    ],
+  },
+  {
+    version: "0.123.1",
+    date: "2026-11-30",
+    items: [
+      "Every session now keeps its own half-written message. Hop to another chat and back and your draft is right where you left it, never leaking into the wrong session, and it even survives a restart.",
+      "The `Live preview` chat now wears the full `Studio` look, with a live status light that tells you at a glance when it is working or done.",
+      "Lots of polish across the board. The `Checklist` loads every time you open it, quitting with `Cmd+Q` on Mac now shuts down cleanly, and throwaway temp folders no longer clutter your project list.",
+      "GG Coder now tidies up after itself, quietly clearing out old transcripts and sub-agent history you will never open again so your disk stays lean.",
+    ],
+  },
+  {
+    version: "0.123.0",
+    date: "2026-11-30",
+    items: [
+      "Say hello to the brand new `Studio`. I rebuilt GG Coder around a session sidebar that shows every project, chat, goal and video at a glance, with live marks telling you what is working, what needs you and what is done. Pin your favourites, rename sessions, archive the clutter, and hide the whole thing with `Cmd/Ctrl+B` when you want room to think.",
+      "Jump between sessions without stopping anything. Click another session and the one you left keeps working in the `background`, its ring still turning, ready to pick back up right where it is. Deleted sessions go to a safe trash folder, so nothing is ever truly gone by accident.",
+      "Home got a gorgeous new look: a turning ASCII crystal over a dissolving title, your project critters pacing below it, and smart cards that pick up right where you left off. Even the installer wears the new style now.",
+      "Editors that talk to GG Coder over `ACP` can now list your project's tasks and run one with a single click, each in a fresh, focused context.",
+    ],
+  },
+  {
+    version: "0.122.0",
+    date: "2026-11-28",
+    items: [
+      "The `Live preview` chat is now a proper little window tucked into the bottom-right corner of your app. It wears the same title bar, project colour and glow as GG Coder itself, your page scrolls and clicks freely around it, and if you minimise it, it stays minimised through every refresh.",
+      "Show me instead of telling me. Paste a screenshot, drop in a file or hit the paperclip right inside the `Live preview` chat, and your images show up as thumbnails in the conversation, exactly like in the app.",
+      "Open your app in as many browser tabs as you like. Every tab now gets its own `Live preview` chat, so a fix you are making on one page never spills into another.",
+    ],
+  },
+  {
     version: "0.121.2",
     date: "2026-11-27",
     items: [

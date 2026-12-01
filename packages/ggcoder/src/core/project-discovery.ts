@@ -1006,20 +1006,31 @@ export async function listRecentSessions(
   if (files.length === 0) return [];
   files.sort((a, b) => b.mtime - a.mtime);
 
-  const out: RecentSession[] = [];
+  // Ordered by the last message, not the file's mtime: opening a session
+  // writes to it (its branch record, an archive thaw) without anyone talking
+  // in it, and that must not lift it to the top. A message is never newer than
+  // its file, so once a file's mtime falls below the limit-th newest message
+  // seen, no later file can rank higher.
+  const kept: ParsedRecentSession[] = [];
   const seenConversationIds = new Set<string>();
   const requestedCwd = discoveryPathKey(stripExtendedLengthPrefix(cwd));
-  // Summaries are read a batch at a time, concurrently, newest first; the
-  // filters below still apply in that order, so the result is unchanged.
-  for (let start = 0; start < files.length && out.length < limit; start += SUMMARY_BATCH) {
+  const cutoff = (): number =>
+    kept.map((s) => s.lastActiveMs).sort((x, y) => y - x)[limit - 1] ?? 0;
+  // Summaries are read a batch at a time, concurrently, newest file first.
+  let done = false;
+  for (let start = 0; start < files.length && !done; start += SUMMARY_BATCH) {
     const batch = files.slice(start, start + SUMMARY_BATCH);
     const records = await mapConcurrent(
       batch,
       (file) => readSessionRecordCached(file, cache),
       SUMMARY_CONCURRENCY,
     );
-    for (const record of records) {
-      if (out.length >= limit) break;
+    for (const [index, record] of records.entries()) {
+      const file = batch[index];
+      if (kept.length >= limit && file && file.mtime < cutoff()) {
+        done = true;
+        break;
+      }
       const parsed = record ? toParsedRecentSession(record) : null;
       if (!parsed || parsed.messageCount === 0) continue;
       // encodeCwd is intentionally filesystem-safe but lossy. The transcript
@@ -1028,11 +1039,16 @@ export async function listRecentSessions(
       if (discoveryPathKey(stripExtendedLengthPrefix(parsed.cwd)) !== requestedCwd) continue;
       if (seenConversationIds.has(parsed.conversationId)) continue;
       seenConversationIds.add(parsed.conversationId);
-      const { conversationId: _conversationId, cwd: _cwd, ...session } = parsed;
-      out.push(session);
+      kept.push(parsed);
     }
   }
-  return out;
+  return kept
+    .sort((x, y) => y.lastActiveMs - x.lastActiveMs)
+    .slice(0, limit)
+    .map(
+      ({ conversationId: _conversationId, cwd: _cwd, lastActiveMs: _lastActiveMs, ...session }) =>
+        session,
+    );
 }
 
 /** Files summarized per round; a round may read up to this many past the limit. */
@@ -1170,6 +1186,8 @@ async function readForeignSessionSummary(
 interface ParsedRecentSession extends RecentSession {
   conversationId: string;
   cwd: string;
+  /** The last message's time (else the header's), for ordering. */
+  lastActiveMs: number;
 }
 
 /**
@@ -1308,6 +1326,7 @@ function toParsedRecentSession(record: SessionRecord): ParsedRecentSession {
     path: rest.path,
     preview: rest.preview,
     lastActiveDisplay: formatRelativeTime(lastActivityMs),
+    lastActiveMs: lastActivityMs,
     messageCount: rest.messageCount,
     ...(lastReply ? { lastReply } : {}),
     ...(model ? { model } : {}),

@@ -1,4 +1,25 @@
 /* Local Fork-owned styles, loaded immediately after App.css (see AgentPane.tsx / main.tsx imports). */
+/* Local Fork tokens upstream's Studio App.css doesn't carry: the composer
+   action dial's timings (mirrored by ActionDial.tsx, checked by
+   scripts/motion-tokens.test.mjs), its pop curve, and the ambient glow's
+   theme-independent ink. */
+:root {
+  --dur-dial-hold: 320ms;
+  --dur-dial-in: 240ms;
+  --dur-dial-out: 130ms;
+  --dur-dial-stagger: 40ms;
+  --ease-pop: cubic-bezier(0.3, 1.6, 0.6, 1);
+  --glow-dark: #4b505c;
+  /* Paired line heights and the two hierarchy weights for Notes and Roadmap
+     (fork; no upstream equivalent, dropped with the pre-Studio App.css). */
+  --line-height-xs: 16px;
+  --line-height-sm: 18px;
+  --line-height-md: 20px;
+  --line-height-lg: 22px;
+  --line-height-xl: 24px;
+  --font-weight-regular: 400;
+  --font-weight-strong: 600;
+}
 /* Recursive agent workspace interactions. */
 .workspace-shell {
   position: relative;
@@ -1476,4 +1497,484 @@
     touch-action: manipulation;
     font-size: var(--fs-xl);
   }
+}
+
+/* ── Local Fork: pane title-bar pins and pane chrome (moved from Deck.css in the 0.124 sync) ── */
+/* The nowrap context meter outgrows a 112px cell at narrow widths; give it the row. */
+.deck-pad > .ctx-meter {
+  grid-column: 1 / -1;
+}
+@media (pointer: coarse) {
+  .git-tabs .key-sm {
+    height: 44px;
+  }
+  .tool-head .key-icon {
+    flex-shrink: 0;
+    width: 44px;
+    height: 44px;
+  }
+}
+
+/* ── Local Fork: pinned title-bar actions ──
+   New session, Notes and Tasks stay one click away at the top of every pane
+   (code, chat, motion). They sit before Commit in the trailing side. When the
+   row is tight the project name truncates first (the title column is
+   minmax(0, max-content)); below 560px the words drop and the keys keep their
+   icons and accessible names, never disappearing. */
+.title-pins {
+  display: inline-flex;
+  align-items: center;
+  gap: var(--space-2);
+  flex: none;
+}
+.title-pin {
+  gap: var(--space-2);
+}
+.title-pin.title-pin-primary {
+  background: var(--primary-fill);
+  color: var(--on-primary-fill);
+}
+.title-pin.title-pin-primary:hover:not(:disabled) {
+  background: var(--primary-fill-hi);
+  color: var(--on-primary-fill);
+}
+/* ProjectNotes renders its own trigger (it owns the Notes/Roadmap dialog);
+   seat it as a title-bar key. */
+.title-pins > .btn {
+  height: 24px;
+  min-height: 0;
+  padding: 0 var(--space-4);
+  border: 0;
+  border-radius: var(--radius-button);
+  background: var(--key);
+  color: var(--text-secondary);
+  box-shadow:
+    inset 0 1px 0 var(--key-hi),
+    0 1px 0 var(--key-edge),
+    0 2px 4px -2px var(--key-shadow);
+  font-size: 11.5px;
+  font-weight: 500;
+  white-space: nowrap;
+}
+.title-pins > .btn:hover:not(:disabled) {
+  background: var(--surface-3);
+  color: var(--text);
+}
+.chat-head-trail .roadmap-draft-trigger {
+  height: 24px;
+  min-height: 0;
+  font-size: var(--fs-sm);
+}
+.chat-head-pane-chrome {
+  display: inline-flex;
+  align-items: center;
+}
+@container conversation-pane (max-width: 560px) {
+  .chat-head-strip {
+    gap: var(--space-3);
+    padding: 0 var(--space-2);
+  }
+  .title-pin .title-pin-label {
+    position: absolute;
+    width: 1px;
+    height: 1px;
+    overflow: hidden;
+    clip-path: inset(50%);
+    white-space: nowrap;
+  }
+  .title-pin {
+    padding: 0 var(--space-3);
+  }
+  /* No room for the name once the pinned keys take the bar: drop it whole
+     (as upstream does) rather than leave a clipped sliver of its dot.
+     Strip-scoped to outrank App.css's later .chat-head-title display. */
+  .chat-head-strip > .chat-head-title {
+    display: none;
+  }
+  /* Without the title there is no centre line to share, and the three-column
+     grid would auto-place the trail into the empty title column, over the back
+     key. Instead: back key first, then the trail takes the rest of the row and
+     wraps onto another line when it must, rather than overlapping or clipping.
+     The bar sits in flow here so a second line pushes the conversation down
+     instead of covering its first message. */
+  .app > .chat-head {
+    position: relative;
+    flex: none;
+  }
+  .app:has(> .chat-head) .transcript {
+    padding-top: var(--space-4);
+    scroll-padding-top: 0;
+  }
+  .chat-head > .chat-head-strip {
+    display: flex;
+    flex-wrap: wrap;
+    align-items: center;
+    row-gap: var(--space-2);
+    height: auto;
+    min-height: 40px;
+    padding-block: var(--space-2);
+  }
+  /* When the trail wraps, back stays on the first line beside the pins. */
+  .chat-head-strip > .chat-head-lead {
+    align-self: flex-start;
+  }
+  .chat-head-strip > .chat-head-trail {
+    flex: 1 1 0;
+    min-width: 0;
+    flex-wrap: wrap;
+    row-gap: var(--space-2);
+  }
+  /* Pinned keys stay whole: at the narrowest (200% zoom in a small window)
+     they take a second line rather than run past the pane's edge. */
+  .chat-head-trail > .title-pins {
+    flex-wrap: wrap;
+    row-gap: var(--space-2);
+    min-width: 0;
+    max-width: 100%;
+  }
+  /* The window keys hold the row's right end: focusing a pane adds its copy
+     and split keys, which then grow leftward into the gap and never move the
+     swap or close targets (or the pinned keys) out from under the pointer. */
+  .chat-head-trail > .chat-head-pane-chrome {
+    margin-left: auto;
+  }
+  .chat-head-trail .roadmap-draft-trigger > span:not(.roadmap-draft-trigger-count) {
+    display: none;
+  }
+}
+/* Very narrow panes (a split pane, or 200% zoom in a small window): the deck
+   wraps taller than the room it floats over and would cover the title bar's
+   keys and the conversation. Put it in flow under the conversation instead;
+   the pane scrolls (see .workspace-pane-body > .agent-pane) so every control
+   stays reachable, as the Local Fork's layout did before the deck. */
+@container conversation-pane (max-width: 240px) {
+  /* The git key's label gives way ("Initia…") rather than run past the pane
+     edge; its accessible name and tooltip keep the full action. */
+  .chat-head-trail > :is(.commit-key, .git-init-key) {
+    max-width: 100%;
+    min-width: 0;
+  }
+  .chat-head-trail > :is(.commit-key, .git-init-key) > .lb {
+    min-width: 0;
+    overflow: hidden;
+    text-overflow: ellipsis;
+  }
+  .app > .dock {
+    position: relative;
+    flex: none;
+  }
+  .app:has(> .chat-head) .transcript {
+    padding-bottom: var(--space-4);
+    scroll-padding-bottom: 0;
+  }
+}
+
+/* Local Fork: pickers
+   The project picker's folder actions ("Add projects folder", "Open project
+   directly") sit inline on wide heads and fold into More on narrow ones.
+   display:none also drops the hidden variant from the a11y tree. Both the
+   pane (a split pane narrows on its own) and the Studio head row, which the
+   actions are portalled into, can be the narrow container. */
+.picker {
+  container: picker / inline-size;
+}
+.picker-actions-wide {
+  display: flex;
+  align-items: center;
+  gap: var(--space-4);
+}
+.picker-actions-narrow {
+  display: none;
+}
+@container picker (max-width: 560px) {
+  .picker-actions-wide {
+    display: none;
+  }
+  .picker-actions-narrow {
+    display: flex;
+  }
+}
+@container studio-head (max-width: 560px) {
+  .picker-actions-wide {
+    display: none;
+  }
+  .picker-actions-narrow {
+    display: flex;
+  }
+}
+/* The More menu opens rightward from its trigger, keeping each action on one line. */
+.picker-more .winlayout-menu {
+  left: 0;
+  right: auto;
+}
+.picker-more .winlayout-item {
+  white-space: nowrap;
+}
+
+/* Local Fork: activity */
+/* The plain state word leads the activity row and never truncates; the
+   playful label beside it ellipsizes. */
+.statusrow-state {
+  flex: 0 0 auto;
+  font-weight: 600;
+  white-space: nowrap;
+}
+.statusrow-sep {
+  color: var(--text-muted);
+  font-weight: 400;
+}
+/* The live tool panel's chevron, pinned to the row's right edge. */
+.statusrow-right {
+  margin-left: auto;
+  display: flex;
+  align-items: center;
+  gap: var(--space-4);
+  flex: 0 0 auto;
+}
+.tools-toggle {
+  flex: 0 0 auto;
+}
+
+/* Tasks: Studio rows, plus the fork's inspectable titles, detail view and
+   inline delete confirmation. */
+.tasks-empty-title {
+  margin: 0;
+  font-size: var(--fs-md);
+  font-weight: 500;
+  color: var(--text);
+}
+.tasks-empty:focus-visible {
+  outline: 2px solid rgb(var(--ink-rgb) / 0.55);
+  outline-offset: 2px;
+}
+.tasks-empty-note {
+  font-size: var(--fs-sm);
+  line-height: 1.4;
+  color: var(--text-dim);
+}
+/* A long list scrolls inside the modal; Run all stays below it. */
+.tasks-list {
+  max-height: min(48vh, 360px);
+  overflow-y: auto;
+  scrollbar-gutter: stable;
+}
+.tasks-item[data-viewed] .cs-row {
+  background: rgb(var(--ink-rgb) / 0.04);
+}
+/* The title opens the task's full prompt, so it is a real button, two lines
+   before clipping. */
+.tasks-title {
+  display: -webkit-box;
+  -webkit-box-orient: vertical;
+  -webkit-line-clamp: 2;
+  line-clamp: 2;
+  overflow: hidden;
+  padding: 0;
+  border: 0;
+  background: transparent;
+  color: inherit;
+  font: inherit;
+  text-align: left;
+  cursor: pointer;
+}
+.tasks-title[data-done] {
+  color: var(--text-dim);
+}
+.tasks-title:hover {
+  text-decoration: underline;
+  text-underline-offset: 2px;
+}
+.tasks-title:focus-visible {
+  outline: 2px solid rgb(var(--ink-rgb) / 0.55);
+  outline-offset: 2px;
+  border-radius: var(--radius-sm);
+}
+.tasks-detail {
+  display: flex;
+  flex-direction: column;
+  gap: var(--space-4);
+}
+.tasks-back {
+  align-self: flex-start;
+}
+.tasks-detail-title {
+  margin: 0;
+  font-size: var(--fs-lg);
+  font-weight: 500;
+  line-height: 1.35;
+  color: var(--text);
+  overflow-wrap: anywhere;
+}
+.tasks-detail-meta {
+  display: flex;
+  flex-wrap: wrap;
+  align-items: center;
+  gap: var(--space-5);
+  font-size: var(--fs-sm);
+  color: var(--text-dim);
+}
+.tasks-detail-prompt {
+  margin: 0;
+  max-height: min(46vh, 340px);
+  overflow-y: auto;
+  padding: var(--space-5);
+  border-radius: var(--radius-sm);
+  box-shadow: inset 0 0 0 1px rgb(var(--ink-rgb) / 0.1);
+  color: var(--text-secondary);
+  font-size: var(--fs-base);
+  line-height: 1.55;
+  white-space: pre-wrap;
+  overflow-wrap: anywhere;
+}
+.tasks-detail .cs-form-actions {
+  margin-top: var(--space-2);
+}
+.tasks-confirm {
+  margin-top: var(--space-6);
+  padding: var(--space-7);
+  border-radius: var(--radius-sm);
+  box-shadow: inset 0 0 0 1px rgb(var(--ink-rgb) / 0.18);
+}
+.tasks-confirm h4,
+.tasks-confirm p {
+  margin: 0;
+}
+.tasks-confirm h4 {
+  color: var(--bright);
+  font-size: var(--fs-base);
+  font-weight: 500;
+  overflow-wrap: anywhere;
+}
+.tasks-confirm #tasks-confirm-message {
+  margin-top: var(--space-3);
+  color: var(--text-secondary);
+  font-size: var(--fs-sm);
+  line-height: 1.5;
+}
+.tasks-confirm .cs-form-actions {
+  margin-top: var(--space-6);
+}
+/* Deleting can't be undone: the one pill in the error colour. */
+.cs-pill.tasks-confirm-delete {
+  color: var(--error);
+  box-shadow: inset 0 0 0 1px color-mix(in srgb, var(--error) 45%, transparent);
+}
+.cs-pill.tasks-confirm-delete:hover:not(:disabled) {
+  background: color-mix(in srgb, var(--error) 12%, transparent);
+}
+@media (forced-colors: active) {
+  .tasks-confirm,
+  .tasks-detail-prompt,
+  .tasks-confirm-delete {
+    border: 1px solid CanvasText;
+  }
+}
+
+/* ── Local Fork: narrow window (below the Studio's 640px solo band) ──
+   Splits stack top to bottom in reading order instead of slicing a phone-width
+   window into slivers. Two panes share the height; with three or more the
+   focused pane takes the room and the others fold to their header row, which
+   still focuses the pane when tapped. */
+@media (max-width: 639.98px) {
+  .workspace-grid {
+    display: flex;
+    flex-direction: column;
+  }
+  .workspace-grid > .workspace-split {
+    display: none;
+  }
+  .workspace-grid > .workspace-pane-slot {
+    position: relative !important;
+    left: auto !important;
+    top: auto !important;
+    width: 100% !important;
+    height: auto !important;
+    flex: 1 1 0;
+    min-height: 0;
+  }
+  .workspace-grid:not([data-pane-count="1"], [data-pane-count="2"])
+    > .workspace-pane-slot:not(.pane-focused) {
+    flex: 0 0 44px;
+    overflow: hidden;
+  }
+  /* A folded pane is only its header row: the floating dock (pinned to the
+     pane's bottom edge) would otherwise paint over it. */
+  .workspace-grid:not([data-pane-count="1"], [data-pane-count="2"])
+    > .workspace-pane-slot:not(.pane-focused)
+    .agent-pane
+    > :is(.dock, .transcript-frame) {
+    display: none;
+  }
+}
+
+/* ── Local Fork: pane header and pane home ──
+   Each pane draws its own title row (the Studio window draws none): the
+   session's status mark, folder and title on the left, actions on the right,
+   in the type and ink of Studio's .head-title. */
+.chat-head-status {
+  display: inline-flex;
+  flex: none;
+  align-items: center;
+  justify-content: center;
+  width: 16px;
+  color: var(--text-muted);
+}
+.chat-head-session {
+  min-width: 0;
+  overflow: hidden;
+  color: var(--text-muted);
+  text-overflow: ellipsis;
+  white-space: nowrap;
+}
+.pane-home {
+  display: flex;
+  flex: 1 1 auto;
+  flex-direction: column;
+  min-height: 0;
+  overflow: auto;
+}
+.pane-home-product {
+  color: var(--text);
+  font-size: var(--fs-lg);
+  font-weight: 600;
+}
+.pane-home-actions {
+  display: flex;
+  flex-wrap: wrap;
+  gap: var(--space-3);
+}
+
+/* Local Fork: upstream mounts the Studio window inside a full-height .app
+   column; the workspace mounts it straight in #root, so it fills the window
+   itself (otherwise everything under the top strip collapses to 0 height). */
+.studio-win.workspace-studio {
+  height: 100%;
+  /* The closed preview aside parks off the right edge; never let it widen
+     the page into a sideways scroll. */
+  overflow: clip;
+}
+
+/* Local Fork: each pane root also carries `.studio-main`, so upstream's
+   `.studio-main > .dock / .transcript-frame / .picker` layout reaches the
+   pane's own children. The outer Studio panel already draws the surface, so
+   the pane root stays flat inside it. */
+.app.studio-main {
+  border-radius: 0;
+  background: transparent;
+}
+
+/* Local Fork: a split pane or 200% zoom can leave a dialog ~160px wide;
+   Studio's right-aligned button row then pushed Cancel past the dialog's
+   left edge. Let the row wrap so every action stays on screen. */
+.modal .cs-form-actions {
+  flex-wrap: wrap;
+}
+
+/* Local Fork: the fork's long dialogs (Settings, provider setup) are taller
+   than the window; Studio centres .modal unbounded, which pushed its title and
+   close button off the top. Cap it at the window and scroll inside. */
+.modal {
+  max-height: calc(100dvh - 2 * var(--space-8));
+  overflow-y: auto;
+  overscroll-behavior: contain;
 }

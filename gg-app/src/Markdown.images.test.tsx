@@ -14,6 +14,8 @@ vi.mock("./agent", () => ({
   readChatImage,
   sendPrompt: vi.fn(),
 }));
+const { openImage } = vi.hoisted(() => ({ openImage: vi.fn() }));
+vi.mock("./ImageViewer", () => ({ openImage }));
 
 import { Markdown } from "./Markdown";
 import { PaneIdProvider } from "./pane-context";
@@ -32,12 +34,14 @@ describe("markdown images", () => {
     const img = await screen.findByRole("img", { name: "transcript" });
     expect(img.getAttribute("src")).toBe(PNG);
     expect(readChatImage).toHaveBeenCalledWith("/tmp/gg-shell-mock/transcript.png", "primary");
+    // It opens in the app's own viewer, not another app.
     fireEvent.click(screen.getByRole("button", { name: "Open transcript" }));
-    expect(openProjectPath).toHaveBeenCalledWith(
-      "/tmp/gg-shell-mock/transcript.png",
-      "primary",
-      "url",
-    );
+    // Already the full file, so no second read.
+    expect(openImage).toHaveBeenCalledWith(PNG, expect.any(HTMLElement), "transcript", undefined, {
+      paneId: "primary",
+      kind: "url",
+    });
+    expect(openProjectPath).not.toHaveBeenCalled();
   });
 
   it("keeps file:// sources instead of blanking them", async () => {
@@ -53,7 +57,7 @@ describe("markdown images", () => {
     expect(await screen.findByText(/Couldn't show image/)).toBeTruthy();
     expect(screen.queryByRole("img")).toBeNull();
     fireEvent.click(screen.getByText("mock"));
-    // The fallback is a regular chat link, which loads its opener lazily.
+    // It tries the in-app viewer first, then hands the file to the OS.
     await waitFor(() =>
       expect(openProjectPath).toHaveBeenCalledWith("/tmp/missing.png", "primary", "url"),
     );
@@ -76,8 +80,13 @@ describe("markdown images", () => {
     );
     await screen.findByRole("img", { name: "win" });
     expect(readChatImage).toHaveBeenCalledWith("E:/Projects/shot.png", "pane-2");
+    // Opens in the app's own viewer; no second read and no OS hand-off.
     fireEvent.click(screen.getByRole("button", { name: "Open win" }));
-    expect(openProjectPath).toHaveBeenCalledWith("E:/Projects/shot.png", "pane-2", "url");
+    expect(openImage).toHaveBeenCalledWith(PNG, expect.any(HTMLElement), "win", undefined, {
+      paneId: "pane-2",
+      kind: "url",
+    });
+    expect(openProjectPath).not.toHaveBeenCalled();
   });
 
   it("renders data: images directly", () => {

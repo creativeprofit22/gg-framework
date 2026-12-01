@@ -55,9 +55,6 @@ vi.mock("./useProgress", async (importOriginal) =>
 vi.mock("./useAgentEvents", async (importOriginal) =>
   (await import("./test-support/agent-pane-harness")).agentEventsModuleMock(importOriginal),
 );
-vi.mock("./HomeScreen", async () =>
-  (await import("./test-support/agent-pane-harness")).homeScreenModuleMock(),
-);
 vi.mock("./SettingsScreen", async () =>
   (await import("./test-support/agent-pane-harness")).settingsScreenModuleMock(),
 );
@@ -75,9 +72,6 @@ vi.mock("./sounds", async () =>
 );
 vi.mock("./toast", async (importOriginal) =>
   (await import("./test-support/agent-pane-harness")).toastModuleMock(importOriginal),
-);
-vi.mock("./RadioButton", async () =>
-  (await import("./test-support/agent-pane-harness")).radioButtonModuleMock(),
 );
 vi.mock("./agent", async (importOriginal) =>
   (await import("./test-support/agent-pane-harness")).agentModuleMock(importOriginal),
@@ -433,23 +427,20 @@ describe("AgentPane lifecycle", () => {
     expect((selector as HTMLSelectElement).value).toBe("experimental");
   });
 
-  it("wires the restored home UI through the pane-scoped catalog client", async () => {
+  it("opens an unstarted pane on its own Home without creating a session", async () => {
     const pane = client("primary", 1);
     render(<AgentPane client={pane} />);
 
-    await waitFor(() =>
-      expect(document.querySelector('[data-testid="home-screen"]')).not.toBeNull(),
-    );
-    const home = document.querySelector('[data-testid="home-screen"]');
-    expect(home?.getAttribute("data-has-pane-ready")).toBe("true");
-    // Upstream 0.91 tidied Home: the rank badge moved into the Deck, so Home
-    // no longer loads progress at all.
-    expect(home?.getAttribute("data-has-pane-progress")).toBe("false");
+    // Local Fork: upstream's window-wide Home (and its pane-ready/progress
+    // wiring) is gone; a pane's Home only routes into the pickers.
+    expect(await screen.findByRole("region", { name: "Home" })).toBeTruthy();
+    expect(screen.getByRole("button", { name: "Open projects" })).toBeTruthy();
     expect(pane.create).not.toHaveBeenCalled();
   });
 
   it("manages MCP from an unstarted home pane through the running catalog client", async () => {
     const pane = client("pane-3", 1);
+    const actionsRef: { current: PaneInputActions | null } = { current: null };
     render(
       <AgentPane
         client={pane}
@@ -457,17 +448,99 @@ describe("AgentPane lifecycle", () => {
         kind="auxiliary"
         initialTarget={null}
         workspaceOwnsSessionLifecycle
+        registerInput={(_id, actions) => {
+          actionsRef.current = actions;
+        }}
       />,
     );
 
-    await screen.findByTestId("home-screen");
-    fireEvent.click(screen.getByRole("button", { name: "Open MCP settings" }));
+    await screen.findByRole("region", { name: "Home" });
+    // The window rail's Settings key reaches the pane through openSettings.
+    act(() => actionsRef.current?.openSettings("mcp"));
     const settings = await screen.findByTestId("settings-screen");
     expect(settings.getAttribute("data-tab")).toBe("mcp");
     expect(settings.getAttribute("data-mcp-pane")).toBe("primary");
     expect(pane.create).not.toHaveBeenCalled();
     fireEvent.click(screen.getByRole("button", { name: "Back" }));
-    expect(await screen.findByTestId("home-screen")).toBeTruthy();
+    expect(await screen.findByRole("region", { name: "Home" })).toBeTruthy();
+  });
+
+  it("opens saved and fresh sessions in this pane through the window's actions", async () => {
+    const pane = client("pane-2", 3);
+    // Like the native side: readiness reports the generation the last selection started.
+    let current = 3;
+    vi.mocked(pane.selectWorkspace).mockImplementation(async () => (current += 1));
+    const ready = async () => ({
+      ready: true,
+      error: null,
+      generation: current,
+      sessionId: "pane-2",
+    });
+    vi.mocked(pane.waitForReady).mockImplementation(ready);
+    vi.mocked(pane.status).mockImplementation(ready);
+    const onUserTargetChange = vi.fn();
+    const actionsRef: { current: PaneInputActions | null } = { current: null };
+    render(
+      <AgentPane
+        client={pane}
+        paneId="pane-2"
+        kind="auxiliary"
+        initialTarget={null}
+        workspaceOwnsSessionLifecycle
+        onUserTargetChange={onUserTargetChange}
+        registerInput={(_id, actions) => {
+          actionsRef.current = actions;
+        }}
+      />,
+    );
+
+    await screen.findByRole("region", { name: "Home" });
+    await act(async () =>
+      actionsRef.current?.openSession({ mode: "code", cwd: "/saved", sessionPath: "/saved.jsonl" }),
+    );
+    expect(pane.selectWorkspace).toHaveBeenLastCalledWith(
+      { mode: "code", cwd: "/saved", sessionPath: "/saved.jsonl" },
+      3,
+    );
+    expect(onUserTargetChange).toHaveBeenCalledTimes(1);
+    await screen.findByRole("textbox");
+    // A project's + in the window sidebar: a fresh session there right away.
+    act(() => actionsRef.current?.newSession("/other"));
+    await waitFor(() =>
+      expect(pane.selectWorkspace).toHaveBeenLastCalledWith(
+        { mode: "code", cwd: "/other", sessionPath: null },
+        4,
+      ),
+    );
+    expect(onUserTargetChange).toHaveBeenCalledTimes(2);
+  });
+
+  it("shows a mode's picker over the open session and returns Home from the rail", async () => {
+    const pane = client("pane-2", 3);
+    vi.mocked(pane.selectWorkspace).mockResolvedValueOnce(4);
+    const actionsRef: { current: PaneInputActions | null } = { current: null };
+    render(
+      <AgentPane
+        client={pane}
+        paneId="pane-2"
+        kind="auxiliary"
+        initialTarget={null}
+        workspaceOwnsSessionLifecycle
+        registerInput={(_id, actions) => {
+          actionsRef.current = actions;
+        }}
+      />,
+    );
+
+    await screen.findByRole("region", { name: "Home" });
+    await act(async () =>
+      actionsRef.current?.openSession({ mode: "code", cwd: "/saved", sessionPath: "/saved.jsonl" }),
+    );
+    await screen.findByRole("textbox");
+    act(() => actionsRef.current?.showEntry("code"));
+    expect(await screen.findByRole("button", { name: "Bind project" })).toBeTruthy();
+    act(() => actionsRef.current?.showEntry("home"));
+    expect(await screen.findByRole("region", { name: "Home" })).toBeTruthy();
   });
 
   it("renders the local-build identity in the agent footer", async () => {
@@ -3266,6 +3339,69 @@ describe("AgentPane lifecycle", () => {
     expect(pane.dispose).not.toHaveBeenCalled();
     view.unmount();
     await waitFor(() => expect(pane.dispose).toHaveBeenCalledWith(7));
+  });
+
+  it("closes the primary pane's live preview when its session changes", async () => {
+    nativeMocks.invoke.mockImplementation(async (command) =>
+      command.startsWith("list_") ? [] : undefined,
+    );
+    const pane = client("primary", 9);
+    vi.mocked(pane.restore).mockResolvedValueOnce(10);
+    vi.mocked(pane.getState).mockResolvedValue({ ...agentState("m"), sessionPath: "/session" });
+    const report = vi.fn();
+    const host = document.createElement("div");
+    document.body.appendChild(host);
+    const previewHost = { element: host, overlay: false, report };
+    const nextTarget = { ...target, sessionPath: "/next" };
+    const view = render(
+      <AgentPane client={pane} kind="primary" target={target} previewHost={previewHost} />,
+    );
+    await waitFor(() =>
+      expect(report).toHaveBeenLastCalledWith(expect.objectContaining({ open: false })),
+    );
+    const liveKey = await waitFor(() => {
+      const el = document.getElementById("live-key");
+      expect(el).not.toBeNull();
+      return el!;
+    });
+    fireEvent.click(liveKey);
+    await waitFor(() =>
+      expect(report).toHaveBeenLastCalledWith(expect.objectContaining({ open: true })),
+    );
+
+    vi.mocked(pane.getState).mockResolvedValue({ ...agentState("m"), sessionPath: "/next" });
+    view.rerender(
+      <AgentPane
+        client={pane}
+        kind="primary"
+        target={nextTarget}
+        generation={10}
+        previewHost={previewHost}
+      />,
+    );
+    await waitFor(() =>
+      expect(report).toHaveBeenLastCalledWith(expect.objectContaining({ open: false })),
+    );
+    view.unmount();
+    expect(report).toHaveBeenLastCalledWith(null);
+    host.remove();
+
+    // An auxiliary pane never offers the window's preview.
+    const auxReport = vi.fn();
+    const aux = client("pane-2", 3);
+    vi.mocked(aux.getState).mockResolvedValue({ ...agentState("m"), sessionPath: "/aux" });
+    const auxView = render(
+      <AgentPane
+        client={aux}
+        kind="auxiliary"
+        target={target}
+        previewHost={{ element: null, overlay: false, report: auxReport }}
+      />,
+    );
+    await waitFor(() => expect(aux.create).toHaveBeenCalled());
+    await waitFor(() => expect(auxReport).toHaveBeenCalled());
+    auxView.unmount();
+    for (const call of auxReport.mock.calls) expect(call).toEqual([null]);
   });
 
   it("disposes each generation it owns across a target replacement", async () => {

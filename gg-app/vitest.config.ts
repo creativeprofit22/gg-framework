@@ -25,6 +25,7 @@ const HEAVY_TEST_FILES = [
   "scripts/bundle-sidecar.test.mjs",
   "scripts/roadmap-reliability-dev-smoke.test.mjs",
   "src/AgentPane.continuation.test.tsx",
+  "src/AgentPane.header.test.tsx",
   "src/AgentPane.lifecycle.test.tsx",
   "src/AgentPane.sessions.test.tsx",
   "src/AgentPane.shell.test.tsx",

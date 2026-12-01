@@ -6,7 +6,18 @@ import { ReviewDock, type ReviewDockItem } from "./ReviewDock";
 import { PlanReviewModal } from "./PlanReviewModal";
 import { readFileSync } from "node:fs";
 
-const styles = readFileSync("src/App.css", "utf8");
+// Local Fork: the dock's rules moved out of App.css into the fork sheets, so read
+// the whole cascade in load order.
+const styles = [
+  "App.css",
+  "Studio.css",
+  "LocalForkCarry.css",
+  "WorkspaceShell.css",
+  "NotesRoadmap.css",
+  "LocalUpdateSummaryOption.css",
+]
+  .map((name) => readFileSync(`src/${name}`, "utf8"))
+  .join("\n");
 
 vi.mock("./LazyMarkdown", () => ({
   Markdown: ({ children }: { children: string }) => <p>{children}</p>,
@@ -72,8 +83,11 @@ describe("ReviewDock", () => {
     // `overflow-x: auto` also computes `overflow-y: auto`, so the plan body becomes a
     // scroll container that never scrolls vertically. Overscroll containment there
     // swallows the wheel before it reaches the real review scroller.
-    const planBody = styles.match(/\.plan-review-body \{([^}]+)\}/)?.[1];
-    expect(planBody).toBeDefined();
+    // Every `.plan-review-body` block in the cascade, upstream's and the fork's.
+    const planBody = [...styles.matchAll(/^\.plan-review-body \{([^}]+)\}/gm)]
+      .map((m) => m[1])
+      .join("\n");
+    expect(planBody).not.toBe("");
     expect(planBody).toContain("overflow-x: auto");
     expect(planBody).not.toMatch(/overscroll-behavior/);
     const reviewSelector = /\.(review-|plan-review|plan-feedback|roadmap-draft)/;

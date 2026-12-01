@@ -1,10 +1,10 @@
 import { useId, useState } from "react";
-import { theme } from "./theme";
 import { Modal } from "./Modal";
 import { ModalDismissButton } from "./modal-embed";
 import { createGoal, type GoalSummary } from "./agent";
 import { GoalContextPicker, type ContextPick } from "./GoalContextPicker";
 import { GoalInstructionsField } from "./GoalInstructionsField";
+import { Field, FormActions, FormField, Pill, SetNote, TextArea } from "./settings-ui";
 
 /** Mirrors the sidecar's limits in ggcoder `core/goals-store.ts`. */
 const NAME_MAX = 15;
@@ -58,47 +58,41 @@ export function NewGoalModal({ openGoal, onClose, onCreated }: Props): React.Rea
   return (
     <Modal title="New goal" onClose={onClose} className="goal-modal">
       {/* The fields scroll on their own in a short window; the buttons below
-          stay put on the modal's glass. */}
+          stay put. */}
       <div className="goal-modal-body">
-        <div className="goal-name-head">
-          <label className="modal-label" htmlFor={nameId}>
-            Name
-          </label>
-          <span id={nameCountId} className="goal-name-count" style={{ color: theme.textDim }}>
-            {`${name.length}/${NAME_MAX}`}
-          </span>
-        </div>
-        <input
-          id={nameId}
-          className="modal-input"
-          style={{ color: theme.text, background: theme.inputBackground }}
-          value={name}
-          maxLength={NAME_MAX}
-          aria-describedby={nameCountId}
-          placeholder="Checkout speed"
-          autoFocus
-          onChange={(e) => setName(e.target.value)}
-          onKeyDown={(e) => {
-            if (e.key === "Enter") void create();
-          }}
-        />
+        <FormField
+          label="Name"
+          htmlFor={nameId}
+          aside={<span id={nameCountId}>{`${name.length}/${NAME_MAX}`}</span>}
+        >
+          <Field
+            id={nameId}
+            wide
+            value={name}
+            maxLength={NAME_MAX}
+            aria-describedby={nameCountId}
+            placeholder="Checkout speed"
+            autoFocus
+            onChange={(e) => setName(e.target.value)}
+            onKeyDown={(e) => {
+              if (e.key === "Enter") void create();
+            }}
+          />
+        </FormField>
 
-        <label className="modal-label" htmlFor={goalId}>
-          Goal
-        </label>
-        <textarea
-          id={goalId}
-          className="modal-input goal-textarea"
-          style={{ color: theme.text, background: theme.inputBackground }}
-          value={goal}
-          maxLength={GOAL_MAX}
-          rows={3}
-          placeholder="Get checkout loading under one second on mobile"
-          onChange={(e) => setGoal(e.target.value)}
-          onKeyDown={(e) => {
-            if (e.key === "Enter" && (e.metaKey || e.ctrlKey)) void create();
-          }}
-        />
+        <FormField label="Goal" htmlFor={goalId}>
+          <TextArea
+            id={goalId}
+            value={goal}
+            maxLength={GOAL_MAX}
+            rows={3}
+            placeholder="Get checkout loading under one second on mobile"
+            onChange={(e) => setGoal(e.target.value)}
+            onKeyDown={(e) => {
+              if (e.key === "Enter" && (e.metaKey || e.ctrlKey)) void create();
+            }}
+          />
+        </FormField>
 
         <GoalContextPicker
           value={context}
@@ -109,17 +103,13 @@ export function NewGoalModal({ openGoal, onClose, onCreated }: Props): React.Rea
 
         <GoalInstructionsField value={instructions} onChange={setInstructions} disabled={busy} />
       </div>
-      {error && (
-        <div className="modal-error" role="alert" style={{ color: theme.error }}>
-          {error}
-        </div>
-      )}
-      <div className="modal-actions">
+      {error && <SetNote tone="bad">{error}</SetNote>}
+      <FormActions>
         <ModalDismissButton onClick={onClose}>Cancel</ModalDismissButton>
-        <button className="modal-btn primary" disabled={!canCreate} onClick={() => void create()}>
+        <Pill primary disabled={!canCreate} onClick={() => void create()}>
           {busy ? "Creating\u2026" : "Create goal"}
-        </button>
-      </div>
+        </Pill>
+      </FormActions>
     </Modal>
   );
 }

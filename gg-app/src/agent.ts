@@ -471,6 +471,10 @@ export interface AgentState extends DesktopContextSnapshot, DesktopSessionUXStat
   openAskPrompts?: unknown;
   /** The user's `!` commands whose output hasn't reached the agent yet. */
   pendingShellRuns?: string[];
+  /** The approved plan's steps (validate like a `plan_progress` event). */
+  planProgress?: unknown;
+  /** Messages waiting for the agent's next turn (validate like a `queued` event). */
+  queued?: unknown;
 }
 
 /** A project task from the ~/.gg-tasks store (the agent's `tasks` tool). */
@@ -785,40 +789,27 @@ export interface TrophySnapshot {
 }
 
 /** Every trophy, earned or not (initial paint; live updates ride `trophies` frames). */
+/** A session still working after its window switched to another one. */
+export interface BackgroundSession {
+  sessionId: string;
+  sessionPath: string | null;
+  cwd: string;
+  mode: "code" | "chat" | "motion";
+  chatAgent: ChatAgentId;
+  /** Its first prompt; absent from older sidecars. */
+  title?: string | null;
+}
+
+/** Sessions working with no window; kept current by `background_sessions` events. */
+export async function listBackgroundSessions(): Promise<BackgroundSession[]> {
+  await waitForReady();
+  const result = await invoke<{ sessions?: unknown }>("agent_background_sessions");
+  return Array.isArray(result.sessions) ? (result.sessions as BackgroundSession[]) : [];
+}
+
 export async function getTrophies(): Promise<TrophySnapshot> {
   await waitForReady();
   return invoke<TrophySnapshot>("agent_trophies");
-}
-
-// ── Weekly poll (Home) ───────────────────────────────────────────────────
-
-export interface Poll {
-  id: string;
-  question: string;
-  options: string[];
-  closesAt: number;
-}
-
-/** The open poll as the sidecar sees it. `status` is the poll server's HTTP status (0 = unreachable);
- *  `poll` is null when none is open; `myChoice` is this install's pick. */
-export interface PollState {
-  status: number;
-  poll: Poll | null;
-  counts: number[];
-  total: number;
-  myChoice: number | null;
-  error?: string;
-}
-
-export async function getPoll(): Promise<PollState> {
-  await waitForReady();
-  return invoke<PollState>("agent_poll_get");
-}
-
-/** Vote, or move this install's vote, in the open poll. */
-export async function votePoll(pollId: string, choice: number): Promise<PollState> {
-  await waitForReady();
-  return invoke<PollState>("agent_poll_vote", { pollId, choice });
 }
 
 /** Non-2xx sidecar errors throw from the proxy; also reject a malformed body. */
@@ -837,6 +828,26 @@ export async function getKeepAwake(): Promise<boolean> {
 export async function setKeepAwake(enabled: boolean): Promise<boolean> {
   await waitForReady();
   return keepAwakeEnabled(await invoke<{ enabled?: unknown }>("agent_keep_awake_set", { enabled }));
+}
+
+/** Retitle a listed session, open in a window or not. Resolves to the saved title. */
+export async function renameListedSession(path: string, title: string): Promise<string> {
+  await waitForReady();
+  const res = await invoke<{ title?: unknown }>("agent_session_rename", { path, title });
+  if (typeof res.title !== "string") throw new Error("rename failed");
+  return res.title;
+}
+
+/**
+ * Move a listed session's conversation (every checkpoint and its images) to
+ * `~/.gg/trash`. Refused while it is open in a window. Resolves to the folder
+ * it went to, where it can be restored from.
+ */
+export async function trashSession(path: string): Promise<string> {
+  await waitForReady();
+  const res = await invoke<{ trashedTo?: unknown }>("agent_session_trash", { path });
+  if (typeof res.trashedTo !== "string") throw new Error("delete failed");
+  return res.trashedTo;
 }
 
 // ChatGPT has no meter: plan usage is managed at chatgpt.com/settings/usage.
@@ -1158,24 +1169,6 @@ export async function readChatImage(
 }
 
 /**
- * Open an in-memory chat image (a `data:<type>;base64,...` URL from a paste or
- * attachment) in the default image viewer. It has no file of its own, so the
- * app writes a copy into its cache folder and opens that.
- */
-export async function openImageDataUrl(src: string): Promise<void> {
-  const match = /^data:([^;,]+);base64,(.+)$/s.exec(src);
-  if (!match) {
-    await logError("open_image_data skipped: not a base64 data URL");
-    return;
-  }
-  try {
-    await invoke("open_image_data", { mediaType: match[1], data: match[2] });
-  } catch (e) {
-    await logError(`open_image_data failed: ${String(e)}`);
-  }
-}
-
-/**
  * Save a chat image where the user picks (native save dialog, opened by Rust).
  * Pass the image's file when it has one, so the full-size original is saved
  * rather than the smaller preview. Resolves to the saved path, or null when
@@ -1276,6 +1269,8 @@ export type PromptMeta = CorePromptMeta & {
   livePreview?: {
     url: string;
     element: { selector: string; html: string; tag: string; text: string } | null;
+    /** Picked in this window's own preview panel (no browser chat bubble rules). */
+    inApp?: boolean;
   };
 };
 
@@ -2849,6 +2844,76 @@ export async function onWindowOrder(cb: (e: WindowOrderEvent) => void): Promise<
   return listenAppWindow<WindowOrderEvent>("window-order", (e) => cb(e.payload));
 }
 
+// ── Live sessions across windows (Rust's window_sessions.rs) ───────────────
+
+/** A session's state as the sidebar shows it. */
+export type SessionStatus = "run" | "ask" | "bad" | "ok" | "idle";
+
+/** The kind of session a window holds; a Goal is a code window with a goal. */
+export type WindowSessionMode = "code" | "chat" | "goal" | "motion";
+
+/** What one workspace window is working on right now. */
+export interface WindowSession {
+  label: string;
+  /** Local Fork: the pane in that window showing it; absent means the primary pane. */
+  paneId?: string;
+  mode: WindowSessionMode;
+  cwd: string | null;
+  sessionPath: string | null;
+  title: string | null;
+  status: SessionStatus;
+}
+
+/** Tell every window what THIS window is working on. Native: no sidecar. */
+export async function reportWindowSession(
+  report: Omit<WindowSession, "label"> & { open: boolean },
+): Promise<void> {
+  // Local Fork: each pane reports its own session under its paneId.
+  try {
+    await invoke("report_window_session", { report });
+  } catch (e) {
+    await logError(`report_window_session failed: ${String(e)}`);
+  }
+}
+
+/** Every window's current entry. Empty when the registry can't be read. */
+export async function listWindowSessions(): Promise<WindowSession[]> {
+  try {
+    return await invoke<WindowSession[]>("list_window_sessions");
+  } catch (e) {
+    await logError(`list_window_sessions failed: ${String(e)}`);
+    return [];
+  }
+}
+
+/** Bring another workspace window to the front. */
+export async function focusWindow(label: string): Promise<void> {
+  await invoke("focus_window", { label });
+}
+
+/**
+ * Open a session in a new window, leaving this one (and its running agent)
+ * alone. The new window opens straight into the session.
+ */
+export async function openSessionWindow(target: {
+  mode: WorkspaceMode;
+  chatAgent?: ChatAgentId;
+  cwd: string;
+  sessionPath: string | null;
+}): Promise<void> {
+  await invoke("open_session_window", {
+    mode: target.mode,
+    chatAgent: target.chatAgent ?? "general",
+    cwd: target.cwd,
+    sessionPath: target.sessionPath,
+  });
+}
+
+/** Subscribe THIS window to the live list. Returns an unlisten fn. */
+export async function onWindowSessions(cb: (list: WindowSession[]) => void): Promise<() => void> {
+  return await appWindow.listen<WindowSession[]>("window-sessions", (e) => cb(e.payload));
+}
+
 // ── Local models (Ollama + user-added endpoints) ───────────
 
 /** One model as reported by a local server, with its probed capabilities. */
@@ -3086,13 +3151,27 @@ export interface LivePreviewStatus {
   target: string | null;
   /** No dev server was found: ask the user for its address. */
   needsUrl?: boolean;
+  /** Shown in this window's preview panel: the agent's starts open no browser tab. */
+  inApp?: boolean;
+  /** From the status check while it runs: whether the dev server still answers. */
+  up?: boolean;
   error?: string;
 }
 
-/** Start (or reuse) the live preview. `url` is a dev server address the user typed. */
-export async function startLivePreview(url?: string): Promise<LivePreviewStatus> {
+/**
+ * Start (or reuse) the live preview. `url` is a dev server address the user
+ * typed. `inApp` is true from the window's preview panel, false from the
+ * browser path, and left out to keep whatever the window last chose.
+ */
+export async function startLivePreview(
+  url?: string,
+  opts: { inApp?: boolean } = {},
+): Promise<LivePreviewStatus> {
   await waitForReady();
-  return invoke<LivePreviewStatus>("live_preview_start", { url: url ?? null });
+  return invoke<LivePreviewStatus>("live_preview_start", {
+    url: url ?? null,
+    ...(opts.inApp !== undefined ? { inApp: opts.inApp } : {}),
+  });
 }
 
 /** Stop the live preview and close its session. */
@@ -3104,6 +3183,33 @@ export async function stopLivePreview(): Promise<LivePreviewStatus> {
 export async function getLivePreviewStatus(): Promise<LivePreviewStatus> {
   await waitForReady();
   return invoke<LivePreviewStatus>("live_preview_status");
+}
+
+/** One of the project's pages, read from its framework's file-based routes. */
+export interface LivePreviewPage {
+  /** Its path on the dev server, e.g. `/checkout/payment`. */
+  route: string;
+  name: string;
+  /** The framework's route group, else the first path segment ("" for `/`). */
+  group: string;
+  /** The file that renders it, relative to the project. */
+  file: string;
+}
+
+export interface LivePreviewPages {
+  pages: LivePreviewPage[];
+  /** False when the project has no dev script and no web entry point. */
+  hasWebApp: boolean;
+  /** How the project's dev server starts, e.g. `pnpm dev`. */
+  devCommand: string | null;
+  /** Where the web app lives in the project ("" for the project itself). */
+  appDir: string;
+}
+
+/** This window project's pages for the preview strip. */
+export async function getLivePreviewPages(): Promise<LivePreviewPages> {
+  await waitForReady();
+  return invoke<LivePreviewPages>("live_preview_pages");
 }
 
 // ── Agent Steroids (local code corpus) ────────────────────────

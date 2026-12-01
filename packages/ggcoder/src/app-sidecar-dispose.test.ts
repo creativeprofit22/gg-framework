@@ -50,3 +50,35 @@ describe("session dispose stops the window's work", () => {
     expect(stop).toBeLessThan(teardown);
   });
 });
+
+function routeBody(source: string, marker: string): string {
+  const start = source.indexOf(marker);
+  expect(start, `${marker} not found`).toBeGreaterThan(-1);
+  let depth = 0;
+  for (let i = source.indexOf("{", start); i < source.length; i++) {
+    if (source[i] === "{") depth++;
+    else if (source[i] === "}" && --depth === 0) return source.slice(start, i + 1);
+  }
+  throw new Error(`unbalanced ${marker}`);
+}
+
+describe("switching a pane keeps a working session running", () => {
+  it("detaches on DELETE ?detach=1 before anything disposes the session", async () => {
+    const source = await fs.readFile(SIDECAR, "utf8");
+    const body = routeBody(source, 'if (method === "DELETE" && url.startsWith("/session/")) {');
+    const detach = body.indexOf('get("detach") === "1" && detached.detach(id)');
+    expect(detach, "the route must try a detach first").toBeGreaterThan(-1);
+    // The id is read without the query, so a detached id is never "abc?detach=1".
+    expect(body).toMatch(/split\("\?"\)/);
+    expect(detach).toBeLessThan(body.indexOf("livePreview.onSessionClosed(id)"));
+    expect(detach).toBeLessThan(body.indexOf("deleteAndDispose(id)"));
+  });
+
+  it("reattaches a detached session before opening a new one for the same file", async () => {
+    const source = await fs.readFile(SIDECAR, "utf8");
+    const body = routeBody(source, 'if (method === "POST" && url === "/session") {');
+    const reattach = body.indexOf("detached.reattach(sessionPath, mode, chatAgent)");
+    expect(reattach, "POST /session must try a reattach").toBeGreaterThan(-1);
+    expect(reattach).toBeLessThan(body.indexOf("openSession({"));
+  });
+});

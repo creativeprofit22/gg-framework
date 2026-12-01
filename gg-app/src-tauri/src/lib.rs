@@ -24,7 +24,10 @@ mod process;
 mod settings;
 mod state;
 mod tray;
+mod window_drag;
+mod window_sessions;
 mod window_theme;
+mod window_zoom;
 mod windows;
 use auth::*;
 use commands::agent::*;
@@ -178,6 +181,8 @@ pub fn run() {
         .manage(PaneCopies::default())
         .manage(AppExiting::default())
         .manage(FocusedWindow::default())
+        .manage(window_sessions::WindowSessions::default())
+        .manage(window_zoom::ZoomState::default())
         .manage(MoveDebounce::default())
         .manage(TrayState::default())
         .manage(TrayIntents::default())
@@ -206,7 +211,6 @@ pub fn run() {
             paths::open_permissions_settings,
             commands::files::read_dropped_file_attachment,
             commands::files::open_project_path,
-            commands::files::open_image_data,
             commands::files::read_chat_image,
             commands::files::save_chat_image,
             commands::files::open_url,
@@ -235,10 +239,11 @@ pub fn run() {
             commands::agent::agent_delete_jiwa,
             commands::agent::agent_progress,
             commands::agent::agent_trophies,
-            commands::poll::agent_poll_get,
-            commands::poll::agent_poll_vote,
+            commands::agent::agent_background_sessions,
             commands::agent::agent_keep_awake_get,
             commands::agent::agent_keep_awake_set,
+            commands::agent::agent_session_rename,
+            commands::agent::agent_session_trash,
             commands::agent::agent_usage,
             commands::media::agent_kie_balance,
             commands::media::agent_kie_key_status,
@@ -298,6 +303,7 @@ pub fn run() {
             commands::agent::agent_commands,
             windows::setup_windows,
             windows::new_window,
+            windows::open_session_window,
             windows::open_whatsnew_window,
             windows::reveal_whatsnew_window,
             windows::select_project,
@@ -348,6 +354,7 @@ pub fn run() {
             commands::live_preview::live_preview_start,
             commands::live_preview::live_preview_stop,
             commands::live_preview::live_preview_status,
+            commands::live_preview::live_preview_pages,
             commands::agent_admin::agent_steroids_status,
             commands::agent_admin::agent_steroids_install,
             commands::agent_admin::agent_mcp_list,
@@ -357,6 +364,11 @@ pub fn run() {
             commands::agent_admin::agent_mcp_set_builtin,
             windows::focus_window_by_offset,
             windows::arrange_all,
+            window_sessions::report_window_session,
+            window_sessions::list_window_sessions,
+            window_sessions::focus_window,
+            window_zoom::zoom_window,
+            window_drag::begin_window_drag,
             settings::window_restore_target,
             tray::window_tray_intent,
             tray::set_update_available,
@@ -495,8 +507,10 @@ pub fn run() {
                         }
                     });
                 }
-                // Update peers: the closed window is gone from the reading order.
+                // Update peers: the closed window is gone from the reading order
+                // and from every sidebar's live status.
                 broadcast_window_order(app);
+                window_sessions::remove_window_session(app, window.label());
                 // The last workspace window closed: transient windows (the
                 // whatsnew) must not keep the app alive
                 // on their own, so close them and let the normal quit run.
@@ -554,8 +568,8 @@ pub fn run() {
         })
         .build(tauri::generate_context!())
         .expect("error while running tauri application")
-        .run(|app, event| match event {
-            RunEvent::Ready => {
+        .run(|app, event| {
+            if let RunEvent::Ready = event {
                 for window in app.webview_windows().values() {
                     if let Err(error) = apply_dev_smoke_window_state(window) {
                         log::error!("failed to apply dev smoke window state: {error}");
@@ -564,7 +578,7 @@ pub fn run() {
                     }
                 }
             }
-            RunEvent::ExitRequested { code, .. } => {
+            if let RunEvent::ExitRequested { code, .. } = &event {
                 log::info!(
                     "{}",
                     lifecycle_message(
@@ -576,10 +590,15 @@ pub fn run() {
                         ),
                     )
                 );
+            }
+            // macOS Cmd+Q ends the loop with `Exit` alone (no `ExitRequested`),
+            // so the quit work runs on whichever arrives first.
+            if matches!(event, RunEvent::ExitRequested { .. } | RunEvent::Exit)
                 // Mark the quit BEFORE windows start tearing down, so the
                 // Destroyed handlers preserve the snapshot, then write the final
                 // snapshot (current geometry + each window's live cwd/session).
-                app.state::<AppExiting>().0.store(true, Ordering::SeqCst);
+                && app.state::<AppExiting>().begin()
+            {
                 refresh_live_sessions(app);
                 snapshot_workspace(app);
                 // On Windows the daemon must stay owned until `RunEvent::Exit`,
@@ -594,7 +613,7 @@ pub fn run() {
                     }
                 }
             }
-            RunEvent::Exit => {
+            if let RunEvent::Exit = event {
                 #[cfg(target_os = "windows")]
                 {
                     let child = app.state::<Daemon>().child.lock_or_recover().take();
@@ -609,7 +628,6 @@ pub fn run() {
                 #[cfg(target_os = "windows")]
                 std::process::exit(0);
             }
-            _ => {}
         });
 }
 

@@ -151,7 +151,7 @@ export function UsagePanel({
             onClick={onOpenScorecard}
           >
             <span className="well">{progress.level}</span>
-            <span className={`level-name rank-fx-${progress.effectId}`}>{progress.rankName}</span>
+            <span className="level-name">{progress.rankName}</span>
           </button>
           <Meter
             label="Next level"

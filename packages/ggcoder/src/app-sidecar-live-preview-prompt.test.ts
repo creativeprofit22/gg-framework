@@ -40,4 +40,28 @@ describe("live preview prompts", () => {
     expect(prepared.text).toBe("hello");
     expect(prepared.announcement(false)).toBeNull();
   });
+
+  it("doesn't announce a message picked in the app's own panel: the window shows it itself", () => {
+    const prepared = prepareLivePreviewPrompt(
+      "Make it bigger",
+      { ...livePreview, inApp: true },
+      "/project",
+    );
+    expect(prepared.text).toContain("Picked in GG Coder's preview panel");
+    expect(prepared.announcement(false)).toBeNull();
+  });
+
+  it("announces pasted images as thumbnails and other files by name", () => {
+    const prepared = prepareLivePreviewPrompt("Match this", livePreview, "/project", [
+      { kind: "image", name: "shot.png", mediaType: "image/png", data: "iVBORw0K" },
+      { kind: "file", name: "spec.pdf", mediaType: "application/pdf", data: "JVBERi0x" },
+    ]);
+    expect(prepared.announcement(false)).toEqual({
+      text: "Match this",
+      element: "<h2> Iced latte",
+      queued: false,
+      images: ["data:image/png;base64,iVBORw0K"],
+      attachments: [{ kind: "file", name: "spec.pdf" }],
+    });
+  });
 });

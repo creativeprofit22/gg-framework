@@ -726,19 +726,33 @@ pub(crate) fn json_session_path(value: &serde_json::Value) -> Option<String> {
         .map(str::to_string)
 }
 
+/// The daemon URL that lets go of a session; `detach` keeps a working one running.
+pub(crate) fn session_release_url(base: &str, id: &str, detach: bool) -> String {
+    let query = if detach { "?detach=1" } else { "" };
+    format!("{base}/session/{}{query}", urlencoding(id))
+}
+
 /// DELETE /session/:id on the daemon and require an acknowledged success response.
 pub(crate) async fn daemon_delete_session(
     app: &tauri::AppHandle,
     port: u16,
     id: &str,
 ) -> Result<(), String> {
+    daemon_release_session(app, port, id, false).await
+}
+
+/// Let go of a session: closed, or with `detach` (a pane switching to another
+/// session) left running in the background if it's still working.
+// Local Fork: acknowledged like a delete, so callers see a failed release.
+pub(crate) async fn daemon_release_session(
+    app: &tauri::AppHandle,
+    port: u16,
+    id: &str,
+    detach: bool,
+) -> Result<(), String> {
     let client = app.state::<reqwest::Client>().inner().clone();
     let response = client
-        .delete(format!(
-            "{}/session/{}",
-            sidecar_base(port),
-            urlencoding(id)
-        ))
+        .delete(session_release_url(&sidecar_base(port), id, detach))
         .timeout(DAEMON_SESSION_DISPOSAL_TIMEOUT)
         .send()
         .await
@@ -1216,10 +1230,7 @@ async fn read_live_sessions(
 /// Record what `read_live_sessions` learned. A window keeps its last-known
 /// session wherever its `/state` had nothing to add, and one that closed
 /// meanwhile is skipped.
-fn record_live_sessions(
-    map: &mut PaneRegistry,
-    results: impl IntoIterator<Item = LiveSession>,
-) {
+fn record_live_sessions(map: &mut PaneRegistry, results: impl IntoIterator<Item = LiveSession>) {
     for (label, session_path, cwd) in results {
         if let Some(inst) = map
             .get_mut(&label)
@@ -1277,6 +1288,19 @@ pub(crate) fn refresh_live_sessions(app: &tauri::AppHandle) {
 #[cfg(test)]
 mod tests {
     use super::*;
+
+    #[test]
+    fn switching_a_pane_detaches_while_closing_disposes() {
+        let base = "http://127.0.0.1:9";
+        assert_eq!(
+            session_release_url(base, "a b", true),
+            "http://127.0.0.1:9/session/a%20b?detach=1"
+        );
+        assert_eq!(
+            session_release_url(base, "a b", false),
+            "http://127.0.0.1:9/session/a%20b"
+        );
+    }
 
     // Local Fork: upstream's single-session window tests
     // (window_session_records_project_before_daemon_answers, select_project_repoints_to_a_fresh_session,

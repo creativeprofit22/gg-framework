@@ -9,6 +9,7 @@ import { searchModels } from "./model-search";
 import { modelSourceLabel } from "./provider-labels";
 import { getQwenCloudThinkingLabel } from "@kenkaiiii/gg-core/qwen-cloud-token-plan";
 import { thinkingLabel, ThinkingDots } from "./thinking-display";
+import { RowsSkeleton } from "./Skeleton";
 
 /** Who the picker is choosing for: GG itself, or its second agent. */
 export type ModelTarget = "gg" | "second";
@@ -368,13 +369,14 @@ export function ModelPanel({
           Can't switch models while the agent is working. Stop it or wait.
         </p>
       )}
-      {models.length === 0 && (
-        <p className="deck-note">
-          {modelsFailed
-            ? "Couldn't load models from the agent. Reopen the project to try again."
-            : "Loading models\u2026"}
-        </p>
-      )}
+      {models.length === 0 &&
+        (modelsFailed ? (
+          <p className="deck-note">
+            Couldn&apos;t load models from the agent. Reopen the project to try again.
+          </p>
+        ) : (
+          <RowsSkeleton rows={4} lead={false} label="Loading models…" />
+        ))}
       <div
         ref={listRef}
         id={listId}

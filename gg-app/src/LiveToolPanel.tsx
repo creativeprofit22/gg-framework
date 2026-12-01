@@ -1,21 +1,9 @@
 import { theme } from "./theme";
 import { buildToolLineParts, toneColor } from "./tool-format";
+import type { LiveToolEntry } from "./transcript-item";
 
-/** A single tool action in the pinned feed — mirrors ggcoder's LiveToolEntry. */
-export interface LiveToolEntry {
-  toolCallId: string;
-  /** Provider-facing alias used for tone/detail behavior and state keys. */
-  name: string;
-  args: Record<string, unknown>;
-  status: "running" | "done";
-  isError?: boolean;
-  result?: string;
-  details?: unknown;
-  /** Exact source identity shown for identity-bearing MCP tools. */
-  displayName?: string;
-  mcpServerName?: string;
-  mcpToolName?: string;
-}
+// Re-exported for callers that import it with the panel.
+export type { LiveToolEntry };
 
 interface Props {
   entries: readonly LiveToolEntry[];

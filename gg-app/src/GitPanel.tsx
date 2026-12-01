@@ -1,4 +1,5 @@
 import { useEffect, useState } from "react";
+import { RowsSkeleton } from "./Skeleton";
 import {
   getGitOverview,
   openUrl,
@@ -142,7 +143,7 @@ export function GitPanel({
         {failed ? (
           <p className="deck-note">Couldn&apos;t read this project&apos;s git status.</p>
         ) : !data ? (
-          <p className="deck-note">Loading&hellip;</p>
+          <RowsSkeleton label="Reading git status…" />
         ) : tab === "changes" ? (
           <ChangesList files={data.changes} />
         ) : (

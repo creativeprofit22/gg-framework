@@ -263,7 +263,8 @@ export function ModelSelect({
         role="menuitemradio"
         aria-checked={active}
         disabled={blocked}
-        style={{ color: blocked ? theme.textDim : active ? theme.primary : theme.text }}
+        data-active={active || undefined}
+        data-toolless={blocked || undefined}
         onClick={() => chooseModel(model.id)}
         title={
           toolless
@@ -365,18 +366,12 @@ export function ModelSelect({
               aria-label={title}
               onKeyDown={moveMenuFocus}
               style={{
-                background: theme.surface2,
-                borderColor: theme.border,
                 left: menuPosition?.left ?? 0,
                 bottom: menuPosition?.bottom ?? 0,
                 visibility: menuPosition ? "visible" : "hidden",
               }}
             >
-              <div
-                className="model-menu-title"
-                style={{ color: theme.textMuted }}
-                aria-hidden="true"
-              >
+              <div className="model-menu-title" aria-hidden="true">
                 {title}
               </div>
               <div ref={scrollRef} className="pop-scroll model-menu-scroll" onScroll={onScroll}>
@@ -385,7 +380,7 @@ export function ModelSelect({
                     className="model-menu-item model-menu-follow"
                     role="menuitemradio"
                     aria-checked={following}
-                    style={{ color: following ? theme.primary : theme.text }}
+                    data-active={following || undefined}
                     onClick={chooseFollow}
                     title={`${MENTOR_DISPLAY_NAME} adopts whatever model ${followLabel} is using`}
                   >
@@ -394,11 +389,7 @@ export function ModelSelect({
                 )}
                 {groups.map((group) => (
                   <div key={group.key} className="model-menu-section">
-                    <div
-                      className="model-menu-subtitle"
-                      style={{ color: theme.textMuted }}
-                      aria-hidden="true"
-                    >
+                    <div className="model-menu-subtitle" aria-hidden="true">
                       {group.label}
                     </div>
                     <div className="model-menu-grid" role="group" aria-label={group.label}>

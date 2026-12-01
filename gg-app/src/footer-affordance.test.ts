@@ -3,18 +3,23 @@ import { readFileSync } from "node:fs";
 import { afterEach, beforeEach, describe, expect, it } from "vitest";
 import { resolvePxTokens } from "./test-support/resolve-css-tokens";
 
-const appCss = resolvePxTokens(readFileSync("src/App.css", "utf8"));
+// Local Fork: the footer affordance block moved from App.css into the fork's
+// LocalForkCarry.css; its spacing tokens still come from App.css's :root.
+const forkCss = resolvePxTokens(
+  readFileSync("src/LocalForkCarry.css", "utf8"),
+  readFileSync("src/App.css", "utf8"),
+);
 
 // The shared footer affordance block: the hover/focus pill and picker chevron.
 // Only this block is injected — jsdom's CSS parser does not need the rest of
 // the sheet, and hover cannot be simulated, so these checks cover the resting
 // pill geometry, the disabled chevron and the selectors the pill keys off.
 function footerAffordanceCss(): string {
-  const start = appCss.indexOf("/* Footer controls read as plain text at rest");
-  const end = appCss.indexOf(".model-menu {", start);
+  const start = forkCss.indexOf("/* Footer controls read as plain text at rest");
+  const end = forkCss.indexOf("/* ── Rank / Progress", start);
   expect(start).toBeGreaterThan(-1);
   expect(end).toBeGreaterThan(start);
-  return appCss.slice(start, end).split("var(--radius-sm)").join("4px");
+  return forkCss.slice(start, end).split("var(--radius-sm)").join("4px");
 }
 
 function renderPicker(className: string, disabled: boolean): HTMLElement {

@@ -25,13 +25,13 @@ MCP servers give the agent extra tools, such as Notion, a database, or a browser
 
 ## The MCP panel
 
-Open Settings and pick the MCP tab (the panel is titled **MCP servers**; its list is titled **Servers**).
+Open **Settings** and pick **MCP** in the Settings list. Its first section is **Servers**, headed **Global** or **This project** depending on the scope chosen under **Where**.
 
-- Each server has a row with a status icon:
-  - Connected: shows how many tools it has (for example "12 tools").
-  - **Requires login**: the server needs an OAuth sign-in. Click **Sign in** on the row. Your browser opens to finish the login. When it's done, a message says how many tools are now available.
-  - Failed: shows the connection error. If a safety check hid any of the server's tools, those are listed under the row.
-- To remove a server, click the small x at the end of its row.
+- Each server has a row with its name, its tool count or state, and a status on the right:
+  - **Ready** with a ✓: connected, with how many tools it has (for example "12 tools").
+  - **Needs you** with a ?: the row says **Requires login**, so the server needs an OAuth sign-in. Click **Sign in** on the row. Your browser opens to finish the login. When it's done, a message says how many tools are now available.
+  - **Failed** with a ×: shows the connection error. If a safety check hid any of the server's tools, those are listed under the row.
+- To remove a server, click the × button at the end of its row.
 
 ## Built-in server: Supa Drivah
 
@@ -46,16 +46,16 @@ GG Coder comes with one built-in server, **drivah** (Supa Drivah, which drives d
 
 ## Adding a server in the panel
 
-1. Under **Add a server**, paste a `claude mcp add …` line, usually copied from the server's docs. Example:
+1. Under **Add a server**, paste a `claude mcp add …` line into **Command**, usually copied from the server's docs. Example:
    `claude mcp add --transport http notion https://mcp.notion.com/mcp`
-2. Choose a scope:
-   - "Global": saved to `~/.gg/mcp.json` and used in every project.
-   - "Project": saved to that project's `.gg/mcp.json`. Type the project path or pick one from the list.
-3. Click **Add** (or press Enter).
+2. Under **Where**, choose:
+   - **Global**: saved to `~/.gg/mcp.json` and used in every project.
+   - **Project**: saved to that project's `.gg/mcp.json`. A **Project** row appears: type the project path or click **Choose…** to pick the folder.
+3. Click **Add server** (or press Enter in the command box).
 
 If the server connects, you see its tool count. If it needs OAuth, it is saved and you click **Sign in**. If it can't connect, it is still saved, and the message gives the reason.
 
-The panel shows one scope at a time. Switch between "Global" and "Project" to see each list.
+The page shows one scope at a time. Switch **Where** between **Global** and **Project** to see each list.
 
 ## The `!` route: pasting a command into the chat input
 
@@ -166,10 +166,10 @@ Steroids is a separate tab in Settings with extra agent options. See `references
 ## Common questions
 
 Q: How do I add an MCP server?
-A: Paste the server's `claude mcp add …` line into Settings, MCP, under **Add a server**, pick a scope and click **Add**. Or type `!` in the chat input followed by the same line.
+A: Paste the server's `claude mcp add …` line into Settings, MCP, under **Add a server**, pick **Global** or **Project** under **Where** and click **Add server**. Or type `!` in the chat input followed by the same line.
 
 Q: How do I remove an MCP?
-A: Click the small x at the end of its row in the MCP panel, or type `!claude mcp remove <name>` in the chat input.
+A: Click the × at the end of its row in **Settings** › **MCP**, or type `!claude mcp remove <name>` in the chat input.
 
 Q: Do I need to restart after adding an MCP?
 A: No. Added or removed servers load into all open windows right away.
@@ -187,7 +187,7 @@ Q: My project server won't connect.
 A: Project servers only connect in trusted projects. Adding the server for that project from the MCP panel or with `!claude mcp add` trusts the project.
 
 Q: How do I see which servers I have?
-A: Open the MCP panel and switch between "Global" and "Project", or type `!claude mcp list`. Use `!claude mcp get <name>` for one server.
+A: Open **Settings** › **MCP** and switch **Where** between **Global** and **Project**, or type `!claude mcp list`. Use `!claude mcp get <name>` for one server.
 
 Q: The server needs a client secret. How do I pass it?
 A: Put `MCP_CLIENT_SECRET=…` in front of the add command. The secret is kept for sign-in and never written to `mcp.json`.

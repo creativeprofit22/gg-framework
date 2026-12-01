@@ -8,6 +8,8 @@ const { openProjectPath, readChatImage, saveChatImage } = vi.hoisted(() => ({
   saveChatImage: vi.fn(),
 }));
 vi.mock("./agent", () => ({ openProjectPath, readChatImage, saveChatImage }));
+const { openImage } = vi.hoisted(() => ({ openImage: vi.fn() }));
+vi.mock("./ImageViewer", () => ({ openImage }));
 
 import { ToolImageCard } from "./ToolImageCard";
 
@@ -57,8 +59,13 @@ describe("ToolImageCard", () => {
     saveChatImage.mockResolvedValue(null);
     const path = "/shots/issue #42.png";
     render(<ToolImageCard image={{ src: PNG, path }} paneId="pane-a" />);
+    // Opens in the app's own viewer, which reads the original through this pane as a literal path.
     fireEvent.click(screen.getByRole("button", { name: "Open issue #42.png" }));
-    expect(openProjectPath).toHaveBeenCalledWith(path, "pane-a");
+    expect(openImage).toHaveBeenCalledWith(PNG, expect.any(HTMLElement), path, path, {
+      paneId: "pane-a",
+      kind: "path",
+    });
+    expect(openProjectPath).not.toHaveBeenCalled();
     fireEvent.click(screen.getByRole("button", { name: "Save issue #42.png" }));
     await waitFor(() =>
       expect(saveChatImage).toHaveBeenCalledWith({

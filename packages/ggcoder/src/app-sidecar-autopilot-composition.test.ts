@@ -67,6 +67,7 @@ async function pane(
       messages.length = 0;
     },
     getQueuedCount: () => 0,
+    listQueuedMessages: () => [],
     getSteeringQueuedCount: () => 0,
     getAppMarkers: () => [],
     persistAppMarker: async () => {},
@@ -111,6 +112,8 @@ async function pane(
     getSupportedThinkingLevels: () => [],
     getModel: () => null,
     kenStatePayload: () => ({}),
+    // Upstream 0.124 state extras: plan steps and queued messages for a re-attached window.
+    planProgressPayload: () => ({ total: 0, completed: [] }),
     footerExtras: () => ({}),
     reminderCoordinator: { unwatchSession: () => {} },
     opts: { id: cwd },

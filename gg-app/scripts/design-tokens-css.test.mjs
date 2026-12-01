@@ -7,6 +7,7 @@ import { describe, expect, it } from "vitest";
 // to tokens was pixel-identical, not a redesign.
 const FILES = [
   "App.css",
+  "LocalForkCarry.css",
   "WorkspaceShell.css",
   "NotesRoadmap.css",
   "LocalUpdateSummaryOption.css",
@@ -14,10 +15,9 @@ const FILES = [
   "ChecklistScreen.css",
   "ChatErrorNotice.css",
   "AboutPage.css",
-  "HomeUpdateButton.css",
   "UpdateBanner.css",
-  "UpdateKeyParts.css",
   "WhatsNew.css",
+  "Studio.css",
 ];
 const sheets = FILES.map((name) => ({
   name,

@@ -58,6 +58,14 @@ vi.mock("@tauri-apps/api/webview", () => ({
   }),
 }));
 
+// The Studio chrome (rail, sidebar, aside) has its own tests; here it only hosts the panes.
+vi.mock("./WorkspaceStudioChrome", () => ({
+  WorkspaceStudioChrome: ({
+    children,
+  }: {
+    children: (chrome: { asideOverlay: boolean }) => React.ReactNode;
+  }) => <>{children({ asideOverlay: false })}</>,
+}));
 vi.mock("./agent", () => ({
   copiedPaneRestoreTarget: bridge.copiedPaneRestoreTarget,
   copyPaneToNewWindow: bridge.copyPaneToNewWindow,
@@ -99,6 +107,11 @@ function FakePane(props: AgentPaneProps): React.ReactElement {
       handleNativeDrop: (paths) => {
         paneDrops.set(paneId, [...(paneDrops.get(paneId) ?? []), paths]);
       },
+      openSession: async () => undefined,
+      newSession: () => undefined,
+      showEntry: () => undefined,
+      openSettings: () => undefined,
+      leaveSession: async () => undefined,
     });
     onSnapshot?.({
       paneId,

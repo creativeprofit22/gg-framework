@@ -1,4 +1,5 @@
 // @vitest-environment jsdom
+import type * as ImageViewerModule from "./ImageViewer";
 import fs from "node:fs/promises";
 import { createHash, randomUUID } from "node:crypto";
 import { imageOriginals } from "../../packages/ggcoder/src/test-support/image-originals";
@@ -20,6 +21,7 @@ import completedVerificationTask from "./test-fixtures/completed-verification-ta
 import { withRealSidecar } from "../../packages/ggcoder/src/test-support/real-sidecar";
 import { queuedPromptMetadataRoundTrip } from "../../packages/ggcoder/src/test-support/queued-prompt-metadata";
 import { AgentPane } from "./AgentPane";
+import { openImage } from "./ImageViewer";
 import type { PaneAgentClient } from "./agent";
 import {
   nativeMocks,
@@ -35,6 +37,11 @@ import {
 } from "./test-support/agent-pane-harness";
 
 // Vitest hoists vi.mock only from the test file itself; the factories live in the harness.
+// Images open in the app's viewer; the spy records which original it opens.
+vi.mock("./ImageViewer", async (importOriginal) => {
+  const actual = await importOriginal<typeof ImageViewerModule>();
+  return { ...actual, openImage: vi.fn(actual.openImage) };
+});
 vi.mock("./ProgrammaticChat", async (importOriginal) =>
   (await import("./test-support/agent-pane-harness")).programmaticChatModuleMock(importOriginal),
 );
@@ -59,9 +66,6 @@ vi.mock("./useProgress", async (importOriginal) =>
 vi.mock("./useAgentEvents", async (importOriginal) =>
   (await import("./test-support/agent-pane-harness")).agentEventsModuleMock(importOriginal),
 );
-vi.mock("./HomeScreen", async () =>
-  (await import("./test-support/agent-pane-harness")).homeScreenModuleMock(),
-);
 vi.mock("./SettingsScreen", async () =>
   (await import("./test-support/agent-pane-harness")).settingsScreenModuleMock(),
 );
@@ -80,9 +84,6 @@ vi.mock("./sounds", async () =>
 vi.mock("./toast", async (importOriginal) =>
   (await import("./test-support/agent-pane-harness")).toastModuleMock(importOriginal),
 );
-vi.mock("./RadioButton", async () =>
-  (await import("./test-support/agent-pane-harness")).radioButtonModuleMock(),
-);
 vi.mock("./agent", async (importOriginal) =>
   (await import("./test-support/agent-pane-harness")).agentModuleMock(importOriginal),
 );
@@ -100,7 +101,7 @@ describe("authoritative progress celebrations", () => {
     [100, 101, true, true, false],
     [55, 151, true, true, false],
     [100, 101, true, true, true],
-  ])("resolves %i → %i (rank=%s tier=%s reduced=%s)", async (from, to, rank, tier, reduced) => {
+  ])("resolves %i → %i (rank=%s tier=%s reduced=%s)", async (from, to, rank, _tier, reduced) => {
     nativeMocks.realProgress = true;
     vi.stubGlobal("matchMedia", (media: string) => ({
       matches: reduced,
@@ -124,7 +125,9 @@ describe("authoritative progress celebrations", () => {
       "success",
       5200,
     );
-    expect(Boolean(container.querySelector(".confetti-canvas"))).toBe(tier && !reduced);
+    // Upstream replaced the tier confetti with a "LEVEL n" notice on every level-up.
+    expect(container.querySelector(".level-notice")).toBeTruthy();
+    expect(container.querySelector(".confetti-canvas")).toBeNull();
     expect(playSound).not.toHaveBeenCalled();
     expect(container.querySelector(".rank-badge-celebrate")).toBeTruthy();
     act(() => paneEvents(pane)({ type: "progress", data: { ...event, origin: true } }));
@@ -740,13 +743,15 @@ describe("pane-local opening (mocked native transport)", () => {
         );
         await waitFor(() => expect(view.container.querySelectorAll(".img-card")).toHaveLength(2));
         for (const [index, image] of images.entries()) {
-          nativeMocks.invoke.mockClear();
+          vi.mocked(openImage).mockClear();
           fireEvent.click(within(view.container).getByTitle(`Open ${image.path}`));
-          await waitFor(() =>
-            expect(nativeMocks.invoke).toHaveBeenCalledWith("open_project_path", {
-              paneId: pane.paneId,
-              path: image.path,
-            }),
+          // Upstream opens images in the app; the viewer reads this exact original.
+          expect(openImage).toHaveBeenCalledWith(
+            `data:${image.mediaType};base64,${image.data}`,
+            expect.any(HTMLElement),
+            image.path,
+            image.path,
+            { paneId: pane.paneId, kind: "path" },
           );
           expect(
             createHash("sha256")
@@ -856,13 +861,15 @@ describe("pane-local opening (mocked native transport)", () => {
           }),
         );
       }
-      nativeMocks.invoke.mockClear();
+      vi.mocked(openImage).mockClear();
       fireEvent.click(within(slot).getByTitle("Open same.md"));
-      await waitFor(() =>
-        expect(nativeMocks.invoke).toHaveBeenCalledWith("open_project_path", {
-          paneId: panes[index].paneId,
-          path: "same.md",
-        }),
+      // In-app viewer (upstream); the original is still read through its own pane.
+      expect(openImage).toHaveBeenCalledWith(
+        expect.any(String),
+        expect.any(HTMLElement),
+        "same.md",
+        "same.md",
+        { paneId: panes[index].paneId, kind: "path" },
       );
     }
   });

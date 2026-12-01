@@ -63,9 +63,11 @@ pub(crate) fn restore_sibling_windows(window: &tauri::Window) {
     }
 }
 
-/// App background (#111217) painted on the native window + webview BEFORE the
-/// first frame, so opening a new window never flashes white.
-pub(crate) const APP_BG: tauri::window::Color = tauri::window::Color(17, 18, 23, 255);
+/// App background painted on the native window + webview BEFORE the first
+/// frame, so opening a new window never flashes white. It's the Studio's panel
+/// grey as it reads on the window glass (#27282b): most of the window is
+/// panel, so the strip a resize uncovers before the webview repaints matches.
+pub(crate) const APP_BG: tauri::window::Color = tauri::window::Color(39, 40, 43, 255);
 
 /// Per-OS window chrome decision. macOS uses the Overlay title bar (webview
 /// draws under the traffic lights); every other OS keeps native decorations.
@@ -94,7 +96,21 @@ pub(crate) fn apply_mac_overlay<'a, R: tauri::Runtime, M: tauri::Manager<R>>(
     builder
         .title_bar_style(tauri::TitleBarStyle::Overlay)
         .hidden_title(true)
+        // On the title row's centre line (App.css --title-row: 50px), level
+        // with the sidebar toggle and the panel's title.
+        .traffic_light_position(tauri::LogicalPosition::new(
+            TRAFFIC_LIGHT_X,
+            TRAFFIC_LIGHT_Y,
+        ))
 }
+
+/// The traffic lights' inset: x to the close button's left edge; y puts
+/// their centre level with the sidebar toggle's (measured: AppKit centres
+/// them about 2.25px above the inset).
+#[cfg(target_os = "macos")]
+const TRAFFIC_LIGHT_X: f64 = 18.0;
+#[cfg(target_os = "macos")]
+const TRAFFIC_LIGHT_Y: f64 = 27.0;
 
 /// No-op on non-macOS: native chrome is the default, nothing to apply.
 #[cfg(not(target_os = "macos"))]
@@ -211,7 +227,7 @@ pub(crate) fn build_app_window_with_visibility(
     let reveal = (wants_reveal && !minimize_on_launch).then(window_theme::RevealOnce::default);
     let mut builder = WebviewWindowBuilder::new(app, label, WebviewUrl::App("index.html".into()))
         .title("Supah Coder")
-        .inner_size(1024.0, 720.0)
+        .inner_size(1280.0, 820.0)
         .min_inner_size(480.0, 360.0)
         .background_color(theme.background())
         .theme(Some(theme.tauri_theme()))
@@ -236,6 +252,7 @@ pub(crate) fn build_app_window_with_visibility(
     if matches!(window_chrome(), WindowChrome::MacOverlay) {
         builder = apply_mac_overlay(builder);
     }
+    builder = apply_mac_glass(builder);
     let window = builder.build().map_err(|e| e.to_string())?;
     if minimize_on_launch && reveal_mode == WindowReveal::WhenLoaded {
         apply_dev_smoke_window_state(&window)?;
@@ -248,6 +265,34 @@ pub(crate) fn build_app_window_with_visibility(
         });
     }
     Ok(window)
+}
+
+/// macOS: the Studio's window is frosted glass. The window is transparent
+/// with the system's under-window blur behind the webview, so the desktop
+/// tints the see-through panels (App.css `--glass` / `--panel`) and a resize
+/// never uncovers a flat strip. Inactive windows go flat, as macOS's own do.
+#[cfg(target_os = "macos")]
+pub(crate) fn apply_mac_glass<'a, R: tauri::Runtime, M: tauri::Manager<R>>(
+    builder: WebviewWindowBuilder<'a, R, M>,
+) -> WebviewWindowBuilder<'a, R, M> {
+    use tauri::window::{Effect, EffectState, EffectsBuilder};
+    builder
+        .transparent(true)
+        .background_color(tauri::window::Color(0, 0, 0, 0))
+        .effects(
+            EffectsBuilder::new()
+                .effect(Effect::UnderWindowBackground)
+                .state(EffectState::FollowsWindowActiveState)
+                .build(),
+        )
+}
+
+/// Elsewhere the window stays opaque (APP_BG); the CSS resolves the glass.
+#[cfg(not(target_os = "macos"))]
+pub(crate) fn apply_mac_glass<'a, R: tauri::Runtime, M: tauri::Manager<R>>(
+    builder: WebviewWindowBuilder<'a, R, M>,
+) -> WebviewWindowBuilder<'a, R, M> {
+    builder
 }
 
 pub(crate) fn build_app_window(
@@ -279,13 +324,14 @@ pub(crate) fn build_hidden_app_window(
 pub(crate) async fn setup_windows(app: tauri::AppHandle, count: usize) -> Result<(), String> {
     let existing = workspace_window_count(&app);
     let to_create = count.saturating_sub(existing);
-    for _ in 0..to_create {
+    // Local Fork: each window shows itself once its page loads (window_theme);
+    // only the last one takes focus.
+    for i in 0..to_create {
         let label = next_window_label(&app);
-        // macOS-only chrome: the Overlay title bar + hidden title lets the
-        // webview draw under the traffic lights. Windows/Linux keep native
-        // chrome (Overlay is a no-op / unsupported there) and the webview CSS
-        // drops the mac traffic-light insets via the `.platform-*` class.
         let win = build_app_window(&app, &label)?;
+        if i + 1 == to_create {
+            let _ = win.set_focus();
+        }
         start_window_session(
             app.clone(),
             label,
@@ -294,7 +340,6 @@ pub(crate) async fn setup_windows(app: tauri::AppHandle, count: usize) -> Result
             default_cwd(),
             None,
         );
-        let _ = win.set_focus();
     }
     arrange_windows(&app, count);
     broadcast_window_order(&app);
@@ -311,6 +356,7 @@ pub(crate) async fn setup_windows(app: tauri::AppHandle, count: usize) -> Result
 pub(crate) async fn new_window(app: tauri::AppHandle) -> Result<(), String> {
     let label = next_window_label(&app);
     let win = build_app_window(&app, &label)?;
+    let _ = win.set_focus();
     start_window_session(
         app.clone(),
         label,
@@ -319,7 +365,58 @@ pub(crate) async fn new_window(app: tauri::AppHandle) -> Result<(), String> {
         default_cwd(),
         None,
     );
-    let _ = win.set_focus();
+    broadcast_window_order(&app);
+    Ok(())
+}
+
+/// Open a session in a NEW window: a sidebar click while this window's agent
+/// is working, so the running agent is never replaced. Mirrors workspace
+/// restore: the target is registered before the webview exists, so it opens
+/// straight into the session instead of Home.
+///
+/// `async` for the same WebView2 reason as `new_window`.
+#[tauri::command]
+pub(crate) async fn open_session_window(
+    app: tauri::AppHandle,
+    mode: WorkspaceMode,
+    chat_agent: ChatAgent,
+    cwd: String,
+    session_path: Option<String>,
+) -> Result<(), String> {
+    if !std::path::Path::new(&cwd).is_dir() {
+        return Err("that project folder no longer exists".into());
+    }
+    let label = next_window_label(&app);
+    register_restore_target(
+        &mut app.state::<RestoreTargets>().map.lock_or_recover(),
+        label.clone(),
+        RestoreEntry {
+            mode,
+            chat_agent,
+            cwd: cwd.clone(),
+            session_path: session_path.clone(),
+        },
+    );
+    match build_app_window(&app, &label) {
+        Ok(win) => {
+            let _ = win.set_focus();
+        }
+        Err(error) => {
+            remove_restore_target(
+                &mut app.state::<RestoreTargets>().map.lock_or_recover(),
+                &label,
+            );
+            return Err(error);
+        }
+    }
+    start_window_session(
+        app.clone(),
+        label,
+        mode,
+        chat_agent,
+        PathBuf::from(cwd),
+        session_path,
+    );
     broadcast_window_order(&app);
     Ok(())
 }
@@ -511,10 +608,14 @@ pub(crate) async fn select_project(
         }
         dispose_pane_target(&mut registry, &label, &pane_id, true, expected_generation)?
     };
+    // Let go of the old session off-thread. One still working keeps running in
+    // the background, so switching a pane never stops a run.
     if let (Some(port), Some(id)) = (port_for(&webview), old.session_id) {
         let app2 = app.clone();
         tauri::async_runtime::spawn(async move {
-            let _ = daemon_delete_session(&app2, port, &id).await;
+            if let Err(error) = daemon_release_session(&app2, port, &id, true).await {
+                log::warn!("failed to release switched-away session: {error}");
+            }
         });
     }
     let (generation, completion) = start_pane_session(

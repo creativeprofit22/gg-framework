@@ -6,13 +6,14 @@ import { afterEach, beforeEach, describe, expect, it, vi } from "vitest";
 const mocks = vi.hoisted(() => ({
   getSettings: vi.fn(),
   saveSettings: vi.fn(),
+  getPermissionsStatus: vi.fn(),
   toast: vi.fn(),
 }));
 
 vi.mock("./agent", () => ({
   getSettings: mocks.getSettings,
   saveSettings: mocks.saveSettings,
-  getPermissionsStatus: vi.fn(async () => ({ applicable: false, granted: false })),
+  getPermissionsStatus: mocks.getPermissionsStatus,
   openPermissionsSettings: vi.fn(),
   // The Power section's Keep awake switch reads and saves through the sidecar.
   getKeepAwake: vi.fn(async (): Promise<boolean> => true),
@@ -20,17 +21,16 @@ vi.mock("./agent", () => ({
 }));
 vi.mock("@tauri-apps/plugin-dialog", () => ({ open: vi.fn() }));
 vi.mock("./toast", () => ({ toast: mocks.toast }));
-// Instant preferences own their own persistence; they are not under test here.
-vi.mock("./SoundButton", () => ({ SoundButton: () => <button>Sound</button> }));
-vi.mock("./HomeBackgroundButton", () => ({
-  HomeBackgroundButton: () => <button>Background</button>,
+// Fork panels own their own persistence; they are not under test here.
+vi.mock("./AppearanceSettings", () => ({
+  AppearanceSettings: () => <section aria-label="Appearance and reading" />,
 }));
-vi.mock("./AppearanceSettings", () => ({ AppearanceSettings: () => null }));
-vi.mock("./AzureConnectionSettings", () => ({ AzureConnectionSettings: () => null }));
+vi.mock("./AzureConnectionSettings", () => ({
+  AzureConnectionSettings: () => <section aria-label="Azure OpenAI" />,
+}));
 
 import { SettingsModal } from "./SettingsModal";
 import { EmbeddedModal } from "./modal-embed";
-import { SettingsHeaderProvider } from "./settings-header";
 
 function renderModal() {
   const onClose = vi.fn();
@@ -39,59 +39,59 @@ function renderModal() {
   return { onClose, onSaved };
 }
 
-/** The Settings page's General tab: embedded, with live header slots. */
+/** The Settings page's General tab: the same panel, embedded. */
 function renderPage() {
   const onClose = vi.fn();
-  const status = document.createElement("span");
-  const actions = document.createElement("span");
-  document.body.append(status, actions);
   render(
-    <SettingsHeaderProvider slots={{ status, actions }}>
-      <EmbeddedModal>
-        <SettingsModal onClose={onClose} />
-      </EmbeddedModal>
-    </SettingsHeaderProvider>,
+    <EmbeddedModal>
+      <SettingsModal onClose={onClose} />
+    </EmbeddedModal>,
   );
-  return { onClose, actions, status };
+  return { onClose };
 }
 
 async function folderInput(value = "/saved/projects"): Promise<HTMLInputElement> {
-  // On the page the card <section> shares the name, so ask for the field.
   const input = screen.getByRole("textbox", { name: "Project folder" }) as HTMLInputElement;
   await waitFor(() => expect(input.value).toBe(value));
   return input;
 }
 
 const saveButton = () => screen.getByRole("button", { name: "Save folder" }) as HTMLButtonElement;
+const sectionTitles = () =>
+  [...document.querySelectorAll(".cs-sec > h3")].map((h) => h.textContent);
 
 describe("SettingsModal", () => {
   beforeEach(() => {
     mocks.getSettings.mockReset();
     mocks.saveSettings.mockReset();
     mocks.toast.mockReset();
+    mocks.getPermissionsStatus.mockReset();
+    mocks.getPermissionsStatus.mockResolvedValue({ applicable: false, granted: false });
     mocks.getSettings.mockResolvedValue({ configured: true, projectsRoot: "/saved/projects" });
   });
-  afterEach(cleanup);
+  afterEach(() => {
+    cleanup();
+    localStorage.clear();
+  });
 
-  it("labels the folder field and explains which settings apply instantly", async () => {
+  it("labels the folder field and explains that a change needs Save folder", async () => {
     renderModal();
     const input = await folderInput();
     const hintId = input.getAttribute("aria-describedby")?.split(" ")[0] ?? "";
     expect(document.getElementById(hintId)?.textContent).toBe(
       "New projects are created inside this folder. Choose Save folder to keep a change.",
     );
-    expect(
-      screen.getByText("Sound and the home screen's moving background. Changes apply right away."),
-    ).toBeTruthy();
     // Nothing claims a Cancel that does not undo; there is no Cancel at all.
     expect(screen.queryByText(/does not undo/)).toBeNull();
     expect(screen.queryByRole("button", { name: "Cancel" })).toBeNull();
   });
 
-  it("disables Save folder until the folder changes and keeps it beside the field", async () => {
+  it("disables Save folder until the folder changes and keeps it in the folder's section", async () => {
     renderModal();
     const input = await folderInput();
-    expect(saveButton().closest(".modal-row")?.contains(input)).toBe(true);
+    const files = screen.getByRole("region", { name: "Files" });
+    expect(files.contains(saveButton())).toBe(true);
+    expect(files.contains(input)).toBe(true);
     expect(saveButton().disabled).toBe(true);
     fireEvent.change(input, { target: { value: "   " } });
     expect(saveButton().disabled).toBe(true);
@@ -106,7 +106,7 @@ describe("SettingsModal", () => {
     await folderInput("/default/projects");
     expect(saveButton().disabled).toBe(false);
     fireEvent.click(saveButton());
-    expect((await screen.findByRole("status")).textContent).toBe("Folder saved.");
+    await waitFor(() => expect(screen.getByRole("status").textContent).toBe("Folder saved."));
     expect(mocks.saveSettings).toHaveBeenCalledWith("/default/projects");
     expect(onClose).not.toHaveBeenCalled();
   });
@@ -140,8 +140,9 @@ describe("SettingsModal", () => {
     fireEvent.click(saveButton());
     const alert = await screen.findByRole("alert");
     expect(alert.textContent).toBe("Couldn't save the project folder: disk is read-only");
-    expect(input.value).toBe("/new/projects");
     expect(input.getAttribute("aria-invalid")).toBe("true");
+    expect(input.getAttribute("aria-describedby")?.split(" ")).toContain(alert.id);
+    expect(input.value).toBe("/new/projects");
     expect(onClose).not.toHaveBeenCalled();
     expect(onSaved).not.toHaveBeenCalled();
     expect(mocks.toast).toHaveBeenCalledWith("Couldn't save: disk is read-only", "error");
@@ -185,7 +186,7 @@ describe("SettingsModal", () => {
     // The footer's Close (the corner ✕ shares the name and the action).
     const close = screen
       .getAllByRole("button", { name: "Close" })
-      .find((b) => b.closest(".modal-actions"));
+      .find((b) => b.closest(".cs-form-actions"));
     expect(close?.textContent).toBe("Close");
     fireEvent.click(close as HTMLElement);
     expect(onClose).toHaveBeenCalledTimes(1);
@@ -195,41 +196,53 @@ describe("SettingsModal", () => {
   it("renders the same sections and save control on the Settings page", async () => {
     renderModal();
     await folderInput();
-    const dialogSections = [...document.querySelectorAll(".modal-label")].map(
-      (el) => el.textContent,
-    );
+    const dialogSections = sectionTitles();
     cleanup();
 
     mocks.saveSettings.mockResolvedValue(undefined);
-    const { onClose, actions, status } = renderPage();
+    const { onClose } = renderPage();
     const input = await folderInput();
-    const pageSections = [...document.querySelectorAll(".settings-section-title")].map(
-      (el) => el.textContent,
-    );
-    expect(pageSections).toEqual(["Effects", "Power", "Project folder"]);
-    expect(pageSections).toEqual(dialogSections);
-    // No Close on the page (Back leaves), and Save folder is not in the header.
+    expect(sectionTitles()).toEqual(["Effects", "Power", "Files"]);
+    expect(sectionTitles()).toEqual(dialogSections);
+    // The fork's panels sit on the page too.
+    expect(screen.getByRole("region", { name: "Appearance and reading" })).toBeTruthy();
+    expect(screen.getByRole("region", { name: "Azure OpenAI" })).toBeTruthy();
+    // No Close on the page (Back leaves).
     expect(screen.queryByRole("button", { name: "Close" })).toBeNull();
-    expect(actions.childElementCount).toBe(0);
-    expect(saveButton().closest(".modal-row")?.contains(input)).toBe(true);
-    expect(screen.queryByText(/does not undo/)).toBeNull();
 
     fireEvent.change(input, { target: { value: "/page/projects" } });
     expect(screen.getByText("Not saved yet.")).toBeTruthy();
+    // Leaving the field doesn't save on its own; Save folder does.
+    fireEvent.blur(input);
+    expect(mocks.saveSettings).not.toHaveBeenCalled();
     fireEvent.click(saveButton());
     await waitFor(() => expect(screen.getByRole("status").textContent).toBe("Folder saved."));
     expect(saveButton().disabled).toBe(true);
     expect(onClose).not.toHaveBeenCalled();
-    actions.remove();
-    status.remove();
   });
 
   it("explains a failed read instead of showing a silently blank folder", async () => {
     mocks.getSettings.mockResolvedValue(null);
     renderModal();
-    expect(await screen.findByText(/Couldn\u2019t read the saved folder/)).toBeTruthy();
+    expect(await screen.findByText(/Couldn’t read the saved folder/)).toBeTruthy();
     expect(
       (screen.getByRole("textbox", { name: "Project folder" }) as HTMLInputElement).value,
     ).toBe("");
+  });
+
+  it("uses switches for on and off, with no status badges", async () => {
+    renderModal();
+    await folderInput();
+    const awake = await screen.findByRole("switch", { name: "Keep awake" });
+    await waitFor(() => expect(awake.hasAttribute("disabled")).toBe(false));
+    expect(screen.getByRole("switch", { name: "Sound" })).toBeTruthy();
+    expect(screen.getByRole("switch", { name: "Home animation" })).toBeTruthy();
+    expect(document.querySelector(".badge")).toBeNull();
+  });
+
+  it("asks for Full Disk Access with a button until it's granted", async () => {
+    mocks.getPermissionsStatus.mockResolvedValue({ applicable: true, granted: false });
+    renderModal();
+    expect(await screen.findByRole("button", { name: /Grant access/ })).toBeTruthy();
   });
 });

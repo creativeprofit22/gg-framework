@@ -211,23 +211,6 @@ export async function agentEventsModuleMock(importOriginal: ImportOriginal) {
   };
 }
 
-export const homeScreenModuleMock = () => ({
-  HomeScreen: (props: {
-    onProjects?: () => void;
-    waitForAgentReady?: () => Promise<unknown>;
-    loadProgress?: () => Promise<unknown>;
-    onSettings?: (tab?: string) => void;
-  }) => (
-    <div
-      data-testid="home-screen"
-      data-has-pane-ready={String(typeof props.waitForAgentReady === "function")}
-      data-has-pane-progress={String(typeof props.loadProgress === "function")}
-    >
-      <button onClick={props.onProjects}>Open projects</button>
-      <button onClick={() => props.onSettings?.("mcp")}>Open MCP settings</button>
-    </div>
-  ),
-});
 export const settingsScreenModuleMock = () => ({
   SettingsScreen: (props: {
     initialTab?: string;
@@ -270,7 +253,6 @@ export async function toastModuleMock(importOriginal: ImportOriginal) {
     toast: nativeMocks.toast,
   };
 }
-export const radioButtonModuleMock = () => ({ RadioButton: () => null });
 export async function agentModuleMock(importOriginal: ImportOriginal) {
   const actual = await importOriginal<typeof AgentModule>();
   return {
@@ -287,6 +269,8 @@ export async function agentModuleMock(importOriginal: ImportOriginal) {
     createPaneAgentClient: vi.fn((paneId: string) => client(paneId, 1)),
     getDroppedPathInfo: nativeMocks.getDroppedPathInfo,
     readDroppedFileAttachment: nativeMocks.readDroppedFileAttachment,
+    // The Deck's radio asks on mount; an empty radio keeps the logs about the test.
+    getRadioState: vi.fn(async () => ({ stations: [], current: null, volume: 1 })),
   };
 }
 
@@ -671,6 +655,8 @@ export function installAgentPaneHooks(): void {
       observe?.("release");
     }
     vi.clearAllMocks();
+    // Per-session composer drafts persist in localStorage; each test is a fresh machine.
+    localStorage.clear();
     nativeMocks.invoke.mockResolvedValue(undefined);
     nativeMocks.modelsChanged = null;
     nativeMocks.modelsUnlisten.mockReset();

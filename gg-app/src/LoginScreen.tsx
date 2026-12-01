@@ -6,10 +6,9 @@ import { BackButton } from "./BackButton";
 import { ProviderLoginModal } from "./ProviderLoginModal";
 import { LocalModelsModal } from "./LocalModelsModal";
 import { HfPullModal } from "./HfPullModal";
-import { ProvidersBay } from "./ProvidersBay";
+import { ProvidersList } from "./ProvidersList";
 import { KieKeyModal } from "./KieKeyModal";
 import { getKieKeyStatus } from "./kie-key";
-import { SettingsHeaderStatus } from "./settings-header";
 import { useSettingsPageReady } from "./settings-ready";
 
 interface Props {
@@ -21,8 +20,8 @@ interface Props {
 }
 
 /**
- * Provider login hub: every supported AI provider around the brain they power
- * (ProvidersBay). Selecting one opens a modal that adapts to OAuth, API key,
+ * Provider login hub: every supported AI provider, grouped by region
+ * (ProvidersList). Selecting one opens a modal that adapts to OAuth, API key,
  * or both. Mirrors `ggcoder login` in the desktop app.
  */
 export function LoginScreen({ onClose }: Props): React.ReactElement {
@@ -88,7 +87,7 @@ export function LoginScreen({ onClose }: Props): React.ReactElement {
   // ~/.gg/auth.json is shared by every window, so connecting or disconnecting
   // anywhere changes what THIS screen should show. `auth_change` covers both
   // directions (unlike `auth_done`, which only means a login succeeded);
-  // without re-reading here the nerves, the brain and the "N connected" badge
+  // without re-reading here the list and the "N connected" badge
   // stay stale until the screen is reopened.
   useEffect(() => {
     const unsub = subscribe((e: SidecarEvent) => {
@@ -114,11 +113,7 @@ export function LoginScreen({ onClose }: Props): React.ReactElement {
   };
 
   const connectedBadge =
-    loading || readFailed ? null : (
-      <Badge color={connectedCount > 0 ? theme.success : undefined}>
-        {`${connectedCount} connected`}
-      </Badge>
-    );
+    loading || readFailed ? null : <Badge>{`${connectedCount} connected`}</Badge>;
 
   const body = loading ? (
     <div className="picker-empty" style={{ color: theme.textDim }}>
@@ -156,15 +151,13 @@ export function LoginScreen({ onClose }: Props): React.ReactElement {
           </div>
         </div>
       )}
-      <div className="providers-frame">
-        <ProvidersBay
-          providers={providers}
-          onOpen={setActive}
-          onOpenLocal={() => setLocalOpen(true)}
-          onOpenHfPull={() => setHfOpen(true)}
-          media={{ saved: kieSaved, onOpen: () => setKieOpen(true) }}
-        />
-      </div>
+      <ProvidersList
+        providers={providers}
+        onOpen={setActive}
+        onOpenLocal={() => setLocalOpen(true)}
+        onOpenHfPull={() => setHfOpen(true)}
+        media={{ saved: kieSaved, onOpen: () => setKieOpen(true) }}
+      />
     </>
   );
 
@@ -176,12 +169,7 @@ export function LoginScreen({ onClose }: Props): React.ReactElement {
           <span className="picker-title">AI Providers</span>
           {connectedBadge}
         </div>
-      ) : (
-        <>
-          {/* In Settings the screen header names the page; the count joins it. */}
-          <SettingsHeaderStatus>{connectedBadge}</SettingsHeaderStatus>
-        </>
-      )}
+      ) : null}
 
       {onClose ? <div className="login-scroll">{body}</div> : body}
 

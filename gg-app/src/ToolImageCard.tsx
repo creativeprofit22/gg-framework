@@ -53,7 +53,8 @@ export function ToolImageCard({
         paneId={paneId}
         caption={path ? basename(path) : undefined}
         title={path ? `Open ${path}` : undefined}
-        onOpen={path ? openImage : undefined}
+        // Tool images arrive as small previews; the viewer opens the file itself.
+        original={path}
         onLoad={onLoad}
         onError={() => setBroken(url)}
       />

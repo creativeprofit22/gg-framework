@@ -8,6 +8,8 @@ import { describe, expect, it } from "vitest";
 // background loops (breathing, weather) that deliberately use keyword curves.
 const FILES = [
   "App.css",
+  "Studio.css",
+  "LocalForkCarry.css",
   "WorkspaceShell.css",
   "NotesRoadmap.css",
   "LocalUpdateSummaryOption.css",
@@ -47,8 +49,12 @@ const inBlocks = (blocks, index) => blocks.some(([start, end]) => index >= start
 // Every token defined in a `:root` block of App.css, by name.
 const appCss = sheets[0].css;
 const motionTokens = new Map();
-for (const [start, end] of definitionBlocks(appCss)) {
-  const block = appCss.slice(start, end);
+// Local Fork: the fork's own motion tokens (the action dial) live in WorkspaceShell.css.
+const forkTokenCss = sheets.find((s) => s.name === "WorkspaceShell.css")?.css ?? "";
+for (const [css, [start, end]] of [appCss, forkTokenCss].flatMap((css) =>
+  definitionBlocks(css).map((range) => [css, range]),
+)) {
+  const block = css.slice(start, end);
   if (!block.startsWith(":root")) continue;
   for (const m of block.matchAll(/(--[\w-]+)\s*:\s*([^;}]+)[;}]/g)) {
     motionTokens.set(m[1], m[2].trim());
@@ -119,23 +125,32 @@ const MIRRORS = [
   ["chat-layout-motion.ts", "EASING", "--ease-out", "equal"],
   ["transcript-motion.ts", "EASE_OUT", "--ease-out", "equal"],
   ["transcript-motion.ts", "EASE_IN", "--ease-in", "equal"],
-  ["critter-fx.ts", "POP", "--ease-pop", "equal"],
   ["ActionDial.tsx", "HOLD_MS", "--dur-dial-hold", "equal"],
   ["TrophyUnlock.tsx", "EASE_OUT", "--ease-out", "equal"],
   ["TrophyUnlock.tsx", "EASE_EXPO", "--ease-expo", "equal"],
   ["TrophyUnlock.tsx", "EASE_IN", "--ease-in", "equal"],
+  ["ImageViewer.tsx", "EASE_EXPO", "--ease-expo", "equal"],
 ];
 
 describe("motion tokens", () => {
   it("draws every curve outside :root from a token", () => {
     const offenders = [];
+    const studioCurves = [];
     for (const { name, css } of sheets) {
       const blocks = definitionBlocks(css);
-      for (const m of css.matchAll(/cubic-bezier\(/g)) {
-        if (!inBlocks(blocks, m.index)) offenders.push(`${name}:${lineOf(css, m.index)}`);
+      for (const m of css.matchAll(/cubic-bezier\([^)]*\)/g)) {
+        if (inBlocks(blocks, m.index)) continue;
+        // Studio.css is upstream-owned (not edited by the fork); its only raw
+        // curves are the two ink wipes, pinned exactly so no new one slips in.
+        if (name === "Studio.css") studioCurves.push(m[0]);
+        else offenders.push(`${name}:${lineOf(css, m.index)}`);
       }
     }
     expect(offenders).toEqual([]);
+    expect(studioCurves).toEqual([
+      "cubic-bezier(0.25, 0.6, 0.3, 1)",
+      "cubic-bezier(0.25, 0.6, 0.3, 1)",
+    ]);
   });
 
   it("gives every timed transition a shared easing", () => {

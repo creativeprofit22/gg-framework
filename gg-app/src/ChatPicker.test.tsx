@@ -19,10 +19,6 @@ vi.mock("./agent", () => ({
   waitForReady: vi.fn(),
 }));
 vi.mock("./useWindowFocused", () => ({ useWindowFocused: () => false }));
-vi.mock("./RadioButton", () => ({ RadioButton: () => <button>Radio</button> }));
-vi.mock("./WindowLayoutButton", () => ({
-  WindowLayoutButton: () => <button>Windows</button>,
-}));
 
 const readSettingsMock = vi.mocked(readSettings);
 const listSessionsMock = vi.mocked(listSessions);
@@ -48,12 +44,12 @@ afterEach(() => {
 });
 
 describe("ChatPicker", () => {
-  it("keeps decorated new-chat buttons native with pane window controls hidden", async () => {
+  it("keeps decorated new-chat buttons native with no window controls in the head", async () => {
     readSettingsMock.mockResolvedValue({ projectsRoot: "/workspaces", configured: true });
     waitForReadyMock.mockResolvedValue();
     listSessionsMock.mockResolvedValue([]);
     const bindChat = vi.fn(() => new Promise<void>(() => {}));
-    render(<ChatPicker onChosen={vi.fn()} bindChat={bindChat} showWindowControls={false} />);
+    render(<ChatPicker onChosen={vi.fn()} bindChat={bindChat} />);
 
     await screen.findByText("No previous chats yet.");
     const buttons = screen.getAllByRole<HTMLButtonElement>("button", { name: "+ New chat" });
@@ -64,8 +60,8 @@ describe("ChatPicker", () => {
       expect(button.parentElement?.classList.contains("metal-button")).toBe(false);
       expect(button.disabled).toBe(false);
     }
-    expect(screen.queryByRole("button", { name: "Radio" })).toBeNull();
-    expect(screen.queryByRole("button", { name: "Windows" })).toBeNull();
+    // The Studio shell owns window controls now; the picker head has none.
+    expect(screen.queryByRole("button", { name: /arrange|window layout|radio/i })).toBeNull();
     fireEvent.click(buttons[1]);
     expect(bindChat).toHaveBeenCalledWith("/workspaces/GG Chat", undefined, "general");
     for (const button of buttons) expect(button.disabled).toBe(true);
@@ -268,7 +264,7 @@ describe("ChatPicker", () => {
     expect(selectWorkspaceMock).not.toHaveBeenCalled();
   });
 
-  it("keeps the drag region on the header wrappers and off every control", async () => {
+  it("keeps the drag region on the head and off every control", async () => {
     readSettingsMock.mockResolvedValue({ projectsRoot: "/workspaces", configured: true });
     waitForReadyMock.mockResolvedValue();
     listSessionsMock.mockResolvedValue([session]);
@@ -276,9 +272,7 @@ describe("ChatPicker", () => {
     await screen.findByText("Plan my week");
 
     const head = document.querySelector(".picker-head") as HTMLElement;
-    for (const selector of [".picker-head-main", ".picker-head-window", ".picker-head-actions"]) {
-      expect(head.querySelector(selector)?.hasAttribute("data-tauri-drag-region")).toBe(true);
-    }
+    expect(head.hasAttribute("data-tauri-drag-region")).toBe(true);
     const controls = head.querySelectorAll("button, input, select");
     expect(controls.length).toBeGreaterThan(0);
     for (const control of controls) {
@@ -356,5 +350,21 @@ describe("ChatPicker", () => {
     expect(await screen.findByText("Plan my week")).toBeDefined();
     expect(readSettingsMock.mock.calls.length).toBeGreaterThan(readsBeforeRetry);
     expect(screen.queryByRole("alert")).toBeNull();
+  });
+});
+
+describe("ChatPicker header", () => {
+  it("offers Back only when the pane has somewhere to return to", async () => {
+    readSettingsMock.mockResolvedValue({ projectsRoot: "/workspaces", configured: true });
+    waitForReadyMock.mockResolvedValue();
+    listSessionsMock.mockResolvedValue([]);
+    const onClose = vi.fn();
+    const { rerender } = render(<ChatPicker onChosen={vi.fn()} bindChat={vi.fn()} />);
+    await screen.findByText("No previous chats yet.");
+    expect(screen.queryByRole("button", { name: "Back" })).toBeNull();
+
+    rerender(<ChatPicker onChosen={vi.fn()} bindChat={vi.fn()} onClose={onClose} />);
+    fireEvent.click(screen.getByRole("button", { name: "Back" }));
+    expect(onClose).toHaveBeenCalledOnce();
   });
 });

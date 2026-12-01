@@ -1,7 +1,6 @@
 import { useEffect, useId, useRef } from "react";
 import { createPortal } from "react-dom";
 import { XIcon } from "./phosphor-icons";
-import { theme } from "./theme";
 import { withViewTransition } from "./view-transition";
 import { ModalEmbedProvider, useEmbedHostNamed, useModalEmbedState } from "./modal-embed";
 
@@ -216,7 +215,6 @@ function ModalDialog({
       <div
         ref={dialogRef}
         className={className ? `modal ${className}` : "modal"}
-        style={{ background: theme.surface2, borderColor: theme.border }}
         role="dialog"
         aria-modal="true"
         aria-labelledby={titleId}
@@ -226,7 +224,7 @@ function ModalDialog({
         <div className="modal-head">
           {hasDescription ? (
             <div className="modal-head-text">
-              <h2 id={titleId} className="modal-title" style={{ color: theme.text }}>
+              <h2 id={titleId} className="modal-title">
                 {title}
               </h2>
               <div id={descriptionId} className="modal-description">
@@ -234,7 +232,7 @@ function ModalDialog({
               </div>
             </div>
           ) : (
-            <h2 id={titleId} className="modal-title" style={{ color: theme.text }}>
+            <h2 id={titleId} className="modal-title">
               {title}
             </h2>
           )}

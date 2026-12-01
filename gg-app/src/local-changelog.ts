@@ -53,10 +53,21 @@ export const CURRENT_LOCAL_RELEASE_NOTES = requireCurrentReleaseNotes(releaseNot
 /** Newest first. Maintained only by the Local Fork release flow. */
 export const LOCAL_CHANGELOG: LocalChangelogEntry[] = [
   {
-    id: "local-2026-11-30-kie-image-generation",
+    id: "local-2026-12-01-upstream-01240-studio-panes",
     label: CURRENT_LOCAL_RELEASE_NOTES.label,
     date: CURRENT_LOCAL_RELEASE_NOTES.date,
     items: CURRENT_LOCAL_RELEASE_NOTES.sections.flatMap(({ items }) => items),
+  },
+  {
+    id: "local-2026-11-30-kie-image-generation",
+    label: "Make images with kie.ai, with spending limits you control",
+    date: "2026-11-30",
+    items: [
+      "Your agent can now make images with `kie.ai` as well as OpenAI. Add your kie.ai key under `AI Providers` in the `Image and video` card, and GG checks your balance once so you know it works. Ask your agent which image models are available and it lists them with the choices each one offers, then checks your request before anything is sent, so a bad setting doesn't cost you credits.",
+      "While an image is being made, its card shows where the job is and roughly how long it usually takes, and stays accurate if you close and reopen the chat. When it finishes, the card shows how long it took, the credits it used and the job id, so you can follow up with kie.ai if something goes wrong.",
+      "Keep your spending in check with `Spending limits` in the kie.ai window. Turn on `Limit kie.ai spending`, set a `Daily credit limit`, a `Minimum balance`, or both, and GG stops sending new kie.ai requests once either is reached. Limits stay off until you turn them on. Your kie.ai credits also show in the `Usage` panel and stay up to date in every chat after you save or remove your key.",
+      "Smoother everyday use: `Cancel` in the sign-in dialog no longer blocks your next sign-in attempt, and when your agent adds a big batch of repos to `Steroids`, it keeps going until it finishes instead of stopping after a few minutes. Refreshing `Steroids` is also faster, and it no longer misses repos that need indexing again.",
+    ],
   },
   {
     id: "local-2026-11-28-upstream-01212-branch-guard",

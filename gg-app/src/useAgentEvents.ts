@@ -17,6 +17,7 @@ import {
   type BackgroundTask,
   type ModelOption,
   type PendingPlanReview,
+  type AttachmentChip,
   type ProjectTask,
   type QueuedMessage,
   type PromptSubmissionResult,
@@ -42,10 +43,42 @@ import {
   resolveRunEndOutcome,
 } from "@kenkaiiii/gg-core/desktop-session-ux";
 import { formatTokenCount } from "./ActivityBar";
-import type { LiveToolEntry } from "./LiveToolPanel";
+import type { LiveToolEntry } from "./transcript-item";
+
+/** Pure: an approved plan's progress, from a `plan_progress` event or a state frame. */
+export function parsePlanProgress(value: unknown): { total: number; completed: Set<number> } {
+  const d = (value ?? {}) as { total?: unknown; completed?: unknown };
+  const total =
+    typeof d.total === "number" && Number.isFinite(d.total) ? Math.max(0, Math.floor(d.total)) : 0;
+  const completed = new Set(
+    Array.isArray(d.completed)
+      ? d.completed.filter(
+          (step): step is number =>
+            typeof step === "number" && Number.isInteger(step) && step >= 1 && step <= total,
+        )
+      : [],
+  );
+  return { total, completed };
+}
+
+/** Pure: the message queue from a state frame; null when the sidecar didn't send one. */
+export function parseQueued(value: unknown): { count: number; messages: QueuedMessage[] } | null {
+  if (!value || typeof value !== "object") return null;
+  const d = value as { count?: unknown; messages?: unknown };
+  const messages = Array.isArray(d.messages)
+    ? d.messages.filter(
+        (m): m is QueuedMessage =>
+          !!m &&
+          typeof (m as QueuedMessage).id === "string" &&
+          typeof (m as QueuedMessage).text === "string",
+      )
+    : [];
+  const count = typeof d.count === "number" && Number.isFinite(d.count) ? d.count : messages.length;
+  return { count, messages };
+}
 
 /** Recent tool calls kept for the live views (the floating current-tool line
- *  and the goal world's coordinator). */
+ *  and a goal's tally of GG Goals' own hands-on work). */
 const LIVE_TOOL_PANEL_ROWS = 3;
 import { type SubAgentLine } from "./SubAgentFeed";
 import { playSound } from "./sounds";
@@ -787,6 +820,21 @@ export function useAgentEvents(deps: AgentEventsDeps): AgentEvents {
           setRunning(readyState.running);
           setContextTokens(readyState.contextTokens);
           setTasks((d.tasks as BackgroundTask[] | undefined) ?? []);
+          // A session switched back to: its context, plan steps and queue come
+          // with the frame, not only with its next turn.
+          if (typeof d.contextTokens === "number") setContextTokens(d.contextTokens);
+          if (d.planProgress !== undefined) {
+            const { total, completed } = parsePlanProgress(d.planProgress);
+            planTotalRef.current = total;
+            planDoneRef.current = completed;
+            setPlanTotal(total);
+            setPlanDone(completed);
+          }
+          const queue = parseQueued(d.queued);
+          if (queue) {
+            setQueuedCount(queue.count);
+            setQueuedMessages(queue.messages);
+          }
           setStatus(readyState.runState === "cancelling" ? "cancelling..." : "ready");
           // Reconnect snapshots are authoritative for the durable gate. Older
           // sidecars omit this field, so absence preserves the local review;
@@ -808,13 +856,24 @@ export function useAgentEvents(deps: AgentEventsDeps): AgentEvents {
           // receives (core/live-preview.ts in ggcoder).
           const text = typeof d.text === "string" ? d.text : "";
           const element = typeof d.element === "string" && d.element ? d.element : null;
-          if (!text.trim() && !element) break;
+          const chips: AttachmentChip[] = element ? [{ kind: "file", name: element }] : [];
+          if (Array.isArray(d.attachments))
+            for (const a of d.attachments as Array<{ kind?: unknown; name?: unknown }>)
+              if (typeof a?.name === "string")
+                chips.push({ kind: a.kind === "video" ? "video" : "file", name: a.name });
+          const images = Array.isArray(d.images)
+            ? d.images.filter(
+                (src): src is string => typeof src === "string" && src.startsWith("data:image/"),
+              )
+            : [];
+          if (!text.trim() && chips.length === 0 && images.length === 0) break;
           stickToBottomRef.current = true;
           pushItem({
             kind: "user",
             id: nextId(),
             text,
-            ...(element ? { attachments: [{ kind: "file" as const, name: element }] } : {}),
+            ...(images.length > 0 ? { images } : {}),
+            ...(chips.length > 0 ? { attachments: chips } : {}),
           });
           break;
         }
@@ -1539,21 +1598,7 @@ export function useAgentEvents(deps: AgentEventsDeps): AgentEvents {
           // stays accurate even if implementation expands or rewrites `## Steps`.
           // It is authoritative over the approval-time count and local streamed
           // marker detection, both of which can be stale between tool calls.
-          const total =
-            typeof d.total === "number" && Number.isFinite(d.total)
-              ? Math.max(0, Math.floor(d.total))
-              : 0;
-          const completed = new Set(
-            Array.isArray(d.completed)
-              ? d.completed.filter(
-                  (step): step is number =>
-                    typeof step === "number" &&
-                    Number.isInteger(step) &&
-                    step >= 1 &&
-                    step <= total,
-                )
-              : [],
-          );
+          const { total, completed } = parsePlanProgress(d);
           planTotalRef.current = total;
           planDoneRef.current = completed;
           setPlanTotal(total);
@@ -1838,6 +1883,9 @@ export function useAgentEvents(deps: AgentEventsDeps): AgentEvents {
           setAttachments([]);
           setQueuedCount(0);
           setQueuedMessages([]);
+          // The old session's title and file belong to it: the title row and
+          // the sidebar must not carry them into the new one.
+          setState((s) => (s ? { ...s, sessionTitle: undefined, sessionPath: "" } : s));
           endStreamingText();
           subagentGroupIdRef.current = null;
           subagentGroupByAgentRef.current.clear();
@@ -1920,6 +1968,7 @@ export function useAgentEvents(deps: AgentEventsDeps): AgentEvents {
                         : s.gitHubCI,
                   projectHealth: d.projectHealth !== undefined ? d.projectHealth : s.projectHealth,
                   additionalRoots: (d.additionalRoots as string[] | undefined) ?? s.additionalRoots,
+                  sessionPath: (d.sessionPath as string | undefined) ?? s.sessionPath,
                 }
               : s,
           );

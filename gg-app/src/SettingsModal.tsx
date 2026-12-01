@@ -1,42 +1,18 @@
-import { useEffect, useId, useRef, useState } from "react";
+import { useEffect, useId, useState } from "react";
 import { open } from "@tauri-apps/plugin-dialog";
-import { theme } from "./theme";
 import { Modal } from "./Modal";
 import { ModalDismissButton, useModalEmbedState } from "./modal-embed";
-import { Badge } from "./Badge";
-import {
-  getSettings,
-  saveSettings,
-  getPermissionsStatus,
-  openPermissionsSettings,
-  type PermissionsStatus,
-} from "./agent";
+import { getSettings, saveSettings, getPermissionsStatus, type PermissionsStatus } from "./agent";
 import { toast } from "./toast";
-import { SoundButton } from "./SoundButton";
 import { formatBuildIdentity } from "./build-info";
 import { AzureConnectionSettings } from "./AzureConnectionSettings";
 import { AppearanceSettings } from "./AppearanceSettings";
-import { HomeBackgroundButton } from "./HomeBackgroundButton";
-import { KeepAwakeButton } from "./KeepAwakeButton";
-import { SettingsSection } from "./settings-section";
+import { EffectsSection, FullDiskAccessRow, PowerSection } from "./GeneralPage";
 import { useSettingsPageReady } from "./settings-ready";
+import { Field, FormActions, Pill, SetActions, SetRow, SetSection, SetWide } from "./settings-ui";
 
-// One sentence per section, shown as the card description on the Settings page
-// and as the hint under the label in the dialog, so the two cannot drift.
-const EFFECTS_COPY = "Sound and the home screen's moving background. Changes apply right away.";
 const FOLDER_COPY =
   "New projects are created inside this folder. Choose Save folder to keep a change.";
-
-/** A settings card on the page; the dialog shows the content as is. */
-function Card({
-  embedded,
-  children,
-}: {
-  embedded: boolean;
-  children: React.ReactNode;
-}): React.ReactElement {
-  return embedded ? <div className="settings-card">{children}</div> : <>{children}</>;
-}
 
 interface Props {
   onClose: () => void;
@@ -44,6 +20,12 @@ interface Props {
   onSaved?: (projectsRoot: string) => void;
 }
 
+/**
+ * Settings → General, and the same panel as a dialog (tray, chat view).
+ * Local Fork: the Settings screen shows this panel instead of upstream's
+ * GeneralPage, so the page keeps the fork's explicit Save folder (with inline
+ * confirmation and Retry), the reading controls, Azure and the build identity.
+ */
 export function SettingsModal({ onClose, onSaved }: Props): React.ReactElement {
   const embedded = useModalEmbedState() === "embed";
   // Only the project folder is an explicitly saved field; Effects and
@@ -56,13 +38,12 @@ export function SettingsModal({ onClose, onSaved }: Props): React.ReactElement {
   const [busy, setBusy] = useState(false);
   const [permissions, setPermissions] = useState<PermissionsStatus | null>(null);
   const buildIdentity = formatBuildIdentity();
-  const folderId = useId();
   const folderHintId = useId();
   const folderErrorId = useId();
   const folderPendingId = useId();
-  const folderInputRef = useRef<HTMLInputElement>(null);
+  const folderId = useId();
   const [settingsRead, setSettingsRead] = useState(false);
-  // On the Settings page, wait for the folder and the Permissions card so the
+  // On the Settings page, wait for the folder and the Permissions row so the
   // page doesn't paint without them and then shift.
   useSettingsPageReady(settingsRead && permissions !== null);
 
@@ -97,7 +78,7 @@ export function SettingsModal({ onClose, onSaved }: Props): React.ReactElement {
   // The permission is granted OUTSIDE the app (System Settings), so re-check
   // whenever the window regains focus — the common flow is: click "Grant",
   // flip it in System Settings, alt-tab back. Not applicable on platforms with
-  // nothing to grant (Windows/Linux) — the row hides itself in that case.
+  // nothing to grant (Windows/Linux) — the section hides itself in that case.
   useEffect(() => {
     const refresh = (): void => void getPermissionsStatus().then(setPermissions);
     refresh();
@@ -136,7 +117,7 @@ export function SettingsModal({ onClose, onSaved }: Props): React.ReactElement {
       setSavedNotice(true);
       onSaved?.(trimmedRoot);
       // Retry is about to disappear; keep focus in the folder section.
-      if (fromRetry) folderInputRef.current?.focus();
+      if (fromRetry) document.getElementById(folderId)?.focus();
     } catch (e) {
       // Keep the typed folder so the user can retry or close.
       const reason = e instanceof Error ? e.message : String(e);
@@ -152,164 +133,75 @@ export function SettingsModal({ onClose, onSaved }: Props): React.ReactElement {
     .filter(Boolean)
     .join(" ");
 
-  // On the Settings screen this is the General tab; the screen already says
-  // "Settings".
   return (
-    <Modal title={embedded ? "General" : "Settings"} onClose={onClose} className="settings-modal">
-      {/* On the Settings screen: a grid of equal cards, two side by side
-          where there's room (see .settings-grid in Deck.css). In the dialog
-          the wrapper is transparent and the cards stack. */}
-      <div className="settings-cols settings-grid">
-        <div className="settings-col">
-          {permissions?.applicable && (
-            <SettingsSection title="Permissions" description="Full Disk Access for Supah Coder.">
-              <div className="modal-row">
-                <button
-                  className="modal-btn"
-                  onClick={() => void openPermissionsSettings()}
-                  disabled={permissions.granted}
-                >
-                  {permissions.granted ? "Permissions granted" : "Grant Permissions…"}
-                </button>
-                <Badge color={permissions.granted ? theme.success : theme.textMuted}>
-                  {permissions.granted ? "Granted" : "Not granted"}
-                </Badge>
-              </div>
-            </SettingsSection>
-          )}
-          <SettingsSection
-            title="Effects"
-            description={EFFECTS_COPY}
-            dialogHint={
-              <div className="modal-hint" style={{ color: theme.textMuted }}>
-                {EFFECTS_COPY}
-              </div>
-            }
-          >
-            <div className="modal-row">
-              <SoundButton />
-              <HomeBackgroundButton />
-            </div>
-          </SettingsSection>
-          <SettingsSection
-            title="Power"
-            description="Stop your computer sleeping mid-task. The screen can still turn off."
-          >
-            <div className="modal-row">
-              <KeepAwakeButton />
-            </div>
-          </SettingsSection>
-          <Card embedded={embedded}>
-            <AppearanceSettings />
-          </Card>
-        </div>
-        <div className="settings-col">
-          <SettingsSection
-            title="Project folder"
-            description={<span id={folderHintId}>{FOLDER_COPY}</span>}
-            // The dialog keeps a real <label> and hint; on the page the card
-            // title is shown and the input is named through aria-label.
-            dialogTitle={null}
-            dialogHint={
-              <>
-                <label
-                  className="modal-label"
-                  htmlFor={folderId}
-                  style={{ color: theme.textMuted }}
-                >
-                  Project folder
-                </label>
-                <div id={folderHintId} className="modal-hint" style={{ color: theme.textMuted }}>
-                  {FOLDER_COPY}
-                </div>
-              </>
-            }
-          >
-            <div className="modal-row">
-              <input
-                ref={folderInputRef}
-                id={folderId}
-                className="modal-input"
-                style={{ color: theme.text, background: theme.inputBackground }}
-                value={projectsRoot}
-                placeholder="/Users/you/gg-projects"
-                aria-label={embedded ? "Project folder" : undefined}
-                aria-describedby={describedBy}
-                aria-invalid={saveError ? true : undefined}
-                onChange={(e) => editFolder(e.target.value)}
-              />
-              <button type="button" className="modal-btn" onClick={() => void browse()}>
-                {"Browse\u2026"}
-              </button>
-              {/* Beside the field it saves, on the page and in the dialog. */}
-              <button
-                type="button"
-                className="modal-btn primary settings-folder-save"
-                disabled={busy || !folderChanged}
-                onClick={() => void save()}
-              >
-                {busy ? "Saving\u2026" : "Save folder"}
-              </button>
-            </div>
-            {pending && (
-              <div id={folderPendingId} className="modal-hint" style={{ color: theme.textMuted }}>
-                Not saved yet.
-              </div>
-            )}
-            {/* Always mounted so the confirmation is announced when it appears. */}
-            <div
-              role="status"
-              aria-live="polite"
-              className={
-                savedNotice ? "settings-folder-status modal-hint" : "settings-folder-status"
-              }
-              style={{ color: theme.textSecondary }}
-            >
-              {savedNotice ? "Folder saved." : ""}
-            </div>
-            {loadError && (
-              <div className="modal-hint" style={{ color: theme.textMuted }}>
-                {"Couldn\u2019t read the saved folder. Enter one and choose Save folder."}
-              </div>
-            )}
-            {saveError && (
-              <div className="settings-folder-error">
-                <div
-                  id={folderErrorId}
-                  className="modal-hint"
-                  role="alert"
-                  style={{ color: theme.error }}
-                >
-                  {saveError}
-                </div>
-                <button
-                  type="button"
-                  className="modal-btn"
-                  disabled={busy}
-                  onClick={() => void save(true)}
-                >
-                  {busy ? "Retrying\u2026" : "Retry"}
-                </button>
-              </div>
-            )}
-          </SettingsSection>
-          <Card embedded={embedded}>
-            <AzureConnectionSettings />
-          </Card>
-          {buildIdentity && (
-            <div className="modal-build-identity" style={{ color: theme.textDim }}>
-              {buildIdentity}
-            </div>
-          )}
-          {/* The page has Back instead; Close discards an unsaved folder edit,
-              which the "Not saved yet." hint warns about. */}
-          {!embedded && (
-            <div className="modal-actions">
-              <ModalDismissButton onClick={onClose}>Close</ModalDismissButton>
-            </div>
-          )}
-        </div>
-      </div>
+    <Modal title={embedded ? "General" : "Settings"} onClose={onClose}>
+      {permissions?.applicable && (
+        <SetSection title="Permissions">
+          <FullDiskAccessRow granted={permissions.granted} />
+        </SetSection>
+      )}
+      {/* Local Fork: one theme setting (appearance.ts) plus the reading
+          controls, in place of upstream's Light/Dark/Auto thumbnails. */}
+      <AppearanceSettings />
+      <EffectsSection />
+      <PowerSection />
+      <SetSection title="Files">
+        <SetRow name="Project folder" desc={<span id={folderHintId}>{FOLDER_COPY}</span>} stack>
+          <Pill onClick={() => void browse()}>{"Choose…"}</Pill>
+          {/* Local Fork: an explicit save, beside the field, on the page and
+              in the dialog. */}
+          <Pill primary disabled={busy || !folderChanged} onClick={() => void save()}>
+            {busy ? "Saving…" : "Save folder"}
+          </Pill>
+        </SetRow>
+        <SetWide>
+          <Field
+            id={folderId}
+            wide
+            aria-label="Project folder"
+            aria-describedby={describedBy}
+            aria-invalid={saveError ? true : undefined}
+            value={projectsRoot}
+            placeholder="/Users/you/gg-projects"
+            onChange={(e) => editFolder(e.target.value)}
+          />
+        </SetWide>
+        {pending && (
+          <p id={folderPendingId} className="cs-note">
+            Not saved yet.
+          </p>
+        )}
+        {/* Always mounted so the confirmation is announced when it appears. */}
+        <p role="status" aria-live="polite" className={savedNotice ? "cs-note" : undefined}>
+          {savedNotice ? "Folder saved." : ""}
+        </p>
+        {loadError && (
+          <p className="cs-note">
+            {"Couldn’t read the saved folder. Enter one and choose Save folder."}
+          </p>
+        )}
+        {saveError && (
+          <>
+            <p id={folderErrorId} className="cs-note" data-tone="bad" role="alert">
+              {saveError}
+            </p>
+            <SetActions>
+              <Pill disabled={busy} onClick={() => void save(true)}>
+                {busy ? "Retrying\u2026" : "Retry"}
+              </Pill>
+            </SetActions>
+          </>
+        )}
+      </SetSection>
+      <AzureConnectionSettings />
+      {buildIdentity && <p className="cs-note">{buildIdentity}</p>}
+      {/* The page has Back instead; Close discards an unsaved folder edit,
+          which the "Not saved yet." hint warns about. */}
+      {!embedded && (
+        <FormActions>
+          <ModalDismissButton onClick={onClose}>Close</ModalDismissButton>
+        </FormActions>
+      )}
     </Modal>
   );
 }

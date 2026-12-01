@@ -7,7 +7,20 @@ import type { KieJobSummary } from "@kenkaiiii/gg-core/media";
 import type { ImageJobOutcomeItem, LiveKieJob } from "./image-gen/kie-job";
 
 // ── Transcript model ───────────────────────────────────────
-// Tool activity lives in the pinned LiveToolPanel, never in the transcript.
+/** A tool call this run (the transcript shows none; the goal board reads it). */
+export interface LiveToolEntry {
+  toolCallId: string;
+  name: string;
+  args: Record<string, unknown>;
+  status: "running" | "done";
+  isError?: boolean;
+  result?: string;
+  details?: unknown;
+  /** Local Fork: the MCP server a tool came from, and its exact display label. */
+  mcpServerName?: string;
+  displayName?: string;
+}
+
 // Exported (type-only) so the Ken mentor hook can produce/typecheck ken + error
 // transcript items without a runtime import cycle.
 export type Item =

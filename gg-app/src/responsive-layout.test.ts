@@ -4,10 +4,30 @@ import { resolvePxTokens } from "./test-support/resolve-css-tokens";
 
 // App.css plus the Local Fork sheets imported directly after it, in cascade order.
 const appCss = resolvePxTokens(
-  ["./App.css", "./WorkspaceShell.css", "./NotesRoadmap.css", "./LocalUpdateSummaryOption.css"]
+  [
+    "./App.css",
+    "./Studio.css",
+    "./LocalForkCarry.css",
+    "./WorkspaceShell.css",
+    "./NotesRoadmap.css",
+    "./LocalUpdateSummaryOption.css",
+  ]
     .map((path) => readFileSync(new URL(path, import.meta.url), "utf8"))
     .join("\n"),
 );
+/** The last value `prop` gets on a rule listing `selector`, in cascade order (media ignored). */
+function effectiveValue(css: string, selector: string, prop: string): string | undefined {
+  let value: string | undefined;
+  for (const rule of css.replace(/\/\*[\s\S]*?\*\//g, "").matchAll(/([^{}]+)\{([^{}]*)\}/g)) {
+    const selectors = (rule[1] ?? "").split(",").map((s) => s.replace(/\s+/g, " ").trim());
+    if (!selectors.includes(selector)) continue;
+    for (const decl of (rule[2] ?? "").matchAll(/(?:^|;)\s*([\w-]+)\s*:\s*([^;]+)/g)) {
+      if (decl[1] === prop) value = (decl[2] ?? "").trim();
+    }
+  }
+  return value;
+}
+
 const glassCss = readFileSync(new URL("./glass.css", import.meta.url), "utf8");
 const appearanceCss = readFileSync(new URL("./appearance.css", import.meta.url), "utf8");
 
@@ -46,13 +66,17 @@ describe("narrow-window layout contracts", () => {
     );
     // The always-on 36em prose measure must also exempt the table card, or the
     // /steroids candidates table is squeezed and its right columns hidden.
-    const measure = appCss.match(
-      /(\.assistant-text\s+\.markdown\s*>\s*:not\([^)]*\))\s*\{\s*max-width:\s*36em;/,
-    );
+    // The effective (last) rule in cascade order: App.css carries upstream's own.
+    const measure = [
+      ...appCss.matchAll(
+        /(\.assistant-text\s+\.markdown\s*>\s*:not\([^)]*\))\s*\{\s*max-width:\s*36em;/g,
+      ),
+    ].at(-1);
     expect(measure?.[1]?.replace(/\s+/g, " ").trim()).toBe(
       ".assistant-text .markdown > :not(.md-table, .code-block, .ken-prompt-block)",
     );
-    expect(appCss).not.toMatch(/\.markdown th,\s*\.markdown td code\s*\{\s*white-space:\s*nowrap;/);
+    // App.css is upstream's verbatim (headers `nowrap`); the fork's later rule must win.
+    expect(effectiveValue(appCss, ".markdown th", "white-space")).toBe("normal");
     expect(appCss).toMatch(/\.markdown td code\s*\{\s*white-space:\s*nowrap;/);
   });
 
@@ -94,7 +118,10 @@ describe("narrow-window layout contracts", () => {
     // Content stays light: no zebra fill, and dates and ranks carry no chip or
     // badge fill (the palette probe measured the chip fill as the heaviest
     // colour in Light).
-    expect(appCss).not.toMatch(/tr:nth-child\(even\)/);
+    // App.css is upstream's verbatim (zebra fill); a later rule must clear every stripe.
+    for (const stripe of appCss.matchAll(/^([^{}\n]*tr:nth-child\(even\)[^{}\n]*)\{/gm)) {
+      expect(effectiveValue(appCss, (stripe[1] ?? "").trim(), "background")).toBe("transparent");
+    }
     expect(appCss).not.toMatch(/\.markdown \.md-date\s*\{[^}]*background/);
     expect(appCss).not.toMatch(/\.markdown \.md-rank\s*\{[^}]*background/);
     // Header icon motions only run when motion is welcome.

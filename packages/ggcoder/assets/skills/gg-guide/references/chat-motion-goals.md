@@ -7,7 +7,7 @@
 - Goals
 - Common questions
 
-Home has four buttons: **Code**, **Goals**, **Chat** and **Motion**. Code is for working in a project folder. The other three are covered here. Chat and Motion both need a projects folder: set one in **Settings** first.
+The icon rail on the left has a button for each mode: **Code**, **Chat**, **Goal** and **Motion**. Each opens its own list (**Choose a project**, **Chats**, **Choose a goal** and **Motion**). Code is for working in a project folder. The other three are covered here. Chat and Motion both need a projects folder: set one in **Settings** first. You can switch modes while this window is working: the session you leave keeps working in the background.
 
 ## Chat
 
@@ -15,13 +15,13 @@ Chat is for talking things through. You don't need a project.
 
 How do I open Chat?
 
-- On Home, click **Chat**. The **Chats** list opens and shows your earlier chats, with a preview, when each was last active and how many messages it has.
+- Click **Chat** on the icon rail. The **Chats** list opens and shows your earlier chats, with a preview, when each was last active and how many messages it has.
 - Click **+ New chat** to start a new one, or click an earlier chat to pick it up again.
 - If no projects folder is set, the list says: "Choose a projects folder in Settings before starting a chat."
 
 What are the chat agents?
 
-- There are three. The window header shows which one is active: General, Therapist or Research.
+- There are three. The title row shows which one is active: General, Therapist or Research.
 - General handles broad, everyday conversation.
 - Therapist handles emotional support, reflection, coping, relationships and wellbeing.
 - Research handles evidence, sources, current information, comparisons and deep analysis.
@@ -29,7 +29,7 @@ What are the chat agents?
 
 How do I switch agents?
 
-- The agents hand the conversation to each other. When the main need of a chat clearly changes, the active agent passes the whole conversation to a better-suited one, and the header label changes.
+- The agents hand the conversation to each other. When the main need of a chat clearly changes, the active agent passes the whole conversation to a better-suited one, and the title row label changes.
 - A handoff keeps the full conversation history. It lasts until the next handoff and isn't a one-off side task.
 - When you reopen a chat, it opens with the agent that was last active in it.
 - There's no agent picker button. To steer things, ask in the chat, for example "let the research agent handle this".
@@ -53,7 +53,7 @@ Other chat controls (the **More** panel):
 
 - **New chat** starts a new conversation. It's unavailable while the agent is replying.
 - **Export chat** saves the conversation as a Markdown file. It's greyed out until the chat has messages.
-- **Add folder** lets the chat agents read and work with files in another folder you pick, such as a folder of documents. The header shows how many are attached.
+- **Add folder** lets the chat agents read and work with files in another folder you pick, such as a folder of documents.
 - **Remove folder** (shown once a folder is added) lists the added folders. Click **Remove** next to one to drop it.
 - **Notes** opens a notes pad that is saved on this computer.
 - **Radio** plays internet radio: pick a station, then press **Play** or **Pause** and set the volume.
@@ -74,7 +74,7 @@ Motion makes short videos and animations from a request: product launches, app w
 
 How do I start a video?
 
-- On Home, click **Motion**. The **Motion** list shows earlier video sessions. Click **+ New video** to start a new one, or reopen an earlier session.
+- Click **Motion** on the icon rail. The **Motion** list shows earlier video sessions. Click **+ New video** to start a new one, or reopen an earlier session.
 - Starter chips fill in the start of a request, and you finish the sentence before sending:
   - **Make a product launch**
   - **Make an app walkthrough**
@@ -125,12 +125,12 @@ A goal is a long-running objective that's too big for one session, for example "
 
 How do I create a goal?
 
-- On Home, click **Goals**. The **Choose a goal** list opens. You can search by name or goal text. Each row shows when the goal was last active and, when it matters, a status: **Running now**, **Paused** or **Interrupted**. Goals still in briefing or finished show no status.
+- Click **Goal** on the icon rail. The **Choose a goal** list opens. You can search by name or goal text. Each row shows when the goal was last active and, when it matters, a status: **Running now**, **Paused** or **Interrupted**. Goals still in briefing or finished show no status.
 - Clicking a goal reopens its conversation. A goal is one ongoing conversation, so there's no session list.
 - Click **+ New goal**. In the **New goal** window, fill in:
   - **Name**: up to 15 characters.
   - **Goal**: the objective, up to 2000 characters.
-  - **Context** (optional): click **Add**, then **Add folders** or **Add files**. Up to 20 items, such as repos, specs or mock-ups. Remove one with its x button.
+  - **Context** (optional): click **Add**, then **Add folders** or **Add files**. Up to 20 items, such as repos, specs or mockups. Remove one with its x button.
   - **Instructions** (optional): rules for the whole goal, up to 4000 characters, for example "Ask before adding dependencies". GG Goals and its workers follow them throughout.
 - **Create goal** stays greyed out until Name and Goal are filled in. The goal opens straight away.
 
@@ -138,23 +138,14 @@ Briefing, then starting:
 
 - A new goal starts in its briefing phase. GG Goals replies on its own: it sums up the goal, asks questions, and does no work.
 - When you're ready, choose the start option on GG Goals' question card, or type "start the goal now". This switches the goal to active, and work begins. A question or a delayed start ("start it tomorrow") doesn't count.
-- If GG Goals needs an answer while it works, a **Ken needs you** sign appears over the farm with the question, and "And 1 more question" if there are more. Click **Answer in Chat** to reply. Questions wait safely even if you reload.
+- If GG Goals needs an answer while it works, its question card appears in the chat. Questions wait safely even if you reload.
 
-The goal world, and Chat | Workers:
+Following a goal's work:
 
-- Once a goal is active, its window shows the goal world: GG Goals and its workers appear as critters on a top-down farm.
-- Critters walk to the place for what they're doing: the bookcase to read, the laptop for the web, the notes board to plan, the carpenter's bench to edit, the stove to run things, the post box to ask you something, and the tea bench by the fire to wait.
-- A small status pill on the farm says what GG Goals is doing right now, with a timer.
-- You can click things on the farm to make them react and play a sound. Your sound setting mutes them.
-- Point at a critter on the farm to see its name and what it's doing. Workers come and go in different ways (through the gate's light, by saucer, on foot), and now and then a visitor turns up. It's decoration and needs no action.
-- The header switch flips between **Chat** (the conversation) and **Workers** (the farm). The **Chat** button is highlighted when a question is waiting for you.
-- The header also shows how many workers are working, how many tasks are done and how many failed. Next to it is a play/pause button: **Pause the goal**, **Resume the goal**, or "Not running. Carry the goal on" when the goal has stopped.
-
-When a goal finishes:
-
-- A card appears on the farm with Ken's face, his parting line and the score: **Time**, **Workers** (and how many failed), **Turns** and **Tokens**.
-- Its title is **Job done**, **Done, not all checked** (finished but not everything verified) or **Ken got stuck**.
-- Click **Read summary in Chat** for the write-up, or **Close**. Cancelled runs show no card.
+- A goal window is its chat. Each worker GG Goals brings in shows as a critter row in the chat, and walks the lane above the message box while it works.
+- The title row has one readout for the goal. Its mark turns while the goal works, shows a pixel check once its tasks are done, "||" while paused and "×" if a task failed. Next to the mark are the counts that aren't zero: how many workers are working, and how many tasks are done and failed. Before anything has run it reads "Ready", or "Working" while GG Goals starts.
+- The play/pause button at the end of the readout reads **Pause the goal**, **Resume the goal**, or "Not running. Carry the goal on" when the goal has stopped.
+- When a stretch of work finishes, GG Goals writes its summary in the chat.
 
 Goal settings:
 
@@ -178,9 +169,9 @@ Where does goal data live?
 ## Common questions
 
 Q: How do I start a new chat?
-A: On Home click **Chat**, then **+ New chat**. Inside a chat, use **New chat** in the **More** panel.
+A: Click **Chat** on the icon rail, then **+ New chat**. Inside a chat, use **New chat** in the **More** panel.
 Q: How do I go back to an old chat?
-A: Open **Chat** from Home and click it in the **Chats** list. It reopens with the agent that was last active.
+A: Click it in the sidebar, or click **Chat** on the icon rail and pick it from the **Chats** list. It reopens with the agent that was last active.
 Q: How do I switch to the Therapist or Research agent?
 A: There's no picker. Ask in the chat, or just talk about what you need. The agent hands the whole conversation over when the need changes.
 Q: How do I make GG forget something?
@@ -196,7 +187,7 @@ A: In `GG Chat/.gg/skills/<name>/SKILL.md` inside your projects folder. They loa
 Q: Why can't I start a chat or a video?
 A: Chat and Motion need a projects folder. Choose one in **Settings** first.
 Q: How do I make a video?
-A: On Home click **Motion**, then **+ New video**. Pick a starter chip or type your request, attach any logo, screenshots or footage, and answer the short question card.
+A: Click **Motion** on the icon rail, then **+ New video**. Pick a starter chip or type your request, attach any logo, screenshots or footage, and answer the short question card.
 Q: Where is my video saved?
 A: In that video's `renders/` folder, inside the `GG Motion` folder in your projects folder, as a versioned `.mp4`. Motion opens the file when it's done.
 Q: How do I change a video Motion made?
@@ -204,19 +195,17 @@ A: Reopen its session from the **Motion** list and say what to change. Only that
 Q: Can Motion make up images or facts?
 A: No. It uses your real product, words and assets, asks for missing ones, and only generates images if you ask.
 Q: How do I create a goal?
-A: On Home click **Goals**, then **+ New goal**. Fill in **Name** and **Goal**, optionally add context and instructions, and click **Create goal**.
+A: Click **Goal** on the icon rail, then **+ New goal**. Fill in **Name** and **Goal**, optionally add context and instructions, and click **Create goal**.
 Q: Why isn't my goal doing any work?
 A: New goals start in briefing, where GG Goals only asks questions. Choose the start option or type "start the goal now".
 Q: How do I pause a goal?
-A: Click the pause button in the goal's header (**Pause the goal**). Click it again to resume.
+A: Click the pause button in the goal's title row (**Pause the goal**). Click it again to resume.
 Q: How do I change a goal's instructions or folders?
 A: Pause the goal, then open **Goal settings** in the **More** panel, edit, and click **Save**.
-Q: What does "Ken needs you" mean?
-A: GG Goals has a question for you. Click **Answer in Chat** to reply.
 Q: How do I watch the workers?
-A: Use the **Chat** | **Workers** switch in the goal's header. **Workers** shows the farm.
+A: In the goal's chat: each worker has a critter row, and the title row counts how many are working and how many tasks are done or failed.
 Q: What happens when a goal is done?
-A: A finish card shows the outcome, time, workers, turns and tokens. Click **Read summary in Chat** for the details.
+A: The title row's mark shows a pixel check, and GG Goals writes its summary in the chat.
 Q: How do I delete a goal?
 A: In **Choose a goal**, click the bin icon on its row, then **Delete**. Your attached files are kept, but this can't be undone.
 Q: Can workers use a cheaper model?

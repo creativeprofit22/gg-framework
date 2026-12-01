@@ -464,9 +464,12 @@ const format = (f) => `${f.file}:${f.line} ${f.selector} { ${f.prop}: ${f.value}
 
 const readSheet = (name) => readFileSync(new URL(`../src/${name}`, import.meta.url), "utf8");
 const appBlocks = parseBlocks(readSheet("App.css"));
-const tokens = rootTokensOf(appBlocks);
+// Local Fork: the fork's tokens and Notes rules from its pre-Studio App.css moved here.
+const carryBlocks = parseBlocks(readSheet("LocalForkCarry.css"));
+const tokens = rootTokensOf([...appBlocks, ...carryBlocks]);
 const SHEETS = [
   { file: "App.css", blocks: appBlocks },
+  { file: "LocalForkCarry.css", blocks: carryBlocks },
   { file: "NotesRoadmap.css", blocks: parseBlocks(readSheet("NotesRoadmap.css")) },
   // Loaded after App.css (AgentPane.tsx), so its Notes rules win and are checked too.
   { file: "Deck.css", blocks: parseBlocks(readSheet("Deck.css")) },
@@ -615,7 +618,7 @@ describe("Notes styles", () => {
       scoped.find((s) => s.file === file)?.blocks.reduce((n, b) => n + b.declarations.length, 0) ??
       0;
     expect(count("NotesRoadmap.css")).toBeGreaterThan(1000);
-    expect(count("App.css")).toBeGreaterThan(100);
+    expect(count("LocalForkCarry.css")).toBeGreaterThan(100);
     expect(count("Deck.css")).toBeGreaterThan(0);
     expect(pxScale(tokens, "--fs-", MIN_FONT_PX).length).toBeGreaterThan(3);
     expect(pxScale(tokens, "--radius-").length).toBeGreaterThan(3);

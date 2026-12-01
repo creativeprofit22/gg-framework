@@ -334,6 +334,9 @@ export const responses = {
   agent_state: state,
   agent_progress: progress,
   agent_usage: usage,
+  // The Studio window's sidebar reads these native lists; null crashes it, a real app returns lists.
+  list_window_sessions: [],
+  agent_background_sessions: { sessions: [] },
   app_auth_status: { providers: authProviders },
   // authStatus() also reads this native result; null makes it discard the whole provider list.
   qwen_cloud_connection_status: {

@@ -2003,7 +2003,7 @@
           "repeat": "round"
         },
         "display": {
-          "border": 12
+          "border": { "top": 12, "right": 16, "bottom": 12, "left": 28 }
         },
         "provenance": {
           "source": ".gg/references/world/clockwork/clockwork-parts.png",
@@ -2134,7 +2134,7 @@
           "repeat": "round"
         },
         "display": {
-          "border": 12
+          "border": { "top": 12, "right": 16, "bottom": 12, "left": 28 }
         },
         "provenance": {
           "source": ".gg/references/world/clockwork/clockwork-parts.png",
@@ -2753,7 +2753,7 @@
           "repeat": "round"
         },
         "display": {
-          "border": 8
+          "border": { "top": 8, "right": 8, "bottom": 8, "left": 48 }
         },
         "provenance": {
           "source": ".gg/references/world/clockwork/clockwork-parts.png",

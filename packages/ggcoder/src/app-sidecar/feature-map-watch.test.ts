@@ -135,3 +135,46 @@ describe("createFeatureMapWatch", () => {
     again.release();
   });
 });
+
+describe("createFeatureMapWatch across projects", () => {
+  it("keeps two projects' maps and listeners apart (two panes on two projects)", async () => {
+    const other = await fs.realpath(await fs.mkdtemp(path.join(os.tmpdir(), "gg-fm-other-")));
+    try {
+      execFileSync("git", ["init", "-q"], { cwd: other });
+      await put("src/a.ts", "export const a = 1;\n");
+      await put(".gg-feature-map.json", MAP);
+      await fs.mkdir(path.join(other, "posts"), { recursive: true });
+      await fs.writeFile(path.join(other, "posts", "p.ts"), "export const p = 1;\n");
+      await fs.writeFile(
+        path.join(other, ".gg-feature-map.json"),
+        JSON.stringify({
+          features: [{ id: "blog", name: "Blog", area: "Posts", files: ["posts/"] }],
+        }),
+      );
+      const watch = createFeatureMapWatch({ stateDir, debounceMs: 5 });
+      const shop: FeatureMapSnapshot[] = [];
+      const blog: FeatureMapSnapshot[] = [];
+      const h1 = watch.acquire(root, (s) => shop.push(s));
+      const h2 = watch.acquire(other, (s) => blog.push(s));
+      expect(watch.size()).toBe(2);
+      expect((await h1.snapshot()).features.map((f) => f.id)).toEqual(["core"]);
+      expect((await h2.snapshot()).features.map((f) => f.id)).toEqual(["blog"]);
+      const shopSeen = shop.length;
+
+      // An edit in the second project re-checks and tells only that project's listener.
+      await fs.writeFile(path.join(other, "posts", "p.ts"), "export const p = 1;\n// TODO\n");
+      h2.noteToolStart("t1", "edit", { file_path: path.join(other, "posts", "p.ts") });
+      h2.noteToolEnd("t1", false);
+      await until(() => blog.at(-1)?.features[0]?.actions.some((a) => a.kind === "todo") ?? false);
+      expect(shop).toHaveLength(shopSeen);
+      expect(shop.every((s) => s.features.every((f) => f.id === "core"))).toBe(true);
+
+      h2.release();
+      expect(watch.size()).toBe(1);
+      h1.release();
+      expect(watch.size()).toBe(0);
+    } finally {
+      await fs.rm(other, { recursive: true, force: true });
+    }
+  });
+});

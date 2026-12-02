@@ -221,7 +221,7 @@ function ModalDialog({
         aria-describedby={hasDescription ? descriptionId : undefined}
         tabIndex={-1}
       >
-        <div className="modal-head">
+        <div className="modal-head cw-mahogany cw-raised">
           {hasDescription ? (
             <div className="modal-head-text">
               <h2 id={titleId} className="modal-title">
@@ -237,7 +237,7 @@ function ModalDialog({
             </h2>
           )}
           <button
-            className="modal-close"
+            className="modal-close cw-brass cw-raised"
             type="button"
             aria-label="Close"
             title="Close"

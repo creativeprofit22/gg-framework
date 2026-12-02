@@ -56,11 +56,15 @@ describe("Clockwork.css", () => {
     expect(sheets.indexOf("./appearance.css")).toBe(sheets.length - 2);
   });
 
-  it("scopes every rule to the dark theme; only @font-face is unscoped", () => {
+  it("scopes every rule to the dark theme; only @font-face and cw- keyframes are unscoped", () => {
     const top = blocks(css);
     expect(top.length).toBeGreaterThan(0);
     for (const [prelude, body] of top) {
       if (prelude === "@font-face") continue;
+      if (prelude.startsWith("@keyframes")) {
+        expect(prelude).toMatch(/^@keyframes cw-[\w-]+$/);
+        continue;
+      }
       const rules = prelude.startsWith("@media") ? blocks(body) : [[prelude, body] as const];
       expect(rules.length, prelude).toBeGreaterThan(0);
       for (const [selector] of rules) {
@@ -95,17 +99,37 @@ describe("Clockwork.css", () => {
     }
   });
 
-  it("is not applied to any component yet", () => {
+  it("is applied only by the Modal dialog shell", () => {
     const src = new URL("./", import.meta.url);
     const files = readdirSync(src, { recursive: true, encoding: "utf8" }).filter((f) =>
       /\.tsx?$/.test(f),
     );
     const recipe = new RegExp(`\\bcw-(?:${[...MATERIALS, ...DEPTHS].join("|")})\\b`);
     const users = files.filter(
-      (f) =>
-        !f.endsWith("clockwork-css.test.ts") && recipe.test(readFileSync(new URL(f, src), "utf8")),
+      (f) => !/\.test\.tsx?$/.test(f) && recipe.test(readFileSync(new URL(f, src), "utf8")),
     );
-    expect(users).toEqual([]);
+    expect(users.map((f) => f.replace(/\\/g, "/"))).toEqual(["Modal.tsx"]);
+  });
+
+  it("dresses dialogs as drawers without outranking each dialog's own sizing", () => {
+    const top = blocks(css);
+    const rule = (selector: string): string | undefined =>
+      top.find(([prelude]) => prelude.replace(/\s+/g, " ") === selector)?.[1];
+    const backdrop = rule(`:where(${DARK}) .modal-backdrop`);
+    expect(backdrop).toMatch(/align-items: flex-start;/);
+    expect(backdrop).toMatch(/padding-block: var\(--clk-case-band, 26px\);/);
+    expect(rule(`:where(${DARK}) .modal`)).toMatch(
+      /animation: cw-drawer-out var\(--dur-strip-in\) var\(--ease-out\) backwards;/,
+    );
+    const head = rule(`:where(${DARK}) :where(.modal) > .modal-head`);
+    expect(head).toMatch(/position: sticky;/);
+    expect(head).toMatch(/top: calc\(-1 \* var\(--modal-pad-top, 0px\)\);/);
+    expect(rule(`${DARK}::view-transition-old(gg-modal)`)).toMatch(
+      /cw-drawer-in var\(--dur-exit\)/,
+    );
+    const reduced = top.find(([p]) => p === "@media (prefers-reduced-motion: reduce)")?.[1] ?? "";
+    expect(reduced).toMatch(/\.modal \{\s*animation-name: fade-in;/);
+    expect(reduced).toMatch(/::view-transition-old\(gg-modal\) \{\s*animation-name: fade-out;/);
   });
 
   it("moves code to Recursive Mono but leaves ASCII art on its measured Cascadia cell", () => {

@@ -742,6 +742,9 @@
     width: 96%;
     max-height: calc(100% - 2 * var(--space-8));
     padding: var(--settings-pad);
+    /* Read by the dark drawer's front rail (Clockwork.css). */
+    --modal-pad-inline: var(--settings-pad);
+    --modal-pad-top: var(--settings-pad);
   }
   .azure-settings-heading,
   .azure-settings-state,
@@ -2792,6 +2795,9 @@
 .modal.command-palette {
   width: min(600px, 92vw);
   padding: var(--space-8);
+  /* Read by the dark drawer's front rail (Clockwork.css). */
+  --modal-pad-inline: var(--space-8);
+  --modal-pad-top: var(--space-8);
   display: flex;
   flex-direction: column;
   max-height: calc(100dvh - min(14vh, 120px) - 24px);

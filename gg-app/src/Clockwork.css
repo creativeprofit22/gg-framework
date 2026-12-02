@@ -4,7 +4,9 @@
    material and depth recipes. Everything colour-bearing is scoped to
    :root[data-theme="dark"], so the light theme never matches. Loads last in
    main.tsx, so its dark tokens win over App.css, Studio.css and the fork
-   sheets. Never names a feature or component class.
+   sheets. The foundation never names a feature or component class; the
+   component sections at the end (dialogs first) dress shared shells with the
+   recipes, putting layout under :where() so each dialog's own sizing wins.
 
    Light (one source, 12 o'clock, 62° elevation, warm lamp) comes from the
    uimaxxxing world core: regionCss(':root[data-theme="dark"]', { azimuth: 0,
@@ -483,5 +485,114 @@
     color: CanvasText;
     background: Canvas;
     outline: var(--world-edge);
+  }
+}
+
+/* ── Dialogs: drawers (CLOCK-5) ──
+   Every Modal hangs from the case's top band like a drawer pulled from the
+   cabinet. Its front is a mahogany rail (Modal.tsx: .cw-mahogany.cw-raised)
+   with the title inlaid in brass and a brass pull for ×. The rail is sticky,
+   so title and × stay in view while the drawer scrolls. Dialogs that change
+   their own padding declare --modal-pad-inline/--modal-pad-top beside it so
+   the rail still reaches the drawer's edges; the default is Studio's. */
+:where(:root[data-theme="dark"]) .modal-backdrop {
+  align-items: flex-start;
+  padding-block: var(--clk-case-band, 26px);
+}
+:root[data-theme="dark"] .modal-backdrop {
+  background: color-mix(in srgb, var(--cw-bg) 70%, transparent);
+}
+
+/* Square at the top: the drawer slides out from under the band. */
+:where(:root[data-theme="dark"]) .modal {
+  border-radius: 0 0 var(--radius-card) var(--radius-card);
+  padding-top: 0;
+  animation: cw-drawer-out var(--dur-strip-in) var(--ease-out) backwards;
+}
+:root[data-theme="dark"] .modal {
+  box-shadow:
+    var(--world-shadow-raised),
+    0 24px 64px -16px rgb(0 0 0 / 0.6);
+}
+
+/* `.modal >` only: What's New and the embedded Settings pages keep their heads. */
+:where(:root[data-theme="dark"]) :where(.modal) > .modal-head {
+  position: sticky;
+  top: calc(-1 * var(--modal-pad-top, 0px));
+  z-index: 2;
+  margin-top: calc(-1 * var(--modal-pad-top, 0px));
+  margin-inline: calc(-1 * var(--modal-pad-inline, var(--space-11)));
+  margin-bottom: var(--space-8);
+  padding: var(--space-8) var(--modal-pad-inline, var(--space-11)) var(--space-7);
+}
+/* Notes zeroes its head margin; keep its first card off the brass lip. */
+:where(:root[data-theme="dark"]) .notes-modal > .modal-head {
+  margin-bottom: var(--space-4);
+}
+:root[data-theme="dark"] .modal > .modal-head {
+  border-bottom: 1px solid color-mix(in srgb, var(--cw-brass) 55%, transparent);
+}
+:root[data-theme="dark"] .modal > .modal-head .modal-title {
+  color: var(--cw-brass);
+  font-weight: 650;
+  text-shadow: var(--world-text-shadow-cut);
+}
+/* Cream, never --cw-muted: muted fails contrast on the wood. */
+:root[data-theme="dark"] .modal > .modal-head .modal-description {
+  color: var(--text-secondary);
+}
+
+/* The brass pull. Size stays with Studio (28px) and Notes (32px). */
+:root[data-theme="dark"] .modal-close.cw-brass {
+  border: 0;
+  color: var(--cw-bg);
+  transition:
+    filter var(--t-fast),
+    box-shadow var(--t-fast);
+}
+:root[data-theme="dark"] .modal-close.cw-brass:hover:not(:disabled) {
+  filter: brightness(1.1);
+}
+:root[data-theme="dark"] .modal-close.cw-raised:active:not(:disabled) {
+  box-shadow: var(--world-shadow-pressed);
+}
+/* Beats the depth recipe's `outline: var(--world-edge)`, which would hide the ring. */
+:root[data-theme="dark"] .modal-close.cw-brass:focus-visible {
+  outline: 2px solid var(--cw-warning);
+  outline-offset: 2px;
+}
+:root[data-theme="dark"] .modal-close.cw-brass:disabled {
+  cursor: default;
+  opacity: 0.45;
+  filter: saturate(0.5);
+}
+
+@media (forced-colors: active) {
+  :root[data-theme="dark"] .modal > .modal-head {
+    border-bottom-color: CanvasText;
+  }
+}
+
+@keyframes cw-drawer-out {
+  from {
+    opacity: 0;
+    transform: translateY(-12px);
+  }
+}
+@keyframes cw-drawer-in {
+  to {
+    opacity: 0;
+    transform: translateY(-8px);
+  }
+}
+:root[data-theme="dark"]::view-transition-old(gg-modal) {
+  animation: cw-drawer-in var(--dur-exit) var(--ease-in) both;
+}
+@media (prefers-reduced-motion: reduce) {
+  :where(:root[data-theme="dark"]) .modal {
+    animation-name: fade-in;
+  }
+  :root[data-theme="dark"]::view-transition-old(gg-modal) {
+    animation-name: fade-out;
   }
 }

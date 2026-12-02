@@ -90,6 +90,20 @@ describe("Modal", () => {
     expect(head?.lastElementChild?.getAttribute("aria-label")).toBe("Close");
   });
 
+  it("dresses the header and close with the dark-only clockwork recipes", () => {
+    render(
+      <Modal title="Drawer" onClose={() => {}}>
+        <span>Body</span>
+      </Modal>,
+    );
+    const dialog = screen.getByRole("dialog", { name: "Drawer" });
+    const head = dialog.querySelector(":scope > .modal-head");
+    expect(head?.classList.contains("cw-mahogany")).toBe(true);
+    expect(head?.classList.contains("cw-raised")).toBe(true);
+    const close = screen.getByRole("button", { name: "Close" });
+    expect([...close.classList]).toEqual(["modal-close", "cw-brass", "cw-raised"]);
+  });
+
   it("exposes dialog semantics, closes on Escape, and returns focus", () => {
     const onClose = vi.fn();
     const opener = document.createElement("button");

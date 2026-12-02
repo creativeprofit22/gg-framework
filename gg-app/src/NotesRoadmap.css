@@ -36,6 +36,9 @@
   height: min(900px, calc(100% - 2 * var(--space-8)));
   max-height: none;
   padding: 0;
+  /* Read by the dark drawer's front rail (Clockwork.css) to line up with this padding. */
+  --modal-pad-inline: 0px;
+  --modal-pad-top: 0px;
   overflow: hidden;
 }
 .notes-modal .modal-head {

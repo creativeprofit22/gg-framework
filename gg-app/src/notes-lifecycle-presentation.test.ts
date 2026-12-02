@@ -123,4 +123,28 @@ describe("notesLifecycleStageNote", () => {
     const presented = phase(status);
     expect(notesLifecycleStageNote(notesLifecyclePresentation(presented), status)).toBe(note);
   });
+
+  it("shows Verification beside In review once a verified status update is the latest report", () => {
+    const reviewing = phase("review");
+    reviewing.roadmapEvents.push({
+      type: "status-update",
+      id: "report-1",
+      actor: "gg-coder",
+      transition: "review",
+      progress: "Verification complete",
+      blocker: null,
+      requiredExternalAction: null,
+      evidence: [],
+      verification: "passed",
+      verificationReason: null,
+      verificationSession: null,
+      statusOutcome: "evidence-only",
+      proposedReferences: [],
+      timestamp: "2026-08-03T09:00:00.000Z",
+    });
+
+    expect(notesLifecycleStageNote(notesLifecyclePresentation(reviewing), "review")).toBe(
+      "Verification",
+    );
+  });
 });

@@ -1,5 +1,5 @@
 // @vitest-environment jsdom
-import { render, screen, waitFor, within } from "@testing-library/react";
+import { fireEvent, render, screen, waitFor, within } from "@testing-library/react";
 import { describe, expect, it, vi } from "vitest";
 import type * as AgentModule from "./agent";
 import { AgentPane } from "./AgentPane";
@@ -105,12 +105,12 @@ describe.each([
     expect(screen.getByRole("button", { name: "Opportunities" })).toBeTruthy();
   });
 
-  // Ship-vs-Commit A/B: with a remote upstream's ship can only commit and push, so the
-  // fork Commit stays and the ship key names the push; a local-only commit is left to Commit.
+  // Local Fork: one commit key. It runs the user's own /commit (their rules push when the
+  // branch has a remote), so upstream's ship key stays out while there is anything to commit.
   it.each([
-    { kind: "commit_push" as const, hasRemote: true, ship: "Commit & push 3 files" },
-    { kind: "commit" as const, hasRemote: false, ship: null },
-  ])("keeps Commit beside the ship key ($kind)", async (ship) => {
+    { kind: "commit_push" as const, hasRemote: true },
+    { kind: "commit" as const, hasRemote: false },
+  ])("shows only the Commit key, which sends /commit ($kind)", async (ship) => {
     const shipCalls: unknown[] = [];
     nativeMocks.invoke.mockImplementation(async (command, args) => {
       if (command === "agent_pane_status")
@@ -145,11 +145,15 @@ describe.each([
     });
     render(<AgentPane client={pane} target={target} paneId={paneId} kind={kind} />);
 
-    expect(await screen.findByRole("button", { name: "Commit 3 files" })).toBeTruthy();
+    const commit = await screen.findByRole("button", { name: "Commit 3 files" });
+    expect(commit.textContent).toBe("Commit3");
     await waitFor(() => expect(shipCalls).toContainEqual({ paneId }));
-    if (ship.ship) expect(await screen.findByRole("button", { name: ship.ship })).toBeTruthy();
-    else await waitFor(() => expect(document.querySelector(".git-ship")).toBeNull());
-    expect(screen.getAllByRole("button", { name: "Commit 3 files" })).toHaveLength(1);
+    await waitFor(() => expect(document.querySelector(".git-ship")).toBeNull());
+    expect(screen.queryByRole("button", { name: /Commit & push/u })).toBeNull();
+    fireEvent.click(commit);
+    await waitFor(() =>
+      expect(vi.mocked(pane.sendPrompt).mock.calls.map((call) => call[0])).toEqual(["/commit"]),
+    );
   });
 
   it("offers Initialize Git instead of Commit outside a repository", async () => {

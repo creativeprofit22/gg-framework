@@ -415,6 +415,7 @@ describe("command refresh ordering (mocked native transport)", () => {
     expect(commit.classList).toContain("commit-key");
     expect(commit.classList).not.toContain("title-pin-primary");
     expect(commit.getAttribute("aria-label")).toBe("Commit 2 files");
+    expect(commit.textContent).toBe("Commit2");
     const tasks = screen.getByTitle("View and run this project's tasks");
     expect(tasks.classList).toContain("title-pin");
     expect(tasks.classList).not.toContain("title-pin-primary");

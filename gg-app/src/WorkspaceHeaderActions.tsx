@@ -235,8 +235,9 @@ export function TitleBarActions({
           </button>
         ) : (
           <>
-            {/* Local Fork: Commit stays beside the ship key, since shipping pushes
-                whenever the repo has a remote and Commit never does. */}
+            {/* Local Fork: the one commit key runs the user's own /commit (their
+                rules decide grouping, checks and pushing); the ship key beside it
+                only appears for push, pull and blocked states. */}
             {commitCommand && dirtyCount > 0 && (
               <button
                 type="button"

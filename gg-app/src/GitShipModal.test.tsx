@@ -185,6 +185,25 @@ describe("ShipButton", () => {
     expect(screen.getByRole("button", { name: "Commit 3 files" })).toBeDefined();
   });
 
+  // Local Fork: beside the pane's Commit key, commits are left to it.
+  it.each(["commit", "commit_push", "commit_push_pr"] as const)(
+    "stays out beside the Commit key (%s)",
+    async (kind) => {
+      stateMock.mockResolvedValue(status({ kind }));
+      const { rerender } = render(<ShipButton {...props()} />);
+      // Loaded: without the Commit key beside it, the same status shows a key.
+      await screen.findByRole("button", { name: "Commit 3 files" });
+      rerender(<ShipButton {...props()} besideCommit />);
+      expect(screen.queryByRole("button")).toBeNull();
+    },
+  );
+
+  it("still offers push beside the Commit key", async () => {
+    stateMock.mockResolvedValue(status({ kind: "push", label: "Push to main", canBranch: false }));
+    render(<ShipButton {...props()} besideCommit />);
+    expect((await screen.findByRole("button", { name: "Push" })).textContent).toBe("Push");
+  });
+
   it("pulls without a confirm", async () => {
     stateMock.mockResolvedValue(status({ kind: "pull", label: "Pull", canBranch: false }));
     shipMock.mockResolvedValue({ ok: true, result: { ...result, kind: "pull", pulled: true } });

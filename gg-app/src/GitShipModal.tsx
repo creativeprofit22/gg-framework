@@ -279,7 +279,7 @@ interface ButtonProps {
   project?: string | null;
   /** Local Fork: the pane whose session ships (a window holds several panes). */
   paneId?: string;
-  /** Local Fork: the pane's own Commit sits beside this key, so a local-only commit is left to it. */
+  /** Local Fork: the pane's own Commit key (which runs /commit) sits beside this key and covers every commit. */
   besideCommit?: boolean;
   onShipped: (result: GitShipResult) => void;
   onAskAgent?: AskAgent;
@@ -368,16 +368,13 @@ export function ShipButton({
     );
   }
 
-  // Local Fork: two "Commit N files" keys side by side would be indistinguishable.
-  if (besideCommit && action.kind === "commit") return null;
+  // Local Fork: the pane's Commit key runs the user's own /commit (and pushes), so this key
+  // only covers push, pull and blocked states.
+  if (besideCommit && COMMITS.has(action.kind)) return null;
   const blocked = action.kind === "blocked";
   const files = COMMITS.has(action.kind) ? status.state.changes : 0;
   const word = shipKeyWord(action.kind);
-  const label = pulling
-    ? "Pulling…"
-    : besideCommit && COMMITS.has(action.kind)
-      ? "Commit & push"
-      : word;
+  const label = pulling ? "Pulling…" : word;
   return (
     <>
       <button

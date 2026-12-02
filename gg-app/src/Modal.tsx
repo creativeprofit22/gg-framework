@@ -68,7 +68,7 @@ interface ModalProps {
 }
 
 /**
- * Reusable centered modal with Escape, focus containment, and focus return.
+ * Reusable dialog (centred in light, a top-hung drawer in dark) with Escape, focus containment, and focus return.
  * Inside `<EmbeddedModal>` (the Settings screen's tabs) it renders its content
  * as a page section instead.
  */

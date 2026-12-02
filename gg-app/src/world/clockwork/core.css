@@ -1,0 +1,88 @@
+:root, [data-world-light] {
+  --world-light-azimuth: 0deg;
+  --world-light-elevation: 62deg;
+  --world-light-intensity: 0.5;
+  --world-light-temperature: 3000;
+  --world-light-dx: 0;
+  --world-light-dy: 0.5317;
+  --world-light-tint: rgb(255 177 110);
+  --world-highlight: rgb(255 177 110 / 0.3);
+  --world-shade: rgb(0 0 0 / 0.25);
+  --world-highlight-solid: color-mix(in srgb, rgb(255 177 110) 30%, var(--world-surface, Canvas));
+  --world-shade-solid: color-mix(in srgb, rgb(0 0 0) 25%, var(--world-surface, Canvas));
+  --world-depth: 2;
+  --world-edge: none;
+  --world-shadow-raised: inset calc(var(--world-light-dx) * 2px) calc(var(--world-light-dy) * 2px) 0 0 var(--world-highlight), inset calc(var(--world-light-dx) * -2px) calc(var(--world-light-dy) * -2px) 0 0 var(--world-shade), calc(var(--world-light-dx) * var(--world-depth) * 1px) calc(var(--world-light-dy) * var(--world-depth) * 1px) calc(var(--world-depth) * 2px) 0 var(--world-shade);
+  --world-shadow-carved: inset calc(var(--world-light-dx) * 2px) calc(var(--world-light-dy) * 2px) 0 0 var(--world-shade), inset calc(var(--world-light-dx) * -2px) calc(var(--world-light-dy) * -2px) 0 0 var(--world-highlight);
+  --world-shadow-pressed: inset calc(var(--world-light-dx) * 1px) calc(var(--world-light-dy) * 1px) calc(var(--world-depth) * 1.5px) 0 var(--world-shade);
+  --world-text-depth: calc(var(--world-depth) * 0.5px);
+  --world-text-floor: 15%;
+  --world-text-shadow-cut: calc(var(--world-light-dx) * var(--world-text-depth) * -1) calc(var(--world-light-dy) * var(--world-text-depth) * -1) 0px var(--world-shade), calc(var(--world-light-dx) * var(--world-text-depth) * 1) calc(var(--world-light-dy) * var(--world-text-depth) * 1) 0px var(--world-highlight);
+  --world-text-shadow-cut-deep: calc(var(--world-light-dx) * var(--world-text-depth) * -1.5) calc(var(--world-light-dy) * var(--world-text-depth) * -1.5) 0px var(--world-shade), calc(var(--world-light-dx) * var(--world-text-depth) * -3) calc(var(--world-light-dy) * var(--world-text-depth) * -3) 0px var(--world-shade), calc(var(--world-light-dx) * var(--world-text-depth) * -4.5) calc(var(--world-light-dy) * var(--world-text-depth) * -4.5) 0px var(--world-shade), calc(var(--world-light-dx) * var(--world-text-depth) * 1.5) calc(var(--world-light-dy) * var(--world-text-depth) * 1.5) 0px var(--world-highlight), calc(var(--world-light-dx) * var(--world-text-depth) * 3) calc(var(--world-light-dy) * var(--world-text-depth) * 3) 0px var(--world-highlight);
+  --world-text-shadow-raised: calc(var(--world-light-dx) * var(--world-text-depth) * -1) calc(var(--world-light-dy) * var(--world-text-depth) * -1) 0px var(--world-highlight), calc(var(--world-light-dx) * var(--world-text-depth) * 1.5) calc(var(--world-light-dy) * var(--world-text-depth) * 1.5) calc(var(--world-text-depth) * 0.5) var(--world-shade);
+  --world-text-shadow-cast: calc(var(--world-light-dx) * var(--world-text-depth) * 2) calc(var(--world-light-dy) * var(--world-text-depth) * 2) calc(var(--world-text-depth) * 1) var(--world-shade);
+  --world-text-shadow-inlaid: 0px 0px calc(var(--world-text-depth) * 0.5) var(--world-shade);
+}
+
+.world-text-cut {
+  text-shadow: var(--world-text-shadow-cut);
+  --world-text-relief: cut;
+}
+
+.world-text-cut-deep {
+  text-shadow: var(--world-text-shadow-cut-deep);
+  --world-text-relief: cut;
+  color: color-mix(in srgb, var(--world-text-ink, currentColor), black var(--world-text-floor));
+}
+
+.world-text-raised {
+  text-shadow: var(--world-text-shadow-raised);
+  --world-text-relief: raised;
+}
+
+.world-text-cast {
+  text-shadow: var(--world-text-shadow-cast);
+  --world-text-relief: cast;
+}
+
+.world-text-inlaid {
+  text-shadow: var(--world-text-shadow-inlaid);
+  --world-text-relief: inlaid;
+}
+
+@media (forced-colors: active) {
+  :root, [data-world-light] {
+    --world-shadow-raised: none;
+    --world-shadow-carved: none;
+    --world-shadow-pressed: none;
+    --world-text-shadow-cut: none;
+    --world-text-shadow-cut-deep: none;
+    --world-text-shadow-raised: none;
+    --world-text-shadow-cast: none;
+    --world-text-shadow-inlaid: none;
+    --world-text-floor: 0%;
+    --world-edge: 1px solid CanvasText;
+  }
+}
+
+@media print {
+  :root, [data-world-light] {
+    --world-shadow-raised: none;
+    --world-shadow-carved: none;
+    --world-shadow-pressed: none;
+    --world-text-shadow-cut: none;
+    --world-text-shadow-cut-deep: none;
+    --world-text-shadow-raised: none;
+    --world-text-shadow-cast: none;
+    --world-text-shadow-inlaid: none;
+    --world-text-floor: 0%;
+    --world-edge: 1px solid currentColor;
+  }
+}
+
+@media (prefers-reduced-transparency: reduce) {
+  :root, [data-world-light] {
+    --world-highlight: var(--world-highlight-solid);
+    --world-shade: var(--world-shade-solid);
+  }
+}

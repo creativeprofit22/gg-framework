@@ -54,6 +54,8 @@ export function applyAppearance(root: HTMLElement, appearance: Readonly<Appearan
   // One theme setting: upstream tokens and Deck.css key off data-theme, the
   // Fork glass layer off data-appearance-theme. Both follow this preference.
   root.setAttribute("data-theme", appearance.theme);
+  // The clockwork world pack (the window case) belongs to the dark theme only.
+  root.classList.toggle("world-clockwork", appearance.theme === "dark");
   root.style.colorScheme = appearance.theme;
   root.style.setProperty("--reading-prose-size", `${appearance.size}px`);
 }

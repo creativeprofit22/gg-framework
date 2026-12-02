@@ -1,0 +1,73 @@
+/* Clockwork world pack: the study of a Victorian horologist, machined
+   gunmetal and aged brass under one warm lamp at 12 o'clock. Load after
+   core.css. Version 0.1.0 ships one recipe, the window case.
+
+   The case is a baked raster (pack.json `bake`): a 9-slice gunmetal frame
+   from the clockwork part sheet's frame corner, its lower corners from a
+   bottom corner drawn lit from above, relit under the pack light (azimuth
+   0), so the element painting it declares --world-bake-azimuth: 0. It is
+   an overlay on the host's ::after, laid over the host's edge: the host
+   must be positioned and keep its own content 26px in (--clk-case-band),
+   since the metal covers that band. The corner plates reach 48px along
+   each edge but only the band's depth inward (plus a 4px fillet). The arm
+   between the corners repeats (`round`), never stretches. Its alpha is the
+   traced case outline, so the outer corners stay open. The layer sits
+   above the host's children and below menus and dialogs
+   (--clk-case-layer). It never takes a pointer. */
+
+.world-clockwork {
+  /* The pack ships no face: body text stays the system face. */
+  font-family: system-ui, sans-serif;
+  /* Sampled on the baked band (mean of its opaque px). */
+  --clk-gunmetal: #4a443d;
+  /* The arm's inner edge sits 25.6px in at a 48px border-image-width
+     (135.5 of 254 sheet px); the band rounds it up to whole px. */
+  --clk-case-band: 26px;
+  --clk-case-border: 48px;
+  --clk-case-layer: 30;
+}
+
+.world-clockwork .clk-case {
+  --world-bake-azimuth: 0;
+}
+
+.world-clockwork .clk-case::after {
+  content: '';
+  position: absolute;
+  inset: 0;
+  z-index: var(--clk-case-layer);
+  pointer-events: none;
+  /* Solid gunmetal band under the raster: drawn when the image is missing,
+     blocked or slow, so the case still reads as a band. */
+  border: var(--clk-case-band) solid var(--clk-gunmetal);
+  border-image-source: url('case-frame.webp');
+  border-image-slice: 127;
+  border-image-width: var(--clk-case-border);
+  border-image-repeat: round;
+}
+
+@media (forced-colors: active) {
+  .world-clockwork .clk-case::after {
+    border-image: none;
+    border-color: CanvasText;
+  }
+}
+
+@media print {
+  .world-clockwork .clk-case::after {
+    display: none;
+  }
+}
+
+@media (prefers-reduced-transparency: reduce) {
+  .world-clockwork .clk-case::after {
+    border-image: none;
+  }
+}
+
+/* Nothing in the pack animates: no raster moves under reduced motion. */
+@media (prefers-reduced-motion: reduce) {
+  .world-clockwork .clk-case::after {
+    transition: none;
+  }
+}

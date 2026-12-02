@@ -2022,6 +2022,38 @@
   overflow: clip;
 }
 
+/* Local Fork: in the dark theme the window wears the clockwork case (the
+   world pack in src/world/clockwork draws it over this root's edge on
+   ::after). Its metal band is 26px deep, so every window part moves 26px
+   in: padding for the parts in the flow, offsets for the floating title row
+   and the slide-out sidebar (its scrim and clip), which are pinned to the
+   window edges. The light theme has no case and keeps the upstream layout. */
+.world-clockwork .studio-win.workspace-studio {
+  --ws-case-band: 26px;
+  padding: calc(var(--ws-case-band) + var(--space-4)) calc(var(--ws-case-band) + var(--space-4))
+    calc(var(--ws-case-band) + var(--space-4)) var(--ws-case-band);
+}
+.world-clockwork .studio-win.workspace-studio:is([data-layout="rail"], [data-layout="solo"]) {
+  padding: var(--ws-case-band);
+}
+.world-clockwork .studio-win.workspace-studio[data-overlay-head] > .wtop {
+  top: var(--ws-case-band);
+  left: var(--ws-case-band);
+  right: var(--ws-case-band);
+}
+.world-clockwork .studio-win.workspace-studio > .peek-scrim {
+  inset: var(--ws-case-band);
+}
+/* The sidebar slides out under the title row, which the padding moved down. */
+.world-clockwork .studio-win.workspace-studio > .peek-clip {
+  top: calc(var(--ws-case-band) + var(--title-row));
+  bottom: var(--ws-case-band);
+  left: var(--ws-case-band);
+}
+.world-clockwork .studio-win.workspace-studio > .peek-clip[data-rail] {
+  left: calc(var(--ws-case-band) + var(--icon-rail));
+}
+
 /* Local Fork: each pane root also carries `.studio-main`, so upstream's
    `.studio-main > .dock / .transcript-frame / .picker` layout reaches the
    pane's own children. The outer Studio panel already draws the surface, so

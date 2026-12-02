@@ -16,6 +16,11 @@ import { installResizeQuiet } from "./resize-quiet";
 import { installTitleBar } from "./title-bar";
 import { appearance } from "./appearance";
 import { startNativeAppearance } from "./appearance-native";
+// UImaxxxing clockwork world pack, installed (world-pack.lock.json): its
+// sheets load first, as the install says. The case paints only under
+// `.world-clockwork`, which appearance sets in the dark theme.
+import "./world/clockwork/core.css";
+import "./world/clockwork/tokens.css";
 import "./App.css";
 import "./Studio.css";
 import "./LocalForkCarry.css";

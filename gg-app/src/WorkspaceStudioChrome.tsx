@@ -269,7 +269,7 @@ export function WorkspaceStudioChrome({
       title={null}
       bareHead
       mainLabel="Workspace"
-      className="workspace-studio"
+      className="workspace-studio clk-case"
       {...(previewAside
         ? {
             aside: <div className="workspace-preview-host" ref={onPreviewHost} />,

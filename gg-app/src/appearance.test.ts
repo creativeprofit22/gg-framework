@@ -208,4 +208,13 @@ describe("one theme setting", () => {
     expect(root.getAttribute("data-appearance-theme")).toBe("dark");
     expect(root.getAttribute("data-theme")).toBe("dark");
   });
+  it("puts the clockwork world class on the root in the dark theme only", () => {
+    const root = document.createElement("html");
+    applyAppearance(root, { ...DEFAULT_APPEARANCE, theme: "dark" });
+    expect(root.classList.contains("world-clockwork")).toBe(true);
+    applyAppearance(root, { ...DEFAULT_APPEARANCE, theme: "light" });
+    expect(root.classList.contains("world-clockwork")).toBe(false);
+    applyAppearance(root, { ...DEFAULT_APPEARANCE, theme: "dark" });
+    expect(root.classList.contains("world-clockwork")).toBe(true);
+  });
 });

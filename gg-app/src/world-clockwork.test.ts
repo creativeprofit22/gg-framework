@@ -1,0 +1,62 @@
+import { readdirSync, readFileSync, statSync } from "node:fs";
+import { join, relative, sep } from "node:path";
+import { fileURLToPath } from "node:url";
+import { describe, expect, it } from "vitest";
+
+const SRC = fileURLToPath(new URL(".", import.meta.url));
+const read = (name: string) => readFileSync(join(SRC, name), "utf8");
+
+/** Every project source file outside the installed world packs and tests. */
+function projectFiles(dir = SRC): string[] {
+  return readdirSync(dir).flatMap((name) => {
+    const path = join(dir, name);
+    if (statSync(path).isDirectory()) {
+      return relative(SRC, path).split(sep)[0] === "world" ? [] : projectFiles(path);
+    }
+    return /\.(css|tsx?)$/.test(name) && !/\.test\.tsx?$/.test(name) ? [path] : [];
+  });
+}
+
+describe("clockwork world pack", () => {
+  it("loads the installed pack sheets before App.css", () => {
+    const sheets = [...read("main.tsx").matchAll(/^import\s+"(\.\/[^"]+\.css)";/gm)].map(
+      (m) => m[1],
+    );
+    const core = sheets.indexOf("./world/clockwork/core.css");
+    const tokens = sheets.indexOf("./world/clockwork/tokens.css");
+    expect(core).toBeGreaterThanOrEqual(0);
+    expect(tokens).toBe(core + 1);
+    expect(tokens).toBeLessThan(sheets.indexOf("./App.css"));
+  });
+
+  it("puts the case recipe on the workspace window root", () => {
+    expect(read("WorkspaceStudioChrome.tsx")).toContain('className="workspace-studio clk-case"');
+  });
+
+  it("leaves the pack raster and its custom properties to the pack", () => {
+    for (const file of projectFiles()) {
+      const text = readFileSync(file, "utf8");
+      expect(text, relative(SRC, file)).not.toMatch(/case-frame\.webp/);
+      if (file.endsWith(".css")) expect(text, relative(SRC, file)).not.toMatch(/--clk-/);
+    }
+  });
+
+  it("insets the window for the case in the dark theme only", () => {
+    const css = read("WorkspaceShell.css").replace(/\/\*[\s\S]*?\*\//g, "");
+    const rules = [...css.matchAll(/([^{}]+)\{([^{}]*)\}/g)].filter((m) =>
+      m[2].includes("--ws-case-band"),
+    );
+    expect(rules.length).toBeGreaterThanOrEqual(6);
+    // The slide-out sidebar is pinned to the window edge, so it needs its own inset.
+    expect(rules.some(([, selector]) => /> \.peek-clip\s*$/.test(selector))).toBe(true);
+    expect(rules.some(([, selector]) => /> \.peek-clip\[data-rail\]\s*$/.test(selector))).toBe(
+      true,
+    );
+    for (const [, selector] of rules) {
+      // Split on commas outside :is(...) only.
+      for (const part of selector.split(/,(?![^(]*\))/)) {
+        expect(part.trim()).toMatch(/^\.world-clockwork \.studio-win\.workspace-studio\b/);
+      }
+    }
+  });
+});

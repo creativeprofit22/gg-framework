@@ -24,7 +24,7 @@ pnpm monorepo for GG Coder: a multi-provider coding agent shipped as the `ggcode
 - The webview never calls the daemon's loopback HTTP (secure Tauri origin → mixed-content failure). Go through Rust `invoke`; Rust forwards daemon SSE as `agent-event`.
 - One daemon serves all windows; each pane is a logical session. Rust adds the per-launch `x-gg-token` and `x-gg-session`; neither may reach webview code.
 - Rust emits with `emit_to` per window. The frontend must listen via `getCurrentWebviewWindow().listen`, otherwise secondary project windows silently miss events.
-- Frontend imports response types from `@kenkaiiii/gg-core` subpaths; don't add parallel types.
+- Frontend imports response types from `@kenkaiiii/gg-protocol` (app↔engine HTTP shapes) or, for the Local Fork's Notes, Roadmap, slash-command, programmatic and verify-plan contracts, `@kenkaiiii/gg-core` subpaths; don't add parallel types.
 
 ## Gotchas / Invariants
 

@@ -515,8 +515,9 @@
   }
 }
 
+/* Height comes from the shared % cap (WorkspaceShell.css): dvh grows with the
+   html zoom and pushed the dialog past the window's bottom edge. */
 .modal.qwen-connection-modal {
-  max-height: 90dvh;
   overflow-y: auto;
 }
 

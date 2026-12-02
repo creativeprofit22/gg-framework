@@ -164,4 +164,11 @@ describe("dialog sizing in the real stylesheet order", () => {
       }
     },
   );
+
+  it("keeps the Qwen dialog's height on the window cap, not dvh", () => {
+    for (const media of [null, NARROW]) {
+      const win = winning(rules, "modal qwen-connection-modal", "max-height", media);
+      expect(win?.value, `${win?.sheet} ${win?.selector}`).toMatch(/100%/);
+    }
+  });
 });

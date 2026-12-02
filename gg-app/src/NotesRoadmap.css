@@ -2879,7 +2879,6 @@ button.notes-btn-quiet.notes-btn-danger:is(:hover, :focus-visible):not(:disabled
 }
 @media (forced-colors: active) {
   .notes-persistence,
-  .notes-roadmap-summary,
   .notes-reminder-section,
   .roadmap-reminder-alert,
   .notes-section,

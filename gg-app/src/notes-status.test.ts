@@ -1,13 +1,12 @@
 import { describe, expect, it } from "vitest";
 import {
   activePhaseCountLabel,
-  getActiveNotesPhaseCount,
-  getActiveNotesReminderCount,
   getDueNotesReminderCount,
   getSavedPromptCount,
   getUnfinishedNotesTaskCount,
   groupNotesPhases,
   groupNotesTasks,
+  isActiveNotesPhase,
   isNotesHandoffUnread,
   roadmapProgressLabel,
   selectNotesRoadmapProgress,
@@ -116,23 +115,12 @@ describe("Notes status selectors", () => {
       phase("cancelled"),
     ]);
 
-    expect(getActiveNotesPhaseCount(notes)).toBe(activeStatuses.length);
+    expect(notes.phases.filter(isActiveNotesPhase)).toHaveLength(activeStatuses.length);
   });
 
   it("does not count done or cancelled phases", () => {
-    expect(getActiveNotesPhaseCount(document([phase("done"), phase("cancelled")]))).toBe(0);
-  });
-
-  it("counts reminders only when attached to active phases", () => {
-    const notes = document([
-      phase("planning", true),
-      phase("in-progress", false),
-      phase("review", true),
-      phase("done", true),
-      phase("cancelled", true),
-    ]);
-
-    expect(getActiveNotesReminderCount(notes)).toBe(2);
+    expect(isActiveNotesPhase(phase("done"))).toBe(false);
+    expect(isActiveNotesPhase(phase("cancelled"))).toBe(false);
   });
 
   it("counts only current delivered occurrences as due reminder actions", () => {
@@ -158,8 +146,7 @@ describe("Notes status selectors", () => {
 
   it("excludes archived active phases and their reminders", () => {
     const archived = { ...phase("in-progress", true), archivedAt: NOW };
-    expect(getActiveNotesPhaseCount(document([archived]))).toBe(0);
-    expect(getActiveNotesReminderCount(document([archived]))).toBe(0);
+    expect(isActiveNotesPhase(archived)).toBe(false);
     expect(getDueNotesReminderCount(document([archived]))).toBe(0);
   });
 
@@ -172,8 +159,6 @@ describe("Notes status selectors", () => {
   });
 
   it("returns zero counts for an empty roadmap", () => {
-    expect(getActiveNotesPhaseCount(document())).toBe(0);
-    expect(getActiveNotesReminderCount(document())).toBe(0);
     expect(getDueNotesReminderCount(document())).toBe(0);
   });
 });

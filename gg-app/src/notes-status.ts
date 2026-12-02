@@ -30,23 +30,9 @@ export function isActiveNotesPhase(phase: NotesDocumentV3["phases"][number]): bo
   return isNotesPhasePresent(phase) && phase.archivedAt === null && isActivePhase(phase.status);
 }
 
-export function getActiveNotesPhaseCount(document: NotesDocumentV3): number {
-  return document.phases.filter(isActiveNotesPhase).length;
-}
-
 export function activePhaseCountLabel(count: number): string {
   if (count === 0) return "No active phases";
   return `${count} active phase${count === 1 ? "" : "s"}`;
-}
-
-export function getActiveNotesReminderCount(document: NotesDocumentV3): number {
-  return document.phases.filter(
-    (phase) =>
-      isNotesPhasePresent(phase) &&
-      phase.archivedAt === null &&
-      isActivePhase(phase.status) &&
-      phase.reminder !== null,
-  ).length;
 }
 
 export function getDueNotesReminderCount(document: NotesDocumentV3): number {

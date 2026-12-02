@@ -953,6 +953,14 @@ async function main(): Promise<void> {
       if (count === 0) return null;
       return count === 1 ? "1 other open GG Coder pane" : `${count} other open GG Coder panes`;
     };
+  /** Whether another live pane inside the checkout rooted at `root` is working (ship guard). */
+  const othersBusyOnCheckoutFor =
+    (selfId: string) =>
+    async (root: string): Promise<boolean> => {
+      const others = [...sessions.values()].filter((ctx) => ctx.id !== selfId);
+      const roots = await Promise.all(others.map((ctx) => checkoutRoot(ctx.cwd)));
+      return others.some((ctx, i) => roots[i] === root && ctx.isBusy());
+    };
   /** Folders with a branch switch running; one at a time per folder. */
   const gitSwitchesInFlight = new Set<string>();
   const gitBranchSnapshots = new GitBranchSnapshotCache();
@@ -1085,6 +1093,7 @@ async function main(): Promise<void> {
         busyAt,
         gitPeersAt,
         checkoutSharers: checkoutSharersFor(id),
+        othersBusyOnCheckout: othersBusyOnCheckoutFor(id),
         gitSwitchesInFlight,
         gitBranchSnapshots,
         renameLiveSession,
@@ -1707,6 +1716,8 @@ async function createSession(
     gitPeersAt: (cwd: string) => GitSwitchPeer[];
     /** Who else works in a git checkout root (bash branch-switch guard). */
     checkoutSharers: (root: string) => Promise<string | null>;
+    /** Whether another live pane in a git checkout root is working (ship guard). */
+    othersBusyOnCheckout: (root: string) => Promise<boolean>;
     /** Daemon-wide folders with a branch switch running. */
     gitSwitchesInFlight: Set<string>;
     /** Daemon-wide branch lists, reused while the switcher searches. */
@@ -1760,6 +1771,7 @@ async function createSession(
     busyAt,
     gitPeersAt,
     checkoutSharers,
+    othersBusyOnCheckout,
     gitSwitchesInFlight,
     gitBranchSnapshots,
     renameLiveSession,
@@ -8779,7 +8791,7 @@ async function createSession(
       for (const peer of gitPeersAt(cwd)) peer.noteBranchChange(previous, branch);
       void repoWatch.refreshGit().then(() => broadcast("extras", footerExtras()));
     },
-    othersBusyIn: async () => gitPeersAt(cwd).some((peer) => peer.id !== opts.id && peer.isBusy()),
+    othersBusyIn: (root) => othersBusyOnCheckout(root),
     writeCommitMessage: (diff) => session.writeCommitMessage(diff),
     onPrOpened: (url) => {
       prCards.note(url);

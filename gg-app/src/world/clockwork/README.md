@@ -75,7 +75,7 @@ The study of a Victorian inventor and horologist: machined gunmetal, aged brass 
 
 ## Sources
 
-- The three reference images (sheet 02, the workspace mock-up; sheet 04, the part sheet; and the bottom corner) were generated for gg-framework-fork by the owner's agent with GPT Image from text prompts (the bottom corner from sheet 04's own corner cell, flipped, as its only reference); nothing was traced from a third-party product. Prompts sit beside each source in gg-framework-fork's `.gg/briefs/workshop/`.
+- The three reference images (sheet 02, the workspace mock-up; sheet 04, the part sheet; and the bottom corner) were generated for gg-framework-fork by the owner's agent with GPT Image from text prompts (the bottom corner from sheet 04's own corner cell, flipped, as its only reference); nothing was traced from a third-party product. Prompts sit beside each source in gg-framework-fork's `.gg/briefs/workshop/`, except sheet 02's, which was retired (owner, 2026-12-02) and archived in `.gg/archive/retired-sheets/02-workspace-dark/`.
 - Bake method and ideas are credited in the [stone README](../stone/README.md#sources) and the [scenes README](../../bake/scenes/README.md#credits-ideas-only-link-only); no code was copied.
 - Depth maps: [depth-anything.cpp](https://github.com/mudler/depth-anything.cpp/tree/14f7461) (MIT) with the Depth Anything 3 mono-large weights, run locally; only the baked raster ships.
 
@@ -89,4 +89,4 @@ The study of a Victorian inventor and horologist: machined gunmetal, aged brass 
 
 ## Reference
 
-`.gg/references/world/clockwork/` (local only, never shipped): `clockwork.png` (sheet 02, the workspace mock-up), `clockwork-parts.png` (sheet 04, the part sheet) and `clockwork-corner-bottom.png` (the bottom corner). Re-bake: `node tools/world/bake/scenes/clockwork.mjs`.
+`.gg/references/world/clockwork/` (local only, never shipped): `clockwork.png` (retired sheet 02: the case bake's technical input only, never a design reference; the look is set by sheets 03 and 04 and gg-framework-fork's `.gg/briefs/workshop/screens-style-lock.json`), `clockwork-parts.png` (sheet 04, the part sheet) and `clockwork-corner-bottom.png` (the bottom corner). Re-bake: `node tools/world/bake/scenes/clockwork.mjs`.

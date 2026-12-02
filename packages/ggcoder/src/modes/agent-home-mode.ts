@@ -2,16 +2,26 @@ import fs from "node:fs/promises";
 import path from "node:path";
 import type { Provider, ThinkingLevel } from "@kenkaiiii/gg-ai";
 import { AgentHomeClient, type AgentSession as AHSession } from "@kenkaiiii/agent-home-sdk";
-import { AgentSession, paidModelRefusal } from "../core/agent-session.js";
+import {
+  AgentSession,
+  paidModelRefusal,
+} from "@kenkaiiii/gg-engine/internal/core/agent-session.js";
 import { isAbortError } from "@kenkaiiii/gg-agent";
 import chalk from "chalk";
 import { formatUserError } from "../utils/error-handler.js";
-import { log, closeLogger } from "../core/logger.js";
-import { installTerminationHandlers } from "../core/shutdown.js";
-import { getAppPaths } from "../config.js";
-import { MODELS, getContextWindow, getListedModels } from "../core/model-registry.js";
-import { estimateConversationTokens } from "../core/compaction/token-estimator.js";
-import { discoverCommands, registryCommandListings } from "../core/command-discovery.js";
+import { log, closeLogger } from "@kenkaiiii/gg-engine/internal/core/logger.js";
+import { installTerminationHandlers } from "@kenkaiiii/gg-engine/internal/core/shutdown.js";
+import { getAppPaths } from "@kenkaiiii/gg-engine/internal/config.js";
+import {
+  MODELS,
+  getContextWindow,
+  getListedModels,
+} from "@kenkaiiii/gg-engine/internal/core/model-registry.js";
+import { estimateConversationTokens } from "@kenkaiiii/gg-engine/internal/core/compaction/token-estimator.js";
+import {
+  discoverCommands,
+  registryCommandListings,
+} from "@kenkaiiii/gg-engine/internal/core/command-discovery.js";
 import { renderLogoBlock } from "../cli/shared.js";
 
 export const AGENT_HOME_COMMANDS = registryCommandListings([

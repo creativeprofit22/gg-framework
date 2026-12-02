@@ -3,20 +3,20 @@ import {
   createProgrammaticReadinessReader,
   discoverCommands,
   programmaticReadinessGuidance,
-} from "../../core/command-discovery.js";
-import { getMcpToolIdentity } from "../../core/mcp/tool-identity.js";
+} from "@kenkaiiii/gg-engine/internal/core/command-discovery.js";
+import { getMcpToolIdentity } from "@kenkaiiii/gg-engine/internal/core/mcp/tool-identity.js";
 import {
   buildProgrammaticAdvisoryContext,
   buildProgrammaticAssessmentContext,
   parseProgrammaticAssessmentInput,
   renderProgrammaticAdvisoryContext,
-} from "../../core/programmatic/advisory-context.js";
+} from "@kenkaiiii/gg-engine/internal/core/programmatic/advisory-context.js";
 import {
   recheckAssessmentEvidence,
   type AssessmentEvidenceAuthorization,
-} from "../../core/programmatic/assessment-evidence.js";
-import { ProgrammaticAssessmentCoordinator } from "../../core/programmatic/assessment.js";
-import { ADVISORY_LIMITATIONS } from "../../core/programmatic/advisory.js";
+} from "@kenkaiiii/gg-engine/internal/core/programmatic/assessment-evidence.js";
+import { ProgrammaticAssessmentCoordinator } from "@kenkaiiii/gg-engine/internal/core/programmatic/assessment.js";
+import { ADVISORY_LIMITATIONS } from "@kenkaiiii/gg-engine/internal/core/programmatic/advisory.js";
 import { UI_SLASH_COMMANDS } from "../submit-slash-commands.js";
 
 export interface TerminalProgrammaticAssessment {

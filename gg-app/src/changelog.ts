@@ -22,6 +22,69 @@ export interface ChangelogEntry {
 /** Newest first. Prepended by the `/release` flow. */
 export const CHANGELOG: ChangelogEntry[] = [
   {
+    version: "0.130.1",
+    date: "2026-12-02",
+    items: [
+      "No more runaway wrap-ups. If a helper agent never finishes, I now stop after a couple of reminders and tell you exactly what is still pending, instead of repeating `no further changes` and quietly burning your tokens.",
+    ],
+  },
+  {
+    version: "0.130.0",
+    date: "2026-12-02",
+    items: [
+      "Meet the `Feature map`. Hit `Map` in the title bar and I draw your whole project as a live map of its features, each box telling you in plain words what needs fixing: files that grew too big, functions that got too tangled, code with no tests, copy-paste and more. Click a box and one button sends me the exact fix, then watch the box glow while I work and clear itself the moment it is solved.",
+      "Notifications now tell you how things really ended. Background sessions ping you when they finish or fail, a run that still `needs a check` says so, and if you stopped it yourself I stay quiet.",
+      "The title bar and side panels feel smoother. Your `Commit` key no longer blinks when you open a panel, panels fade away cleanly instead of sliding off, long session titles keep their distance from your keys, and the big welcome banner shrinks gracefully to fit.",
+    ],
+  },
+  {
+    version: "0.129.0",
+    date: "2026-12-01",
+    items: [
+      "Your session history is finally easy to dig through. The sidebar keeps each project tidy with `Show more` and `Show fewer` to page back in time, a new `All sessions` menu item opens the full list, and the project picker's new `Search sessions` box finds any chat you ever had by title. Rows now glide smoothly into place instead of jumping around.",
+      "Sessions that need you are impossible to miss now. A background session waiting on you raises a `Needs you` alert that sticks until you open it, and finished chats you have not read yet get a green tick.",
+      "Plan review is friendlier. It now covers just the chat panel so your sidebar stays in reach, and once you hit `Accept` your conversation keeps its title and carries straight on into the build.",
+    ],
+  },
+  {
+    version: "0.128.0",
+    date: "2026-12-01",
+    items: [
+      "Every pull request now gets its own card right in your chat. Whether I open it, a helper does, or you use the `Commit` key's open PR, you get the title and branch with `Ship it` and `Request changes` buttons. It keeps itself in sync with GitHub, folds into a tidy `Shipped` line once it merges, and if a merge does not land it says so and keeps its buttons.",
+      "GG Coder now taps you on the shoulder. While you are in another app, a desktop `notification` tells you when a session needs you, hits an error or finishes a long run, and a few at once share one ping. Not your thing? Flip it off in `Settings`.",
+      "Your live sessions now sit right in the tray menu. See what is `Running` and what `Needs you`, click one to jump straight to it, and on macOS the live count sits next to the icon.",
+      "Local models like `Qwen` that write their tool calls as text now actually run them. No more raw XML in your chat, just the work getting done.",
+      "The chat got a sharper, calmer look. Ken's suggested prompts, error notices and the show more links now share one clean style, with buttons that finally all match.",
+    ],
+  },
+  {
+    version: "0.127.0",
+    date: "2026-12-01",
+    items: [
+      "Ship in one click from the top of the window. The `Commit` key is now a smart button that reads your repo and offers exactly the next step for the branch you are on, `Commit & push to main`, `Commit & push to feature, open PR`, `Push` or `Pull`, then shows a confirm with an AI-written commit message you can edit. On your main branch, `Open a PR instead` moves the work to a fresh branch. Your hooks always run, nothing is ever force-pushed, and if git says no you see its exact words with an `Ask GG to fix` button.",
+      "Your `Pinned` list is finally yours to arrange. I made pinned chats, goals and projects draggable: pick one up, watch the others slide aside, and drop it right where you want it. Prefer the keyboard? `Alt+Up` and `Alt+Down` move it too, and the order sticks.",
+    ],
+  },
+  {
+    version: "0.126.0",
+    date: "2026-12-01",
+    items: [
+      "Switch tabs as much as you like, nothing gets lost. A plan waiting for your review, an open question, your unsent attachments and your `!` command output all wait right where you left them, and when you hit `Accept` the plan starts building in that exact chat, every time.",
+      "Plan reviews now come with a crew. A little ASCII team celebrates your decision in a warm new `Heat` coral, then politely gets out of the way. It respects reduced motion and your Effects setting.",
+      "`Live` preview got a lot smarter. It recognises desktop apps built with `Tauri` or `Electrobun` instead of treating them like web pages, the start button adapts to your stack, thumbnails show your real pages instead of white boxes, and a new `Disconnect` key closes it cleanly.",
+      "A calmer workspace. The update bar is gone from under your chat box and lives in the sidebar, which now offers `Retry` if an install ever fails. Image cards stop stretching to match their neighbours, and a busy session no longer flashes a checkmark when you switch back to it.",
+    ],
+  },
+  {
+    version: "0.125.0",
+    date: "2026-12-01",
+    items: [
+      "Watch your app come to life right inside GG Coder. Hit `Live` next to Commit and your running site opens beside the chat, with every page as a live thumbnail underneath. As GG saves, the page updates on the spot and its thumbnail lights up as `Updated`. Flip between desktop, tablet and phone widths, zoom with a pinch, or start the dev server with one click.",
+      "Point at it, change it. Click the `pointer` key, tap any element on your page and it lands in your message box as a neat chip, ready for you to say what to change. Picking stays on, so you can keep pointing until you are done.",
+      "Small windows feel just as good as big ones. The sidebar now glides out from the icon rail and the rail stays exactly where it is, attachment chips settle in without a hitch, and if something ever does break you get a calm `Reload` screen instead of a blank window.",
+    ],
+  },
+  {
     version: "0.124.0",
     date: "2026-11-30",
     items: [

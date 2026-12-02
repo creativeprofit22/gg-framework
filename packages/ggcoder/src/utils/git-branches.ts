@@ -16,7 +16,12 @@ import {
   type GitLocalBranch,
   type GitRemoteBranch,
 } from "@kenkaiiii/gg-core/git-branch-contract";
-import { BackgroundGitError, getGitDirtyFileCount, runBackgroundGit, runUserGit } from "./git.js";
+import {
+  BackgroundGitError,
+  getGitDirtyFileCount,
+  runBackgroundGit,
+  runUserGit,
+} from "@kenkaiiii/gg-engine/internal/utils/git.js";
 
 const GIT_TIMEOUT_MS = 5_000;
 const GIT_MAX_BUFFER = 8 * 1024 * 1024;

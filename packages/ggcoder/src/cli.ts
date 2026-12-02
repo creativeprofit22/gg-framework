@@ -25,6 +25,7 @@ process.on("unhandledRejection", (reason) => {
 // Node emits entries for marks, measures, resource timing (HTTP), DNS, net, etc.
 // Without clearing, these accumulate across every LLM call and tool execution.
 import { PerformanceObserver, performance } from "node:perf_hooks";
+import "./subagent-entry-path.js";
 {
   const allTypes = PerformanceObserver.supportedEntryTypes.filter(
     (t) => t !== "gc" && t !== "function",
@@ -60,18 +61,27 @@ import {
   loadTelegramConfig,
   saveTelegramConfig,
   isValidBotTokenFormat,
-} from "./core/telegram-config.js";
+} from "@kenkaiiii/gg-engine/internal/core/telegram-config.js";
 import { runAgentHomeMode } from "./modes/agent-home-mode.js";
 import { renderSessionSelector } from "./ui/sessions.js";
 import type { CompletedItem } from "./ui/app-items.js";
 import type { AgentTool } from "@kenkaiiii/gg-agent";
-import { segmentDisplayText, stripDoneMarkers } from "./utils/plan-steps.js";
+import {
+  segmentDisplayText,
+  stripDoneMarkers,
+} from "@kenkaiiii/gg-engine/internal/utils/plan-steps.js";
 import { formatUserError } from "./utils/error-handler.js";
 import type { Message, Provider, ThinkingLevel } from "@kenkaiiii/gg-ai";
 import type { ThemeName } from "./ui/theme/theme.js";
-import { AuthStorage, readStoredBaseUrlSync } from "./core/auth-storage.js";
+import {
+  AuthStorage,
+  readStoredBaseUrlSync,
+} from "@kenkaiiii/gg-engine/internal/core/auth-storage.js";
 import { apiKeyStorageKeys } from "@kenkaiiii/gg-core";
-import { SessionManager, type TurnMetricPayload } from "./core/session-manager.js";
+import {
+  SessionManager,
+  type TurnMetricPayload,
+} from "@kenkaiiii/gg-engine/internal/core/session-manager.js";
 import {
   ensureAppDirs,
   concurrencySettingsFrom,
@@ -79,33 +89,39 @@ import {
   getAppPaths,
   loadSavedSettings,
   projectScopeAllowed,
-} from "./config.js";
-import { initLogger, log, closeLogger } from "./core/logger.js";
+} from "@kenkaiiii/gg-engine/internal/config.js";
+import { initLogger, log, closeLogger } from "@kenkaiiii/gg-engine/internal/core/logger.js";
 import { setStreamDiagnostic } from "@kenkaiiii/gg-agent";
-import { streamDiagLevel } from "./core/stream-diag-level.js";
+import { streamDiagLevel } from "@kenkaiiii/gg-engine/internal/core/stream-diag-level.js";
 import { setProviderDiagnostic } from "@kenkaiiii/gg-ai";
-import { buildSystemPrompt } from "./system-prompt.js";
-import { PROMPT_COMMANDS } from "./core/prompt-commands.js";
+import { buildSystemPrompt } from "@kenkaiiii/gg-engine/internal/system-prompt.js";
+import { PROMPT_COMMANDS } from "@kenkaiiii/gg-engine/internal/core/prompt-commands.js";
 import { UI_SLASH_COMMANDS } from "./ui/submit-slash-commands.js";
-import { detectPromptCommand } from "./core/session-history.js";
-import { createTools } from "./tools/index.js";
-import { cleanupToolOutputs } from "./tools/overflow.js";
-import { pruneDiagnosticsRecords } from "./core/internal-diagnostics.js";
-import { spawnedTasks, type SpawnedTaskArgs } from "./tools/subagent-shared.js";
-import { CheckpointStore, pruneCheckpointSessions } from "./core/checkpoint-store.js";
-import { ResearchSourceLedger } from "./core/research-sources.js";
-import { VerifyPlanLoader } from "./core/verify-plan-loader.js";
-import { isVerifyPlanApprovedIn } from "./core/verify-plan-approval.js";
-import { shouldCompact, compact } from "./core/compaction/compactor.js";
+import { detectPromptCommand } from "@kenkaiiii/gg-engine/internal/core/session-history.js";
+import { createTools } from "@kenkaiiii/gg-engine/internal/tools/index.js";
+import { cleanupToolOutputs } from "@kenkaiiii/gg-engine/internal/tools/overflow.js";
+import { pruneDiagnosticsRecords } from "@kenkaiiii/gg-engine/internal/core/internal-diagnostics.js";
+import {
+  spawnedTasks,
+  type SpawnedTaskArgs,
+} from "@kenkaiiii/gg-engine/internal/tools/subagent-shared.js";
+import {
+  CheckpointStore,
+  pruneCheckpointSessions,
+} from "@kenkaiiii/gg-engine/internal/core/checkpoint-store.js";
+import { ResearchSourceLedger } from "@kenkaiiii/gg-engine/internal/core/research-sources.js";
+import { VerifyPlanLoader } from "@kenkaiiii/gg-engine/internal/core/verify-plan-loader.js";
+import { isVerifyPlanApprovedIn } from "@kenkaiiii/gg-engine/internal/core/verify-plan-approval.js";
+import { shouldCompact, compact } from "@kenkaiiii/gg-engine/internal/core/compaction/compactor.js";
 import {
   createCompactedSessionCheckpoint,
   formatRestoreInfoText,
   getRestoredMessagesForDisplay,
   sourceFingerprint,
-} from "./core/session-compaction.js";
-import { setEstimatorModel } from "./core/compaction/token-estimator.js";
-import { resolveCompactionPolicy } from "./core/compaction/policy.js";
-import { findUserSessionPrompt } from "./core/session-preview.js";
+} from "@kenkaiiii/gg-engine/internal/core/session-compaction.js";
+import { setEstimatorModel } from "@kenkaiiii/gg-engine/internal/core/compaction/token-estimator.js";
+import { resolveCompactionPolicy } from "@kenkaiiii/gg-engine/internal/core/compaction/policy.js";
+import { findUserSessionPrompt } from "@kenkaiiii/gg-engine/internal/core/session-preview.js";
 import {
   getAuthStorageKeys,
   getContextWindow,
@@ -114,8 +130,12 @@ import {
   getModelsForProvider,
   isPaidModel,
   type OpenAICodexContextProfile,
-} from "./core/model-registry.js";
-import { MCPClientManager, getAllMcpServers, usesZaiMcpServers } from "./core/mcp/index.js";
+} from "@kenkaiiii/gg-engine/internal/core/model-registry.js";
+import {
+  MCPClientManager,
+  getAllMcpServers,
+  usesZaiMcpServers,
+} from "@kenkaiiii/gg-engine/internal/core/mcp/index.js";
 import { runLogin, runLogout, runDoctor } from "./cli/auth.js";
 import { runMcp } from "./cli/mcp.js";
 import {
@@ -125,22 +145,25 @@ import {
   renderLogoBlock,
   requireInteractiveTTY,
 } from "./cli/shared.js";
-import { discoverAgents } from "./core/agents.js";
-import { applyAsyncSubagentPolicy } from "./core/subagent-policy.js";
-import { blockedSkillNotice, discoverSkillsWithBlocked } from "./core/skills.js";
+import { discoverAgents } from "@kenkaiiii/gg-engine/internal/core/agents.js";
+import { applyAsyncSubagentPolicy } from "@kenkaiiii/gg-engine/internal/core/subagent-policy.js";
+import {
+  blockedSkillNotice,
+  discoverSkillsWithBlocked,
+} from "@kenkaiiii/gg-engine/internal/core/skills.js";
 import path from "node:path";
 import chalk from "chalk";
-import { checkAndAutoUpdate } from "./core/auto-update.js";
+import { checkAndAutoUpdate } from "@kenkaiiii/gg-engine/internal/core/auto-update.js";
 
 import { routeCliCommandInput, type CliSubcommandName } from "./cli/command-routing.js";
 import {
   resolveInteractiveCliModel,
   resolveRpcModel,
   resolveSavedCliModel,
-} from "./core/cli-model-resolution.js";
+} from "@kenkaiiii/gg-engine/internal/core/cli-model-resolution.js";
 import { parseThinkingLevel } from "./cli/thinking-arg.js";
-import { resolveActiveProvider } from "./core/resolve-active-provider.js";
-import { isStartableProvider } from "./core/resolve-start.js";
+import { resolveActiveProvider } from "@kenkaiiii/gg-engine/internal/core/resolve-active-provider.js";
+import { isStartableProvider } from "@kenkaiiii/gg-engine/internal/core/resolve-start.js";
 
 const PROVIDERS = new Set<Provider>([
   "anthropic",
@@ -1043,7 +1066,7 @@ async function runInkTUI(opts: {
         }
 
         const restoredMessages = getRestoredMessagesForDisplay(messages);
-        const restoredDisplayItems = sessionManager.getDisplayItems(
+        const restoredDisplayItems = sessionManager.getDisplayItems<CompletedItem>(
           loaded.entries,
           loaded.header.leafId,
         );

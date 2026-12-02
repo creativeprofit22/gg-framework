@@ -1,7 +1,7 @@
 import type { DesktopContextSnapshot } from "@kenkaiiii/gg-core";
 import type { DesktopSessionUXState } from "@kenkaiiii/gg-core/desktop-session-ux";
-import { getContextWindow } from "./core/model-registry.js";
-import type { AgentSessionState } from "./core/agent-session.js";
+import { getContextWindow } from "@kenkaiiii/gg-engine/internal/core/model-registry.js";
+import type { AgentSessionState } from "@kenkaiiii/gg-engine/internal/core/agent-session.js";
 
 interface ContextSnapshotSession {
   getState(): Pick<

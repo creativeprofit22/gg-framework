@@ -162,6 +162,103 @@ export { NewSessionError } from "./agent-new-session";
 export type { NewSessionFailureKind, NewSessionResult } from "./agent-new-session";
 export { PaneCopyError, copiedPaneRestoreTarget, copyPaneToNewWindow } from "./agent-pane-copy";
 export type { PaneCopyResult } from "./agent-pane-copy";
+// Local Fork: types the fork keeps in gg-core subpaths (GitHubCI, PromptSegment,
+// progress, MCP rows, sessions) stay there; the rest come from gg-protocol like upstream.
+import {
+  isPermissionGranted,
+  requestPermission,
+  sendNotification,
+} from "@tauri-apps/plugin-notification";
+import { isNotificationsEnabled } from "./notifications";
+import { parseFeatureMapSnapshot } from "./feature-map";
+import type {
+  BackgroundSession,
+  BackgroundSessionEnd,
+  DiscoveredProject,
+  LivePreviewStatus,
+  HfPullState,
+  ShellSuggestion,
+  JiwaCategory,
+  JiwaEntry,
+  MemoryCategory,
+  Memory,
+  ChecklistStatus,
+  ChecklistSnapshotRow as ChecklistEntry,
+  ChecklistSnapshot,
+  FeatureMapAction,
+  FeatureMapFeature,
+  FeatureMapKind,
+  FeatureMapSnapshot,
+  FeatureMapTone,
+  GoalContextItem,
+  GoalSummary,
+  RadioStation,
+  TrophyTier,
+  TrophyView as Trophy,
+  TrophySnapshot,
+  GitHubItem,
+  ChangedFile,
+  GitOverview,
+  GitShipState,
+  GitShipAction,
+  GitShipActionKind,
+  GitShipStatus,
+  GitCommitMessage,
+  GitShipResult,
+  GitShipResponse,
+  SubscriptionUsageProvider,
+  SubscriptionUsageWindow,
+  ChatAgentId,
+  WorkspaceMode,
+  PrAnswer,
+  PrCardData,
+  PrRef,
+  PrStatus,
+} from "@kenkaiiii/gg-protocol";
+export type {
+  PrAnswer,
+  PrCardData,
+  PrRef,
+  PrStatus,
+  BackgroundSession,
+  BackgroundSessionEnd,
+  DiscoveredProject,
+  LivePreviewStatus,
+  HfPullState,
+  ShellSuggestion,
+  JiwaCategory,
+  JiwaEntry,
+  MemoryCategory,
+  Memory,
+  ChecklistStatus,
+  ChecklistEntry,
+  ChecklistSnapshot,
+  FeatureMapAction,
+  FeatureMapFeature,
+  FeatureMapKind,
+  FeatureMapSnapshot,
+  FeatureMapTone,
+  GoalContextItem,
+  GoalSummary,
+  RadioStation,
+  TrophyTier,
+  Trophy,
+  TrophySnapshot,
+  GitHubItem,
+  ChangedFile,
+  GitOverview,
+  GitShipState,
+  GitShipAction,
+  GitShipActionKind,
+  GitShipStatus,
+  GitCommitMessage,
+  GitShipResult,
+  GitShipResponse,
+  SubscriptionUsageProvider,
+  SubscriptionUsageWindow,
+  ChatAgentId,
+  WorkspaceMode,
+};
 
 // Per-window event bus. The Rust side emits agent traffic with `emit_to` the
 // specific window label, so each window must listen on ITS OWN webview target —
@@ -327,9 +424,6 @@ export interface BackgroundTask {
   completedAt?: number | null;
 }
 
-export type WorkspaceMode = "code" | "chat" | "motion";
-export type ChatAgentId = "general" | "therapist" | "research";
-
 /**
  * Product name shown when a window has no project context to title it. A Goal
  * window is a code-mode session whose agent is GG Goals.
@@ -339,34 +433,10 @@ export function workspaceProductName(mode: WorkspaceMode, isGoal = false): strin
   return mode === "chat" ? "GG Chat" : mode === "motion" ? "GG Motion" : PRODUCT_DISPLAY_NAME;
 }
 
-export type MemoryCategory =
-  "identity" | "preference" | "project" | "relationship" | "health" | "other";
-
-export interface Memory {
-  id: string;
-  text: string;
-  category: MemoryCategory;
-  importance: number;
-  createdAt: string;
-  updatedAt: string;
-}
-
 export interface MemorySnapshot {
   memories: Memory[];
   softLimit: number;
   hardLimit: number;
-}
-
-export type JiwaCategory =
-  "identity" | "voice" | "interaction" | "boundaries" | "workflow" | "other";
-
-export interface JiwaEntry {
-  id: string;
-  text: string;
-  category: JiwaCategory;
-  importance: number;
-  createdAt: string;
-  updatedAt: string;
 }
 
 export interface JiwaSnapshot {
@@ -490,42 +560,6 @@ export async function runAllTasks(): Promise<void> {
   await invoke("agent_run_tasks", { paneId: "primary", id: null, all: true });
 }
 
-/** Mirrors ggcoder `core/checklist-store.ts` ChecklistStatus. */
-export type ChecklistStatus = "not-run" | "not-applicable" | "due" | "passed" | "needs-work";
-
-/** One project health-checklist item joined with its recorded result (ChecklistRow). */
-export interface ChecklistEntry {
-  id: string;
-  group: string;
-  title: string;
-  description: string;
-  check: string;
-  skill: string | null;
-  setupCommand: string | null;
-  status: ChecklistStatus;
-  checkedAt: string | null;
-  commit: string | null;
-  uncommittedChanges: boolean;
-  result: "pass" | "issues" | "not-applicable" | null;
-  summary: string | null;
-  findings: string[];
-  /** Findings the owner chose to leave as is; they don't block a pass. */
-  accepted?: string[];
-  evidence: string[];
-  /** Read-only setup observations, not an audit result. */
-  detection?: { summary: string; facts: string[] } | null;
-  /** The instructions Check sends to the agent (built by the sidecar from the item). */
-  runPrompt: string | null;
-  /** The project's commit or working tree changed after this result was recorded. */
-  changedSinceCheck?: boolean;
-}
-
-export interface ChecklistSnapshot {
-  staleAfterDays: number;
-  items: ChecklistEntry[];
-  detectionWarnings?: string[];
-}
-
 function checklistObject(value: unknown): value is Record<string, unknown> {
   return typeof value === "object" && value !== null && !Array.isArray(value);
 }
@@ -607,6 +641,37 @@ export async function getChecklist(paneId: string = "primary"): Promise<Checklis
   }
 }
 
+/** This window's Feature map. Throws with the reason when it can't be read. */
+export async function getFeatureMap(paneId = "primary"): Promise<FeatureMapSnapshot> {
+  await waitForPaneReady(paneId);
+  const snapshot = parseFeatureMapSnapshot(await invoke("agent_feature_map", { paneId }));
+  if (!snapshot) {
+    await logError("agent_feature_map returned an invalid snapshot");
+    throw new Error("The map came back unreadable.");
+  }
+  return snapshot;
+}
+
+/** Note that a map action was sent to the agent, so its history findings clear once it lands. */
+export async function markFeatureMapAction(
+  featureId: string,
+  actionId: string,
+  paneId = "primary",
+): Promise<boolean> {
+  try {
+    await waitForPaneReady(paneId);
+    const res = await invoke<{ ok?: unknown }>("agent_feature_map_act", {
+      paneId,
+      featureId,
+      actionId,
+    });
+    return res?.ok === true;
+  } catch (e) {
+    await logError(`agent_feature_map_act failed: ${String(e)}`);
+    return false;
+  }
+}
+
 export async function listMemories(): Promise<MemorySnapshot> {
   await waitForReady();
   return invoke<MemorySnapshot>("agent_memories", { paneId: "primary" });
@@ -664,13 +729,6 @@ export type CommandProblem = SlashCommandProblem;
 export interface CommandCatalog {
   commands: SlashCommand[];
   problems: CommandProblem[];
-}
-
-export interface DiscoveredProject {
-  name: string;
-  path: string;
-  lastActiveDisplay: string;
-  sources: string[];
 }
 
 /** Store a session row came from; absent means a native GG Coder session. */
@@ -759,46 +817,7 @@ export async function getProgress(): Promise<ProgressSnapshot> {
 
 // ── Trophies ─────────────────────────────────────────────────────────────
 
-export type TrophyTier = "bronze" | "silver" | "gold" | "platinum";
-
-/** One trophy, as the sidecar computed it. Secret, unearned ones arrive redacted. */
-export interface Trophy {
-  id: string;
-  title: string;
-  tier: TrophyTier;
-  category: string;
-  description: string;
-  hint: string;
-  goal: number;
-  current: number;
-  /** ISO time it was earned, or null. */
-  unlockedAt: string | null;
-  secret: boolean;
-}
-
-export interface TrophySnapshot {
-  trophies: Trophy[];
-  categories: Array<{ id: string; label: string }>;
-  earned: number;
-  total: number;
-  /** Ids earned by the event this frame came from (empty on a plain refresh). */
-  unlocked: string[];
-  eventNonce: string | null;
-  /** True only on the frame sent to the window whose action earned them. */
-  origin?: boolean;
-}
-
 /** Every trophy, earned or not (initial paint; live updates ride `trophies` frames). */
-/** A session still working after its window switched to another one. */
-export interface BackgroundSession {
-  sessionId: string;
-  sessionPath: string | null;
-  cwd: string;
-  mode: "code" | "chat" | "motion";
-  chatAgent: ChatAgentId;
-  /** Its first prompt; absent from older sidecars. */
-  title?: string | null;
-}
 
 /** Sessions working with no window; kept current by `background_sessions` events. */
 export async function listBackgroundSessions(): Promise<BackgroundSession[]> {
@@ -851,15 +870,6 @@ export async function trashSession(path: string): Promise<string> {
 }
 
 // ChatGPT has no meter: plan usage is managed at chatgpt.com/settings/usage.
-export type SubscriptionUsageProvider = "anthropic" | "moonshot";
-
-export interface SubscriptionUsageWindow {
-  kind: "current" | "weekly";
-  label: string;
-  usedPercent: number;
-  /** Unix epoch milliseconds. */
-  resetsAt?: number;
-}
 
 export interface SubscriptionUsageProviderSnapshot {
   provider: SubscriptionUsageProvider;
@@ -989,6 +999,39 @@ export async function openUrlStrict(url: string): Promise<void> {
   }
 }
 
+// Asked at most once per launch; until granted, re-checked each time, so allowing
+// it in System Settings later works without a restart.
+let notifyAllowed = false;
+let notifyAsked = false;
+
+/** Show an OS notification when the user has them switched on. */
+export async function notify(title: string, body: string): Promise<void> {
+  if (!isNotificationsEnabled()) return;
+  try {
+    if (!notifyAllowed) notifyAllowed = await isPermissionGranted();
+    if (!notifyAllowed && !notifyAsked) {
+      notifyAsked = true;
+      notifyAllowed = (await requestPermission()) === "granted";
+    }
+    if (!notifyAllowed) return;
+    sendNotification({ title, body });
+  } catch (e) {
+    notifyAllowed = false;
+    await logError(`notify failed: ${String(e)}`);
+  }
+}
+
+/** A PR card's live title and state; null when GitHub can't be reached. */
+export async function getPrStatus(url: string, paneId = "primary"): Promise<PrStatus | null> {
+  try {
+    await waitForPaneReady(paneId);
+    return await invoke<PrStatus>("agent_pr_status", { paneId, url });
+  } catch (e) {
+    await logError(`agent_pr_status failed: ${String(e)}`);
+    return null;
+  }
+}
+
 /** Fire-and-forget variant of {@link openUrlStrict}: failures are logged and swallowed. */
 export async function openUrl(url: string): Promise<void> {
   try {
@@ -1086,15 +1129,6 @@ export async function cancelShellCommand(id: string, paneId = "primary"): Promis
   } catch (e) {
     await logError(`agent_shell_cancel failed: ${String(e)}`);
   }
-}
-
-/** A `!` picker entry: a command the user ran here, or one that fits the project. */
-export interface ShellSuggestion {
-  command: string;
-  /** Times the user ran it in this project; 0 for a project suggestion. */
-  count: number;
-  /** Where a never-run suggestion comes from, e.g. "package.json". */
-  source?: string;
 }
 
 /** The `!` picker's commands for this project, most used first. */
@@ -1272,6 +1306,8 @@ export type PromptMeta = CorePromptMeta & {
     /** Picked in this window's own preview panel (no browser chat bubble rules). */
     inApp?: boolean;
   };
+  /** Sent from a PR card (Ship it / Request changes): which card it answered. */
+  prAnswer?: PrAnswer;
 };
 
 export type ContinuationHandoffResponse = ContinuationPrepareResponse;
@@ -1643,6 +1679,12 @@ export interface HistoryEntry {
     truncated: boolean;
     error?: string;
   };
+  /** Where the conversation reopened for its branch. */
+  checkoutNotice?: string;
+  /** A PR card, at the place the live card went. */
+  prCard?: PrCardData;
+  /** On a user row: the PR card this message answered. */
+  prAnswer?: PrAnswer;
   /** Tool-produced images rendered inline (same as live `images` items),
    *  reconstructed from ImageContent blocks in persisted tool results.
    *  `text` holds verbatim image warnings, rendered once before these images. */
@@ -1968,14 +2010,6 @@ export async function newSession(): Promise<NewSessionResult> {
   }
 }
 
-/** A radio station available to play in this window. */
-export interface RadioStation {
-  id: string;
-  name: string;
-  description: string;
-  url: string;
-}
-
 export interface RadioState {
   stations: RadioStation[];
   /** Currently-playing station id app-wide, or null when paused. */
@@ -2103,31 +2137,36 @@ export async function setThinkingLevel(
   return invoke<ThinkingState>("agent_set_thinking", { paneId, level });
 }
 
-export interface GitHubItem {
-  number: number;
-  title: string;
-  url: string;
-  author: string;
-  updatedAt: string;
-  draft?: boolean;
-}
-export interface ChangedFile {
-  path: string;
-  added: number | null;
-  removed: number | null;
-  status: "M" | "A" | "D" | "R";
-}
-export interface GitOverview {
-  /** null when GitHub couldn't be asked (no gh, not signed in, not GitHub). */
-  issues: GitHubItem[] | null;
-  pulls: GitHubItem[] | null;
-  changes: ChangedFile[];
-}
-
 /** The Git panel's issues, pull requests and changed files for this project. */
 export async function getGitOverview(): Promise<GitOverview> {
   await waitForReady();
   return invoke<GitOverview>("agent_git_overview");
+}
+
+/** What the Git panel's ship button would do now, and why it can't when it can't. */
+export async function getGitShipState(paneId = "primary"): Promise<GitShipStatus> {
+  await waitForPaneReady(paneId);
+  return invoke<GitShipStatus>("agent_git_ship_state", { paneId });
+}
+
+/** An AI commit message for the working tree's changes (a plain fallback on failure). */
+export async function writeGitCommitMessage(paneId = "primary"): Promise<GitCommitMessage> {
+  await waitForPaneReady(paneId);
+  return invoke<GitCommitMessage>("agent_git_ship_message", { paneId });
+}
+
+/**
+ * Run the ship action the user confirmed (`kind` must still match the repo).
+ * Git's own failure comes back as `{ ok: false }`; refusals reject.
+ */
+export async function shipGitChanges(
+  kind: GitShipActionKind,
+  message: string,
+  newBranch = false,
+  paneId = "primary",
+): Promise<GitShipResponse> {
+  await waitForPaneReady(paneId);
+  return invoke<GitShipResponse>("agent_git_ship", { paneId, kind, message, newBranch });
 }
 
 export type {
@@ -2482,34 +2521,6 @@ export interface GoalStateInfo {
   critterModel?: string | null;
 }
 
-/** One attached context item; kind comes from the filesystem. */
-export interface GoalContextItem {
-  path: string;
-  kind: "folder" | "file";
-}
-
-/** Mirrors ggcoder `app-sidecar/goal-routes.ts` GoalSummary. */
-export interface GoalSummary {
-  id: string;
-  name: string;
-  goal: string;
-  context: GoalContextItem[];
-  /** The goal's folder: the coordinator session's cwd. */
-  path: string;
-  createdAt: string;
-  lastActiveMs: number;
-  lastActiveDisplay: string;
-  /** Newest session to resume; null starts the coordinator fresh. */
-  latestSessionPath: string | null;
-  /**
-   * Where the goal stands: briefing (not started), running (working right
-   * now), paused (by the user), interrupted (cut off mid-work: the app closed
-   * or it was stopped), or idle (started, not working). Absent from an older
-   * sidecar: treat as idle.
-   */
-  status?: "briefing" | "running" | "paused" | "interrupted" | "idle";
-}
-
 /** Every Goal, most recently active first. */
 export async function listGoals(): Promise<GoalSummary[]> {
   try {
@@ -2653,6 +2664,35 @@ export async function listSessions(
   }
 }
 
+/** One page of a project's sessions, and whether older ones exist. */
+export interface SessionPage {
+  sessions: RecentSession[];
+  hasMore: boolean;
+}
+
+/**
+ * A project's newest `limit` coding sessions, or with `query`, its saved
+ * sessions whose title matches (the whole history, not just the newest).
+ */
+export async function listSessionPage(
+  cwd: string,
+  options: { limit: number; query?: string },
+): Promise<SessionPage> {
+  try {
+    const res = await invoke<{ sessions?: RecentSession[]; hasMore?: boolean }>("agent_sessions", {
+      paneId: "primary",
+      cwd,
+      chatAgent: null,
+      limit: options.limit,
+      query: options.query?.trim() || null,
+    });
+    return { sessions: res.sessions ?? [], hasMore: res.hasMore === true };
+  } catch (e) {
+    await logError(`agent_sessions page failed: ${String(e)}`);
+    throw e;
+  }
+}
+
 /**
  * Rename one of a project's GG Coder sessions. Resolves to the name as saved
  * (whitespace collapsed); throws with the daemon's reason on failure.
@@ -2785,6 +2825,15 @@ export async function setUpdateAvailable(version: string | null): Promise<void> 
   }
 }
 
+/** Tell the tray which sessions are working with no window, for its live rows. */
+export async function setTrayBackground(sessions: readonly BackgroundSession[]): Promise<void> {
+  try {
+    await invoke("set_tray_background", { sessions });
+  } catch (e) {
+    await logError(`set_tray_background failed: ${String(e)}`);
+  }
+}
+
 /**
  * Tell the tray whether Remote (the Telegram serve loop) is running, so its menu
  * item reads "Remote" or "Remote · Turn off".
@@ -2862,6 +2911,8 @@ export interface WindowSession {
   sessionPath: string | null;
   title: string | null;
   status: SessionStatus;
+  /** Its finished run left checks or a plan open (the activity bar's "unverified"). */
+  unverified?: boolean;
 }
 
 /** Tell every window what THIS window is working on. Native: no sidecar. */
@@ -2883,6 +2934,29 @@ export async function listWindowSessions(): Promise<WindowSession[]> {
   } catch (e) {
     await logError(`list_window_sessions failed: ${String(e)}`);
     return [];
+  }
+}
+
+/**
+ * Show this window if it was built hidden (new and tiled windows wait for
+ * their first frame, so they never appear blank or mid-layout). A no-op for
+ * a window already showing. Native: no sidecar.
+ */
+export async function revealWindow(): Promise<void> {
+  try {
+    await invoke("reveal_window");
+  } catch (e) {
+    await logError(`reveal_window failed: ${String(e)}`);
+  }
+}
+
+/** Whether any GG Coder window has focus. False when it can't be told, so news isn't lost. */
+export async function isAppFocused(): Promise<boolean> {
+  try {
+    return await invoke<boolean>("app_focused");
+  } catch (e) {
+    await logError(`app_focused failed: ${String(e)}`);
+    return false;
   }
 }
 
@@ -3013,20 +3087,6 @@ export interface HfSearchResult {
   updatedAt: string | null;
 }
 
-/** Live state of the one `ollama pull` the sidecar runs at a time. */
-export interface HfPullState {
-  repo: string;
-  /** Full local model id once pulled, e.g. `hf.co/org/repo:Q4_K_M`. */
-  model: string;
-  tag: string | null;
-  file: string;
-  sizeBytes: number;
-  phase: "preparing" | "downloading" | "verifying" | "success" | "error";
-  percent: number;
-  detail?: string;
-  error?: string;
-}
-
 /** Progress event for the active pull; same shape as `HfPullState`. */
 export interface HfPullEvent extends SidecarEvent {
   type: "hf_pull";
@@ -3142,22 +3202,6 @@ export async function stopServe(): Promise<void> {
   await invoke("agent_serve_stop", { paneId: "primary" });
 }
 
-/** This window's live preview: the running web app in the browser, with the chat on it. */
-export interface LivePreviewStatus {
-  running: boolean;
-  /** The link to open in the browser. */
-  url: string | null;
-  /** The dev server it shows. */
-  target: string | null;
-  /** No dev server was found: ask the user for its address. */
-  needsUrl?: boolean;
-  /** Shown in this window's preview panel: the agent's starts open no browser tab. */
-  inApp?: boolean;
-  /** From the status check while it runs: whether the dev server still answers. */
-  up?: boolean;
-  error?: string;
-}
-
 /**
  * Start (or reuse) the live preview. `url` is a dev server address the user
  * typed. `inApp` is true from the window's preview panel, false from the
@@ -3196,8 +3240,13 @@ export interface LivePreviewPage {
   file: string;
 }
 
+/** How a project shows its UI: a web dev server, plain pages, or a desktop app's web windows. */
+export type PreviewStack = { kind: "web" } | { kind: "site" } | { kind: "desktop"; shell: string };
+
 export interface LivePreviewPages {
   pages: LivePreviewPage[];
+  /** Absent from an older sidecar. */
+  stack?: PreviewStack;
   /** False when the project has no dev script and no web entry point. */
   hasWebApp: boolean;
   /** How the project's dev server starts, e.g. `pnpm dev`. */

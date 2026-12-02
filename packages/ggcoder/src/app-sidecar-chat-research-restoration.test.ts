@@ -12,8 +12,14 @@ import {
 import { APP_SIDECAR_ROADMAP_DRAFT_SYSTEM_PROMPT } from "./app-sidecar-roadmap-draft-tool-host.js";
 import { createAppSidecarChatRoadmapSessionOptions } from "./app-sidecar-roadmap-session-options.js";
 import { createChatAgent, parseChatAgentId, switchChatAgent } from "./chat-agents/index.js";
-import type { AgentSession, AgentSessionOptions } from "./core/agent-session.js";
-import { normalizeAppMarkersForHistory, resolveRestoredCommand } from "./core/session-history.js";
+import type {
+  AgentSession,
+  AgentSessionOptions,
+} from "@kenkaiiii/gg-engine/internal/core/agent-session.js";
+import {
+  normalizeAppMarkersForHistory,
+  resolveRestoredCommand,
+} from "@kenkaiiii/gg-engine/internal/core/session-history.js";
 
 const tempDirs: string[] = [];
 const originalAzureApiKey = process.env.AZURE_OPENAI_API_KEY;

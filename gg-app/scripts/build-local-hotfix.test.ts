@@ -28,6 +28,7 @@ import {
   missingPhaseLeaseRegressionGuards,
   parseLocalBuildArgs,
   PHASE_LEASE_REGRESSION_GATE,
+  phaseLeaseGuardPath,
   phaseLeaseRegressionGateArgs,
   readAppSidecarSources,
   readPackageBuildStamp,
@@ -372,9 +373,9 @@ describe("Roadmap phase-lease regression build gate", () => {
   it("blocks the build when a guard file or its regression marker disappears", () => {
     const [first, ...rest] = PHASE_LEASE_REGRESSION_GATE;
     const contents = new Map(
-      rest.map(({ file, marker }) => [join(ggcoderRoot, file), `describe("${marker}")`]),
+      rest.map((entry) => [phaseLeaseGuardPath(ggcoderRoot, entry), `describe("${entry.marker}")`]),
     );
-    contents.set(join(ggcoderRoot, first!.file), "describe('renamed')");
+    contents.set(phaseLeaseGuardPath(ggcoderRoot, first!), "describe('renamed')");
     const read = (path: string) => {
       const text = contents.get(path);
       if (text === undefined) throw new Error("ENOENT");
@@ -382,19 +383,20 @@ describe("Roadmap phase-lease regression build gate", () => {
     };
 
     expect(missingPhaseLeaseRegressionGuards(ggcoderRoot, read)).toEqual([first]);
-    contents.delete(join(ggcoderRoot, rest[0]!.file));
+    contents.delete(phaseLeaseGuardPath(ggcoderRoot, rest[0]!));
     expect(missingPhaseLeaseRegressionGuards(ggcoderRoot, read)).toEqual([first, rest[0]]);
   });
 
-  it("runs exactly the guarded files through ggcoder's vitest", () => {
+  it("runs exactly the guarded files through their own package's vitest", () => {
+    const files = (pkg: string) =>
+      PHASE_LEASE_REGRESSION_GATE.filter((entry) => (entry.pkg ?? "ggcoder") === pkg).map(
+        ({ file }) => file,
+      );
     expect(phaseLeaseRegressionGateArgs()).toEqual([
-      "--filter",
-      "@kenkaiiii/ggcoder",
-      "exec",
-      "vitest",
-      "run",
-      ...PHASE_LEASE_REGRESSION_GATE.map(({ file }) => file),
+      ["--filter", "@kenkaiiii/ggcoder", "exec", "vitest", "run", ...files("ggcoder")],
+      ["--filter", "@kenkaiiii/gg-engine", "exec", "vitest", "run", ...files("gg-engine")],
     ]);
+    expect(files("gg-engine")).toEqual(["src/core/agent-session-compaction.test.ts"]);
   });
 
   it("runs the gate after the framework builds and before the sidecar is bundled", () => {

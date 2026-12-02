@@ -1,10 +1,10 @@
 import { readFile } from "node:fs/promises";
 import { describe, expect, it, vi } from "vitest";
 import { isProgrammaticExecutionResult } from "@kenkaiiii/gg-core/programmatic-chat-contract";
-import { RunLifecycle } from "./core/run-lifecycle.js";
+import { RunLifecycle } from "@kenkaiiii/gg-engine/internal/core/run-lifecycle.js";
 import { createRunEndPayload } from "@kenkaiiii/gg-core/desktop-session-ux";
-import type { ProgrammaticExecutionOutcome } from "./core/programmatic/execution.js";
-import { executionResultV1Schema } from "./core/programmatic/contracts.js";
+import type { ProgrammaticExecutionOutcome } from "@kenkaiiii/gg-engine/internal/core/programmatic/execution.js";
+import { executionResultV1Schema } from "@kenkaiiii/gg-engine/internal/core/programmatic/contracts.js";
 import {
   handleAppSidecarProgrammaticExecution,
   isProgrammaticCodeMode,

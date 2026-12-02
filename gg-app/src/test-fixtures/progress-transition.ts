@@ -2,8 +2,8 @@ import {
   buildSnapshot,
   rankForLevel,
   xpForLevel,
-} from "../../../packages/ggcoder/src/core/progress/ranks";
-import type { ProgressFile } from "../../../packages/ggcoder/src/core/progress/types";
+} from "../../../packages/gg-engine/src/core/progress/ranks";
+import type { ProgressFile } from "../../../packages/gg-engine/src/core/progress/types";
 
 /** Pure backend producer fixture: no awards, store access, or persisted changes. */
 export function progressTransition(from: number, to: number, nonce = `${from}-${to}`) {

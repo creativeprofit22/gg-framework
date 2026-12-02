@@ -1,7 +1,7 @@
 import type { AgentTool } from "@kenkaiiii/gg-agent";
 import type { Message } from "@kenkaiiii/gg-ai";
-import { AgentSession } from "../core/agent-session.js";
-import type { EventBus } from "../core/event-bus.js";
+import { AgentSession } from "@kenkaiiii/gg-engine/internal/core/agent-session.js";
+import type { EventBus } from "@kenkaiiii/gg-engine/internal/core/event-bus.js";
 
 // Source HTTP tests exercise real prompt persistence, never provider generation.
 // The parent releases this gate over private fixture IPC, not an application route.
@@ -69,7 +69,7 @@ Object.defineProperty(AgentSession.prototype, "runLoop", {
 
 // Seed only the disposable home supplied by withRealSidecar, never a user's store.
 if (process.env.GG_FIXTURE_PROGRESS_XP) {
-  const { updateProgress } = await import("../core/progress/store.js");
+  const { updateProgress } = await import("@kenkaiiii/gg-engine/internal/core/progress/store.js");
   const xp = Number(process.env.GG_FIXTURE_PROGRESS_XP);
   if (!Number.isFinite(xp) || xp < 0) throw new Error("Invalid fixture XP");
   await updateProgress(async (file) => {

@@ -1,5 +1,5 @@
-import { withoutQwenRuntimeSecret } from "./tools/safe-env.js";
-import { assertProviderExecutionAllowed, runUnattended } from "./core/provider-execution-policy.js";
+import { withoutQwenRuntimeSecret } from "@kenkaiiii/gg-engine/internal/tools/safe-env.js";
+import { assertProviderExecutionAllowed, runUnattended } from "@kenkaiiii/gg-engine/internal/core/provider-execution-policy.js";
 /**
  * gg-app sidecar — bridges the full ggcoder AgentSession to the Tauri webview
  * over plain HTTP + Server-Sent Events (zero browser-side dependencies).
@@ -13,9 +13,9 @@ import { assertProviderExecutionAllowed, runUnattended } from "./core/provider-e
  * The agent spine (gg-ai → gg-agent → gg-core) and every tool are reused
  * unchanged via AgentSession — this file is only a network seam.
  */
-import { startThreatFeedSync } from "./core/threat-feed.js";
+import { startThreatFeedSync } from "@kenkaiiii/gg-engine/internal/core/threat-feed.js";
 import http from "node:http";
-import { nativeDevAuthFile, isNativeManagedAuthProvider } from "./app-sidecar-native-auth.js";
+import { nativeDevAuthFile, isNativeManagedAuthProvider } from "@kenkaiiii/gg-engine/internal/app-sidecar-native-auth.js";
 import fs from "node:fs/promises";
 import os from "node:os";
 import path from "node:path";
@@ -23,7 +23,7 @@ import { createHash, randomUUID } from "node:crypto";
 import { spawn, type ChildProcess } from "node:child_process";
 import { GGAIError, environmentSecrets, type ToolResultContent } from "@kenkaiiii/gg-ai";
 import type { AddressInfo } from "node:net";
-import { restoreAppErrorPayload, type AppErrorPayload } from "./app-error.js";
+import { restoreAppErrorPayload, type AppErrorPayload } from "@kenkaiiii/gg-engine/internal/app-error.js";
 import { appSettingsFile } from "./app-sidecar-paths.js";
 import {
   createAppSidecarKenLifecycle,
@@ -35,8 +35,8 @@ import { formatSidecarError, sidecarSensitiveValues } from "./app-sidecar-error.
 import { runSubagentWorkerMode } from "./modes/subagent-worker-mode.js";
 import type { MessageProvenance, Provider, ThinkingLevel } from "@kenkaiiii/gg-ai";
 import { setStreamDiagnostic } from "@kenkaiiii/gg-agent";
-import { streamDiagLevel } from "./core/stream-diag-level.js";
-import { AgentSession, type SessionAttachment } from "./core/agent-session.js";
+import { streamDiagLevel } from "@kenkaiiii/gg-engine/internal/core/stream-diag-level.js";
+import { AgentSession, type SessionAttachment } from "@kenkaiiii/gg-engine/internal/core/agent-session.js";
 import { prepareLivePreviewPrompt } from "./app-sidecar-live-preview-prompt.js";
 import type {
   DesktopContextSnapshot,
@@ -57,9 +57,9 @@ import {
   AppSidecarDecisionSummaryService,
   type DecisionSummarySessionOptions,
 } from "./app-sidecar-decision-summary.js";
-import { SharedMcpClientPool } from "./core/mcp/shared-client-pool.js";
-import { HeavyCheckSlots } from "./core/machine-profile.js";
-import { RunLifecycle, type RunState } from "./core/run-lifecycle.js";
+import { SharedMcpClientPool } from "@kenkaiiii/gg-engine/internal/core/mcp/shared-client-pool.js";
+import { HeavyCheckSlots } from "@kenkaiiii/gg-engine/internal/core/machine-profile.js";
+import { RunLifecycle, type RunState } from "@kenkaiiii/gg-engine/internal/core/run-lifecycle.js";
 import {
   createRunEndPayload,
   extractImageWarnings,
@@ -67,13 +67,13 @@ import {
   type PromptMeta,
   type PromptSegment,
 } from "@kenkaiiii/gg-core/desktop-session-ux";
-import { RunClaim } from "./core/run-claim.js";
-import { IdleWakeController } from "./core/idle-wake.js";
+import { RunClaim } from "@kenkaiiii/gg-engine/internal/core/run-claim.js";
+import { IdleWakeController } from "@kenkaiiii/gg-engine/internal/core/idle-wake.js";
 import {
   IMPLEMENT_PLAN_PROMPT as SHARED_IMPLEMENT_PLAN_PROMPT,
   PLAN_SUBMITTED_FOR_REVIEW,
-} from "./core/plan-handoff.js";
-import { discoverSkillsWithBlocked, loadBundledSkill } from "./core/skills.js";
+} from "@kenkaiiii/gg-engine/internal/core/plan-handoff.js";
+import { discoverSkillsWithBlocked, loadBundledSkill } from "@kenkaiiii/gg-engine/internal/core/skills.js";
 import {
   chatWorkspaceDir,
   createChatAgent,
@@ -84,15 +84,15 @@ import {
 import { createMotionAgentSession } from "./motion-agent/motion-agent.js";
 import { buildJiwaTools, JiwaStore } from "./chat-agents/jiwa.js";
 import { buildMemoryTools, MemoryStore } from "./chat-agents/memory.js";
-import { buildKenSystemPrompt, buildKenAutopilotSystemPrompt } from "./core/ken-prompt.js";
+import { buildKenSystemPrompt, buildKenAutopilotSystemPrompt } from "@kenkaiiii/gg-engine/internal/core/ken-prompt.js";
 import {
   buildKenAutopilotAskContext,
   buildKenInteractiveSessionContext,
   latestHumanRequest,
   runKenAutopilotSessionReview,
-} from "./core/ken-context.js";
+} from "@kenkaiiii/gg-engine/internal/core/ken-context.js";
 import { createKenAskQueue } from "./app-sidecar-ken-ask.js";
-import { parseAutopilotVerdict, type AutopilotVerdict } from "./core/autopilot-verdict.js";
+import { parseAutopilotVerdict, type AutopilotVerdict } from "@kenkaiiii/gg-engine/internal/core/autopilot-verdict.js";
 import {
   isWorkflowCommandText,
   countAssistantMessages,
@@ -100,8 +100,8 @@ import {
   extractTurnToolCalls,
   isMechanicalOnlyTurn,
   type WorkflowCommandSpec,
-} from "./core/autopilot-gate.js";
-import { driveAutopilotCycle, frameAutopilotInjection } from "./core/autopilot-cycle.js";
+} from "@kenkaiiii/gg-engine/internal/core/autopilot-gate.js";
+import { driveAutopilotCycle, frameAutopilotInjection } from "@kenkaiiii/gg-engine/internal/core/autopilot-cycle.js";
 import {
   createContinuationPromptAdapter,
   createStrandedQueueDrain,
@@ -109,9 +109,9 @@ import {
   type UserTurnDeps,
   type UserTurnOutcome,
 } from "./app-sidecar-user-turn.js";
-import { describeRunVerification, describeTurnVerification } from "./core/run-status.js";
-import { validateKenModelPref, effectiveKenModel, type KenModelPref } from "./core/ken-model.js";
-import type { KenTurnPayload, AppMarkerPayload, RunOutcome } from "./core/session-manager.js";
+import { describeRunVerification, describeTurnVerification } from "@kenkaiiii/gg-engine/internal/core/run-status.js";
+import { validateKenModelPref, effectiveKenModel, type KenModelPref } from "@kenkaiiii/gg-engine/internal/core/ken-model.js";
+import type { KenTurnPayload, AppMarkerPayload, RunOutcome } from "@kenkaiiii/gg-engine/internal/core/session-manager.js";
 import {
   normalizeAutopilotMarkersForHistory,
   normalizeAppMarkersForHistory,
@@ -123,13 +123,13 @@ import {
   resolveRestoredCommand,
   autopilotMarkerCopySeed,
   extractToolImagePaths,
-} from "./core/session-history.js";
+} from "@kenkaiiii/gg-engine/internal/core/session-history.js";
 import {
   sessionToMarkdown,
   defaultExportFilename,
   type ToolDetail,
-} from "./core/session-export.js";
-import { AuthStorage } from "./core/auth-storage.js";
+} from "@kenkaiiii/gg-engine/internal/core/session-export.js";
+import { AuthStorage } from "@kenkaiiii/gg-engine/internal/core/auth-storage.js";
 import {
   advancesPhase,
   explainPullFailure,
@@ -143,10 +143,10 @@ import {
   type HfSearchRow,
   type PullPhase,
 } from "./hf-pull.js";
-import { cleanupToolOutputs } from "./tools/overflow.js";
+import { cleanupToolOutputs } from "@kenkaiiii/gg-engine/internal/tools/overflow.js";
 import { MAX_PROMPT_BODY_BYTES, readCappedBody } from "./utils/http-body.js";
-import { pruneDiagnosticsRecords } from "./core/internal-diagnostics.js";
-import { pruneCheckpointSessions } from "./core/checkpoint-store.js";
+import { pruneDiagnosticsRecords } from "@kenkaiiii/gg-engine/internal/core/internal-diagnostics.js";
+import { pruneCheckpointSessions } from "@kenkaiiii/gg-engine/internal/core/checkpoint-store.js";
 import {
   dualAuthProvider,
   discoverLocalModels,
@@ -174,18 +174,18 @@ import {
   listCustomEndpoints,
   removeCustomEndpoint,
   syncEndpointCredentials,
-} from "./core/local-endpoint-store.js";
+} from "@kenkaiiii/gg-engine/internal/core/local-endpoint-store.js";
 import {
   CatalogSyncError,
   loadOpenRouterCatalog,
   openRouterCatalogStatus,
   resetOpenRouterCatalog,
   syncOpenRouterCatalog,
-} from "./core/openrouter-catalog-store.js";
-import { openCodeCatalogs } from "./core/opencode-catalog-store.js";
+} from "@kenkaiiii/gg-engine/internal/core/openrouter-catalog-store.js";
+import { openCodeCatalogs } from "@kenkaiiii/gg-engine/internal/core/opencode-catalog-store.js";
 import { unavailableModelReasons } from "./app-sidecar-model-availability.js";
 import { handleWorkspaceDirRoutes } from "./app-sidecar-workspace-dirs.js";
-import type { OAuthCredentials, OAuthLoginCallbacks } from "./core/oauth/types.js";
+import type { OAuthCredentials, OAuthLoginCallbacks } from "@kenkaiiii/gg-core";
 import {
   AUTH_PROVIDERS,
   authPriorityNote,
@@ -193,8 +193,8 @@ import {
   type AuthMethod,
   type AuthMethodMeta,
   type AuthProviderMeta,
-} from "./core/auth-providers.js";
-import { ensureAppDirs, loadSavedSettings } from "./config.js";
+} from "@kenkaiiii/gg-engine/internal/core/auth-providers.js";
+import { ensureAppDirs, loadSavedSettings } from "@kenkaiiii/gg-engine/internal/config.js";
 import { buildMcpRows } from "./app-sidecar-mcp-rows.js";
 import {
   apiKeyTarget,
@@ -202,7 +202,7 @@ import {
   runProviderSignIn,
   signInErrorMessage,
 } from "./app-sidecar-auth-actions.js";
-import { readIdleSessionCleanupMinutes, SettingsManager } from "./core/settings-manager.js";
+import { readIdleSessionCleanupMinutes, SettingsManager } from "@kenkaiiii/gg-engine/internal/core/settings-manager.js";
 import {
   getModel,
   withoutPaidTier,
@@ -210,18 +210,18 @@ import {
   getAllModels,
   clearRuntimeModels,
   registerRuntimeModels,
-} from "./core/model-registry.js";
-import { resolveStartOrFallback } from "./core/resolve-start.js";
-import { isGitRepo } from "./utils/git.js";
-import { checkoutRoot } from "./core/shared-checkout-guard.js";
-import { createCINotStartedNotify, type GitHubCI } from "./utils/github-ci.js";
-import type { ProjectHealthScan } from "./core/project-health-scan.js";
-import { scoreProjectHealth, type ProjectHealth } from "./core/project-health-score.js";
+} from "@kenkaiiii/gg-engine/internal/core/model-registry.js";
+import { resolveStartOrFallback } from "@kenkaiiii/gg-engine/internal/core/resolve-start.js";
+import { isGitRepo } from "@kenkaiiii/gg-engine/internal/utils/git.js";
+import { checkoutRoot } from "@kenkaiiii/gg-engine/internal/core/shared-checkout-guard.js";
+import { createCINotStartedNotify, type GitHubCI } from "@kenkaiiii/gg-engine/internal/utils/github-ci.js";
+import type { ProjectHealthScan } from "@kenkaiiii/gg-engine/internal/core/project-health-scan.js";
+import { scoreProjectHealth, type ProjectHealth } from "@kenkaiiii/gg-engine/internal/core/project-health-score.js";
 import { createRepoPolls, type RepoPolls } from "./app-sidecar/repo-polls.js";
 import { resolveThinkingRequest } from "./app-sidecar/thinking-request.js";
 import { KEN_ALLOWED_MCP_SERVERS, lastAssistantText } from "./app-sidecar/ken-context.js";
 import { prepareAttachments, type AppAttachment } from "./app-sidecar/attachments.js";
-import { getGitHubRepoSlug, type GitHubBranch } from "./utils/github.js";
+import { getGitHubRepoSlug, type GitHubBranch } from "@kenkaiiii/gg-engine/internal/utils/github.js";
 import { getGitOverview } from "./utils/git-overview.js";
 import {
   checkGitBranchName,
@@ -246,19 +246,19 @@ let daemonRepoPolls: RepoPolls | undefined;
 function getDaemonRepoPolls(): RepoPolls {
   return (daemonRepoPolls ??= createRepoPolls());
 }
-import { extractPlanSteps, stepsDoneThrough } from "./utils/plan-steps.js";
+import { extractPlanSteps, stepsDoneThrough } from "@kenkaiiii/gg-engine/internal/utils/plan-steps.js";
 import { desktopGuidance } from "./app-sidecar/desktop-guidance.js";
 import {
   clampThinkingLevel,
   getSupportedThinkingLevels,
   isThinkingLevelSupported,
   resolveInitialThinkingLevel,
-} from "./core/thinking-level.js";
+} from "@kenkaiiii/gg-engine/internal/core/thinking-level.js";
 import {
   CUSTOM_OVERRIDABLE_PROMPT_COMMANDS,
   getPromptCommand,
   PROMPT_COMMANDS,
-} from "./core/prompt-commands.js";
+} from "@kenkaiiii/gg-engine/internal/core/prompt-commands.js";
 import {
   AppSidecarProgrammaticChat,
   bindProgrammaticAssessmentEvents,
@@ -276,7 +276,7 @@ import {
   executeDirectCommand,
   type DirectCommandExecutor,
   type ProgrammaticExecutionOutcome,
-} from "./core/programmatic/execution.js";
+} from "@kenkaiiii/gg-engine/internal/core/programmatic/execution.js";
 import {
   appSidecarCodeCommandsResponse,
   DESKTOP_COMMAND_DISCOVERY_OPTIONS,
@@ -286,10 +286,19 @@ import {
   createSessionReadCache,
   discoverProjects,
   type SessionReadCache,
-} from "./core/project-discovery.js";
-import { listSidecarSessions, renameSidecarSession } from "./app-sidecar-sessions.js";
-import { SessionManager } from "./core/session-manager.js";
-import { sameSessionFile } from "./core/session-storage.js";
+} from "@kenkaiiii/gg-engine/internal/core/project-discovery.js";
+import {
+  listSidecarSessions,
+  pageProjectSessions,
+  renameSidecarSession,
+} from "./app-sidecar-sessions.js";
+import { handleFeatureMapRoutes } from "./app-sidecar/feature-map-routes.js";
+import { createFeatureMapWatch, type FeatureMapWatch } from "./app-sidecar/feature-map-watch.js";
+import { handleBranchRoutes, type BranchRouteContext } from "./app-sidecar/branch-routes.js";
+import { PrCardQueue, parsePrAnswer, prRefFromUrl } from "./app-sidecar/pr-card.js";
+import type { PrAnswer, PrCardData } from "@kenkaiiii/gg-protocol";
+import { SessionManager } from "@kenkaiiii/gg-engine/internal/core/session-manager.js";
+import { sameSessionFile } from "@kenkaiiii/gg-engine/internal/core/session-storage.js";
 import {
   loadTasksSync,
   deleteTaskSync,
@@ -299,22 +308,22 @@ import {
   finalizeTaskRun,
   recoverAbandonedTaskRunsSync,
   type TaskRunSettlement,
-} from "./core/tasks-store.js";
-import { readChecklistSnapshot } from "./core/checklist-snapshot.js";
+} from "@kenkaiiii/gg-engine/internal/core/tasks-store.js";
+import { readChecklistSnapshot } from "@kenkaiiii/gg-engine/internal/core/checklist-snapshot.js";
 import {
   runVerifyPlanApproveRequest,
   runVerifyPlanStatusRequest,
 } from "./app-sidecar-verify-plan.js";
-import { initLogger, log } from "./core/logger.js";
+import { initLogger, log } from "@kenkaiiii/gg-engine/internal/core/logger.js";
 import {
   repositoryUnverifiableDiagnostics,
   repositoryUnverifiableNotice,
 } from "./roadmap-repository-errors.js";
-import { installTerminationHandlers } from "./core/shutdown.js";
+import { installTerminationHandlers } from "@kenkaiiii/gg-engine/internal/core/shutdown.js";
 import { handleGoalRoutes } from "./app-sidecar/goal-routes.js";
 import { goalStatePayload } from "./app-sidecar/goal-state.js";
 import { resolveResumeSessionPath } from "./app-sidecar/resume-session-path.js";
-import { reapOrphanedRadioPlayers } from "./core/radio-players.js";
+import { reapOrphanedRadioPlayers } from "@kenkaiiii/gg-engine/internal/core/radio-players.js";
 import { createDetachedSessions } from "./app-sidecar/detached-sessions.js";
 import { handleSessionFileRoutes } from "./app-sidecar/session-file-routes.js";
 import { projectExcludeRoots } from "./app-sidecar-project-excludes.js";
@@ -345,7 +354,7 @@ import {
   isGoalStartMessage,
   startGoalOnAnswer,
   readGoal,
-} from "./core/goals-store.js";
+} from "@kenkaiiii/gg-engine/internal/core/goals-store.js";
 import {
   createGoalsAgentSession,
   goalCritterPick,
@@ -358,7 +367,7 @@ import {
 } from "./app-sidecar/live-preview/manager.js";
 import { handleLivePreviewRoutes } from "./app-sidecar/live-preview/routes.js";
 import { findProjectServers, probePort } from "./app-sidecar/live-preview/servers.js";
-import { createLivePreviewTool, type LivePreviewResult } from "./tools/live-preview.js";
+import { createLivePreviewTool, type LivePreviewResult } from "@kenkaiiii/gg-engine/internal/tools/live-preview.js";
 import { ShellRunner } from "./app-sidecar/shell-runs.js";
 import { removeOrHideServer, syncMcpServerAcross } from "./app-sidecar/mcp-sync.js";
 import type { SessionRouteContext } from "./app-sidecar/route-context.js";
@@ -373,7 +382,7 @@ import { handleKieKeyRoute } from "./app-sidecar/kie-key-route.js";
 import { handleCostGuardRoute } from "./app-sidecar/cost-guard-route.js";
 import { type ProgressManager, createProgressManager } from "./app-sidecar/progress-manager.js";
 import { type TrophyManager, createTrophyManager } from "./app-sidecar/trophy-manager.js";
-import { localTrophyDate, mentionedPaths, slashCommandName } from "./core/trophies/engine.js";
+import { localTrophyDate, mentionedPaths, slashCommandName } from "@kenkaiiii/gg-engine/internal/core/trophies/engine.js";
 import {
   RADIO_STATIONS,
   getCurrentStation,
@@ -381,14 +390,14 @@ import {
   playRadio,
   setRadioVolume,
   stopRadio,
-} from "./core/radio.js";
-import { enrichProcessPath } from "./core/shell-path.js";
-import { downscaleForPreview, IMAGE_MEDIA_TYPES } from "./utils/image.js";
-import { readFileBounded } from "./tools/operations.js";
+} from "@kenkaiiii/gg-engine/internal/core/radio.js";
+import { enrichProcessPath } from "@kenkaiiii/gg-engine/internal/core/shell-path.js";
+import { downscaleForPreview, IMAGE_MEDIA_TYPES } from "@kenkaiiii/gg-engine/internal/utils/image.js";
+import { readFileBounded } from "@kenkaiiii/gg-engine/internal/tools/operations.js";
 import { startServeMode, type ServeController } from "./modes/serve-mode.js";
-import { installSteroids, probeSteroids } from "./core/steroids.js";
-import { passChangedCorpus, startSteroidsRefresh } from "./core/steroids-refresh.js";
-import { loadTelegramConfig, saveTelegramConfig, verifyBotToken } from "./core/telegram-config.js";
+import { installSteroids, probeSteroids } from "@kenkaiiii/gg-engine/internal/core/steroids.js";
+import { passChangedCorpus, startSteroidsRefresh } from "@kenkaiiii/gg-engine/internal/core/steroids-refresh.js";
+import { loadTelegramConfig, saveTelegramConfig, verifyBotToken } from "@kenkaiiii/gg-engine/internal/core/telegram-config.js";
 import {
   addServer,
   getServer,
@@ -400,7 +409,7 @@ import {
   setBuiltinServerEnabled,
   type MCPScope,
   type MCPServerConfig,
-} from "./core/mcp/index.js";
+} from "@kenkaiiii/gg-engine/internal/core/mcp/index.js";
 import type { ElicitResult } from "@modelcontextprotocol/client";
 import {
   askSoftDeadlineMs,
@@ -413,9 +422,9 @@ import {
   type AskQuestion,
   type AskUserResult,
   type AskUserPrompt,
-} from "./core/ask-user.js";
-import { createAskUserTool } from "./tools/ask-user.js";
-import { commandCreationReviewer } from "./core/programmatic/command-creation.js";
+} from "@kenkaiiii/gg-engine/internal/core/ask-user.js";
+import { createAskUserTool } from "@kenkaiiii/gg-engine/internal/tools/ask-user.js";
+import { commandCreationReviewer } from "@kenkaiiii/gg-engine/internal/core/programmatic/command-creation.js";
 import { AppSidecarReloadCoordinator } from "./app-sidecar-reload.js";
 import {
   AppSidecarSessionRouter,
@@ -440,7 +449,7 @@ import type {
   AppSidecarReminderCoordinator,
   AppSidecarReminderHandler,
 } from "./app-sidecar-reminders.js";
-import type { ProjectNotesRepository, ProjectNotesSnapshot } from "./project-notes-repository.js";
+import type { ProjectNotesRepository, ProjectNotesSnapshot } from "@kenkaiiii/gg-engine/internal/project-notes-repository.js";
 import {
   launchBoundPhase,
   type BoundPhaseCandidate,
@@ -510,7 +519,7 @@ import {
   createAppSidecarCodingRoadmapSessionOptions,
   createPhaseScopedRoadmapWiring,
 } from "./app-sidecar-roadmap-session-options.js";
-import { createRoadmapBindTool } from "./tools/roadmap-bind.js";
+import { createRoadmapBindTool } from "@kenkaiiii/gg-engine/internal/tools/roadmap-bind.js";
 import type { AppSidecarRoadmapDraftDecisionService } from "./app-sidecar-roadmap-draft-route.js";
 import {
   AppSidecarSessionMutationCoordinator,
@@ -536,7 +545,7 @@ import {
   flushSidecarErrors,
   shouldCaptureToolFailure,
   wrapSidecarHandler,
-} from "./core/sidecar-error-reporter.js";
+} from "@kenkaiiii/gg-engine/internal/core/sidecar-error-reporter.js";
 
 const AUTOMATION_PROVENANCE: MessageProvenance = {
   source: "runtime",
@@ -556,6 +565,10 @@ function isValidProjectName(name: string): boolean {
 interface HistoryEntryForWire {
   role: "user" | "assistant";
   text: string;
+  /** A PR card, at the place the live card went (persisted `pr_card` marker). */
+  prCard?: PrCardData;
+  /** On a user row: the PR card this message answered (persisted `user_hint`). */
+  prAnswer?: PrAnswer;
   images?: string[];
   /** How a kie.ai generate_image job ended (credits, or the job id after a time-out). */
   kieJob?: KieJobSummary;
@@ -1025,6 +1038,10 @@ async function main(): Promise<void> {
   });
 
   /** Create a session and register it under a fresh id (a window's, or a live preview's). */
+  // Feature maps, one per project however many windows show it.
+  const featureMaps = createFeatureMapWatch({
+    stateDir: path.join(paths.agentDir, "feature-maps"),
+  });
   const openSession = async (
     opts: {
       mode: ReturnType<typeof parseWorkspaceMode>;
@@ -1073,6 +1090,8 @@ async function main(): Promise<void> {
         renameLiveSession,
         syncMcpServer,
         kieBalance,
+        // The preview's own session isn't a project window: it gets no map.
+        featureMaps: preview ? null : featureMaps,
         // The preview's own session has no window to preview from.
         ...(preview
           ? {}
@@ -1119,7 +1138,8 @@ async function main(): Promise<void> {
       void livePreview.onSessionClosed(id);
       void closeSession(id);
     },
-    announce: (list) => broadcastAll("background_sessions", { sessions: list }),
+    announce: (list, ended) =>
+      broadcastAll("background_sessions", { sessions: list, ...(ended ? { ended } : {}) }),
   });
   let detachedSweep: NodeJS.Timeout | undefined;
   const sweepDetached = (): void => {
@@ -1622,6 +1642,16 @@ interface SessionContext {
   isRunning: () => boolean;
   /** Synchronous so the idle cleanup can check and remove in one step. */
   idleSnapshot: () => IdleSessionSnapshot;
+  /** How the latest run ended; null before any run, or while one is in progress. */
+  lastRunOutcome: () => RunOutcome | null;
+  /**
+   * Holds state only in memory that closing it would lose: a plan awaiting
+   * review, plan mode, an accepted plan in progress, Ken replying, an open
+   * question, or `!` output waiting for the next message.
+   */
+  holdsState: () => boolean;
+  /** Waiting on the user: a plan to review or an open question. */
+  awaitsUser: () => boolean;
   /** Synchronously stop this context's background commands (all its sessions). */
   stopBackgroundProcesses: () => void;
 }
@@ -1686,6 +1716,8 @@ async function createSession(
     syncMcpServer: SessionRouteContext["syncMcpServer"];
     /** Daemon-wide kie.ai balance shared by every pane. */
     kieBalance: KieBalanceService;
+    /** Daemon-wide Feature map watchers; null for sessions that aren't a project window. */
+    featureMaps: FeatureMapWatch | null;
     /** Start this window's live preview (the `live_preview` tool); absent for the preview's own session. */
     livePreview?: (sessionId: string, url: string | undefined) => Promise<LivePreviewResult>;
   },
@@ -2898,6 +2930,24 @@ async function createSession(
   // failures (e.g. repeated invalid-argument errors) instead of leaving the
   // fatal-abort path with no forensic trail.
   const toolCallNames = new Map<string, string>();
+  // Code windows keep the project's Feature map live: edits only queue a debounced re-check.
+  const featureMap =
+    mode === "code" && deps.featureMaps
+      ? deps.featureMaps.acquire(cwd, (snapshot) => broadcast("feature_map", snapshot))
+      : null;
+
+  // PR cards owed to the transcript: noted as the agent, its sub-agents and the
+  // ship key open PRs; shown and persisted when the run ends (at once when idle).
+  const prCards = new PrCardQueue();
+  function flushPrCards(): void {
+    for (const card of prCards.flush()) {
+      void session.persistAppMarker("pr_card", { ...card }).catch(() => {});
+      broadcast("pr_card", card);
+    }
+  }
+  function flushPrCardsWhenIdle(): void {
+    if (!running && !runClaim.active) flushPrCards();
+  }
 
   // Approved-plan progress belongs beside the plan file, not in the webview.
   // The implementation can rewrite/expand that file mid-run, so a step count
@@ -3066,10 +3116,15 @@ async function createSession(
       broadcast("queued", { count: data.count, messages: target.listQueuedMessages() }),
     );
     // A fresh/loaded session must not receive late answers to the old one's questions.
-    target.eventBus.on("session_start", () => asks.closeDeferred());
+    target.eventBus.on("session_start", () => {
+      asks.closeDeferred();
+      prCards.clear();
+    });
     target.eventBus.on("tool_call_start", (data) => {
       toolCallNames.set(data.toolCallId, data.name);
+      prCards.toolStart(data.toolCallId, data.name, data.args);
       broadcast("tool_call_start", data);
+      featureMap?.noteToolStart(data.toolCallId, data.name, data.args);
     });
     target.eventBus.on("tool_call_update", (data) => broadcast("tool_call_update", data));
     target.eventBus.on("tool_call_end", (data) => {
@@ -3088,6 +3143,12 @@ async function createSession(
           : { invalidArgAttempt: String(data.invalidArgAttempt) }),
       });
       broadcast("tool_call_end", data);
+      featureMap?.noteToolEnd(data.toolCallId, data.isError);
+      prCards.toolEnd(data.toolCallId, data.result, data.isError);
+      const subagentPrs = (data.details as { pullRequests?: unknown } | undefined)?.pullRequests;
+      if (name === "subagent" && Array.isArray(subagentPrs)) {
+        for (const url of subagentPrs) if (typeof url === "string") prCards.note(url);
+      }
       if (name === "generate_image") void deps.kieBalance.refreshAfterGeneration();
       if (approvedPlanPath !== null) void queueApprovedPlanProgressSync();
     });
@@ -3131,6 +3192,9 @@ async function createSession(
     target.eventBus.on("subagent_state", (data) => {
       broadcast("subagent_state", data);
       trackSubagentAwake(data);
+      prCards.noteAgent(data.agent_id, data.pull_requests, data.recovered === true);
+      // A worker can finish after its run ended.
+      flushPrCardsWhenIdle();
     });
     target.eventBus.on("mcp_server_state", (data) => broadcast("mcp_server_state", data));
     target.eventBus.on("compaction_start", (data) => broadcast("compaction_start", data));
@@ -3163,6 +3227,8 @@ async function createSession(
   bindSessionEvents(session);
 
   let running = false;
+  // How the latest run ended; a background session reports it as it leaves the list.
+  let lastRunOutcome: RunOutcome | null = null;
   // Closes the window between `/prompt` deciding to start a run and `runAgent`
   // flipping `running` — that stretch awaits, so Node yields inside it. See
   // RunClaim.
@@ -3174,6 +3240,7 @@ async function createSession(
   let runJournalPersistence: Promise<void> = Promise.resolve();
   const runLifecycle = new RunLifecycle(
     (runState) => {
+      if (!running && runState !== "idle") lastRunOutcome = null;
       running = runState !== "idle";
       session.setPhaseLeaseRunState(running ? "running" : "idle");
       if (running) {
@@ -3609,6 +3676,8 @@ async function createSession(
     const cancelled = runLifecycle.isCancellationRequested(generation);
     const settlement = runLifecycle.settle(generation, outcome);
     if (!settlement.settled) return cancelled;
+    // An Autopilot cycle settles as completed even when one of its runs failed.
+    lastRunOutcome = cancelled ? "aborted" : lastRunOutcome === "failed" ? "failed" : outcome;
     // A replacement signal is safe only after the provider-backed owner settled.
     installFreshRunControllers();
     if (cancelled && emitCancelledFallback && !cancelledRunEndGenerations.has(generation)) {
@@ -3683,6 +3752,7 @@ async function createSession(
       }
     } catch (err) {
       if (!runLifecycle.isCancellationRequested(generation)) {
+        lastRunOutcome = "failed";
         broadcastError("error", "run failed", err);
       }
     } finally {
@@ -3728,10 +3798,13 @@ async function createSession(
       // teardown isn't delayed by the network. Broadcasts itself on change.
       void refreshGitHubCounts();
       void repoWatch.ci.refresh();
+      featureMap?.runEnded();
       // Cancellation may have arrived during the workspace refresh above.
       cancelled ||= runLifecycle.isCancellationRequested(generation);
       if (cancelled) outcome = "aborted";
       runLifecycle.recordOutcome(generation, outcome);
+      // Cards for the PRs this run opened go after its reply.
+      flushPrCards();
       // Persist the real run outcome independently of explicit Roadmap status updates.
       if (ownsGeneration) {
         finishOwnedGeneration(generation, false, outcome);
@@ -4039,7 +4112,12 @@ async function createSession(
           recovered: true,
         });
         if (!hasPlanOnlyBoundary(recoverableApproval.content)) {
-          broadcast("session_reset", { planTotal: approvedPlanTotal, recovered: true });
+          broadcast("session_reset", {
+            planTotal: approvedPlanTotal,
+            recovered: true,
+            sessionTitle: session.getSessionPreview() || undefined,
+            sessionPath: session.getState().sessionPath || undefined,
+          });
           broadcast("plan_progress", planProgressPayload());
         }
       })
@@ -4561,7 +4639,8 @@ async function createSession(
     deactivateApprovedPlan();
     injectedAutopilotPrompts = [];
     planGate = new AppSidecarPlanGate(session.getAppMarkers(), persistPlanGateMarker);
-    broadcast("session_reset", {});
+    // The new file comes along, so the sidebar matches this window to it at once.
+    broadcast("session_reset", { sessionPath: session.getState().sessionPath || undefined });
     markTaskInProgress(cwd, task.id, true);
     broadcast("tasks_list", { tasks: loadTasksSync(cwd) });
     broadcast("task_start", { id: task.id, title: task.title });
@@ -4991,6 +5070,7 @@ async function createSession(
       kind: mutation.kind,
       conversationId,
       sessionId,
+      sessionPath: session.getState().sessionPath || undefined,
     });
     broadcast("extras", footerExtras());
   }
@@ -5610,6 +5690,19 @@ async function createSession(
         return;
       }
       const requestedAgent = new URL(url, `http://${host}`).searchParams.get("chatAgent");
+      const pageParams = new URL(url, `http://${host}`).searchParams;
+      const limit = pageParams.get("limit");
+      const query = pageParams.get("q");
+      // A sidebar page (`limit`, optionally a search `q`): coding sessions with `hasMore`.
+      if (!requestedAgent && (limit || query)) {
+        void pageProjectSessions(target, paths.sessionsDir, {
+          limit: Number(limit) || 20,
+          query: query ?? undefined,
+        })
+          .then((page) => json(res, 200, page))
+          .catch(() => json(res, 200, { sessions: [], hasMore: false }));
+        return;
+      }
       // An omitted chatAgent means coding history; chat callers identify one
       // agent or request the combined, recency-sorted "all" listing; the
       // reserved value "motion" lists Motion sessions.
@@ -5857,6 +5950,15 @@ async function createSession(
                   ...(typeof d.error === "string" ? { error: d.error } : {}),
                 },
               });
+            } else if (marker.kind === "pr_card") {
+              const ref = typeof d.url === "string" ? prRefFromUrl(d.url) : null;
+              const after = d.after === "ship" || d.after === "changes" ? d.after : undefined;
+              if (ref)
+                history.push({
+                  role: "assistant",
+                  text: "",
+                  prCard: { ...ref, ...(after ? { after } : {}) },
+                });
             } else if (marker.kind === "interrupted_run") {
               // Rendered as an error row: the run's tools already changed the
               // repo, so the user needs to see it and decide what to do. We
@@ -5973,6 +6075,7 @@ async function createSession(
                 (!msg.provenance && !hook && text.startsWith("[Previous conversation summary]"));
               const hint = userHintByCount.get(nonSystemCount);
               const hintMeta = normalizePromptMeta(hint);
+              const prAnswer = parsePrAnswer(hint?.prAnswer);
               // The typed invocation persisted alongside the prompt is
               // authoritative. Reversing the expanded body only works while the
               // template is byte-identical, and templates drift (edited
@@ -6018,6 +6121,7 @@ async function createSession(
                   // highlight lists are dropped whole rather than rendered.
                   ...(hintMeta?.kenSent === true ? { kenSent: true } : {}),
                   ...(hintMeta?.enhancements ? { enhancements: hintMeta.enhancements } : {}),
+                  ...(prAnswer ? { prAnswer } : {}),
                 });
                 // Live showed the video-capability warning right after the bubble.
                 if (restored.videoWarning) {
@@ -6160,6 +6264,7 @@ async function createSession(
           // of the persisted display hint, so read it beside the normalized meta.
           let scheduled = false;
           let rawLivePreview: unknown;
+          let rawPrAnswer: unknown;
           try {
             const body = JSON.parse(raw) as {
               text?: string;
@@ -6177,6 +6282,10 @@ async function createSession(
               typeof body.meta === "object" && body.meta !== null
                 ? (body.meta as { livePreview?: unknown }).livePreview
                 : undefined;
+            rawPrAnswer =
+              typeof body.meta === "object" && body.meta !== null
+                ? (body.meta as { prAnswer?: unknown }).prAnswer
+                : undefined;
           } catch {
             json(res, 400, { error: "invalid JSON body" });
             return;
@@ -6193,6 +6302,7 @@ async function createSession(
           // Live preview: the agent gets the picked element and short-reply rules,
           // while every transcript shows only the typed words (core/live-preview.ts).
           const typed = text;
+          const prAnswer = parsePrAnswer(rawPrAnswer);
           const livePreviewPrompt = prepareLivePreviewPrompt(typed, rawLivePreview, cwd, attachments);
           text = livePreviewPrompt.text;
           const announceLivePreview = (queued: boolean): void => {
@@ -6252,6 +6362,8 @@ async function createSession(
                 json(res, 409, { error: "workflow_busy", message: busyWorkflowError });
                 return;
               }
+              // Sent from a PR card: that card moves after this run's reply.
+              if (prAnswer) prCards.note(prAnswer.url, prAnswer.answer);
               const handledProgrammatic = await handleAppSidecarProgrammaticExecution({
                 text,
                 attachmentCount: attachments.length,
@@ -6477,6 +6589,7 @@ async function createSession(
               // the command chip.
               if (
                 expandsToTemplate ||
+                prAnswer ||
                 (meta && (meta.kenSent === true || Array.isArray(meta.enhancements)))
               ) {
                 void session
@@ -6488,6 +6601,7 @@ async function createSession(
                       ...(Array.isArray(meta?.enhancements)
                         ? { enhancements: meta.enhancements }
                         : {}),
+                      ...(prAnswer ? { prAnswer } : {}),
                     },
                     1,
                   )
@@ -7608,7 +7722,14 @@ async function createSession(
             operationId: mutation.operationId,
           });
           if (!planOnly) {
-            broadcast("session_reset", { planTotal, operationId: mutation.operationId });
+            // The build keeps the planning conversation's title, and its file comes
+            // along so the sidebar doesn't list the conversation twice until run end.
+            broadcast("session_reset", {
+              planTotal,
+              operationId: mutation.operationId,
+              sessionTitle: session.getSessionPreview() || undefined,
+              sessionPath: session.getState().sessionPath || undefined,
+            });
             broadcast("plan_progress", planProgressPayload());
           }
           json(res, 200, {
@@ -8643,9 +8764,32 @@ async function createSession(
       return;
     }
     if (handleShellRoutes(goalRouteCtx, req, res, url, method)) return;
+    if (handleFeatureMapRoutes(featureMap, req, res, url, method)) return;
+    if (handleBranchRoutes(shipRouteCtx, req, res, url, method)) return;
 
     json(res, 404, { error: "not found" });
   }
+
+  // Upstream's ship key and PR-card status (branch switching stays on the fork's routes).
+  const shipRouteCtx: BranchRouteContext = {
+    gitDir: () => gitCwd,
+    isBusy: () => isAppSidecarSessionBusy(sessionBusyState()),
+    sharedWith: (root) => checkoutSharers(root),
+    onSwitched: (branch, previous) => {
+      for (const peer of gitPeersAt(cwd)) peer.noteBranchChange(previous, branch);
+      void repoWatch.refreshGit().then(() => broadcast("extras", footerExtras()));
+    },
+    othersBusyIn: async () => gitPeersAt(cwd).some((peer) => peer.id !== opts.id && peer.isBusy()),
+    writeCommitMessage: (diff) => session.writeCommitMessage(diff),
+    onPrOpened: (url) => {
+      prCards.note(url);
+      flushPrCardsWhenIdle();
+    },
+    onShipped: (note) => {
+      session.notify("git-ship", note);
+      broadcast("extras", footerExtras());
+    },
+  };
 
   async function dispose(): Promise<void> {
     programmaticChat.dispose();
@@ -8670,6 +8814,7 @@ async function createSession(
     if (tasksPoll) clearTimeout(tasksPoll);
     repoWatchStopped = true;
     repoWatch.unsubscribe();
+    featureMap?.release();
     // Stop the Telegram serve loop + dispose its per-chat sessions.
     if (serveController) await serveController.stop().catch(() => {});
     for (const c of clients) c.res.end();
@@ -8742,6 +8887,17 @@ async function createSession(
       mutations: sessionMutations,
     },
     stopBackgroundProcesses,
+    lastRunOutcome: () => lastRunOutcome,
+    // A window switching away mustn't close a session holding any of these.
+    holdsState: () =>
+      planGate.pending() !== null ||
+      session.getPlanMode() ||
+      approvedPlanPath !== null ||
+      kenLifecycle.running ||
+      asks.pendingRequests.length > 0 ||
+      asks.deferredRequests.length > 0 ||
+      session.getPendingUserShellRunIds().length > 0,
+    awaitsUser: () => planGate.pending() !== null || asks.pendingRequests.length > 0,
     // Includes a Run All sweep between tasks, when no provider run holds the session.
     isBusy: () =>
       sessionWorking() ||

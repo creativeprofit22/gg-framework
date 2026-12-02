@@ -1,9 +1,9 @@
-import { assertProviderExecutionAllowed } from "../core/provider-execution-policy.js";
+import { assertProviderExecutionAllowed } from "@kenkaiiii/gg-engine/internal/core/provider-execution-policy.js";
 import {
   finalizeTaskRun,
   markTaskInProgress,
   type TaskRunSettlement,
-} from "../core/tasks-store.js";
+} from "@kenkaiiii/gg-engine/internal/core/tasks-store.js";
 
 /** Shared by initial task starts and delayed auto-advance, before session/UI mutation. */
 export function admitTerminalTask(

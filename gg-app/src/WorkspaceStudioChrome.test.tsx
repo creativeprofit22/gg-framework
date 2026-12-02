@@ -32,7 +32,10 @@ vi.mock("./useShell", () => ({
 vi.mock("./useSetupReady", () => ({
   useSetupReady: () => ({ folderSet: true, providerConnected: true, ready: true, checked: true }),
 }));
-vi.mock("./update", () => ({ useAppUpdate: () => ({ version: null, phase: "idle" }) }));
+const appUpdate = vi.hoisted(() => ({
+  current: { version: null, phase: "idle" } as Record<string, unknown>,
+}));
+vi.mock("./update", () => ({ useAppUpdate: () => appUpdate.current }));
 vi.mock("./useWindowSessions", () => ({
   useSidebarProjects: () => ({ projects: [], windows: [], loading: false, reload: vi.fn() }),
   useModeList: () => ({ rows: [], loading: false, error: null }),
@@ -145,5 +148,22 @@ describe("WorkspaceStudioChrome sidebar routing", () => {
     expect(panes["pane-2"].newSession).toHaveBeenCalled();
     expect(panes["pane-2"].openSettings).toHaveBeenCalled();
     expect(panes.primary.showEntry).not.toHaveBeenCalled();
+  });
+});
+
+// Local Fork: the sidebar's update foot never appears under the fork identity.
+describe("WorkspaceStudioChrome update foot", () => {
+  afterEach(() => {
+    appUpdate.current = { version: null, phase: "idle" };
+  });
+
+  it.each(["available", "installing"])("stays hidden for a Local Fork build (%s)", (phase) => {
+    appUpdate.current = { version: "9.9.9", phase, progress: 0, localPatched: true };
+    expect(renderChrome("primary").sidebar.footer).toBeUndefined();
+  });
+
+  it("still shows on upstream's identity", () => {
+    appUpdate.current = { version: "9.9.9", phase: "available", progress: 0, localPatched: false };
+    expect(renderChrome("primary").sidebar.footer).toBeTruthy();
   });
 });

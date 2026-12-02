@@ -1,11 +1,11 @@
 import { afterEach, describe, expect, it, vi } from "vitest";
 import { z } from "zod";
 import { randomUUID } from "node:crypto";
-import { projectDiscovery } from "./discovery-projection.js";
-import { createWebFetchTool } from "../../tools/web-fetch.js";
-import { executeAdvisoryTool } from "./advisory-tools.js";
+import { projectDiscovery } from "@kenkaiiii/gg-engine/internal/core/programmatic/discovery-projection.js";
+import { createWebFetchTool } from "@kenkaiiii/gg-engine/internal/tools/web-fetch.js";
+import { executeAdvisoryTool } from "@kenkaiiii/gg-engine/internal/core/programmatic/advisory-tools.js";
 import { renderTerminalProgrammaticAssessment } from "../../ui/hooks/terminal-programmatic-presentation.js";
-import type { ProgrammaticAssessmentOutcome } from "./assessment.js";
+import type { ProgrammaticAssessmentOutcome } from "@kenkaiiii/gg-engine/internal/core/programmatic/assessment.js";
 
 import {
   AdvisoryEvidence,
@@ -16,10 +16,16 @@ import {
   plainToolLimitation,
   renderAdvisoryResult,
   renderAdvisorySummary,
-} from "./advisory.js";
-import { inventoryV1Schema, programmaticAssessmentResultV2Schema } from "./contracts.js";
-import { detectProgrammaticItemFamilies } from "./item-families.js";
-import { projectAdvisoryCommands, type CommandDiscovery } from "../command-discovery.js";
+} from "@kenkaiiii/gg-engine/internal/core/programmatic/advisory.js";
+import {
+  inventoryV1Schema,
+  programmaticAssessmentResultV2Schema,
+} from "@kenkaiiii/gg-engine/internal/core/programmatic/contracts.js";
+import { detectProgrammaticItemFamilies } from "@kenkaiiii/gg-engine/internal/core/programmatic/item-families.js";
+import {
+  projectAdvisoryCommands,
+  type CommandDiscovery,
+} from "@kenkaiiii/gg-engine/internal/core/command-discovery.js";
 
 afterEach(() => {
   vi.unstubAllGlobals();
@@ -526,7 +532,7 @@ describe("host fetch provenance", () => {
     },
   );
   it.each(["missing", "success"])("distinguishes PDF extraction %s", async (mode) => {
-    const pdf = await import("../../tools/pdf-extract.js");
+    const pdf = await import("@kenkaiiii/gg-engine/internal/tools/pdf-extract.js");
     const extract = vi.spyOn(pdf, "extractPdfText");
     if (mode === "missing") extract.mockRejectedValue(new pdf.PdfExtractorUnavailable("missing"));
     else extract.mockResolvedValue({ text: "PDF source", pages: 1 });

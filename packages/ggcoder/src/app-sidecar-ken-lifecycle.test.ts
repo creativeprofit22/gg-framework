@@ -14,10 +14,10 @@ import {
   AppSidecarSessionMutationCoordinator,
   runAppSidecarNewSessionMutation,
 } from "./app-sidecar-session-mutation.js";
-import { useFakeHome } from "./test-support/fake-home.js";
-import { canonicalProjectKey } from "./project-notes-repository.js";
+import { useFakeHome } from "@kenkaiiii/gg-engine/internal/test-support/fake-home.js";
+import { canonicalProjectKey } from "@kenkaiiii/gg-engine/internal/project-notes-repository.js";
 import type * as GgAgentModule from "@kenkaiiii/gg-agent";
-import type * as ModelRegistryModule from "./core/model-registry.js";
+import type * as ModelRegistryModule from "@kenkaiiii/gg-engine/internal/core/model-registry.js";
 
 vi.mock("@kenkaiiii/gg-agent", async () => ({
   ...(await vi.importActual<typeof GgAgentModule>("@kenkaiiii/gg-agent")),
@@ -26,12 +26,14 @@ vi.mock("@kenkaiiii/gg-agent", async () => ({
   }),
 }));
 const sourceModelRegistry = new URL("../../gg-core/src/model-registry.ts", import.meta.url).href;
-vi.doMock("./core/model-registry.js", async () => ({
-  ...(await vi.importActual<typeof ModelRegistryModule>("./core/model-registry.js")),
+vi.doMock("@kenkaiiii/gg-engine/internal/core/model-registry.js", async () => ({
+  ...(await vi.importActual<typeof ModelRegistryModule>(
+    "@kenkaiiii/gg-engine/internal/core/model-registry.js",
+  )),
   ...(await import(sourceModelRegistry)),
 }));
 // Cold core dependency loading belongs to module collection, not a timed test.
-const { AgentSession } = await import("./core/agent-session.js");
+const { AgentSession } = await import("@kenkaiiii/gg-engine/internal/core/agent-session.js");
 
 function deferred<T = void>() {
   let resolve!: (value: T | PromiseLike<T>) => void;

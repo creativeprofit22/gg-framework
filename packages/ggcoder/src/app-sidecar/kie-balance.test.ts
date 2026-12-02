@@ -5,11 +5,11 @@ import {
   kieOk,
   startFakeKie,
   type FakeKieServer,
-} from "../media/kie/fake-kie-server.fixtures.js";
+} from "@kenkaiiii/gg-engine/internal/media/kie/fake-kie-server.fixtures.js";
 import { createKieBalanceService, type KieBalanceAuth } from "./kie-balance.js";
-import { log } from "../core/logger.js";
+import { log } from "@kenkaiiii/gg-engine/internal/core/logger.js";
 
-vi.mock("../core/logger.js", () => ({ log: vi.fn() }));
+vi.mock("@kenkaiiii/gg-engine/internal/core/logger.js", () => ({ log: vi.fn() }));
 
 // Built at runtime so it never looks like a real key in the source.
 const KEY = ["kie", "fake", "key"].join("-") + "-0123456789abcdef";

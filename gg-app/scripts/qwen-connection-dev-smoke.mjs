@@ -299,7 +299,7 @@ export async function run() {
       // Recovery must resume durable sessions, not freshly-created blank targets
       // whose restore descriptor deliberately has no session path.
       const { SessionManager } = await import(
-        pathToFileURL(join(workspace, "packages/ggcoder/dist/core/session-manager.js")).href
+        pathToFileURL(join(workspace, "packages/gg-engine/dist/core/session-manager.js")).href
       );
       const sessions = new SessionManager(join(agentDir, "sessions"));
       paths.sessions = await Promise.all(

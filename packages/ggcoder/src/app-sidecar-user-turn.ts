@@ -1,5 +1,5 @@
 import type { Message } from "@kenkaiiii/gg-ai";
-import type { AutopilotCycleOutcome } from "./core/autopilot-cycle.js";
+import type { AutopilotCycleOutcome } from "@kenkaiiii/gg-engine/internal/core/autopilot-cycle.js";
 
 import {
   countAssistantMessages,
@@ -7,7 +7,7 @@ import {
   isMechanicalOnlyTurn,
   shouldStartAutopilotCycle,
   type AutopilotGateInput,
-} from "./core/autopilot-gate.js";
+} from "@kenkaiiii/gg-engine/internal/core/autopilot-gate.js";
 
 export type UserTurnOutcome = AutopilotCycleOutcome | "no-review";
 

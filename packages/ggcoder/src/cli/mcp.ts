@@ -1,6 +1,11 @@
 import chalk from "chalk";
-import { ensureAppDirs, loadSavedSettings, projectScopeAllowed } from "../config.js";
-import { initLogger, log, closeLogger } from "../core/logger.js";
+import {
+  ensureAppDirs,
+  loadSavedSettings,
+  projectScopeAllowed,
+} from "@kenkaiiii/gg-engine/internal/config.js";
+import { initLogger } from "@kenkaiiii/gg-engine/internal/core/logger.js";
+import { log, closeLogger } from "@kenkaiiii/gg-core";
 import {
   MCPClientManager,
   loadServers,
@@ -18,7 +23,7 @@ import {
   type MCPScope,
   type MCPServerConfig,
   type ScopedServer,
-} from "../core/mcp/index.js";
+} from "@kenkaiiii/gg-engine/internal/core/mcp/index.js";
 import {
   renderMcpDashboard,
   renderScopeSelector,

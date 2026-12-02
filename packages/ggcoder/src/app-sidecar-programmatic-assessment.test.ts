@@ -3,14 +3,14 @@ import os from "node:os";
 import path from "node:path";
 import { afterEach, beforeEach, expect, it, vi } from "vitest";
 import { stream, StreamResult, type ToolCall } from "@kenkaiiii/gg-ai";
-import { AgentSession } from "./core/agent-session.js";
-import { AuthStorage, NotLoggedInError } from "./core/auth-storage.js";
-import { RunClaim } from "./core/run-claim.js";
+import { AgentSession } from "@kenkaiiii/gg-engine/internal/core/agent-session.js";
+import { AuthStorage, NotLoggedInError } from "@kenkaiiii/gg-engine/internal/core/auth-storage.js";
+import { RunClaim } from "@kenkaiiii/gg-engine/internal/core/run-claim.js";
 import {
   isProgrammaticAssessmentEvent,
   type ProgrammaticAssessmentEvent,
 } from "@kenkaiiii/gg-core/programmatic-assessment-contract";
-import { useFakeHome } from "./test-support/fake-home.js";
+import { useFakeHome } from "@kenkaiiii/gg-engine/internal/test-support/fake-home.js";
 import {
   AppSidecarProgrammaticChat,
   bindProgrammaticAssessmentEvents,
@@ -19,8 +19,8 @@ import {
 import {
   buildProgrammaticProfileProposal,
   persistProgrammaticProfile,
-} from "./core/programmatic/profile.js";
-import { readProgrammaticChatReport } from "./core/programmatic/lifecycle.js";
+} from "@kenkaiiii/gg-engine/internal/core/programmatic/profile.js";
+import { readProgrammaticChatReport } from "@kenkaiiii/gg-engine/internal/core/programmatic/lifecycle.js";
 
 // Real session/tool loop and filesystem owners; only network provider streaming is scripted.
 vi.mock("@kenkaiiii/gg-ai", async (original) => ({

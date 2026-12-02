@@ -2,7 +2,7 @@
   "name": "gg-app",
   "private": true,
   "license": "AGPL-3.0-only",
-  "version": "0.124.0",
+  "version": "0.130.1",
   "description": "GG Coder desktop app: Tauri + React workspace for code, chat and motion agents",
   "type": "module",
   "scripts": {
@@ -60,6 +60,7 @@
     "@tauri-apps/plugin-dialog": "^2.7.3",
     "@tauri-apps/plugin-fs": "2.5.2",
     "@tauri-apps/plugin-log": "^2.9.2",
+    "@tauri-apps/plugin-notification": "2.4.0",
     "@tauri-apps/plugin-opener": "^2",
     "@tauri-apps/plugin-process": "^2.3.1",
     "@tauri-apps/plugin-updater": "^2.11.0",
@@ -75,6 +76,8 @@
   },
   "devDependencies": {
     "@eslint/js": "^10.0.1",
+    "@kenkaiiii/gg-engine": "workspace:*",
+    "@kenkaiiii/gg-protocol": "workspace:*",
     "@tauri-apps/cli": "^2",
     "@testing-library/react": "^16.3.3",
     "@types/node": "^25.6.0",

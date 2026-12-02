@@ -2,20 +2,20 @@ import fs from "node:fs/promises";
 import os from "node:os";
 import path from "node:path";
 import { afterEach, describe, expect, it, vi } from "vitest";
-import { discoverCommands } from "../command-discovery.js";
-import { parseSkillFile } from "../skills.js";
-import { sha256 } from "../tauri-package/paths.js";
-import { getAppPaths } from "../../config.js";
+import { discoverCommands } from "@kenkaiiii/gg-engine/internal/core/command-discovery.js";
+import { parseSkillFile } from "@kenkaiiii/gg-engine/internal/core/skills.js";
+import { sha256 } from "@kenkaiiii/gg-engine/internal/core/tauri-package/paths.js";
+import { getAppPaths } from "@kenkaiiii/gg-engine/internal/config.js";
 import { DESKTOP_COMMAND_DISCOVERY_OPTIONS } from "../../app-sidecar-command-listing.js";
-import { useFakeHome } from "../../test-support/fake-home.js";
+import { useFakeHome } from "@kenkaiiii/gg-engine/internal/test-support/fake-home.js";
 import {
   CommandCreationReview,
   inspectCommandCreation,
   publishReviewedCommand,
   type CommandCreationReviewer,
   type CommandInspectionOptions,
-} from "./command-creation.js";
-import { FAMILY_GENERATOR_HELPER_SOURCE } from "./family-generator.js";
+} from "@kenkaiiii/gg-engine/internal/core/programmatic/command-creation.js";
+import { FAMILY_GENERATOR_HELPER_SOURCE } from "@kenkaiiii/gg-engine/internal/core/programmatic/family-generator.js";
 
 const roots: string[] = [];
 let restoreHome: (() => void) | undefined;

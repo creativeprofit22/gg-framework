@@ -20,7 +20,7 @@ import {
   type ProjectNotesRepository,
   type ProjectNotesSnapshot,
   type ProjectNotesUnsupportedFormat,
-} from "./project-notes-repository.js";
+} from "@kenkaiiii/gg-engine/internal/project-notes-repository.js";
 
 export const REMINDER_BACKGROUND_GRACE_MS = 750;
 export const REMINDER_LEASE_TTL_MS = 15_000;

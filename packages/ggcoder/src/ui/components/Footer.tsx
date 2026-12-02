@@ -7,7 +7,7 @@ import {
 } from "@kenkaiiii/gg-ai/qwen-cloud-policy";
 import { useTheme } from "../theme/theme.js";
 import { useTerminalSize } from "../hooks/useTerminalSize.js";
-import { getContextWindow, type ContextWindowOptions } from "../../core/model-registry.js";
+import { getContextWindow, type ContextWindowOptions } from "@kenkaiiii/gg-core";
 import { PARTIAL_BLOCKS, LIGHT_SHADE } from "../constants/figures.js";
 import { useFocusedAnimation, useReducedMotion } from "./AnimationContext.js";
 

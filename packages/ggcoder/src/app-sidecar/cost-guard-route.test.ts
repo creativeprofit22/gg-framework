@@ -5,7 +5,7 @@ import path from "node:path";
 import { Readable } from "node:stream";
 import { afterEach, beforeEach, describe, expect, it, vi } from "vitest";
 import type { MediaCostGuardView } from "@kenkaiiii/gg-core/media";
-import { recordSpending } from "../media/spending-ledger.js";
+import { recordSpending } from "@kenkaiiii/gg-engine/internal/media/spending-ledger.js";
 import {
   COST_GUARD_CRASH_MESSAGE,
   COST_GUARD_ERROR_DISPLAY,

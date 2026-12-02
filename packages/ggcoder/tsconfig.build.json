@@ -14,6 +14,8 @@
 {
   "extends": "./tsconfig.json",
   "compilerOptions": {
+    // Builds resolve other workspace packages through their dist, not their src.
+    "customConditions": [],
     "declarationMap": false
   },
   "exclude": [

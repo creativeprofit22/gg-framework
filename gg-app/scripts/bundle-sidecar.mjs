@@ -36,7 +36,7 @@ const sidecarEntry = join(repoRoot, "packages", "ggcoder", "dist", "app-sidecar.
 const outDir = join(here, "..", "src-tauri", "sidecar");
 const outFile = join(outDir, "app-sidecar.mjs");
 const nodeModulesOut = join(outDir, "node_modules");
-const bundledSkillsSource = join(repoRoot, "packages", "ggcoder", "assets", "skills");
+const bundledSkillsSource = join(repoRoot, "packages", "gg-engine", "assets", "skills");
 // Motion mode's runtime bundle (authored skills + launcher). Kept apart from
 // `skills/` so its skills never enter coder or chat discovery.
 const motionBundleSource = join(repoRoot, "packages", "ggcoder", "assets", "motion");
@@ -98,12 +98,22 @@ const RUNTIME_PEERS = {
   "@anthropic-ai/claude-agent-sdk": ["zod"],
 };
 
-// require resolver anchored at the ggcoder package, where these deps live.
-const ggcoderRequire = createRequire(join(repoRoot, "packages", "ggcoder", "package.json"));
+// Externals are declared by gg-engine (the engine's runtime deps) or ggcoder
+// (Motion's hyperframes); resolve each from the package that declares it.
+const ggcoderRoot = join(repoRoot, "packages", "ggcoder");
+const engineRoot = join(repoRoot, "packages", "gg-engine");
+const ggcoderRequire = createRequire(join(ggcoderRoot, "package.json"));
+const engineRequire = createRequire(join(engineRoot, "package.json"));
+const enginePkg = JSON.parse(readFileSync(join(engineRoot, "package.json"), "utf8"));
+const ENGINE_DEPS = new Set([
+  ...Object.keys(enginePkg.dependencies ?? {}),
+  ...Object.keys(enginePkg.optionalDependencies ?? {}),
+]);
 
 // Candidate node_modules roots to scan directly when `require.resolve` is
 // blocked by a package's `exports` map (which often hides ./package.json).
 const NM_ROOTS = [
+  join(repoRoot, "packages", "gg-engine", "node_modules"),
   join(repoRoot, "packages", "ggcoder", "node_modules"),
   join(repoRoot, "packages", "gg-ai", "node_modules"),
   join(repoRoot, "node_modules"),
@@ -628,11 +638,21 @@ export function planDependencyCopy(
   fromRequire,
   fromDir,
   copied,
-  { destination = nodeModulesOut, platform = process.platform, arch = process.arch } = {},
+  {
+    destination = nodeModulesOut,
+    platform = process.platform,
+    arch = process.arch,
+    sourceFor = () => null,
+  } = {},
 ) {
   const jobs = [];
   for (const name of names) {
-    planPackageCopy(name, fromRequire, fromDir, copied, jobs, { destination, platform, arch });
+    const source = sourceFor(name) ?? { fromRequire, fromDir };
+    planPackageCopy(name, source.fromRequire, source.fromDir, copied, jobs, {
+      destination,
+      platform,
+      arch,
+    });
   }
   const directories = [];
   const files = [];
@@ -1642,10 +1662,12 @@ async function main(argv) {
       });
 
       const copied = new Set();
-      const ggcoderRoot = join(repoRoot, "packages", "ggcoder");
       const copyStartedAt = Date.now();
       const plan = planDependencyCopy(EXTERNAL, ggcoderRequire, ggcoderRoot, copied, {
         destination: stagedNodeModulesOut,
+        // Externals gg-engine declares resolve from it; the rest (Motion's) from ggcoder.
+        sourceFor: (name) =>
+          ENGINE_DEPS.has(name) ? { fromRequire: engineRequire, fromDir: engineRoot } : null,
       });
       const freshStage = async (directory, planned) => {
         const copiedFiles = await copyPlannedFiles(planned);

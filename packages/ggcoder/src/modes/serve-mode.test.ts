@@ -3,16 +3,16 @@ import os from "node:os";
 import path from "node:path";
 import { afterEach, beforeEach, expect, it, vi } from "vitest";
 import { stream, StreamResult } from "@kenkaiiii/gg-ai";
-import { AgentSession } from "../core/agent-session.js";
-import { expandPromptCommand } from "../core/prompt-command-expansion.js";
-import type * as AgentSessionModule from "../core/agent-session.js";
-import { AuthStorage } from "../core/auth-storage.js";
-import { TelegramBot, type TelegramMessage } from "../core/telegram.js";
-import { useFakeHome } from "../test-support/fake-home.js";
+import { AgentSession } from "@kenkaiiii/gg-engine/internal/core/agent-session.js";
+import { expandPromptCommand } from "@kenkaiiii/gg-engine/internal/core/prompt-command-expansion.js";
+import type * as AgentSessionModule from "@kenkaiiii/gg-engine/internal/core/agent-session.js";
+import { AuthStorage } from "@kenkaiiii/gg-engine/internal/core/auth-storage.js";
+import { TelegramBot, type TelegramMessage } from "@kenkaiiii/gg-engine/internal/core/telegram.js";
+import { useFakeHome } from "@kenkaiiii/gg-engine/internal/test-support/fake-home.js";
 import {
   buildProgrammaticProfileProposal,
   persistProgrammaticProfile,
-} from "../core/programmatic/profile.js";
+} from "@kenkaiiii/gg-engine/internal/core/programmatic/profile.js";
 import { startServeMode, type ServeController } from "./serve-mode.js";
 
 // Keep the actual serve handler, command resolution and agent loop. Only replace
@@ -21,7 +21,7 @@ vi.mock("@kenkaiiii/gg-ai", async (importOriginal) => ({
   ...(await importOriginal<Record<string, unknown>>()),
   stream: vi.fn(),
 }));
-vi.mock("../core/agent-session.js", async (importOriginal) => {
+vi.mock("@kenkaiiii/gg-engine/internal/core/agent-session.js", async (importOriginal) => {
   const actual = await importOriginal<typeof AgentSessionModule>();
   return {
     ...actual,
@@ -32,8 +32,13 @@ vi.mock("../core/agent-session.js", async (importOriginal) => {
     },
   };
 });
-vi.mock("../core/telegram-config.js", () => ({ verifyBotToken: async () => ({ ok: true }) }));
-vi.mock("../core/logger.js", () => ({ log: vi.fn(), closeLogger: vi.fn() }));
+vi.mock("@kenkaiiii/gg-engine/internal/core/telegram-config.js", () => ({
+  verifyBotToken: async () => ({ ok: true }),
+}));
+vi.mock("@kenkaiiii/gg-engine/internal/core/logger.js", () => ({
+  log: vi.fn(),
+  closeLogger: vi.fn(),
+}));
 
 let cwd: string;
 let restore: () => void;

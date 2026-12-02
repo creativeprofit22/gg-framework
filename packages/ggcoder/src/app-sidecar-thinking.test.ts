@@ -1,14 +1,14 @@
 import { afterEach, describe, expect, it, vi } from "vitest";
 import { stream } from "@kenkaiiii/gg-ai";
 import { MODELS } from "@kenkaiiii/gg-core/models";
-import type { AzureOpenAIEnvironment } from "./core/auth-storage.js";
-import { registerConfiguredAzureModel } from "./core/model-registry.js";
+import type { AzureOpenAIEnvironment } from "@kenkaiiii/gg-engine/internal/core/auth-storage.js";
+import { registerConfiguredAzureModel } from "@kenkaiiii/gg-engine/internal/core/model-registry.js";
 import {
   clampThinkingLevel,
   getNextThinkingLevel,
   getSupportedThinkingLevels,
   resolveInitialThinkingLevel,
-} from "./core/thinking-level.js";
+} from "@kenkaiiii/gg-engine/internal/core/thinking-level.js";
 
 const environment: AzureOpenAIEnvironment = {
   AZURE_OPENAI_API_KEY: "azure-test-secret",

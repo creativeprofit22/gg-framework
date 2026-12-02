@@ -1,9 +1,9 @@
 import { randomUUID } from "node:crypto";
-import type { AgentSession } from "./core/agent-session.js";
-import { captureSidecarError } from "./core/sidecar-error-reporter.js";
+import type { AgentSession } from "@kenkaiiii/gg-engine/internal/core/agent-session.js";
+import { captureSidecarError } from "@kenkaiiii/gg-engine/internal/core/sidecar-error-reporter.js";
 import type { AppSidecarPhaseBindingService } from "./app-sidecar-phase-binding.js";
 import { recordRoadmapDurabilityDiagnostic } from "./app-sidecar-roadmap-daemon.js";
-import type { ProjectNotesRepository } from "./project-notes-repository.js";
+import type { ProjectNotesRepository } from "@kenkaiiii/gg-engine/internal/project-notes-repository.js";
 import { PHASE_LEASE_RENEW_INTERVAL_MS } from "./roadmap-phase-lease-repository.js";
 
 /**

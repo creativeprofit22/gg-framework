@@ -1,4 +1,4 @@
-import type { ProcessManager } from "../core/process-manager.js";
+import type { ProcessManager } from "@kenkaiiii/gg-engine/internal/core/process-manager.js";
 import type { CompletedItem } from "./app-items.js";
 import { killTask } from "./stores/taskbar-store.js";
 

@@ -22,7 +22,7 @@ import {
   type ProjectNotesRoadmapBlockerResolutionRequest,
   type ProjectNotesSaveOutcome,
   type ProjectNotesSnapshot,
-} from "./project-notes-repository.js";
+} from "@kenkaiiii/gg-engine/internal/project-notes-repository.js";
 
 export const NOTES_REQUEST_BODY_MAX_BYTES = 4 * 1024 * 1024;
 

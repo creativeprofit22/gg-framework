@@ -2,7 +2,7 @@ import type http from "node:http";
 import { Readable } from "node:stream";
 import { describe, expect, it, vi } from "vitest";
 import type { MediaBalanceSnapshot } from "@kenkaiiii/gg-core/media";
-import { KieApiError } from "../media/kie/errors.js";
+import { KieApiError } from "@kenkaiiii/gg-engine/internal/media/kie/errors.js";
 import type { KieBalanceService } from "./kie-balance.js";
 import {
   KIE_KEY_CRASH_MESSAGE,

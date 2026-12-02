@@ -2,7 +2,7 @@ import {
   buildLivePreviewPrompt,
   livePreviewChip,
   parseLivePreviewMeta,
-} from "./core/live-preview.js";
+} from "@kenkaiiii/gg-engine/internal/core/live-preview.js";
 
 export interface LivePreviewAnnouncement {
   text: string;

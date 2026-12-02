@@ -1,7 +1,7 @@
 import { notesSessionLinksEqual, type NotesSessionLink } from "@kenkaiiii/gg-core/project-notes";
 import { agentPhaseStartRefusal } from "@kenkaiiii/gg-core/roadmap-phase-dependencies";
-import type { ProjectNotesRepository } from "./project-notes-repository.js";
-import type { RoadmapBindPrerequisitesUnfinished } from "./tools/roadmap-bind.js";
+import type { ProjectNotesRepository } from "@kenkaiiii/gg-engine/internal/project-notes-repository.js";
+import type { RoadmapBindPrerequisitesUnfinished } from "@kenkaiiii/gg-engine/internal/tools/roadmap-bind.js";
 
 /**
  * "attach": roadmap_bind bind/rebind/acquire/takeover.

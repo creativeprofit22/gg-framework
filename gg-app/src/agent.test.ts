@@ -1,7 +1,7 @@
 /// <reference lib="es2022.array" />
 // The real daemon renderer executes under Node and uses Array.at; this test imports its source.
 import { beforeEach, describe, expect, it, vi } from "vitest";
-import { renderContinuationPrompt } from "../../packages/ggcoder/src/core/continuation-handoff";
+import { renderContinuationPrompt } from "../../packages/gg-engine/src/core/continuation-handoff";
 
 const { invoke } = vi.hoisted(() => ({ invoke: vi.fn() }));
 vi.mock("@tauri-apps/api/core", () => ({ invoke }));

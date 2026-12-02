@@ -39,7 +39,8 @@ import { CommandPalette } from "./CommandPalette";
 import { autosizeComposer } from "./composer-autosize";
 import { sendKeyAction } from "./send-key";
 import { LivePreviewPanel } from "./LivePreviewPanel";
-import { livePreviewAvailable, START_DEV_SERVER_PROMPT } from "./livePreviewAvailable";
+import { livePreviewAvailable } from "./livePreviewAvailable";
+import { previewStart } from "./preview-start";
 import { useLivePreview } from "./useLivePreview";
 import { chatTitle, firstPromptTitle, firstUserPrompt } from "./chat-title";
 import { createPortal } from "react-dom";
@@ -113,7 +114,18 @@ import {
   type WindowSessionMode,
   reportWindowSession,
   isMissingPaneError,
+  type PrAnswer,
+  type PrRef,
+  type PreviewStack,
+  openUrl,
 } from "./agent";
+import { ShipButton, shippedToast } from "./GitShipModal";
+import { FeatureMapPanel } from "./FeatureMapPanel";
+import { useFeatureMap } from "./useFeatureMap";
+import { useSessionAttachments } from "./session-attachments";
+import { changesReply, latestPrCards, prCardAnswers, prCardItem, shipReply } from "./pr-card";
+import { PrCard } from "./PrCard";
+import { planOutcomes } from "./plan-outcome";
 import { createSafeTauriUnlisten, type SafeTauriUnlisten } from "./tauri-listener";
 import { ActivityBar } from "./ActivityBar";
 import { KenActivityBar } from "./KenActivityBar";
@@ -206,7 +218,13 @@ import { Toaster } from "./Toaster";
 import { RankBadge } from "./RankBadge";
 import { ScorecardPanel } from "./Scorecard";
 import { ProjectHealthPanel } from "./ProjectHealthBadge";
-import { DeckMenu, TitleBarActions, type LiveKeyState } from "./WorkspaceHeaderActions";
+import {
+  DeckMenu,
+  LiveKey,
+  MapKey,
+  TitleBarActions,
+  type LiveKeyState,
+} from "./WorkspaceHeaderActions";
 import { Deck, type DeckPanelId } from "./Deck";
 import { ContextMeter } from "./ContextMeter";
 import "./Deck.css";
@@ -453,8 +471,13 @@ export type Item =
       // Coder" label in Ken's color (like a slash command shows `/name`), instead
       // of the full prompt body that was actually sent to GG Coder.
       kenSent?: boolean;
+      // Sent from a PR card's Ship it / Request changes: the card it answered.
+      prAnswer?: PrAnswer;
     }
   | { kind: "assistant"; id: number; text: string }
+  // A PR the agent opened or found: shown after the run's reply, with Ship it /
+  // Request changes. `after` marks the card that moved past the run its answer started.
+  | { kind: "pr_card"; id: number; pr: PrRef; after?: "ship" | "changes" }
   // Ken Kai (mentor agent) reply — magenta-tinted bubble + "Ken Kai" badge,
   // streamed from the ken_* SSE events. Never mistaken for GG Coder.
   | { kind: "ken"; id: number; text: string }
@@ -615,8 +638,8 @@ export interface PaneInputActions {
   openSession: (target: PaneSessionTarget) => Promise<void>;
   /** A fresh session in this pane, in `cwd` or the pane's current project. */
   newSession: (cwd?: string) => void;
-  /** The pane's home, or that mode's session picker. */
-  showEntry: (entry: PaneEntry) => void;
+  /** The pane's home, or that mode's session picker (on `project`'s sessions when given). */
+  showEntry: (entry: PaneEntry, project?: string) => void;
   openSettings: (tab?: string) => void;
   /** Before this pane's own session is deleted: move off it. */
   leaveSession: () => Promise<void>;
@@ -1183,6 +1206,9 @@ export function AgentPane(props: AgentPaneProps): React.ReactElement {
   // Approval-time count kept only as a compatibility fallback for an older
   // sidecar whose session_reset has no canonical live-file total.
   const pendingPlanTotalRef = useRef<number | null>(null);
+  // Upstream seeds the fresh transcript with an Accept's decision row; the Local
+  // Fork's durable approval reports "Plan accepted" itself, so this stays empty.
+  const pendingPlanDecisionRef = useRef<PlanDecision | null>(null);
   const [isThinking, setIsThinking] = useState(false);
   const [thinkingStartTs, setThinkingStartTs] = useState<number | null>(null);
   const [thinkingAccumMs, setThinkingAccumMs] = useState(0);
@@ -2437,6 +2463,7 @@ export function AgentPane(props: AgentPaneProps): React.ReactElement {
       planTotalRef,
       planReviewPathRef,
       pendingPlanTotalRef,
+      pendingPlanDecisionRef,
       stickToBottomRef,
       liveText,
       onSessionReset: onAuthoritativeSessionReset,
@@ -2668,6 +2695,7 @@ export function AgentPane(props: AgentPaneProps): React.ReactElement {
                     body: h.autopilot.body,
                     copySeed: h.autopilot.copySeed,
                   };
+                if (h.prCard) return prCardItem(h.prCard, nextId());
                 if (h.role !== "user") return { kind: h.role, id: nextId(), text: h.text };
                 // App-button prompts (e.g. "Initialize Git") were shown live as a
                 // friendly shimmer label, not the expanded body. The label is
@@ -2691,11 +2719,14 @@ export function AgentPane(props: AgentPaneProps): React.ReactElement {
                   ...(h.enhancements && h.enhancements.length > 0
                     ? { enhancements: h.enhancements }
                     : {}),
+                  ...(h.prAnswer ? { prAnswer: h.prAnswer } : {}),
                 };
               }),
             ),
           ),
         );
+        // The same PR opened again in a later run keeps only its newest card.
+        setItems(latestPrCards);
       }
       if (st?.conversationId && st.sessionId && unresolvedSessionResetRef.current === unresolved) {
         if (unresolved?.operationId)
@@ -3589,10 +3620,18 @@ export function AgentPane(props: AgentPaneProps): React.ReactElement {
     return true;
   }
 
+  // The ship key's "Ask GG to fix": a failed or blocked commit/push goes to
+  // the agent the same way, leaving the draft alone.
+  function askAgentFromGit(prompt: string, label: string): boolean {
+    if (!submitText(prompt, label, { keepInput: true })) return false;
+    setDeckPanel(null);
+    return true;
+  }
+
   function submitText(
     text: string,
     label?: string,
-    opts?: { keepInput?: boolean; onError?: (error: unknown) => void },
+    opts?: { keepInput?: boolean; prAnswer?: PrAnswer; onError?: (error: unknown) => void },
   ): boolean {
     // The receipt promise never rejects; failures are reported inside it.
     return dispatchText(text, label, opts) !== null;
@@ -3607,7 +3646,12 @@ export function AgentPane(props: AgentPaneProps): React.ReactElement {
   function dispatchText(
     text: string,
     label?: string,
-    opts?: { keepInput?: boolean; onError?: (error: unknown) => void; followsPrompt?: boolean },
+    opts?: {
+      keepInput?: boolean;
+      prAnswer?: PrAnswer;
+      onError?: (error: unknown) => void;
+      followsPrompt?: boolean;
+    },
   ): Promise<boolean> | null {
     if (blockUnconfirmedSession() || sessionMutationLockRef.current) return null;
     // A pending plan is the only operation that can move this session forward.
@@ -3630,11 +3674,14 @@ export function AgentPane(props: AgentPaneProps): React.ReactElement {
       text: trimmed,
       command: label !== undefined || isWorkflowCommand(trimmed),
       ...(label !== undefined ? { label } : {}),
+      ...(opts?.prAnswer ? { prAnswer: opts.prAnswer } : {}),
     };
     const isCurrent = capturePromptSession();
     const acceptComposer = opts?.keepInput ? () => {} : captureComposerAcceptance(false);
     if (!queued) endStreamingText();
-    return sendPrompt(trimmed)
+    return (
+      opts?.prAnswer ? sendPrompt(trimmed, [], { prAnswer: opts.prAnswer }) : sendPrompt(trimmed)
+    )
       .then((submission) => {
         if (!isCurrent()) return false;
         acceptComposer();
@@ -3735,6 +3782,17 @@ export function AgentPane(props: AgentPaneProps): React.ReactElement {
     input,
     setInput,
   );
+  // Staged attachments ride with the pane's session too, so switching away and back keeps them.
+  useSessionAttachments(
+    needsProject || !state
+      ? null
+      : draftKey(
+          { ...state, sessionPath: state.sessionPath ?? undefined },
+          `${windowLabel}:${paneId}`,
+        ),
+    attachments,
+    setAttachments,
+  );
 
   // Local Fork: each pane keeps its own session's unread mark: read while it
   // shows here and the window has focus, unread when its run ends unwatched.
@@ -3755,15 +3813,18 @@ export function AgentPane(props: AgentPaneProps): React.ReactElement {
   const openQuestion = items.some(
     (item) => item.kind === "ask" && !item.sent && !item.cancelled && !item.deferred,
   );
-  const selfStatus: SessionStatus = running
-    ? "run"
-    : openQuestion || planReview !== null
+  // A question blocks the run on the user, so it's "ask" even mid-run; autopilot
+  // reviewing between rounds is still working, so its pane doesn't read done.
+  const selfStatus: SessionStatus =
+    openQuestion || (!running && planReview !== null)
       ? "ask"
-      : currentErrorId !== null
-        ? "bad"
-        : hasFinishedRun
-          ? "ok"
-          : "idle";
+      : running || kenRunning || autopilotReviewing
+        ? "run"
+        : currentErrorId !== null
+          ? "bad"
+          : hasFinishedRun
+            ? "ok"
+            : "idle";
   // Local Fork: the pane's Item adds kinds chat-title doesn't know; it only reads user rows.
   const userItems = items.filter(
     (item): item is Extract<Item, { kind: "user" }> => item.kind === "user",
@@ -3793,6 +3854,7 @@ export function AgentPane(props: AgentPaneProps): React.ReactElement {
       sessionPath: sessionOpen ? state?.sessionPath || null : null,
       title: sessionOpen ? reportTitle : null,
       status: sessionOpen ? selfStatus : "idle",
+      unverified: sessionOpen && selfStatus === "ok" && activity.phase === "unverified",
       open: sessionOpen,
     });
   }, [
@@ -3803,20 +3865,43 @@ export function AgentPane(props: AgentPaneProps): React.ReactElement {
     state?.sessionPath,
     reportTitle,
     selfStatus,
+    activity.phase,
     hydrateNonce,
     transcriptEpoch,
   ]);
 
   // Local Fork: the window's preview aside belongs to the primary pane; it renders
   // into the window's host (previewHost) instead of the shell's aside slot.
-  const startDevServer = useCallback(() => {
-    submitTextRef.current(START_DEV_SERVER_PROMPT, "Start the dev server", { keepInput: true });
+  const startDevServer = useCallback((stack: PreviewStack | null) => {
+    const start = previewStart(stack);
+    submitTextRef.current(start.prompt, start.request, { keepInput: true });
   }, []);
   const appPreview = useAppPreview({
     enabled: canLivePreview,
     cwd: state?.cwd ?? null,
     running,
+    session:
+      needsProject || !state
+        ? null
+        : draftKey(
+            { ...state, sessionPath: state.sessionPath ?? undefined },
+            `${windowLabel}:${paneId}`,
+          ),
     onStartDevServer: startDevServer,
+  });
+  // The Feature map shares the preview's slot: one panel at a time. Its actions run in this pane.
+  const canFeatureMap = canLivePreview;
+  const sendFromMap = useCallback(
+    (prompt: string, label: string) => submitTextRef.current(prompt, label, { keepInput: true }),
+    [],
+  );
+  const featureMap = useFeatureMap({
+    enabled: canFeatureMap,
+    cwd: state?.cwd ?? null,
+    running,
+    onSend: sendFromMap,
+    paneId,
+    subscribe: client.subscribe,
   });
   const liveKeyState: LiveKeyState =
     appPreview.phase === "starting"
@@ -3828,17 +3913,48 @@ export function AgentPane(props: AgentPaneProps): React.ReactElement {
           : appPreview.phase === "none"
             ? "none"
             : "off";
-  const { setOpen: setPreviewOpen, setWidth: setPreviewWidth } = appPreview;
+  const {
+    setOpen: setPreviewOpen,
+    setWidth: setPreviewWidth,
+    toggle: togglePreviewOpen,
+    open: previewOpen,
+  } = appPreview;
   const previewShown = canLivePreview && appPreview.open && !showPicker;
+  const mapShown = canFeatureMap && featureMap.open && !previewShown && !showPicker;
+  const { setOpen: setMapOpen, setWidth: setMapWidth } = featureMap;
+  const togglePreview = useCallback(() => {
+    if (!previewOpen) setMapOpen(false);
+    togglePreviewOpen();
+  }, [previewOpen, setMapOpen, togglePreviewOpen]);
+  const openMap = useCallback(() => {
+    setPreviewOpen(false);
+    setMapOpen(true);
+  }, [setPreviewOpen, setMapOpen]);
+  const closeMap = useCallback(() => {
+    setMapOpen(false);
+    requestAnimationFrame(() => document.getElementById("map-key")?.focus({ preventScroll: true }));
+  }, [setMapOpen]);
   const previewOverlay = props.previewHost?.overlay ?? false;
   const reportPreview = props.previewHost?.report;
+  // Local Fork: the window's aside slot shows this pane's preview or its map, never both.
   useEffect(() => {
     reportPreview?.(
       canLivePreview
-        ? { open: previewShown, width: appPreview.width, onWidth: setPreviewWidth }
+        ? mapShown
+          ? { open: true, width: featureMap.width, onWidth: setMapWidth }
+          : { open: previewShown, width: appPreview.width, onWidth: setPreviewWidth }
         : null,
     );
-  }, [reportPreview, canLivePreview, previewShown, appPreview.width, setPreviewWidth]);
+  }, [
+    reportPreview,
+    canLivePreview,
+    previewShown,
+    mapShown,
+    appPreview.width,
+    featureMap.width,
+    setPreviewWidth,
+    setMapWidth,
+  ]);
   // Another session or folder in this pane: the preview closes and the pick goes.
   const previewSessionKey = `${state?.cwd ?? ""}\n${state?.sessionPath ?? ""}`;
   const previewSessionKeyRef = useRef(previewSessionKey);
@@ -3846,11 +3962,15 @@ export function AgentPane(props: AgentPaneProps): React.ReactElement {
     if (previewSessionKeyRef.current === previewSessionKey) return;
     previewSessionKeyRef.current = previewSessionKey;
     setPreviewOpen(false);
+    setMapOpen(false);
     setPreviewPick(null);
-  }, [previewSessionKey, setPreviewOpen]);
+  }, [previewSessionKey, setPreviewOpen, setMapOpen]);
   const closePreview = useCallback(() => {
     setPreviewOpen(false);
-    document.getElementById("live-key")?.focus({ preventScroll: true });
+    // The key moves from the panel's head back to the title row as it closes.
+    requestAnimationFrame(() =>
+      document.getElementById("live-key")?.focus({ preventScroll: true }),
+    );
   }, [setPreviewOpen]);
   // A picked element lands in the composer as a chip (the latest pick replaces it).
   const pickIntoComposer = useCallback(
@@ -3863,17 +3983,34 @@ export function AgentPane(props: AgentPaneProps): React.ReactElement {
     [previewOverlay, setPreviewOpen, focusComposer],
   );
   const previewElement = props.previewHost?.element ?? null;
+  const previewProject = folderNameOf(state?.cwd).replace(/^ in /, "") || "This project";
   const previewPortal =
     canLivePreview && previewElement
       ? createPortal(
-          <AppPreview
-            preview={appPreview}
-            project={folderNameOf(state?.cwd).replace(/^ in /, "") || "This project"}
-            overlay={previewOverlay}
-            toolsHost={null}
-            onClose={closePreview}
-            onPick={pickIntoComposer}
-          />,
+          mapShown ? (
+            <FeatureMapPanel
+              map={featureMap}
+              open={mapShown}
+              project={previewProject}
+              overlay={previewOverlay}
+              toolsHost={null}
+              mapKey={<MapKey open onToggle={closeMap} />}
+              running={running}
+              onClose={closeMap}
+            />
+          ) : (
+            <AppPreview
+              preview={appPreview}
+              project={previewProject}
+              overlay={previewOverlay}
+              toolsHost={null}
+              liveKey={
+                previewShown ? <LiveKey state={liveKeyState} open onToggle={closePreview} /> : null
+              }
+              onClose={closePreview}
+              onPick={pickIntoComposer}
+            />
+          ),
           previewElement,
         )
       : null;
@@ -3915,6 +4052,30 @@ export function AgentPane(props: AgentPaneProps): React.ReactElement {
   const typingAskRef = useRef<{ itemId: number; promptId: string; questionId: string } | null>(
     null,
   );
+
+  // A PR card's buttons reply with fixed words and name the card in the
+  // prompt's meta, so the answer holds even if the user edits the words.
+  // Request changes arms the answer for the next composer send.
+  const pendingPrAnswerRef = useRef<PrAnswer | null>(null);
+  const shipPr = useCallback((pr: PrRef) => {
+    pendingPrAnswerRef.current = null;
+    submitTextRef.current(shipReply(pr), undefined, {
+      keepInput: true,
+      prAnswer: { url: pr.url, answer: "ship" },
+    });
+  }, []);
+  const requestPrChanges = useCallback((pr: PrRef) => {
+    pendingPrAnswerRef.current = { url: pr.url, answer: "changes" };
+    setInput(changesReply(pr));
+    requestAnimationFrame(() => {
+      const el = inputRef.current;
+      el?.focus();
+      el?.setSelectionRange(el.value.length, el.value.length);
+    });
+  }, []);
+  // Each plan row's decision, so its PLAN MODE banner can turn into the outcome.
+  const planOutcomeById = useMemo(() => planOutcomes(items), [items]);
+  const prAnswerById = useMemo(() => prCardAnswers(items), [items]);
 
   const hasOpenAsk = useCallback((): boolean => {
     return items.some((item) => item.kind === "ask" && !item.sent && !item.cancelled);
@@ -4759,9 +4920,20 @@ export function AgentPane(props: AgentPaneProps): React.ReactElement {
       : undefined;
     const withPick = (chips: AttachmentChip[] | undefined): AttachmentChip[] | undefined =>
       pick ? [...(chips ?? []), { kind: "file", name: pickedLabel(pick.element) }] : chips;
+    // The send a PR card's Request changes armed, while that card is still here.
+    const armed = pendingPrAnswerRef.current;
+    pendingPrAnswerRef.current = null;
+    const prAnswer =
+      armed && items.some((it) => it.kind === "pr_card" && it.pr.url === armed.url)
+        ? armed
+        : undefined;
     const meta: PromptMeta | undefined =
-      sentEnhancements || pickMeta
-        ? { ...(sentEnhancements ? { enhancements: sentEnhancements } : {}), ...pickMeta }
+      sentEnhancements || pickMeta || prAnswer
+        ? {
+            ...(sentEnhancements ? { enhancements: sentEnhancements } : {}),
+            ...pickMeta,
+            ...(prAnswer ? { prAnswer } : {}),
+          }
         : undefined;
     const acceptPick = (): void => {
       if (pick) setPreviewPick((current) => (current === pick ? null : current));
@@ -4783,6 +4955,7 @@ export function AgentPane(props: AgentPaneProps): React.ReactElement {
         attachments: withPick(attachmentChips(attachments)),
         files: mentionedPaths.length > 0 ? mentionedPaths : undefined,
         enhancements: sentEnhancements,
+        ...(prAnswer ? { prAnswer } : {}),
       };
       void sendPrompt(prompt, queuedWire, meta)
         .then((submission) => {
@@ -4814,6 +4987,7 @@ export function AgentPane(props: AgentPaneProps): React.ReactElement {
       attachments: withPick(attachmentChips(attachments)),
       files: mentionedPaths.length > 0 ? mentionedPaths : undefined,
       enhancements: sentEnhancements,
+      ...(prAnswer ? { prAnswer } : {}),
     };
     pushItem(pendingUserItem);
     // Warn the user when a video attachment is sent to a model without native
@@ -5153,6 +5327,8 @@ export function AgentPane(props: AgentPaneProps): React.ReactElement {
 
   // The window's rail and sidebar act through these. They read this render's
   // state through a ref, so the registration below doesn't churn every render.
+  // The project whose sessions the sidebar's "all sessions" asked for, if any.
+  const [pickerProject, setPickerProject] = useState<string | null>(null);
   const showEntry = (entry: PaneEntry): void => {
     setDeckPanel(null);
     if (entry === "home") {
@@ -5218,8 +5394,9 @@ export function AgentPane(props: AgentPaneProps): React.ReactElement {
     ...(workspaceMode === "chat" && state?.chatAgent ? { chatAgent: state.chatAgent } : {}),
   });
   const paneActions = {
-    showEntry: (entry: PaneEntry): void => {
+    showEntry: (entry: PaneEntry, project?: string): void => {
       setSessionSettingsOpen(false);
+      setPickerProject(project ?? null);
       showEntry(entry);
     },
     openSession: (next: Parameters<typeof openSessionTarget>[0]) => {
@@ -5281,7 +5458,7 @@ export function AgentPane(props: AgentPaneProps): React.ReactElement {
     registerInput?.(paneId, {
       openSession: (next) => paneActionsRef.current.openSession(next),
       newSession: (cwd) => paneActionsRef.current.newSession(cwd),
-      showEntry: (entry) => paneActionsRef.current.showEntry(entry),
+      showEntry: (entry, project) => paneActionsRef.current.showEntry(entry, project),
       openSettings: (tab) => paneActionsRef.current.openSettings(tab),
       leaveSession: () => paneActionsRef.current.leaveSession(),
       focus: () => inputRef.current?.focus(),
@@ -5372,6 +5549,7 @@ export function AgentPane(props: AgentPaneProps): React.ReactElement {
           ) : (
             <ProjectPicker
               onChosen={handlePickerChosen}
+              initialProjectPath={pickerProject}
               waitForCatalogReady={catalogClient.waitForReady}
               discoverProjects={catalogClient.listProjects}
               discoverSessions={catalogClient.listSessions}
@@ -5428,7 +5606,7 @@ export function AgentPane(props: AgentPaneProps): React.ReactElement {
             </Suspense>
           ) : (
             <ProjectPicker
-              initialProjectPath={state?.cwd ?? null}
+              initialProjectPath={pickerProject ?? state?.cwd ?? null}
               discoverProjects={catalogClient.listProjects}
               renameSession={catalogClient.renameSession}
               bindProject={bindPickerProject}
@@ -5642,9 +5820,39 @@ export function AgentPane(props: AgentPaneProps): React.ReactElement {
                   hasCommit ? "Committing\u2026" : "Setting up commits\u2026",
                 )
               }
+              shipKey={
+                <ShipButton
+                  running={running}
+                  refreshKey={`${state?.gitBranch ?? ""}|${state?.gitDirtyFileCount ?? 0}`}
+                  project={state?.cwd ?? null}
+                  paneId={paneId}
+                  besideCommit
+                  onShipped={(result) => {
+                    const { message, url } = shippedToast(result, state?.gitHubRepoUrl ?? null);
+                    toast(
+                      message,
+                      "success",
+                      undefined,
+                      url ? { label: "Open", onClick: () => void openUrl(url) } : undefined,
+                    );
+                  }}
+                  onAskAgent={askAgentFromGit}
+                  onShowChanges={() => setDeckPanel("git")}
+                />
+              }
               liveKey={
                 canLivePreview
-                  ? { state: liveKeyState, open: appPreview.open, onToggle: appPreview.toggle }
+                  ? {
+                      state: liveKeyState,
+                      open: appPreview.open,
+                      onToggle: togglePreview,
+                      inPanel: previewShown,
+                    }
+                  : undefined
+              }
+              mapKey={
+                canFeatureMap
+                  ? { open: mapShown, onToggle: mapShown ? closeMap : openMap, inPanel: mapShown }
                   : undefined
               }
               onNewSession={() => setConfirmNewSession(true)}
@@ -5780,6 +5988,15 @@ export function AgentPane(props: AgentPaneProps): React.ReactElement {
                             : undefined,
                         onCancelQueued: cancelQueuedMessage,
                         shellActions,
+                        planOutcome: it.kind === "plan" ? planOutcomeById.get(it.id) : undefined,
+                        ...(it.kind === "pr_card"
+                          ? {
+                              prAnswer: prAnswerById.get(it.id),
+                              running,
+                              onPrShip: shipPr,
+                              onPrRequestChanges: requestPrChanges,
+                            }
+                          : {}),
                       }),
                     )}
                   </LiveTextContext.Provider>
@@ -5952,13 +6169,13 @@ export function AgentPane(props: AgentPaneProps): React.ReactElement {
                   body: (
                     <LivePreviewPanel
                       preview={livePreview}
+                      stack={appPreview.stack}
                       onStartDevServer={() => {
+                        const start = previewStart(appPreview.stack);
                         if (
-                          submitText(
-                            START_DEV_SERVER_PROMPT,
-                            "Start the dev server and open the live preview",
-                            { keepInput: true },
-                          )
+                          submitText(start.prompt, `${start.request} and open the live preview`, {
+                            keepInput: true,
+                          })
                         )
                           setDeckPanel(null);
                       }}
@@ -6090,10 +6307,14 @@ export function AgentPane(props: AgentPaneProps): React.ReactElement {
                 canLivePreview
                   ? // Local Fork: the More menu opens the preview aside; the deck's
                     // Live preview panel stays reachable from the Deck.
-                    () => appPreview.setOpen(true)
+                    () => {
+                      setMapOpen(false);
+                      appPreview.setOpen(true);
+                    }
                   : undefined
               }
               livePreviewRunning={livePreview.status?.running ?? false}
+              onOpenFeatureMap={canFeatureMap ? closeDeckThen(openMap) : undefined}
               hasHealth={projectHealth !== null}
               onOpenHealth={() => setDeckPanel("health")}
               onOpenRadio={() => setDeckPanel("radio")}
@@ -6611,8 +6832,8 @@ export function AgentPane(props: AgentPaneProps): React.ReactElement {
           }
         />
 
-        {/* Update banners ride the bottom of the dock, as upstream's
-            UpdateBanner does, so the floating dock never covers them. */}
+        {/* Update banners ride the bottom of the dock, as upstream's retired
+            UpdateBanner did, so the floating dock never covers them. */}
         {appUpdate.phase === "available" && !appUpdate.localPatched && (
           <button
             className="update-banner"
@@ -6859,6 +7080,11 @@ const TranscriptRowBody = memo(function TranscriptRowBody({
   queueId,
   onCancelQueued,
   shellActions,
+  planOutcome,
+  prAnswer,
+  running = false,
+  onPrShip,
+  onPrRequestChanges,
 }: {
   item: Item;
   /** This is the Ken reply currently streaming in, so his face talks. */
@@ -6877,6 +7103,13 @@ const TranscriptRowBody = memo(function TranscriptRowBody({
   queueId?: string;
   onCancelQueued?: (id: string) => void;
   shellActions?: ShellActions;
+  /** A decided plan's banner reads its outcome. */
+  planOutcome?: PlanDecision;
+  /** A PR card's answer, from a later user message. */
+  prAnswer?: "ship" | "changes";
+  running?: boolean;
+  onPrShip?: (pr: PrRef) => void;
+  onPrRequestChanges?: (pr: PrRef) => void;
 }): React.ReactElement | null {
   const paneId = useContext(PaneIdContext);
   switch (item.kind) {
@@ -7106,7 +7339,18 @@ const TranscriptRowBody = memo(function TranscriptRowBody({
         </div>
       );
     case "plan":
-      return <PlanModeLogo reason={item.reason} />;
+      return <PlanModeLogo reason={item.reason} outcome={planOutcome} />;
+    case "pr_card":
+      return (
+        <PrCard
+          pr={item.pr}
+          answer={prAnswer}
+          after={item.after}
+          running={running}
+          onShip={(pr) => onPrShip?.(pr)}
+          onRequestChanges={(pr) => onPrRequestChanges?.(pr)}
+        />
+      );
     case "plan_decision":
       return <PlanDecisionNotice decision={item.decision} variantKey={String(item.id)} />;
     case "ask":

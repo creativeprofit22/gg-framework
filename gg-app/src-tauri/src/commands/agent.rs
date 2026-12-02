@@ -1323,6 +1323,135 @@ pub(crate) async fn post_git_switch(
     sidecar_json(res).await
 }
 
+// Local Fork: pane-scoped like every other session proxy (a window holds several panes).
+/// Proxy: what the Git panel's ship button would do now (commit, push, PR, pull).
+#[tauri::command]
+pub(crate) async fn agent_git_ship_state(
+    webview: WebviewWindow,
+    client: State<'_, reqwest::Client>,
+    pane_id: Option<String>,
+) -> Result<serde_json::Value, String> {
+    let port = port_for(&webview).ok_or("daemon not ready")?;
+    let pane_id = pane_id.as_deref().unwrap_or(PRIMARY_PANE_ID);
+    let gg_sid = pane_session_for(&webview, pane_id).ok_or("session not ready")?;
+    let res = client
+        .get(format!("{}/git/ship", sidecar_base(port)))
+        .header("x-gg-session", &gg_sid)
+        .send()
+        .await
+        .map_err(|e| e.to_string())?;
+    sidecar_json(res).await
+}
+
+/// Proxy: a PR card's live title and state (`GET /pr-status`). The sidecar
+/// only hands GitHub PR links to `gh`.
+#[tauri::command]
+pub(crate) async fn agent_pr_status(
+    webview: WebviewWindow,
+    client: State<'_, reqwest::Client>,
+    pane_id: Option<String>,
+    url: String,
+) -> Result<serde_json::Value, String> {
+    let port = port_for(&webview).ok_or("daemon not ready")?;
+    let pane_id = pane_id.as_deref().unwrap_or(PRIMARY_PANE_ID);
+    let gg_sid = pane_session_for(&webview, pane_id).ok_or("session not ready")?;
+    let res = client
+        .get(format!("{}/pr-status", sidecar_base(port)))
+        .query(&[("url", url.as_str())])
+        .header("x-gg-session", &gg_sid)
+        .send()
+        .await
+        .map_err(|e| e.to_string())?;
+    sidecar_json(res).await
+}
+
+/// Proxy: an AI commit message for the working tree's changes (a plain
+/// fallback when the model can't write one).
+#[tauri::command]
+pub(crate) async fn agent_git_ship_message(
+    webview: WebviewWindow,
+    client: State<'_, reqwest::Client>,
+    pane_id: Option<String>,
+) -> Result<serde_json::Value, String> {
+    let port = port_for(&webview).ok_or("daemon not ready")?;
+    let pane_id = pane_id.as_deref().unwrap_or(PRIMARY_PANE_ID);
+    let gg_sid = pane_session_for(&webview, pane_id).ok_or("session not ready")?;
+    let res = client
+        .post(format!("{}/git/ship/message", sidecar_base(port)))
+        .header("x-gg-session", &gg_sid)
+        .json(&serde_json::json!({}))
+        .send()
+        .await
+        .map_err(|e| e.to_string())?;
+    sidecar_json(res).await
+}
+
+/// Proxy: run the ship action the user confirmed. Git's own output comes back
+/// in the body (`ok: false`) so the modal can show it.
+#[tauri::command]
+pub(crate) async fn agent_git_ship(
+    webview: WebviewWindow,
+    client: State<'_, reqwest::Client>,
+    pane_id: Option<String>,
+    kind: String,
+    message: String,
+    new_branch: bool,
+) -> Result<serde_json::Value, String> {
+    let port = port_for(&webview).ok_or("daemon not ready")?;
+    let pane_id = pane_id.as_deref().unwrap_or(PRIMARY_PANE_ID);
+    let gg_sid = pane_session_for(&webview, pane_id).ok_or("session not ready")?;
+    let res = client
+        .post(format!("{}/git/ship", sidecar_base(port)))
+        .header("x-gg-session", &gg_sid)
+        .json(&serde_json::json!({ "kind": kind, "message": message, "newBranch": new_branch }))
+        .send()
+        .await
+        .map_err(|e| e.to_string())?;
+    sidecar_json(res).await
+}
+
+/// Proxy: the window's Feature map (`GET /feature-map`): the project's features, each with
+/// what's wrong and the requests that fix it.
+#[tauri::command]
+pub(crate) async fn agent_feature_map(
+    webview: WebviewWindow,
+    client: State<'_, reqwest::Client>,
+    pane_id: Option<String>,
+) -> Result<serde_json::Value, String> {
+    let port = port_for(&webview).ok_or("daemon not ready")?;
+    let pane_id = pane_id.as_deref().unwrap_or(PRIMARY_PANE_ID);
+    let gg_sid = pane_session_for(&webview, pane_id).ok_or("session not ready")?;
+    let res = client
+        .get(format!("{}/feature-map", sidecar_base(port)))
+        .header("x-gg-session", &gg_sid)
+        .send()
+        .await
+        .map_err(|e| e.to_string())?;
+    sidecar_json(res).await
+}
+
+/// Proxy: note that one of the Feature map's actions was sent to the agent.
+#[tauri::command]
+pub(crate) async fn agent_feature_map_act(
+    webview: WebviewWindow,
+    client: State<'_, reqwest::Client>,
+    pane_id: Option<String>,
+    feature_id: String,
+    action_id: String,
+) -> Result<serde_json::Value, String> {
+    let port = port_for(&webview).ok_or("daemon not ready")?;
+    let pane_id = pane_id.as_deref().unwrap_or(PRIMARY_PANE_ID);
+    let gg_sid = pane_session_for(&webview, pane_id).ok_or("session not ready")?;
+    let res = client
+        .post(format!("{}/feature-map/act", sidecar_base(port)))
+        .header("x-gg-session", &gg_sid)
+        .json(&serde_json::json!({ "featureId": feature_id, "actionId": action_id }))
+        .send()
+        .await
+        .map_err(|e| e.to_string())?;
+    sidecar_json(res).await
+}
+
 /// Proxy: switch the pane's project to another branch (never forced). The
 /// daemon refuses while an agent on that folder is working.
 #[tauri::command]

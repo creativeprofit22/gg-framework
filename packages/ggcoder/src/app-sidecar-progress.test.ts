@@ -1,9 +1,9 @@
 import fs from "node:fs/promises";
 import path from "node:path";
 import { expect, it } from "vitest";
-import { signProgress } from "./core/progress/store.js";
-import type { ProgressFile } from "./core/progress/types.js";
-import { MAX_LEVEL, xpForLevel } from "./core/progress/ranks.js";
+import { signProgress } from "@kenkaiiii/gg-engine/internal/core/progress/store.js";
+import type { ProgressFile } from "@kenkaiiii/gg-engine/internal/core/progress/types.js";
+import { MAX_LEVEL, xpForLevel } from "@kenkaiiii/gg-engine/internal/core/progress/ranks.js";
 import { parseProgressSnapshot } from "@kenkaiiii/gg-core/progress-contract";
 import { withRealSidecar } from "./test-support/real-sidecar.js";
 

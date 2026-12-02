@@ -1,8 +1,11 @@
-import type { AgentSession, McpServerChange } from "../core/agent-session.js";
-import type { AuthStorage } from "../core/auth-storage.js";
-import type { GoalRecord } from "../core/goals-store.js";
-import type { RunClaim } from "../core/run-claim.js";
-import type { AppPaths } from "../config.js";
+import type {
+  AgentSession,
+  McpServerChange,
+} from "@kenkaiiii/gg-engine/internal/core/agent-session.js";
+import type { AuthStorage } from "@kenkaiiii/gg-engine/internal/core/auth-storage.js";
+import type { GoalRecord } from "@kenkaiiii/gg-engine/internal/core/goals-store.js";
+import type { RunClaim } from "@kenkaiiii/gg-engine/internal/core/run-claim.js";
+import type { AppPaths } from "@kenkaiiii/gg-engine/internal/config.js";
 import type { ShellRunner } from "./shell-runs.js";
 import type { TrophyManager } from "./trophy-manager.js";
 

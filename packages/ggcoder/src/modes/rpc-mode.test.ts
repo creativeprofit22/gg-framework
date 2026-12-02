@@ -5,10 +5,16 @@ import readline from "node:readline";
 import { Readable } from "node:stream";
 import { afterEach, beforeEach, describe, expect, it, vi } from "vitest";
 import { stream, StreamResult, type Provider } from "@kenkaiiii/gg-ai";
-import type { AgentSession, AgentSessionOptions } from "../core/agent-session.js";
-import { AuthStorage } from "../core/auth-storage.js";
-import { QWEN_UNATTENDED_ERROR, isUnattendedExecution } from "../core/provider-execution-policy.js";
-import { useFakeHome } from "../test-support/fake-home.js";
+import type {
+  AgentSession,
+  AgentSessionOptions,
+} from "@kenkaiiii/gg-engine/internal/core/agent-session.js";
+import { AuthStorage } from "@kenkaiiii/gg-engine/internal/core/auth-storage.js";
+import {
+  QWEN_UNATTENDED_ERROR,
+  isUnattendedExecution,
+} from "@kenkaiiii/gg-engine/internal/core/provider-execution-policy.js";
+import { useFakeHome } from "@kenkaiiii/gg-engine/internal/test-support/fake-home.js";
 import { runRpcMode } from "./rpc-mode.js";
 
 const captured = vi.hoisted(() => ({ options: [] as AgentSessionOptions[] }));
@@ -20,7 +26,7 @@ vi.mock("@kenkaiiii/gg-ai", async (original) => ({
 
 // Keep initialize, prompt, compact, switchModel and disposal real. Only disable
 // unrelated external services and persistence; never inject execution intent.
-vi.mock("../core/agent-session.js", async (original) => {
+vi.mock("@kenkaiiii/gg-engine/internal/core/agent-session.js", async (original) => {
   const actual = await original<{ AgentSession: typeof AgentSession }>();
   return {
     ...actual,

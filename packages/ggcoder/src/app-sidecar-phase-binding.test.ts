@@ -3,7 +3,10 @@ import os from "node:os";
 import path from "node:path";
 import vm from "node:vm";
 import ts from "typescript";
-import { describeRunVerification, describeTurnVerification } from "./core/run-status.js";
+import {
+  describeRunVerification,
+  describeTurnVerification,
+} from "@kenkaiiii/gg-engine/internal/core/run-status.js";
 import { afterEach, describe, expect, it, vi } from "vitest";
 import {
   canonicalProjectKey,
@@ -20,17 +23,17 @@ import {
   createAppSidecarPhaseBindingService,
   type PhaseBindingSession,
 } from "./app-sidecar-phase-binding.js";
-import type { ActivePhaseContextV1 } from "./phase-context.js";
-import { ProjectNotesRepository } from "./project-notes-repository.js";
+import type { ActivePhaseContextV1 } from "@kenkaiiii/gg-engine/internal/phase-context.js";
+import { ProjectNotesRepository } from "@kenkaiiii/gg-engine/internal/project-notes-repository.js";
 import {
   PHASE_LEASE_RENEW_INTERVAL_MS,
   PHASE_LEASE_TTL_MS,
   RoadmapPhaseLeaseRepository,
 } from "./roadmap-phase-lease-repository.js";
-import type { RoadmapPhaseLeaseMarkerV1 } from "./phase-context.js";
+import type { RoadmapPhaseLeaseMarkerV1 } from "@kenkaiiii/gg-engine/internal/phase-context.js";
 import { AppSidecarRoadmapToolHost } from "./app-sidecar-roadmap-tool-host.js";
 import { AppSidecarRoadmapReconciliationCoordinator } from "./app-sidecar-roadmap-reconciliation.js";
-import { RoadmapStatusParams } from "./tools/roadmap-status.js";
+import { RoadmapStatusParams } from "@kenkaiiii/gg-engine/internal/tools/roadmap-status.js";
 
 const roots: string[] = [];
 const sessionA = { sessionId: "session-a", sessionPath: "/sessions/a.jsonl" };
@@ -388,6 +391,10 @@ describe("transparent status leases", () => {
           ciPoll: { refresh: async () => {} },
           repoWatch: { ci: { refresh: async () => {} }, refreshGit: async () => {} },
           finishOwnedGeneration: () => observed.push("cleanup"),
+          // Upstream 0.130: run end re-checks the Feature map and posts this run's PR cards.
+          featureMap: null,
+          flushPrCards: () => {},
+          lastRunOutcome: null,
           runJournalPersistence: {
             then: (resolve: () => void) => {
               observed.push("journal-settled");

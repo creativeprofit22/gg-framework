@@ -9,8 +9,8 @@ import {
   type NotesWorkspaceSnapshotV1,
 } from "@kenkaiiii/gg-core/project-notes";
 import { afterEach, beforeEach, describe, expect, it } from "vitest";
-import { ROADMAP_VERIFICATION_CLASSIFIER_VERSION } from "./core/verification-evidence.js";
-import { ProjectNotesRepository } from "./project-notes-repository.js";
+import { ROADMAP_VERIFICATION_CLASSIFIER_VERSION } from "@kenkaiiii/gg-engine/internal/core/verification-evidence.js";
+import { ProjectNotesRepository } from "@kenkaiiii/gg-engine/internal/project-notes-repository.js";
 import { createApprovedPlan } from "./roadmap-phase-execution.js";
 
 const NOW = "2026-08-30T10:00:00.000Z";

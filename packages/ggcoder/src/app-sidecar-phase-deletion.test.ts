@@ -13,7 +13,7 @@ import {
 } from "./app-sidecar-phase-deletion.js";
 import { AppSidecarRoadmapReconciliationCoordinator } from "./app-sidecar-roadmap-reconciliation.js";
 import { AppSidecarSessionMutationCoordinator } from "./app-sidecar-session-mutation.js";
-import { ProjectNotesRepository } from "./project-notes-repository.js";
+import { ProjectNotesRepository } from "@kenkaiiii/gg-engine/internal/project-notes-repository.js";
 import { RoadmapPhaseLeaseRepository } from "./roadmap-phase-lease-repository.js";
 
 const roots: string[] = [];

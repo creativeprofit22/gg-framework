@@ -1,10 +1,13 @@
 import type { McpServerRow } from "@kenkaiiii/gg-core";
-import { loadSavedSettings, projectScopeAllowed } from "./config.js";
-import { MCPClientManager } from "./core/mcp/client.js";
-import { hiddenToolMessage } from "./core/mcp/index.js";
-import { withBuiltinServers, type BuiltinLookupDeps } from "./core/mcp/builtin.js";
-import { loadServers } from "./core/mcp/store.js";
-import type { MCPServerConfig } from "./core/mcp/types.js";
+import { loadSavedSettings, projectScopeAllowed } from "@kenkaiiii/gg-engine/internal/config.js";
+import { MCPClientManager } from "@kenkaiiii/gg-engine/internal/core/mcp/client.js";
+import { hiddenToolMessage } from "@kenkaiiii/gg-engine/internal/core/mcp/index.js";
+import {
+  withBuiltinServers,
+  type BuiltinLookupDeps,
+} from "@kenkaiiii/gg-engine/internal/core/mcp/builtin.js";
+import { loadServers } from "@kenkaiiii/gg-engine/internal/core/mcp/store.js";
+import type { MCPServerConfig } from "@kenkaiiii/gg-engine/internal/core/mcp/types.js";
 
 /** One wire row for the MCP list (upstream name for the shared gg-core row). */
 export type McpWireRow = McpServerRow;

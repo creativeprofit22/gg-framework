@@ -8,22 +8,22 @@ import {
   readProgrammaticChatReport,
   readProgrammaticChatDetail,
   dismissProgrammaticOpportunity,
-} from "./core/programmatic/lifecycle.js";
+} from "@kenkaiiii/gg-engine/internal/core/programmatic/lifecycle.js";
 import {
   buildProgrammaticProfileProposal,
   persistProgrammaticProfile,
-} from "./core/programmatic/profile.js";
-import { programmaticLifecycleStateV1Schema } from "./core/programmatic/contracts.js";
+} from "@kenkaiiii/gg-engine/internal/core/programmatic/profile.js";
+import { programmaticLifecycleStateV1Schema } from "@kenkaiiii/gg-engine/internal/core/programmatic/contracts.js";
 import os from "node:os";
 import path from "node:path";
 import { afterEach, describe, expect, it, vi } from "vitest";
-import { RunClaim } from "./core/run-claim.js";
+import { RunClaim } from "@kenkaiiii/gg-engine/internal/core/run-claim.js";
 import { createStrandedQueueDrain } from "./app-sidecar-user-turn.js";
 import {
   AppSidecarProgrammaticChat,
   type ProgrammaticChatTarget,
 } from "./app-sidecar-programmatic-chat.js";
-import { AreaRetryUnavailableError } from "./core/programmatic/area-retry.js";
+import { AreaRetryUnavailableError } from "@kenkaiiii/gg-engine/internal/core/programmatic/area-retry.js";
 const roots: string[] = [];
 afterEach(async () => {
   await Promise.all(roots.splice(0).map((root) => rm(root, { recursive: true, force: true })));

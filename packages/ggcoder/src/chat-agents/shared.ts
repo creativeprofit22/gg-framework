@@ -1,6 +1,9 @@
 import path from "node:path";
 import type { AgentTool } from "@kenkaiiii/gg-agent";
-import { AgentSession, type AgentSessionOptions } from "../core/agent-session.js";
+import {
+  AgentSession,
+  type AgentSessionOptions,
+} from "@kenkaiiii/gg-engine/internal/core/agent-session.js";
 import type { ChatAgentId } from "./types.js";
 
 export type ChatAgentOptions = Omit<

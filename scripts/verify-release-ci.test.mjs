@@ -59,9 +59,9 @@ test("required check name stays synchronized with the aggregate CI job", () => {
   assert.match(workflow, /needs: \[test, app\]/);
 });
 
-test("ggcoder programmatic lint remains a non-mutating CI gate", () => {
+test("engine programmatic lint remains a non-mutating CI gate", () => {
   const packageJson = JSON.parse(
-    readFileSync(new URL("../packages/ggcoder/package.json", import.meta.url), "utf8"),
+    readFileSync(new URL("../packages/gg-engine/package.json", import.meta.url), "utf8"),
   );
   assert.equal(
     packageJson.scripts["lint:programmatic"],
@@ -74,7 +74,7 @@ test("ggcoder programmatic lint remains a non-mutating CI gate", () => {
   )?.[0];
   assert.ok(lintStep);
   assert.match(lintStep, /shell: bash/);
-  assert.match(lintStep, /pnpm --filter @kenkaiiii\/ggcoder lint:programmatic/);
+  assert.match(lintStep, /pnpm --filter @kenkaiiii\/gg-engine lint:programmatic/);
   assert.doesNotMatch(lintStep, /--fix/);
 });
 
@@ -85,8 +85,8 @@ test("command discovery and desktop refresh lint is a mandatory non-mutating CI 
     lintCommand,
     [
       "eslint",
-      "packages/ggcoder/src/core/command-discovery.ts",
-      "packages/ggcoder/src/tools/command-information.ts",
+      "packages/gg-engine/src/core/command-discovery.ts",
+      "packages/gg-engine/src/tools/command-information.ts",
       "packages/gg-core/src/referenced-files.ts",
       "gg-app/src/ReferencedFiles.tsx",
       "gg-app/src/AgentPane.tsx",

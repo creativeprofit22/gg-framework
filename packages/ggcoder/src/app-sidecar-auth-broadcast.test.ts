@@ -12,7 +12,8 @@ import {
   isGitBranchListResponse,
   isGitBranchSwitchResponse,
 } from "@kenkaiiii/gg-core/git-branch-contract";
-import { afterEach, beforeEach, describe, expect, it } from "vitest";
+import { afterAll, afterEach, beforeAll, beforeEach, describe, expect, it } from "vitest";
+import { bundleFromSource } from "./test-support/source-bundle.js";
 
 /**
  * Boots the REAL app sidecar daemon and drives it over HTTP, because the bug
@@ -20,12 +21,17 @@ import { afterEach, beforeEach, describe, expect, it } from "vitest";
  * refresh the model picker in every window. A per-session unit test cannot see
  * that — the whole failure lives in which SSE streams receive the frame.
  */
-const SIDECAR = path.join(
-  path.dirname(fileURLToPath(import.meta.url)),
-  "..",
-  "dist",
-  "app-sidecar.js",
-);
+const SIDECAR_SOURCE = path.join(path.dirname(fileURLToPath(import.meta.url)), "app-sidecar.ts");
+/** The real sidecar, bundled once from today's source. */
+let SIDECAR = "";
+
+beforeAll(async () => {
+  SIDECAR = await bundleFromSource(SIDECAR_SOURCE);
+}, 60_000);
+
+afterAll(async () => {
+  if (SIDECAR) await fs.rm(path.dirname(SIDECAR), { recursive: true, force: true });
+});
 
 let tmpHome: string;
 let tmpProject: string;

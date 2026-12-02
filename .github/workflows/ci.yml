@@ -19,7 +19,8 @@ concurrency:
 # typecheck + test + bin-smoke on macOS, Linux, and Windows so we catch
 # platform-specific regressions before they hit npm.
 #
-# The framework release spine is gg-ai, gg-agent, gg-core, and ggcoder.
+# The framework release spine is gg-ai, gg-agent, gg-core, gg-protocol,
+# gg-engine and ggcoder.
 
 jobs:
   test:
@@ -64,7 +65,7 @@ jobs:
 
       - name: Lint ggcoder programmatic sources
         shell: bash
-        run: pnpm --filter @kenkaiiii/ggcoder lint:programmatic
+        run: pnpm --filter @kenkaiiii/gg-engine lint:programmatic
 
       - name: Lint command discovery and desktop refresh
         shell: bash
@@ -115,6 +116,8 @@ jobs:
           pnpm --filter @kenkaiiii/gg-ai build
           pnpm --filter @kenkaiiii/gg-agent build
           pnpm --filter @kenkaiiii/gg-core build
+          pnpm --filter @kenkaiiii/gg-protocol build
+          pnpm --filter @kenkaiiii/gg-engine build
           pnpm --filter @kenkaiiii/ggcoder build
 
       # Bundle growth is informational; measured CLI startup remains blocking.
@@ -125,6 +128,7 @@ jobs:
           # --only: a positional arg is ignored by the script, which then checks
           # every artifact — including the sidecar this job never builds (that
           # one is reported in the `app` job, which bundles it).
+          node .github/ci/size-gate.mjs --only dist:gg-engine
           node .github/ci/size-gate.mjs --only dist:ggcoder
           # Fixed cost of every request: the cached system-prompt prefix.
           node .github/ci/size-gate.mjs --only prompt:prefix
@@ -147,6 +151,8 @@ jobs:
           pnpm --filter @kenkaiiii/gg-ai check
           pnpm --filter @kenkaiiii/gg-agent check
           pnpm --filter @kenkaiiii/gg-core check
+          pnpm --filter @kenkaiiii/gg-protocol check
+          pnpm --filter @kenkaiiii/gg-engine check
           pnpm --filter @kenkaiiii/ggcoder check
 
       - name: Test framework packages
@@ -155,6 +161,7 @@ jobs:
           pnpm --filter @kenkaiiii/gg-ai test
           pnpm --filter @kenkaiiii/gg-agent test
           pnpm --filter @kenkaiiii/gg-core test
+          pnpm --filter @kenkaiiii/gg-engine test
 
       # Motion's media regressions decode real clips on every OS. CI-only
       # provisioning is intentional; never skip these tests when a tool is absent.
@@ -285,6 +292,8 @@ jobs:
           pnpm --filter @kenkaiiii/gg-ai build
           pnpm --filter @kenkaiiii/gg-agent build
           pnpm --filter @kenkaiiii/gg-core build
+          pnpm --filter @kenkaiiii/gg-protocol build
+          pnpm --filter @kenkaiiii/gg-engine build
           pnpm --filter @kenkaiiii/ggcoder build
 
       # Type-aware lint resolves workspace package types, so it runs after the

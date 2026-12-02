@@ -8,31 +8,37 @@ import path from "node:path";
 import { afterEach, beforeEach, expect, it, vi } from "vitest";
 import { z } from "zod";
 import { stream, StreamResult, type ToolCall } from "@kenkaiiii/gg-ai";
-import { AgentSession } from "./agent-session.js";
-import type { AskUserRequest } from "./ask-user.js";
+import { AgentSession } from "@kenkaiiii/gg-engine/internal/core/agent-session.js";
+import type { AskUserRequest } from "@kenkaiiii/gg-engine/internal/core/ask-user.js";
 import { appendReferencedFiles } from "@kenkaiiii/gg-core";
-import { AuthStorage } from "./auth-storage.js";
+import { AuthStorage } from "@kenkaiiii/gg-engine/internal/core/auth-storage.js";
 import { agentLoop, type AgentTool } from "@kenkaiiii/gg-agent";
-import { ProgrammaticAdvisoryTools } from "./programmatic/advisory-tools.js";
-import { ProgrammaticAdvisoryTurn } from "./programmatic/advisory.js";
-import { discoverCommands, type AdvisoryCommandPage } from "./command-discovery.js";
-import { executeDirectCommand } from "./programmatic/execution.js";
-import { useFakeHome } from "../test-support/fake-home.js";
+import { ProgrammaticAdvisoryTools } from "@kenkaiiii/gg-engine/internal/core/programmatic/advisory-tools.js";
+import { ProgrammaticAdvisoryTurn } from "@kenkaiiii/gg-engine/internal/core/programmatic/advisory.js";
+import {
+  discoverCommands,
+  type AdvisoryCommandPage,
+} from "@kenkaiiii/gg-engine/internal/core/command-discovery.js";
+import { executeDirectCommand } from "@kenkaiiii/gg-engine/internal/core/programmatic/execution.js";
+import { useFakeHome } from "@kenkaiiii/gg-engine/internal/test-support/fake-home.js";
 import {
   automatedBodies,
   automatedFiles,
-} from "../test-support/programmatic-evaluation-fixtures.js";
+} from "@kenkaiiii/gg-engine/internal/test-support/programmatic-evaluation-fixtures.js";
 import {
   buildProgrammaticProfileProposal,
   persistProgrammaticProfile,
-} from "./programmatic/profile.js";
-import { readRecommendationHistory } from "./programmatic/recommendation-history.js";
-import { PROGRAMMATIC_STATE_PATH, runProgrammaticScan } from "./programmatic/lifecycle.js";
-import { programmaticLifecycleStateV1Schema } from "./programmatic/contracts.js";
-import type { AdvisoryEvidence } from "./programmatic/advisory.js";
-import { createProgrammaticScanTool } from "../tools/programmatic-scan.js";
+} from "@kenkaiiii/gg-engine/internal/core/programmatic/profile.js";
+import { readRecommendationHistory } from "@kenkaiiii/gg-engine/internal/core/programmatic/recommendation-history.js";
+import {
+  PROGRAMMATIC_STATE_PATH,
+  runProgrammaticScan,
+} from "@kenkaiiii/gg-engine/internal/core/programmatic/lifecycle.js";
+import { programmaticLifecycleStateV1Schema } from "@kenkaiiii/gg-engine/internal/core/programmatic/contracts.js";
+import type { AdvisoryEvidence } from "@kenkaiiii/gg-engine/internal/core/programmatic/advisory.js";
+import { createProgrammaticScanTool } from "@kenkaiiii/gg-engine/internal/tools/programmatic-scan.js";
 import { DESKTOP_COMMAND_DISCOVERY_OPTIONS } from "../app-sidecar-command-listing.js";
-import { toolText } from "../test-support/tool-text.js";
+import { toolText } from "@kenkaiiii/gg-engine/internal/test-support/tool-text.js";
 
 // Only the network-facing provider stream is scripted. AgentSession and the agent loop are real.
 vi.mock("@kenkaiiii/gg-ai", async (importOriginal) => ({

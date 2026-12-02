@@ -8,6 +8,7 @@ import {
   agentState,
   projectTask,
   client,
+  nativeMocks,
   installAgentPaneHooks,
 } from "./test-support/agent-pane-harness";
 // Vitest hoists vi.mock only from the test file itself; the factories live in the harness.
@@ -102,6 +103,53 @@ describe.each([
     ).map((item) => item.getAttribute("aria-label"));
     expect(options).toEqual(expect.arrayContaining(["Opportunities", "Post-check"]));
     expect(screen.getByRole("button", { name: "Opportunities" })).toBeTruthy();
+  });
+
+  // Ship-vs-Commit A/B: with a remote upstream's ship can only commit and push, so the
+  // fork Commit stays and the ship key names the push; a local-only commit is left to Commit.
+  it.each([
+    { kind: "commit_push" as const, hasRemote: true, ship: "Commit & push 3 files" },
+    { kind: "commit" as const, hasRemote: false, ship: null },
+  ])("keeps Commit beside the ship key ($kind)", async (ship) => {
+    const shipCalls: unknown[] = [];
+    nativeMocks.invoke.mockImplementation(async (command, args) => {
+      if (command === "agent_pane_status")
+        return { ready: true, error: null, generation: 1, sessionId: `${paneId}-session` };
+      if (command === "agent_git_ship_state") {
+        shipCalls.push(args);
+        return {
+          state: {
+            branch: "main",
+            defaultBranch: "main",
+            hasRemote: ship.hasRemote,
+            upstream: ship.hasRemote ? "origin/main" : null,
+            ahead: 0,
+            behind: 0,
+            changes: 3,
+            gh: false,
+            pr: null,
+          },
+          action: { kind: ship.kind, label: "", target: "main", reason: null, canBranch: false },
+          locked: null,
+        };
+      }
+      return undefined;
+    });
+    const pane = client(`${paneId}-ship-${ship.kind}`, 1);
+    vi.mocked(pane.listCommands).mockResolvedValue([commitCommand]);
+    vi.mocked(pane.getState).mockResolvedValue({
+      ...agentState("azure:gpt-test"),
+      cwd: `/work/${paneId}-${ship.kind}`,
+      isGitRepo: true,
+      gitDirtyFileCount: 3,
+    });
+    render(<AgentPane client={pane} target={target} paneId={paneId} kind={kind} />);
+
+    expect(await screen.findByRole("button", { name: "Commit 3 files" })).toBeTruthy();
+    await waitFor(() => expect(shipCalls).toContainEqual({ paneId }));
+    if (ship.ship) expect(await screen.findByRole("button", { name: ship.ship })).toBeTruthy();
+    else await waitFor(() => expect(document.querySelector(".git-ship")).toBeNull());
+    expect(screen.getAllByRole("button", { name: "Commit 3 files" })).toHaveLength(1);
   });
 
   it("offers Initialize Git instead of Commit outside a repository", async () => {

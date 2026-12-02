@@ -12,8 +12,11 @@ import {
   type AppSidecarPhaseBindingService,
   type PhaseBindingSession,
 } from "./app-sidecar-phase-binding.js";
-import type { ActivePhaseContextV1, RoadmapPhaseLeaseMarkerV1 } from "./phase-context.js";
-import { ProjectNotesRepository } from "./project-notes-repository.js";
+import type {
+  ActivePhaseContextV1,
+  RoadmapPhaseLeaseMarkerV1,
+} from "@kenkaiiii/gg-engine/internal/phase-context.js";
+import { ProjectNotesRepository } from "@kenkaiiii/gg-engine/internal/project-notes-repository.js";
 import {
   PHASE_LEASE_TTL_MS,
   RoadmapPhaseLeaseRepository,

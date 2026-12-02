@@ -1,5 +1,9 @@
-import { goalNeedsKickoff, goalPhase, goalWasInterrupted } from "../core/goals-store.js";
-import { goalRunningElsewhere } from "../core/goal-run-marker.js";
+import {
+  goalNeedsKickoff,
+  goalPhase,
+  goalWasInterrupted,
+} from "@kenkaiiii/gg-engine/internal/core/goals-store.js";
+import { goalRunningElsewhere } from "@kenkaiiii/gg-engine/internal/core/goal-run-marker.js";
 import { goalCritterPick } from "../goals-agent/goals-agent.js";
 import type { SessionRouteContext } from "./route-context.js";
 

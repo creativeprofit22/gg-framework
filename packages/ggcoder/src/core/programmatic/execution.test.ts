@@ -1,6 +1,6 @@
 import fs from "node:fs/promises";
 import { createHash } from "node:crypto";
-import * as opportunities from "./opportunities.js";
+import * as opportunities from "@kenkaiiii/gg-engine/internal/core/programmatic/opportunities.js";
 import { EventEmitter } from "node:events";
 import { PassThrough } from "node:stream";
 import type { ChildProcess } from "node:child_process";
@@ -8,35 +8,42 @@ import {
   handleAppSidecarProgrammaticExecution,
   settleProgrammaticRun,
 } from "../../app-sidecar-programmatic-execution.js";
-import { RunLifecycle } from "../run-lifecycle.js";
+import { RunLifecycle } from "@kenkaiiii/gg-engine/internal/core/run-lifecycle.js";
 import { AppSidecarPlanGate } from "../../app-sidecar-plan-gate.js";
 import { createRunEndPayload } from "@kenkaiiii/gg-core/desktop-session-ux";
-import type { ProgrammaticExecutionOutcome } from "./execution.js";
-import { ProcessManager } from "../process-manager.js";
+import type { ProgrammaticExecutionOutcome } from "@kenkaiiii/gg-engine/internal/core/programmatic/execution.js";
+import { ProcessManager } from "@kenkaiiii/gg-engine/internal/core/process-manager.js";
 import os from "node:os";
 import path from "node:path";
 import { afterEach, beforeEach, describe, expect, it, vi } from "vitest";
 import { z } from "zod";
 import type { AgentTool, ToolContext } from "@kenkaiiii/gg-agent";
-import { useFakeHome } from "../../test-support/fake-home.js";
-import { AgentSession } from "../agent-session.js";
-import type { AgentSessionOptions } from "../agent-session.js";
-import { checkoutRoot } from "../shared-checkout-guard.js";
+import { useFakeHome } from "@kenkaiiii/gg-engine/internal/test-support/fake-home.js";
+import { AgentSession } from "@kenkaiiii/gg-engine/internal/core/agent-session.js";
+import type { AgentSessionOptions } from "@kenkaiiii/gg-engine/internal/core/agent-session.js";
+import { checkoutRoot } from "@kenkaiiii/gg-engine/internal/core/shared-checkout-guard.js";
 import { execFileSync } from "node:child_process";
-import * as bashTool from "../../tools/bash.js";
-import { getPromptCommand } from "../prompt-commands.js";
-import { discoverTauriPackages } from "../tauri-package/discover.js";
-import { detectHostTarget } from "../tauri-package/paths.js";
-import { createAskUserBridge, type AskUserRequest, type AskUserResult } from "../ask-user.js";
-import { buildProgrammaticProfileProposal, persistProgrammaticProfile } from "./profile.js";
+import * as bashTool from "@kenkaiiii/gg-engine/internal/tools/bash.js";
+import { getPromptCommand } from "@kenkaiiii/gg-engine/internal/core/prompt-commands.js";
+import { discoverTauriPackages } from "@kenkaiiii/gg-engine/internal/core/tauri-package/discover.js";
+import { detectHostTarget } from "@kenkaiiii/gg-engine/internal/core/tauri-package/paths.js";
+import {
+  createAskUserBridge,
+  type AskUserRequest,
+  type AskUserResult,
+} from "@kenkaiiii/gg-engine/internal/core/ask-user.js";
+import {
+  buildProgrammaticProfileProposal,
+  persistProgrammaticProfile,
+} from "@kenkaiiii/gg-engine/internal/core/programmatic/profile.js";
 import {
   runProgrammaticScan,
   readProgrammaticChatReport,
   readProgrammaticChatDetail,
   PROGRAMMATIC_STATE_PATH,
   PROGRAMMATIC_PREVIOUS_STATE_PATH,
-} from "./lifecycle.js";
-import { programmaticLifecycleStateV1Schema } from "./contracts.js";
+} from "@kenkaiiii/gg-engine/internal/core/programmatic/lifecycle.js";
+import { programmaticLifecycleStateV1Schema } from "@kenkaiiii/gg-engine/internal/core/programmatic/contracts.js";
 import {
   executeProgrammaticOpportunity,
   createResearchCorpusTool,
@@ -44,15 +51,15 @@ import {
   EXECUTION_DEADLINE_MS,
   specialistExecutionDeadlineMs,
   type ProgrammaticExecutionOptions,
-} from "./execution.js";
-import { TAURI_PACKAGE_BUILD_TIMEOUT_MS } from "../../tools/tauri-package.js";
-import type * as SteroidsModule from "../steroids.js";
-import type * as SteroidsToolModule from "../../tools/steroids.js";
+} from "@kenkaiiii/gg-engine/internal/core/programmatic/execution.js";
+import { TAURI_PACKAGE_BUILD_TIMEOUT_MS } from "@kenkaiiii/gg-engine/internal/tools/tauri-package.js";
+import type * as SteroidsModule from "@kenkaiiii/gg-engine/internal/core/steroids.js";
+import type * as SteroidsToolModule from "@kenkaiiii/gg-engine/internal/tools/steroids.js";
 
 // Opt-in corpus fixture: when `output` is set, the specialist's research_corpus
 // resolves a fake binary and returns this output instead of launching steroids.
 const corpusFixture = vi.hoisted(() => ({ output: undefined as string | undefined }));
-vi.mock("../steroids.js", async (importOriginal) => {
+vi.mock("@kenkaiiii/gg-engine/internal/core/steroids.js", async (importOriginal) => {
   const actual = await importOriginal<typeof SteroidsModule>();
   return {
     ...actual,
@@ -60,7 +67,7 @@ vi.mock("../steroids.js", async (importOriginal) => {
       corpusFixture.output === undefined ? actual.findSteroidsBinary(...args) : "fixture-steroids",
   };
 });
-vi.mock("../../tools/steroids.js", async (importOriginal) => {
+vi.mock("@kenkaiiii/gg-engine/internal/tools/steroids.js", async (importOriginal) => {
   const actual = await importOriginal<typeof SteroidsToolModule>();
   return {
     ...actual,
@@ -399,7 +406,7 @@ describe("real transient specialist execution (mocked provider HTTP only)", () =
       const corruptHash = hash(await fs.readFile(statePath));
       const previousHash = hash(await fs.readFile(previousPath));
       vi.resetModules();
-      const fresh = await import("./lifecycle.js");
+      const fresh = await import("@kenkaiiii/gg-engine/internal/core/programmatic/lifecycle.js");
       expect(fresh.readProgrammaticChatReport).not.toBe(readProgrammaticChatReport);
       const recovered = await fresh.readProgrammaticChatReport(root);
       expect(recovered.status).toBe("recovered");
@@ -409,7 +416,8 @@ describe("real transient specialist execution (mocked provider HTTP only)", () =
       expect(hash(await fs.readFile(statePath))).toBe(corruptHash);
       expect(hash(await fs.readFile(previousPath))).toBe(previousHash);
       // Reconciliation uses the same explicit detector substitution in the new module owner.
-      const freshDetector = await import("./opportunities.js");
+      const freshDetector =
+        await import("@kenkaiiii/gg-engine/internal/core/programmatic/opportunities.js");
       vi.spyOn(freshDetector, "discoverProgrammaticOpportunities").mockImplementation(
         researchDiscovery,
       );
@@ -1196,9 +1204,16 @@ describe("real transient specialist execution (mocked provider HTTP only)", () =
   });
 
   it("separately approves real Tauri setup, calibration and packaging while preserving evidence gates", async () => {
-    await fs.cp(path.join(import.meta.dirname, "../tauri-package/__fixtures__/valid"), root, {
-      recursive: true,
-    });
+    await fs.cp(
+      path.join(
+        import.meta.dirname,
+        "../../../../gg-engine/src/core/tauri-package/__fixtures__/valid",
+      ),
+      root,
+      {
+        recursive: true,
+      },
+    );
     const cli = path.join(root, "apps/desktop/node_modules/@tauri-apps/cli");
     await fs.mkdir(cli, { recursive: true });
     await json(path.join(cli, "package.json"), { version: "2.11.2", bin: { tauri: "./tauri.js" } });

@@ -11,14 +11,14 @@ import {
   createActivePhaseContext,
   renderActivePhasePackage,
   type ActivePhaseContextV1,
-} from "./phase-context.js";
+} from "@kenkaiiii/gg-engine/internal/phase-context.js";
 import type {
   FrozenPhaseLaunchContext,
   NotesSessionLink,
   ProjectNotesPhaseLaunchOutcome,
   ProjectNotesPhaseLifecycleOutcome,
   ProjectNotesSnapshot,
-} from "./project-notes-repository.js";
+} from "@kenkaiiii/gg-engine/internal/project-notes-repository.js";
 
 export interface BoundPhaseSessionState {
   provider: Provider;

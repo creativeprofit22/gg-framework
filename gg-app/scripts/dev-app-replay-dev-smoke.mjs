@@ -141,8 +141,8 @@ async function run() {
   assert.equal(args.identity, identity, `Pass --identity ${identity}`);
   for (const file of [
     "packages/ggcoder/dist/app-sidecar.js",
-    "packages/ggcoder/dist/dev-app-driver/index.js",
-    "packages/ggcoder/dist/core/agent-session.js",
+    "packages/gg-engine/dist/dev-app-driver/index.js",
+    "packages/gg-engine/dist/core/agent-session.js",
     "packages/gg-ai/dist/index.js",
   ])
     assert.ok(existsSync(join(workspace, file)), `Build first: ${file} is missing`);
@@ -151,7 +151,7 @@ async function run() {
     throw new Error("Port 1420 is in use (another dev server?); stop it yourself and rerun");
 
   const driver = await import(
-    pathToFileURL(join(workspace, "packages/ggcoder/dist/dev-app-driver/index.js")).href
+    pathToFileURL(join(workspace, "packages/gg-engine/dist/dev-app-driver/index.js")).href
   );
   const started = Date.now();
   const out = resolve(workspace, ".gg/eyes/out/dev-app-replay", String(started));
@@ -324,7 +324,7 @@ async function run() {
     Object.assign(process.env, { HOME: agentHome, USERPROFILE: agentHome });
     const ai = await import(pathToFileURL(join(workspace, "packages/gg-ai/dist/index.js")).href);
     const { AgentSession } = await import(
-      pathToFileURL(join(workspace, "packages/ggcoder/dist/core/agent-session.js")).href
+      pathToFileURL(join(workspace, "packages/gg-engine/dist/core/agent-session.js")).href
     );
     palsu = ai.registerPalsuProvider();
     const script = agentScript(cdpPort);
@@ -446,7 +446,7 @@ async function run() {
     if (session?.pid) {
       await attempt("tree", async () => {
         const { descendantsFromTable } = await import(
-          pathToFileURL(join(workspace, "packages/ggcoder/dist/dev-app-driver/index.js")).href
+          pathToFileURL(join(workspace, "packages/gg-engine/dist/dev-app-driver/index.js")).href
         );
         ownedTree = [session.pid, ...descendantsFromTable(await processTable(), session.pid)];
       });

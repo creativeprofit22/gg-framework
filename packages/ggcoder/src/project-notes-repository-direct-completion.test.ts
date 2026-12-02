@@ -14,7 +14,8 @@ vi.mock("@kenkaiiii/gg-core/project-notes", async (importOriginal) => {
   };
 });
 
-const { ProjectNotesRepository } = await import("./project-notes-repository.js");
+const { ProjectNotesRepository } =
+  await import("@kenkaiiii/gg-engine/internal/project-notes-repository.js");
 
 const NOW = "2026-08-29T00:00:00.000Z";
 const session = { sessionId: "coding-session", sessionPath: "/sessions/coding.jsonl" };

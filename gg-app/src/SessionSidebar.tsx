@@ -2,7 +2,9 @@ import { useCallback, useEffect, useMemo, useRef, useState, type ReactNode } fro
 import {
   AppWindowIcon,
   ArchiveIcon,
+  ArrowDownIcon,
   ArrowRightIcon,
+  ArrowUpIcon,
   CaretDownIcon,
   CaretRightIcon,
   CopyIcon,
@@ -10,6 +12,7 @@ import {
   EyeSlashIcon,
   FileTextIcon,
   FolderOpenIcon,
+  ListBulletsIcon,
   PencilSimpleIcon,
   PlusIcon,
   PushPinIcon,
@@ -17,6 +20,8 @@ import {
   TrashIcon,
 } from "./phosphor-icons";
 import {
+  movePinned,
+  moveProjectPinned,
   setArchived,
   setPinned,
   setProjectPinned,
@@ -34,6 +39,15 @@ import { StudioIcon } from "./studio-icons";
 import type { ModeRow, SidebarProject, SidebarSession, SidebarView } from "./useWindowSessions";
 import { RowsSkeleton } from "./Skeleton";
 import { workspaceProductName } from "./agent";
+import { usePinDrag, type PinHandleProps, type PinItemProps } from "./usePinDrag";
+import { useSidebarGlide } from "./sidebar-glide";
+import {
+  SIDEBAR_SESSIONS,
+  depthOf,
+  showFewerSessions,
+  showMoreSessions,
+  useSidebarDepths,
+} from "./sidebar-depth";
 
 export interface SessionSidebarProps {
   /** Code lists projects; Chat, Goal and Motion list their own rows. */
@@ -52,6 +66,8 @@ export interface SessionSidebarProps {
   readonly onSession: (session: SidebarSession, project: SidebarProject) => void;
   /** Start a new session in this project (its +, its menu, a project with none yet). */
   readonly onProject: (project: SidebarProject) => void;
+  /** Every saved session of this project, searchable (the project's session list). */
+  readonly onAllSessions?: (project: SidebarProject) => void;
   readonly onAddProject: () => void;
   /** Right-click actions; each item shows only when its handler is given. */
   readonly onSessionNewWindow?: (session: SidebarSession, project: SidebarProject) => void;
@@ -70,12 +86,15 @@ export interface SessionSidebarProps {
 function SessionRow({
   session,
   hint,
+  pin,
   onClick,
   onContextMenu,
 }: {
   readonly session: SidebarSession;
   /** Where it belongs, for a row listed away from its project (Pinned). */
   readonly hint?: string;
+  /** Listed in Pinned: it can be dragged (or Alt+Up/Down) into a new place. */
+  readonly pin?: { readonly item: PinItemProps; readonly handle: PinHandleProps };
   readonly onClick: () => void;
   readonly onContextMenu?: (event: React.MouseEvent) => void;
 }): React.ReactElement {
@@ -90,6 +109,9 @@ function SessionRow({
     <button
       type="button"
       className="srow"
+      data-glide={`s:${session.key}`}
+      {...pin?.item}
+      {...pin?.handle}
       data-state={session.status}
       data-archived={session.archived || undefined}
       data-unread={unread || undefined}
@@ -173,7 +195,7 @@ function SectionLabel({
   readonly children?: ReactNode;
 }): React.ReactElement {
   return (
-    <div className="side-label">
+    <div className="side-label" data-glide={`label:${label}`}>
       <button
         type="button"
         className="side-fold"
@@ -222,7 +244,7 @@ export function deleteBlocked(
   return null;
 }
 
-/** Pure: pinned rows in the order they were pinned (the marks keep that order). */
+/** Pure: pinned rows in the order the user put them (the marks keep that order). */
 function byPinOrder(rows: readonly ModeRow[], order: readonly string[]): ModeRow[] {
   const at = (r: ModeRow): number => {
     const key = r.session.goal ? goalPinKey(r.session.key) : (r.session.path ?? "");
@@ -230,6 +252,37 @@ function byPinOrder(rows: readonly ModeRow[], order: readonly string[]): ModeRow
     return i < 0 ? order.length : i;
   };
   return [...rows].sort((a, b) => at(a) - at(b));
+}
+
+/** A session's or goal's pin, or null when it can't be pinned (unsaved). */
+const pinKeyOf = (s: SidebarSession): string | null => (s.goal ? goalPinKey(s.key) : s.path);
+
+/** Move up / Move down for an item in Pinned, by its neighbours there. */
+function moveEntries(
+  list: readonly string[] | undefined,
+  key: string,
+  move: (key: string, target: string, after: boolean) => void,
+): MenuEntry[] {
+  const i = list?.indexOf(key) ?? -1;
+  if (!list || i < 0) return [];
+  const out: MenuEntry[] = [];
+  if (i > 0) {
+    out.push({
+      label: "Move up",
+      icon: <ArrowUpIcon {...ICON} />,
+      keyHint: "U",
+      onSelect: () => move(key, list[i - 1]!, false),
+    });
+  }
+  if (i < list.length - 1) {
+    out.push({
+      label: "Move down",
+      icon: <ArrowDownIcon {...ICON} />,
+      keyHint: "J",
+      onSelect: () => move(key, list[i + 1]!, true),
+    });
+  }
+  return out;
 }
 
 export function SessionSidebar({
@@ -241,6 +294,7 @@ export function SessionSidebar({
   onNewSession,
   onSession,
   onProject,
+  onAllSessions,
   onAddProject,
   onSessionNewWindow,
   onRenameSession,
@@ -254,10 +308,17 @@ export function SessionSidebar({
   footer,
 }: SessionSidebarProps): React.ReactElement {
   const searchRef = useRef<HTMLInputElement>(null);
+  const scrollRef = useRef<HTMLDivElement>(null);
+  // Rows glide to their new places instead of jumping; a search just filters.
+  useSidebarGlide(scrollRef, query.trim() === "");
   const { folded, toggle } = useFolded(FOLDED_KEY);
+  const depths = useSidebarDepths();
   const sections = useFolded(FOLDED_SECTIONS_KEY);
   const ctx = useContextMenu();
   const marks = useSessionMarks();
+  const pinDrag = usePinDrag((group, key, target, after) =>
+    group === "projects" ? moveProjectPinned(key, target, after) : movePinned(key, target, after),
+  );
   const archivedToggle = (): MenuEntry[] =>
     marks.archived.size > 0
       ? [
@@ -270,14 +331,14 @@ export function SessionSidebar({
         ]
       : [];
   const sessionMenu =
-    (session: SidebarSession, project: SidebarProject) =>
+    (session: SidebarSession, project: SidebarProject, pinList?: readonly string[]) =>
     (event: React.MouseEvent): void => {
       const elsewhere = session.windowLabel !== null && !session.here;
       // A saved session can be renamed, pinned, archived and deleted; a goal
       // can be pinned and deleted (as a goal), and a window's unsaved session
       // nothing yet.
       const file = session.goal ? null : session.path;
-      const pinKey = session.goal ? goalPinKey(session.key) : file;
+      const pinKey = pinKeyOf(session);
       const entries: MenuEntry[] = [];
       if (file) {
         if (onRenameSession) {
@@ -297,6 +358,7 @@ export function SessionSidebar({
             keyHint: "P",
             onSelect: () => setPinned(pinKey, !session.pinned),
           },
+          ...moveEntries(pinList, pinKey, movePinned),
           "sep",
         );
       }
@@ -367,7 +429,7 @@ export function SessionSidebar({
       ctx.open(event, session.title, entries);
     };
   const projectMenu =
-    (p: SidebarProject, open: boolean) =>
+    (p: SidebarProject, open: boolean, pinList?: readonly string[]) =>
     (event: React.MouseEvent): void => {
       const entries: MenuEntry[] = [
         {
@@ -377,6 +439,14 @@ export function SessionSidebar({
           onSelect: () => onProject(p),
         },
       ];
+      if (onAllSessions) {
+        entries.push({
+          label: "All sessions",
+          icon: <ListBulletsIcon {...ICON} />,
+          keyHint: "L",
+          onSelect: () => onAllSessions(p),
+        });
+      }
       if (p.sessions.length > 0 && !query.trim()) {
         entries.push({
           label: open ? "Fold sessions" : "Show sessions",
@@ -392,7 +462,7 @@ export function SessionSidebar({
         keyHint: "P",
         onSelect: () => setProjectPinned(p.path, !pinned),
       });
-      entries.push("sep");
+      entries.push(...moveEntries(pinList, p.path, moveProjectPinned), "sep");
       if (onRevealProject) {
         entries.push({
           label: isMac() ? "Reveal in Finder" : "Open folder",
@@ -436,7 +506,7 @@ export function SessionSidebar({
       .filter((p) => p.sessions.length > 0 || p.name.toLowerCase().includes(q));
   }, [projects, query]);
   const pinnedOrder = marks.pinnedProjects;
-  // Pinned sessions leave their project for the Pinned section, in the order they were pinned.
+  // Pinned sessions leave their project for the Pinned section, in the order the user put them.
   const pinOrder = useMemo(() => [...marks.pinned], [marks.pinned]);
   const [pinnedShown, otherShown, pinnedRows] = useMemo(() => {
     const at = (p: SidebarProject): number => pinnedOrder.indexOf(p.path);
@@ -453,16 +523,29 @@ export function SessionSidebar({
   const searching = query.trim() !== "";
   // A search shows every match, folded or not.
   const sectionOpen = (id: string): boolean => searching || !sections.folded.has(id);
-  const renderProject = (p: SidebarProject): React.ReactElement => {
+  /** `pinList`: the pinned projects in order, when it's listed in Pinned. */
+  const renderProject = (p: SidebarProject, pinList?: readonly string[]): React.ReactElement => {
     const open = searching || !folded.has(p.path);
     const listId = `proj-${p.path.replace(/[^\w-]/g, "_")}`;
-    const menu = projectMenu(p, open);
+    // A search lists its matches; "Show more" and "Show fewer" page the usual list.
+    const canMore = !searching && p.more === true;
+    const canFewer = !searching && depthOf(depths, p.path) > SIDEBAR_SESSIONS;
+    const menu = projectMenu(p, open, pinList);
     return (
-      <div key={p.path} className="proj" role="group" aria-label={p.name}>
+      <div
+        key={p.path}
+        className="proj"
+        data-glide={`p:${p.path}`}
+        data-glide-scope={p.path}
+        role="group"
+        aria-label={p.name}
+        {...(pinList && pinDrag.item("projects", p.path))}
+      >
         <div className="proj-head">
           <button
             type="button"
             className="proj-row"
+            {...(pinList && pinDrag.handle("projects", p.path))}
             data-busy={p.busy || undefined}
             title={p.path}
             aria-expanded={p.sessions.length > 0 ? open : undefined}
@@ -510,6 +593,28 @@ export function SessionSidebar({
                 onContextMenu={sessionMenu(s, p)}
               />
             ))}
+            {canMore && (
+              <button
+                type="button"
+                className="srow srow-more"
+                data-glide={`more:${p.path}`}
+                onClick={() => showMoreSessions(p.path)}
+              >
+                <span className="g" aria-hidden="true" />
+                <span className="t">Show more</span>
+              </button>
+            )}
+            {canFewer && (
+              <button
+                type="button"
+                className="srow srow-more"
+                data-glide={`fewer:${p.path}`}
+                onClick={() => showFewerSessions(p.path)}
+              >
+                <span className="g" aria-hidden="true" />
+                <span className="t">Show fewer</span>
+              </button>
+            )}
           </div>
         )}
       </div>
@@ -527,37 +632,61 @@ export function SessionSidebar({
       found.filter((r) => !r.session.pinned),
     ];
   }, [modeList, query, pinOrder]);
-  const renderRow = ({ session, project }: ModeRow, hint?: string): React.ReactElement => (
-    <SessionRow
-      key={session.key}
-      session={session}
-      hint={hint}
-      onClick={() => onSession(session, project)}
-      onContextMenu={sessionMenu(session, project)}
-    />
-  );
-  const pinnedSection = (rows: readonly ModeRow[], groups: readonly SidebarProject[] = []) =>
-    rows.length + groups.length > 0 && (
-      <>
-        <SectionLabel
-          label="Pinned"
-          open={sectionOpen("pinned")}
-          controls="side-pinned"
-          onToggle={() => sections.toggle("pinned")}
-        />
-        {sectionOpen("pinned") && (
-          <div id="side-pinned" role="group" aria-label="Pinned">
-            {rows.map((r) => renderRow(r, view === "code" ? r.project.name : undefined))}
-            {groups.map(renderProject)}
-          </div>
-        )}
-      </>
+  /** `pinList`: the pinned rows' keys in order, when it's listed in Pinned. */
+  const renderRow = (
+    { session, project }: ModeRow,
+    hint?: string,
+    pinList?: readonly string[],
+  ): React.ReactElement => {
+    const pinKey = pinList ? pinKeyOf(session) : null;
+    return (
+      <SessionRow
+        key={session.key}
+        session={session}
+        hint={hint}
+        pin={
+          pinKey
+            ? { item: pinDrag.item("rows", pinKey), handle: pinDrag.handle("rows", pinKey) }
+            : undefined
+        }
+        onClick={() => onSession(session, project)}
+        onContextMenu={sessionMenu(session, project, pinList)}
+      />
     );
+  };
+  const pinnedSection = (rows: readonly ModeRow[], groups: readonly SidebarProject[] = []) => {
+    const rowKeys = rows.map((r) => pinKeyOf(r.session) ?? "");
+    const groupKeys = groups.map((g) => g.path);
+    return (
+      rows.length + groups.length > 0 && (
+        <>
+          <SectionLabel
+            label="Pinned"
+            open={sectionOpen("pinned")}
+            controls="side-pinned"
+            onToggle={() => sections.toggle("pinned")}
+          />
+          {sectionOpen("pinned") && (
+            <div id="side-pinned" role="group" aria-label="Pinned">
+              {rows.map((r) => renderRow(r, view === "code" ? r.project.name : undefined, rowKeys))}
+              {groups.map((g) => renderProject(g, groupKeys))}
+            </div>
+          )}
+        </>
+      )
+    );
+  };
 
   return (
     <nav className="side slist" aria-label="Sessions">
       <div className="shead">
         <b>{workspaceProductName(view === "goal" ? "code" : view, view === "goal")}</b>
+        {/* Tells a dev build apart from the installed app running beside it. */}
+        {import.meta.env.DEV && (
+          <span className="dev-pill" title="Development build">
+            Dev
+          </span>
+        )}
         <span className="grow" />
         <button
           type="button"
@@ -589,7 +718,7 @@ export function SessionSidebar({
           />
         </label>
       )}
-      <div className="side-scroll">
+      <div className="side-scroll" ref={scrollRef}>
         <button
           type="button"
           className="side-row"
@@ -628,6 +757,7 @@ export function SessionSidebar({
               ) : (
                 <div
                   id="side-mode-rows"
+                  data-glide-scope="mode-rows"
                   className="mode-rows"
                   role="group"
                   aria-label={MODE_LIST[view][0]}
@@ -672,7 +802,7 @@ export function SessionSidebar({
                         : "No projects yet."}
                   </p>
                 ) : (
-                  otherShown.map(renderProject)
+                  otherShown.map((p) => renderProject(p))
                 )}
               </div>
             )}

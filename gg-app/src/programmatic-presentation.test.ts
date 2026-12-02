@@ -151,7 +151,7 @@ describe("programmatic presentation", () => {
   });
 
   it("words every tool exactly like the backend plainToolLimitation()", () => {
-    // Copied from packages/ggcoder/src/core/programmatic/advisory.ts TOOL_LABELS
+    // Copied from packages/gg-engine/src/core/programmatic/advisory.ts TOOL_LABELS
     // and advisory.test.ts ("words host limitations…"); keep both in sync.
     const backendLabels: ReadonlyArray<readonly [string, string]> = [
       ["programmatic_scan", "Running your project checks"],

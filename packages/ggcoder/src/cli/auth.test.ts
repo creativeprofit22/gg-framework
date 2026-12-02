@@ -1,5 +1,5 @@
 import { afterEach, beforeEach, describe, expect, it, vi } from "vitest";
-import type { OAuthLoginCallbacks } from "../core/oauth/types.js";
+import type { OAuthLoginCallbacks } from "@kenkaiiii/gg-core";
 
 const mocks = vi.hoisted(() => ({
   selector: vi.fn(),
@@ -17,13 +17,15 @@ const mocks = vi.hoisted(() => ({
 }));
 
 vi.mock("../ui/login.js", () => ({ renderLoginSelector: mocks.selector }));
-vi.mock("../config.js", () => ({ ensureAppDirs: async () => ({ logFile: "unused.log" }) }));
-vi.mock("../core/logger.js", () => ({
+vi.mock("@kenkaiiii/gg-engine/internal/config.js", () => ({
+  ensureAppDirs: async () => ({ logFile: "unused.log" }),
+}));
+vi.mock("@kenkaiiii/gg-engine/internal/core/logger.js", () => ({
   initLogger: vi.fn(),
   log: vi.fn(),
   closeLogger: mocks.closeLogger,
 }));
-vi.mock("../core/auth-storage.js", () => ({
+vi.mock("@kenkaiiii/gg-engine/internal/core/auth-storage.js", () => ({
   AuthStorage: class {
     load = mocks.load;
     getCredentials = mocks.getCredentials;
@@ -31,15 +33,13 @@ vi.mock("../core/auth-storage.js", () => ({
   },
 }));
 vi.mock("node:readline/promises", () => ({ default: { createInterface: mocks.createInterface } }));
-vi.mock("../core/oauth/openai.js", () => ({
+vi.mock("@kenkaiiii/gg-core", async (importOriginal) => ({
+  ...(await importOriginal<Record<string, unknown>>()),
   CHATGPT_USAGE_URL: "https://example.invalid/usage",
   ChatGPTPlanNotEnabledError: class extends Error {},
   loginChatGPT: mocks.loginChatGPT,
   revokeChatGPTSignIn: vi.fn(),
   savedChatGPTAccounts: mocks.savedChatGPTAccounts,
-}));
-vi.mock("@kenkaiiii/gg-core", async (importOriginal) => ({
-  ...(await importOriginal<Record<string, unknown>>()),
   signInWithClaudeCode: mocks.signInWithClaudeCode,
   signOutOfClaudeCode: vi.fn(),
 }));
@@ -54,8 +54,8 @@ vi.mock("./shared.js", () => ({
 
 import { OPENAI_CHATGPT_KEY } from "@kenkaiiii/gg-core";
 import { runLogin } from "./auth.js";
-import * as authProviders from "../core/auth-providers.js";
-import { log } from "../core/logger.js";
+import * as authProviders from "@kenkaiiii/gg-engine/internal/core/auth-providers.js";
+import { log } from "@kenkaiiii/gg-engine/internal/core/logger.js";
 
 const credentials = { accessToken: "test-only", refreshToken: "r", expiresAt: 12345 };
 const signIns = [mocks.loginChatGPT, mocks.signInWithClaudeCode];

@@ -1,11 +1,11 @@
 import { describe, expect, it, vi } from "vitest";
-import { discoverCommands } from "./command-discovery.js";
+import { discoverCommands } from "@kenkaiiii/gg-engine/internal/core/command-discovery.js";
 import { AGENT_HOME_COMMANDS } from "../modes/agent-home-mode.js";
 import { SERVE_COMMANDS } from "../modes/serve-mode.js";
 import { UI_SLASH_COMMANDS } from "../ui/submit-slash-commands.js";
-import type * as CustomCommands from "./custom-commands.js";
+import type * as CustomCommands from "@kenkaiiii/gg-engine/internal/core/custom-commands.js";
 
-vi.mock("./custom-commands.js", async (importOriginal) => {
+vi.mock("@kenkaiiii/gg-engine/internal/core/custom-commands.js", async (importOriginal) => {
   const fixtures = () =>
     ["model", "m", "Help", "new", "n", "link", "start", "rewind", "ideal-on", "ordinary"].map(
       (name) => ({

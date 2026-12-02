@@ -455,7 +455,7 @@ function runWorkspaceChecks(options) {
     run(pnpm, targetedVitestArgs("gg-app", GG_APP_TARGETED_VITEST_PATHS), options),
     "gg-app targeted tests failed.",
   );
-  const timeoutTest = join(repoRoot, "packages/ggcoder/src/tools/bash-timeout.test.ts");
+  const timeoutTest = join(repoRoot, "packages/gg-engine/src/tools/bash-timeout.test.ts");
   if (existsSync(timeoutTest)) {
     requireSuccess(
       run(

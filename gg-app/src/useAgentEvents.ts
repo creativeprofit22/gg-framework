@@ -2,6 +2,7 @@ import { useCallback, useEffect, useRef } from "react";
 import type { Dispatch, MutableRefObject, SetStateAction } from "react";
 import { isProgrammaticExecutionResult } from "@kenkaiiii/gg-core/programmatic-chat-contract";
 import { isHookKind, type HookKind } from "./HookNotice";
+import { continueSession } from "./session-continuations";
 import {
   isProgrammaticAssessmentEvent,
   type ProgrammaticAssessmentEvent,
@@ -24,9 +25,11 @@ import {
   type SlashCommand,
   type PaneAgentClient,
   isRoadmapPhaseDraftChangeEvent,
+  type PrCardData,
 } from "./agent";
 import type { RoadmapPhaseDraft } from "@kenkaiiii/gg-core/roadmap-workflow";
 import { isPhaseLaunchErrorEvent } from "./notes-types";
+import { prCardItem, withPrCards } from "./pr-card";
 import {
   closeAsks,
   completeAskFromSidecar,
@@ -89,6 +92,7 @@ import type { PendingAttachment } from "./attachments";
 import type { Item } from "./App";
 import { readChatError } from "./chat-error";
 import type { LiveTextStore } from "./live-text";
+import type { PlanDecision } from "./PlanDecisionNotice";
 import { lastIssuedId } from "./transcript-item";
 import { trimOlderToolImages } from "./transcript-images";
 import {
@@ -223,6 +227,8 @@ export interface AgentEventsDeps {
   planTotalRef: MutableRefObject<number>;
   planReviewPathRef: MutableRefObject<string | null>;
   pendingPlanTotalRef: MutableRefObject<number | null>;
+  /** A plan decision whose session_reset is due: its row leads the fresh transcript. */
+  pendingPlanDecisionRef: MutableRefObject<PlanDecision | null>;
   stickToBottomRef: MutableRefObject<boolean>;
   /** Notifies session-mutation callers after the reset has been applied locally. */
   onSessionReset?: (operationId?: string) => void;
@@ -295,6 +301,7 @@ export function useAgentEvents(deps: AgentEventsDeps): AgentEvents {
     planTotalRef,
     planReviewPathRef,
     pendingPlanTotalRef,
+    pendingPlanDecisionRef,
     stickToBottomRef,
     onSessionReset,
     shouldApplySessionReset,
@@ -1760,6 +1767,16 @@ export function useAgentEvents(deps: AgentEventsDeps): AgentEvents {
           schedulePromotionEnd();
           break;
         }
+        case "pr_card": {
+          // A PR the agent, a sub-agent or the ship key opened, after the run's
+          // reply. The same PR again replaces its older card.
+          const card = d as unknown as PrCardData;
+          if (typeof card.url !== "string" || typeof card.number !== "number") break;
+          endStreamingText();
+          const item = prCardItem(card, nextId());
+          setItems((prev) => withPrCards(prev, [item]));
+          break;
+        }
         case "security_block": {
           // A guard refused a step: a lasting row in the chat (the step line
           // above the composer is gone once the run ends).
@@ -1856,7 +1873,13 @@ export function useAgentEvents(deps: AgentEventsDeps): AgentEvents {
           // Its row is going away with the transcript; nothing left to show.
           if (streamingIdRef.current !== null) liveText.release(streamingIdRef.current);
           stickToBottomRef.current = true;
-          setItems([]);
+          {
+            // An Accept's reset: its decision row leads the fresh transcript,
+            // ahead of the implementation run that starts right behind it.
+            const decision = pendingPlanDecisionRef.current;
+            pendingPlanDecisionRef.current = null;
+            setItems(decision ? [{ kind: "plan_decision", id: nextId(), decision }] : []);
+          }
           // The empty transcript must show the welcome screen, not the previous
           // run's status (for example "cancelled").
           setStatus("ready");
@@ -1884,8 +1907,21 @@ export function useAgentEvents(deps: AgentEventsDeps): AgentEvents {
           setQueuedCount(0);
           setQueuedMessages([]);
           // The old session's title and file belong to it: the title row and
-          // the sidebar must not carry them into the new one.
-          setState((s) => (s ? { ...s, sessionTitle: undefined, sessionPath: "" } : s));
+          // the sidebar must not carry them into the new one. An accepted
+          // plan's build continues the same conversation, so its reset sends it.
+          {
+            const keptTitle =
+              typeof d.sessionTitle === "string" && d.sessionTitle.trim()
+                ? d.sessionTitle
+                : undefined;
+            // The new file, when the reset names it (the sidebar matches the window by it).
+            const nextPath = typeof d.sessionPath === "string" ? d.sessionPath : "";
+            // An accepted plan's build continues this conversation in a new file.
+            const lastPath = stateRef.current?.sessionPath;
+            if (typeof d.planTotal === "number" && lastPath && nextPath && lastPath !== nextPath)
+              continueSession(lastPath, nextPath);
+            setState((s) => (s ? { ...s, sessionTitle: keptTitle, sessionPath: nextPath } : s));
+          }
           endStreamingText();
           subagentGroupIdRef.current = null;
           subagentGroupByAgentRef.current.clear();
@@ -2031,6 +2067,7 @@ export function useAgentEvents(deps: AgentEventsDeps): AgentEvents {
       planTotalRef,
       planReviewPathRef,
       pendingPlanTotalRef,
+      pendingPlanDecisionRef,
       stickToBottomRef,
       onSessionReset,
       shouldApplySessionReset,

@@ -3,7 +3,7 @@ import {
   MAX_LEVEL,
   rankForLevel,
   xpForLevel,
-} from "../../../packages/ggcoder/src/core/progress/ranks.ts";
+} from "../../../packages/gg-engine/src/core/progress/ranks.ts";
 
 /** Deterministic in-memory input only. Never import the progress store or award engine. */
 export function progressSeed(xp = 18_240, lastEvent = null) {

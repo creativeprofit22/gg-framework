@@ -1,7 +1,7 @@
 import type http from "node:http";
 import { json } from "./http.js";
 import type { KieBalanceService } from "./kie-balance.js";
-import { log } from "../core/logger.js";
+import { log } from "@kenkaiiii/gg-engine/internal/core/logger.js";
 
 /** The session's `broadcastError` from app-sidecar.ts. */
 export type KieBalanceErrorReporter = (

@@ -1,7 +1,7 @@
 import fs from "node:fs/promises";
 import path from "node:path";
 import type { ToolResult } from "@kenkaiiii/gg-ai";
-import { downscaleForPreview } from "./utils/image.js";
+import { downscaleForPreview } from "@kenkaiiii/gg-engine/internal/utils/image.js";
 
 type HistoryImage = { src: string; path?: string };
 

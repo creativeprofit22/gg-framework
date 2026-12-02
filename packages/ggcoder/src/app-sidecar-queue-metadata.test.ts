@@ -5,7 +5,7 @@ import { withRealSidecar } from "./test-support/real-sidecar.js";
 import {
   buildProgrammaticProfileProposal,
   persistProgrammaticProfile,
-} from "./core/programmatic/profile.js";
+} from "@kenkaiiii/gg-engine/internal/core/programmatic/profile.js";
 import {
   queuedPromptMetadataRoundTrip,
   queuedSegments,

@@ -1,4 +1,4 @@
-import { withoutQwenRuntimeSecret } from "../../tools/safe-env.js";
+import { withoutQwenRuntimeSecret } from "@kenkaiiii/gg-engine/internal/tools/safe-env.js";
 import { execFileSync } from "node:child_process";
 import chalk from "chalk";
 import type { ThemeName } from "./theme.js";

@@ -9,7 +9,7 @@ import type {
 } from "@kenkaiiii/gg-core";
 import { approvedPlanArtifactContent } from "./app-sidecar-plan-gate.js";
 import { isDeepStrictEqual } from "node:util";
-import { extractPlanSteps } from "./utils/plan-steps.js";
+import { extractPlanSteps } from "@kenkaiiii/gg-engine/internal/utils/plan-steps.js";
 
 import {
   createRoadmapGit,

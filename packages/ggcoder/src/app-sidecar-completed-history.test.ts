@@ -7,7 +7,7 @@ import path from "node:path";
 import { fileURLToPath } from "node:url";
 import type { Message } from "@kenkaiiii/gg-ai";
 import { expect, it } from "vitest";
-import { SessionManager } from "./core/session-manager.js";
+import { SessionManager } from "@kenkaiiii/gg-engine/internal/core/session-manager.js";
 
 it("serves the completed answer and image sizing warnings unchanged across session reopen", async () => {
   const fixture = JSON.parse(

@@ -5,7 +5,10 @@ import path from "node:path";
 import { render } from "ink";
 import { afterEach, describe, expect, it, vi } from "vitest";
 import type { Message } from "@kenkaiiii/gg-ai";
-import { SessionManager, type TurnMetricPayload } from "../../core/session-manager.js";
+import {
+  SessionManager,
+  type TurnMetricPayload,
+} from "@kenkaiiii/gg-engine/internal/core/session-manager.js";
 import type { SessionStats } from "../session-summary.js";
 import { useSessionPersistence } from "./useSessionPersistence.js";
 

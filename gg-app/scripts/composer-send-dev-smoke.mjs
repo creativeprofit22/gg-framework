@@ -6,7 +6,7 @@ import {
   createDevAppDriver,
   DevAppActionError,
   draftEquals,
-} from "../../packages/ggcoder/dist/dev-app-driver/index.js";
+} from "../../packages/gg-engine/dist/dev-app-driver/index.js";
 import { runCrossPaneProjectIsolationSmoke } from "./cross-pane-project-isolation-dev-smoke.mjs";
 
 const { values: args } = parseArgs({ options: { identity: { type: "string" } } });

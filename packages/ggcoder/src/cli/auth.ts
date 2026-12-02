@@ -2,24 +2,27 @@ import readline from "node:readline/promises";
 import path from "node:path";
 import chalk from "chalk";
 import { renderLoginSelector } from "../ui/login.js";
-import { ensureAppDirs } from "../config.js";
-import { initLogger, log, closeLogger } from "../core/logger.js";
-import { AuthStorage } from "../core/auth-storage.js";
+import { ensureAppDirs } from "@kenkaiiii/gg-engine/internal/config.js";
+import { initLogger, log, closeLogger } from "@kenkaiiii/gg-engine/internal/core/logger.js";
+// Local Fork: the engine AuthStorage adds environment-configured Azure.
+import { AuthStorage } from "@kenkaiiii/gg-engine/internal/core/auth-storage.js";
 import {
   CHATGPT_USAGE_URL,
   ChatGPTPlanNotEnabledError,
   loginChatGPT,
   savedChatGPTAccounts,
   revokeChatGPTSignIn,
-} from "../core/oauth/openai.js";
-import {
   OPENAI_CHATGPT_KEY,
   dualAuthProvider,
   signInWithClaudeCode,
   signOutOfClaudeCode,
 } from "@kenkaiiii/gg-core";
-import { getAuthProvider, describeAuthMethods } from "../core/auth-providers.js";
-import type { OAuthCredentials, OAuthLoginCallbacks } from "../core/oauth/types.js";
+// Local Fork: the engine's provider list adds environment-configured Azure.
+import {
+  getAuthProvider,
+  describeAuthMethods,
+} from "@kenkaiiii/gg-engine/internal/core/auth-providers.js";
+import type { OAuthCredentials, OAuthLoginCallbacks } from "@kenkaiiii/gg-core";
 import {
   CLI_VERSION,
   clearVisibleScreen,

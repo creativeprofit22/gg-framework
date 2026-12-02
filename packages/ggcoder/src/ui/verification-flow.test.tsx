@@ -11,7 +11,7 @@ import type { useAgentLoop } from "./hooks/useAgentLoop.js";
 
 // Drive the real hook and App callbacks; replace only the agent event source
 // and OS process snapshots. Stopping does not certify task or phase completion.
-vi.mock("../core/logger.js", () => ({ log: vi.fn() }));
+vi.mock("@kenkaiiii/gg-engine/internal/core/logger.js", () => ({ log: vi.fn() }));
 const flow = vi.hoisted(() => ({
   events: [] as AgentEvent[],
   stops: [] as (Message[] | null)[],
@@ -42,7 +42,10 @@ vi.mock("./hooks/useAgentLoop.js", async (original) => {
 });
 import { App } from "./App.js";
 import { TerminalSizeProvider } from "./hooks/useTerminalSize.js";
-import { ProcessManager, type BackgroundTaskSnapshot } from "../core/process-manager.js";
+import {
+  ProcessManager,
+  type BackgroundTaskSnapshot,
+} from "@kenkaiiii/gg-engine/internal/core/process-manager.js";
 const processManager = new ProcessManager();
 let processes: BackgroundTaskSnapshot[] = [];
 

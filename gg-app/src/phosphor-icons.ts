@@ -1,4 +1,6 @@
 // Per-icon paths: the package's main entry loads every icon (~3,000 files), which costs seconds per test file.
+// Deep type-only path (erased at runtime); stable because the package version is pinned.
+export type { Icon } from "@phosphor-icons/react/dist/lib/types";
 export { AppWindowIcon } from "@phosphor-icons/react/AppWindow";
 export { ArchiveIcon } from "@phosphor-icons/react/Archive";
 export { ArrowDownIcon } from "@phosphor-icons/react/ArrowDown";
@@ -37,12 +39,13 @@ export { EyeSlashIcon } from "@phosphor-icons/react/EyeSlash";
 export { FileIcon } from "@phosphor-icons/react/File";
 export { FilePlusIcon } from "@phosphor-icons/react/FilePlus";
 export { FileTextIcon } from "@phosphor-icons/react/FileText";
-export { FlowArrowIcon } from "@phosphor-icons/react/FlowArrow";
 export { FilmStripIcon } from "@phosphor-icons/react/FilmStrip";
+export { FlowArrowIcon } from "@phosphor-icons/react/FlowArrow";
 export { FolderOpenIcon } from "@phosphor-icons/react/FolderOpen";
 export { FolderSimpleIcon } from "@phosphor-icons/react/FolderSimple";
 export { GearSixIcon } from "@phosphor-icons/react/GearSix";
 export { GitBranchIcon } from "@phosphor-icons/react/GitBranch";
+export { GitPullRequestIcon } from "@phosphor-icons/react/GitPullRequest";
 export { GraduationCapIcon } from "@phosphor-icons/react/GraduationCap";
 export { HardDrivesIcon } from "@phosphor-icons/react/HardDrives";
 export { HashIcon } from "@phosphor-icons/react/Hash";
@@ -51,6 +54,7 @@ export { HourglassIcon } from "@phosphor-icons/react/Hourglass";
 export { InfoIcon } from "@phosphor-icons/react/Info";
 export { KeyIcon } from "@phosphor-icons/react/Key";
 export { LightbulbIcon } from "@phosphor-icons/react/Lightbulb";
+export { ListBulletsIcon } from "@phosphor-icons/react/ListBullets";
 export { ListChecksIcon } from "@phosphor-icons/react/ListChecks";
 export { LockIcon } from "@phosphor-icons/react/Lock";
 export { MinusCircleIcon } from "@phosphor-icons/react/MinusCircle";
@@ -87,5 +91,3 @@ export { WarningIcon } from "@phosphor-icons/react/Warning";
 export { XCircleIcon } from "@phosphor-icons/react/XCircle";
 export { XIcon } from "@phosphor-icons/react/X";
 export { YoutubeLogoIcon } from "@phosphor-icons/react/YoutubeLogo";
-// Deep type-only path (erased at runtime); stable because the package version is pinned.
-export type { Icon } from "@phosphor-icons/react/dist/lib/types";

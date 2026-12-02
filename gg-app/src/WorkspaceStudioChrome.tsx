@@ -80,10 +80,11 @@ export function WorkspaceStudioChrome({
   useEffect(() => setAsideOpen(previewOpen), [previewOpen, setAsideOpen]);
   const [refresh, setRefresh] = useState(0);
   const bump = useCallback(() => setRefresh((n) => n + 1), []);
-  const sidebarData = useSidebarProjects(refresh);
+  const [query, setQuery] = useState("");
+  // The search also matches every saved session of each listed project.
+  const sidebarData = useSidebarProjects(refresh, query);
   const appUpdate = useAppUpdate();
   const [picked, setPicked] = useState<SidebarView | null>(null);
-  const [query, setQuery] = useState("");
   const [searchOpen, setSearchOpen] = useState(false);
   const [dialog, setDialog] = useState<SessionDialog | null>(null);
   const focused = snapshots[focusedPaneId];
@@ -173,6 +174,11 @@ export function WorkspaceStudioChrome({
       setPicked(null);
       actions()?.newSession(project.path);
     },
+    onAllSessions: (project) => {
+      shell.closePeek();
+      setPicked("code");
+      actions()?.showEntry("code", project.path);
+    },
     onAddProject: () => {
       shell.closePeek();
       setPicked("code");
@@ -216,7 +222,9 @@ export function WorkspaceStudioChrome({
       if (!open) setQuery("");
     },
     footer:
-      appUpdate.version && (appUpdate.phase === "available" || appUpdate.phase === "installing") ? (
+      !appUpdate.localPatched &&
+      appUpdate.version &&
+      (appUpdate.phase === "available" || appUpdate.phase === "installing") ? (
         <SidebarUpdate appUpdate={appUpdate} />
       ) : undefined,
   };

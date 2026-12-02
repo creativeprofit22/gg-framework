@@ -6,15 +6,16 @@ import {
   CHAT_FOLDER_NAME,
   chatAgentSessionsDir,
   sessionsDirForChatAgent,
-  type ChatAgentId,
 } from "./chat-agents/index.js";
 import {
+  formatRelativeTime,
   listForeignSessions,
   listRecentSessions,
   type RecentSession,
   type SessionReadCache,
-} from "./core/project-discovery.js";
-import { sameSessionFile } from "./core/session-storage.js";
+} from "@kenkaiiii/gg-engine/internal/core/project-discovery.js";
+import { sameSessionFile } from "@kenkaiiii/gg-engine/internal/core/session-storage.js";
+import { SessionManager } from "@kenkaiiii/gg-engine/internal/core/session-manager.js";
 import { MOTION_SESSIONS_QUERY, motionSessionsDir } from "./motion-agent/motion-agent.js";
 
 /** Keep deep coding histories visible in the project picker without an unbounded scan. */
@@ -24,7 +25,7 @@ const MOTION_SESSION_LIMIT = 30;
 /** Foreign rows are additive, so keep them a short tail under the native list. */
 const FOREIGN_SESSION_LIMIT = 5;
 
-export type SidecarSession = RecentSession & { chatAgent?: ChatAgentId };
+export type SidecarSession = RecentSession;
 
 export interface ListSidecarSessionsOptions {
   /**
@@ -207,4 +208,65 @@ async function listCodingSessions(
   // Native first: a session already resumable here beats one that needs an
   // import, even when the foreign transcript is a little newer.
   return [...native, ...foreign];
+}
+
+/** The most one page of a project's sessions may hold ("Show more" steps up to it). */
+export const MAX_SESSION_PAGE = 100;
+
+/** One page of a project's coding sessions, and whether there are older ones. */
+export interface SessionPage {
+  sessions: SidecarSession[];
+  hasMore: boolean;
+}
+
+/**
+ * A project's newest `limit` coding sessions (native first, then Claude Code /
+ * Codex), or with `query`, every saved one whose title matches it. Search reads
+ * the per-folder summary index, so it covers the whole history cheaply.
+ */
+export async function pageProjectSessions(
+  cwd: string,
+  coderSessionsDir: string,
+  options: { limit: number; query?: string },
+  homeDir?: string,
+): Promise<SessionPage> {
+  const limit = Math.min(MAX_SESSION_PAGE, Math.max(1, Math.floor(options.limit) || 1));
+  const query = options.query?.trim().toLowerCase();
+  if (query) return searchProjectSessions(cwd, coderSessionsDir, query, limit, homeDir);
+  // One past the page tells whether there's more.
+  const [native, foreign] = await Promise.all([
+    listRecentSessions(cwd, limit + 1, coderSessionsDir),
+    listForeignSessions(cwd, limit + 1, homeDir).catch(() => []),
+  ]);
+  const all = [...native, ...foreign];
+  return { sessions: all.slice(0, limit), hasMore: all.length > limit };
+}
+
+async function searchProjectSessions(
+  cwd: string,
+  coderSessionsDir: string,
+  query: string,
+  limit: number,
+  homeDir: string | undefined,
+): Promise<SessionPage> {
+  const manager = new SessionManager(coderSessionsDir);
+  const [summaries, foreign] = await Promise.all([
+    manager.listSummaries(cwd).catch(() => []),
+    listForeignSessions(cwd, MAX_SESSION_PAGE, homeDir).catch(() => []),
+  ]);
+  const matches = (title: string | undefined): boolean =>
+    (title ?? "").toLowerCase().includes(query);
+  const native: SidecarSession[] = summaries
+    .filter((s) => s.hasMessages && matches(s.preview))
+    .sort((a, b) => Date.parse(b.lastActivity) - Date.parse(a.lastActivity))
+    .map((s) => ({
+      id: s.id,
+      path: s.path,
+      preview: s.preview ?? "",
+      lastActiveDisplay: formatRelativeTime(Date.parse(s.lastActivity) || 0),
+      // The summary read stops early, so it has no exact count.
+      messageCount: 0,
+    }));
+  const all = [...native, ...foreign.filter((s) => matches(s.preview))];
+  return { sessions: all.slice(0, limit), hasMore: all.length > limit };
 }

@@ -2,18 +2,18 @@ import fs from "node:fs/promises";
 import os from "node:os";
 import path from "node:path";
 import { afterEach, beforeEach, describe, expect, it, vi } from "vitest";
-import { useFakeHome } from "../test-support/fake-home.js";
+import { useFakeHome } from "@kenkaiiii/gg-engine/internal/test-support/fake-home.js";
 import {
   buildProgrammaticProfileProposal,
   persistProgrammaticProfile,
-} from "../core/programmatic/profile.js";
+} from "@kenkaiiii/gg-engine/internal/core/programmatic/profile.js";
 import { submitPromptCommand } from "./submit-prompt-command.js";
-import * as customCommandLoader from "../core/custom-commands.js";
-import * as discoveryModule from "../core/command-discovery.js";
+import * as customCommandLoader from "@kenkaiiii/gg-engine/internal/core/custom-commands.js";
+import * as discoveryModule from "@kenkaiiii/gg-engine/internal/core/command-discovery.js";
 import { handleUiSlashCommand, UI_SLASH_COMMANDS } from "./submit-slash-commands.js";
-import { PROMPT_COMMANDS } from "../core/prompt-commands.js";
-import { expandPromptCommand } from "../core/prompt-command-expansion.js";
-import { getAppPaths } from "../config.js";
+import { PROMPT_COMMANDS } from "@kenkaiiii/gg-engine/internal/core/prompt-commands.js";
+import { expandPromptCommand } from "@kenkaiiii/gg-engine/internal/core/prompt-command-expansion.js";
+import { getAppPaths } from "@kenkaiiii/gg-engine/internal/config.js";
 
 let cwd: string;
 let restore: () => void;

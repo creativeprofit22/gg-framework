@@ -6,8 +6,8 @@ import { z } from "zod";
 import type { AgentTool } from "@kenkaiiii/gg-agent";
 import { APP_SIDECAR_ROADMAP_DRAFT_SYSTEM_PROMPT } from "../app-sidecar-roadmap-draft-tool-host.js";
 import { createAppSidecarChatRoadmapSessionOptions } from "../app-sidecar-roadmap-session-options.js";
-import type { AgentSessionOptions } from "../core/agent-session.js";
-import { DEFERRED_TOOL_NAMES } from "../tools/tool-tiers.js";
+import type { AgentSessionOptions } from "@kenkaiiii/gg-engine/internal/core/agent-session.js";
+import { DEFERRED_TOOL_NAMES } from "@kenkaiiii/gg-engine/internal/tools/tool-tiers.js";
 import { GENERAL_CHAT_SYSTEM_PROMPT } from "./general.js";
 import {
   CHAT_AGENT_LABELS,

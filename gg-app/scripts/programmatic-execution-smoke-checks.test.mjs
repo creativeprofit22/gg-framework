@@ -25,8 +25,8 @@ import {
   programmaticAssessmentResultV2Schema,
   programmaticAssessmentResultV1Schema,
   directCommandSelectionV1Schema,
-} from "../../packages/ggcoder/src/core/programmatic/contracts.ts";
-import { commandInspectionInputSchema } from "../../packages/ggcoder/src/core/programmatic/command-creation.ts";
+} from "../../packages/gg-engine/src/core/programmatic/contracts.ts";
+import { commandInspectionInputSchema } from "../../packages/gg-engine/src/core/programmatic/command-creation.ts";
 import {
   readExecutionDisplay,
   assertTranscriptIsolation,
@@ -42,7 +42,7 @@ import {
   familySeedFiles,
   familyWorkflowStep,
 } from "./programmatic-family-smoke.mjs";
-import { familyEvaluationFixtures } from "../../packages/ggcoder/src/test-support/programmatic-evaluation-fixtures.ts";
+import { familyEvaluationFixtures } from "../../packages/gg-engine/src/test-support/programmatic-evaluation-fixtures.ts";
 
 it.each(["prepared", "reinspection-required"])(
   "requires native %s handoff and the exact selected-pane summary",
@@ -346,6 +346,8 @@ describe("Windows discovery-only CI gate", () => {
         "          pnpm --filter @kenkaiiii/gg-ai build",
         "          pnpm --filter @kenkaiiii/gg-agent build",
         "          pnpm --filter @kenkaiiii/gg-core build",
+        "          pnpm --filter @kenkaiiii/gg-protocol build",
+        "          pnpm --filter @kenkaiiii/gg-engine build",
         "          pnpm --filter @kenkaiiii/ggcoder build",
       ].join("\n"),
     );

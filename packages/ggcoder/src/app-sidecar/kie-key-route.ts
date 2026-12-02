@@ -1,8 +1,8 @@
 import type http from "node:http";
 import { KIE_AUTH_KEY } from "@kenkaiiii/gg-core";
 import type { KieKeySaveResult, KieKeyStatus, MediaBalanceProblem } from "@kenkaiiii/gg-core/media";
-import { createKieClient } from "../media/kie/client.js";
-import type { OAuthCredentials } from "../core/oauth/types.js";
+import { createKieClient } from "@kenkaiiii/gg-engine/internal/media/kie/client.js";
+import type { OAuthCredentials } from "@kenkaiiii/gg-core";
 import { json, readBody } from "./http.js";
 import { kieBalanceProblem, type KieBalanceService } from "./kie-balance.js";
 import type { KieBalanceErrorReporter } from "./kie-balance-route.js";

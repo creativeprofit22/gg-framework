@@ -8,11 +8,11 @@ import {
   isGitBranchSwitchResponse,
 } from "@kenkaiiii/gg-core/git-branch-contract";
 import { afterEach, beforeEach, describe, expect, it, vi } from "vitest";
-import { BackgroundGitError } from "./git.js";
-import type * as GitModule from "./git.js";
+import { BackgroundGitError } from "@kenkaiiii/gg-engine/internal/utils/git.js";
+import type * as GitModule from "@kenkaiiii/gg-engine/internal/utils/git.js";
 
 const failReflog = vi.hoisted(() => ({ on: false }));
-vi.mock("./git.js", async (importOriginal) => {
+vi.mock("@kenkaiiii/gg-engine/internal/utils/git.js", async (importOriginal) => {
   const actual = await importOriginal<typeof GitModule>();
   return {
     ...actual,

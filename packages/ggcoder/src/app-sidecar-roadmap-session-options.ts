@@ -1,5 +1,8 @@
 import type { AgentTool } from "@kenkaiiii/gg-agent";
-import type { AgentSession, AgentSessionOptions } from "./core/agent-session.js";
+import type {
+  AgentSession,
+  AgentSessionOptions,
+} from "@kenkaiiii/gg-engine/internal/core/agent-session.js";
 import type { ChatAgentOptions } from "./chat-agents/shared.js";
 import {
   APP_SIDECAR_ROADMAP_DRAFT_SYSTEM_PROMPT,

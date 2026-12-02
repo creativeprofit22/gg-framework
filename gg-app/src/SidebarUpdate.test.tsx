@@ -1,6 +1,7 @@
 // @vitest-environment jsdom
 import { cleanup, fireEvent, render, screen } from "@testing-library/react";
 import { afterEach, describe, expect, it, vi } from "vitest";
+vi.mock("./agent", () => ({ openUrl: vi.fn(async () => {}) }));
 import { SidebarUpdate } from "./SidebarUpdate";
 import type { UpdatePhase } from "./update";
 
@@ -37,5 +38,32 @@ describe("SidebarUpdate", () => {
   it("renders nothing without an update out", () => {
     const { container } = render(<SidebarUpdate appUpdate={update("idle")} />);
     expect(container.firstChild).toBeNull();
+  });
+
+  // The workspace's update bar is gone: a failed install must still say so here.
+  it("says a failed install failed, with Retry and the manual download", () => {
+    const u = { ...update("error"), error: "network down" };
+    render(<SidebarUpdate appUpdate={u} />);
+    expect(screen.getByRole("alert")).toBeTruthy();
+    fireEvent.click(screen.getByRole("button", { name: "Update to v1.2.0 failed. Retry" }));
+    expect(u.install).toHaveBeenCalledTimes(1);
+    expect(screen.getByRole("button", { name: "Download the update manually" })).toBeTruthy();
+  });
+
+  // Local Fork: the fork's own reviewed update flow replaces this foot, and its Download
+  // link points at upstream's releases.
+  it.each(["available", "installing", "error"] as const)(
+    "renders nothing under the Local Fork identity (%s)",
+    (phase) => {
+      const u = { ...update(phase, 10), localPatched: true, error: "failed" };
+      const { container } = render(<SidebarUpdate appUpdate={u} />);
+      expect(container.firstChild).toBeNull();
+      expect(screen.queryByRole("button", { name: "Download the update manually" })).toBeNull();
+    },
+  );
+
+  it("still offers Download on upstream's identity when an install fails", () => {
+    render(<SidebarUpdate appUpdate={{ ...update("error"), localPatched: false, error: "x" }} />);
+    expect(screen.getByRole("button", { name: "Download the update manually" })).toBeTruthy();
   });
 });

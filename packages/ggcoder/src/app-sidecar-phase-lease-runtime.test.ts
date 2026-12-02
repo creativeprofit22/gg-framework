@@ -1,9 +1,9 @@
 import { afterEach, beforeEach, describe, expect, it, vi } from "vitest";
-import type { AgentSession } from "./core/agent-session.js";
+import type { AgentSession } from "@kenkaiiii/gg-engine/internal/core/agent-session.js";
 import type { AppSidecarPhaseBindingService } from "./app-sidecar-phase-binding.js";
 import { createAppSidecarPhaseLeaseRuntime } from "./app-sidecar-phase-lease-runtime.js";
-import type { RoadmapPhaseLeaseMarkerV1 } from "./phase-context.js";
-import type { ProjectNotesRepository } from "./project-notes-repository.js";
+import type { RoadmapPhaseLeaseMarkerV1 } from "@kenkaiiii/gg-engine/internal/phase-context.js";
+import type { ProjectNotesRepository } from "@kenkaiiii/gg-engine/internal/project-notes-repository.js";
 import { PHASE_LEASE_RENEW_INTERVAL_MS } from "./roadmap-phase-lease-repository.js";
 
 const marker: RoadmapPhaseLeaseMarkerV1 = {

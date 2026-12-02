@@ -6,7 +6,7 @@ import {
   parseContinuationHandoff,
   renderContinuationPrompt,
   type ContinuationHandoffV1,
-} from "./core/continuation-handoff.js";
+} from "@kenkaiiii/gg-engine/internal/core/continuation-handoff.js";
 
 export const CONTINUATION_HANDOFF_SYSTEM_PROMPT = `You prepare a compact continuation handoff for another coding-agent session.
 Return ONLY one JSON object with exactly these keys:

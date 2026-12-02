@@ -1,8 +1,8 @@
 import { describe, expect, it, vi } from "vitest";
 import type { Message } from "@kenkaiiii/gg-ai";
-import type { AgentSession } from "./core/agent-session.js";
-import { RunClaim } from "./core/run-claim.js";
-import { sourceFingerprint } from "./core/session-compaction.js";
+import type { AgentSession } from "@kenkaiiii/gg-engine/internal/core/agent-session.js";
+import { RunClaim } from "@kenkaiiii/gg-engine/internal/core/run-claim.js";
+import { sourceFingerprint } from "@kenkaiiii/gg-engine/internal/core/session-compaction.js";
 import {
   AppSidecarSessionMutationCoordinator,
   runAppSidecarPromptStartup,

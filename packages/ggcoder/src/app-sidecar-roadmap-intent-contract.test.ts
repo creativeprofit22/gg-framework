@@ -6,13 +6,13 @@ import { resolveChatResearchCommandRoute } from "./app-sidecar-chat-research-han
 import { AppSidecarRoadmapDraftToolHost } from "./app-sidecar-roadmap-draft-tool-host.js";
 import { AppSidecarRoadmapDraftCoordinator } from "./app-sidecar-roadmap-drafts.js";
 import { APP_SIDECAR_ROADMAP_DRAFT_SYSTEM_PROMPT } from "./app-sidecar-roadmap-draft-tool-host.js";
-import { AgentSession } from "./core/agent-session.js";
+import { AgentSession } from "@kenkaiiii/gg-engine/internal/core/agent-session.js";
 import { createAppSidecarCodingRoadmapSessionOptions } from "./app-sidecar-roadmap-session-options.js";
 import { AppSidecarRoadmapToolHost } from "./app-sidecar-roadmap-tool-host.js";
 import { AppSidecarRoadmapReconciliationCoordinator } from "./app-sidecar-roadmap-reconciliation.js";
 import { createAppSidecarPhaseBindingService } from "./app-sidecar-phase-binding.js";
 import { RoadmapPhaseLeaseRepository } from "./roadmap-phase-lease-repository.js";
-import { ProjectNotesRepository } from "./project-notes-repository.js";
+import { ProjectNotesRepository } from "@kenkaiiii/gg-engine/internal/project-notes-repository.js";
 
 interface ToolStep {
   name: "roadmap_inspect" | "roadmap_phase_draft" | "roadmap_status" | "read" | "edit";

@@ -9,8 +9,8 @@ import { AppSidecarRoadmapToolHost } from "../../packages/ggcoder/dist/app-sidec
 import { AppSidecarRoadmapReconciliationCoordinator } from "../../packages/ggcoder/dist/app-sidecar-roadmap-reconciliation.js";
 import { createAppSidecarPhaseBindingService } from "../../packages/ggcoder/dist/app-sidecar-phase-binding.js";
 import { RoadmapPhaseLeaseRepository } from "../../packages/ggcoder/dist/roadmap-phase-lease-repository.js";
-import { ProjectNotesRepository } from "../../packages/ggcoder/dist/project-notes-repository.js";
-import { RoadmapStatusParams } from "../../packages/ggcoder/dist/tools/roadmap-status.js";
+import { ProjectNotesRepository } from "../../packages/gg-engine/dist/project-notes-repository.js";
+import { RoadmapStatusParams } from "../../packages/gg-engine/dist/tools/roadmap-status.js";
 
 // Requires separately built artifacts. Never launches an app or touches live Notes.
 test("runtime accepts explicit Done without an old session or execution bindings", async () => {
@@ -18,7 +18,7 @@ test("runtime accepts explicit Done without an old session or execution bindings
   try {
     const cwd = join(root, "project");
     const moduleUrl = new URL(
-      "../../packages/ggcoder/dist/tools/roadmap-status.js",
+      "../../packages/gg-engine/dist/tools/roadmap-status.js",
       import.meta.url,
     );
     const moduleSource = await readFile(moduleUrl, "utf8");

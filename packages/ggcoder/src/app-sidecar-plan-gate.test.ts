@@ -12,7 +12,7 @@ import {
   syncApprovedPlanSnapshotForDurability,
   type PersistedPlanReviewCheckpoint,
 } from "./app-sidecar-plan-gate.js";
-import { createWriteTool } from "./tools/write.js";
+import { createWriteTool } from "@kenkaiiii/gg-engine/internal/tools/write.js";
 
 const NOW = "2026-08-10T12:00:00.000Z";
 

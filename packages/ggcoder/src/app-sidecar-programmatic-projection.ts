@@ -1,6 +1,6 @@
 import type { ProgrammaticChatProposal } from "@kenkaiiii/gg-core/programmatic-chat-contract";
-import type { ProgrammaticProfileProposalV1 } from "./core/programmatic/profile.js";
-import { canonicalJson } from "./core/tauri-package/paths.js";
+import type { ProgrammaticProfileProposalV1 } from "@kenkaiiii/gg-engine/internal/core/programmatic/profile.js";
+import { canonicalJson } from "@kenkaiiii/gg-engine/internal/core/tauri-package/paths.js";
 
 /** Pure display projection. Approval ownership and handles remain in the adapter. */
 export function projectProgrammaticSetup(proposal: ProgrammaticProfileProposalV1, handle: string): ProgrammaticChatProposal {

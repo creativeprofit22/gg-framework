@@ -5,8 +5,8 @@ import {
   rankForLevel,
   rankLadder,
   xpForLevel,
-} from "../../../packages/ggcoder/src/core/progress/ranks";
-import type { ProgressFile } from "../../../packages/ggcoder/src/core/progress/types";
+} from "../../../packages/gg-engine/src/core/progress/ranks";
+import type { ProgressFile } from "../../../packages/gg-engine/src/core/progress/types";
 import { isProgressSnapshot } from "../../../packages/gg-core/src/progress-contract";
 import { responses } from "../capture-screenshots.mjs";
 import { fixtureResponses } from "./fixtures.mjs";

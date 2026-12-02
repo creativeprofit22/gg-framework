@@ -143,13 +143,15 @@ async function fixtureRuntime(state) {
   if (!state.runtime) {
     state.runtime = (async () => {
       const runtimeRoot = new URL("../../packages/ggcoder/dist/", import.meta.url);
+      // Local Fork: the Notes repository and roadmap_status tool live in gg-engine since 0.130.
+      const engineRoot = new URL("../../packages/gg-engine/dist/", import.meta.url);
       const [notes, leases, binding, host, reconciliation, status] = await Promise.all([
-        import(new URL("project-notes-repository.js", runtimeRoot)),
+        import(new URL("project-notes-repository.js", engineRoot)),
         import(new URL("roadmap-phase-lease-repository.js", runtimeRoot)),
         import(new URL("app-sidecar-phase-binding.js", runtimeRoot)),
         import(new URL("app-sidecar-roadmap-tool-host.js", runtimeRoot)),
         import(new URL("app-sidecar-roadmap-reconciliation.js", runtimeRoot)),
-        import(new URL("tools/roadmap-status.js", runtimeRoot)),
+        import(new URL("tools/roadmap-status.js", engineRoot)),
       ]);
       const repository = new notes.ProjectNotesRepository(state.root);
       state.notesPaths = repository.paths(state.project);

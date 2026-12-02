@@ -1,5 +1,8 @@
 import { describe, expect, it, vi } from "vitest";
-import type { BackgroundTaskSnapshot, ProcessManager } from "../core/process-manager.js";
+import type {
+  BackgroundTaskSnapshot,
+  ProcessManager,
+} from "@kenkaiiii/gg-engine/internal/core/process-manager.js";
 import { formatBackgroundTaskStatus } from "./components/BackgroundTasksBar.js";
 import { killTask } from "./stores/taskbar-store.js";
 import { createTaskKillFeedback, killTaskWithFeedback } from "./task-kill-feedback.js";

@@ -5,10 +5,10 @@ import {
   AppSidecarRoadmapToolHost,
   type AppSidecarRoadmapToolSession,
 } from "./app-sidecar-roadmap-tool-host.js";
-import * as logger from "./core/logger.js";
+import * as logger from "@kenkaiiii/gg-engine/internal/core/logger.js";
 import { RepositoryUnverifiableError } from "./roadmap-repository-errors.js";
-import { RoadmapCheckpointParams } from "./tools/roadmap-checkpoint.js";
-import { RoadmapStatusParams } from "./tools/roadmap-status.js";
+import { RoadmapCheckpointParams } from "@kenkaiiii/gg-engine/internal/tools/roadmap-checkpoint.js";
+import { RoadmapStatusParams } from "@kenkaiiii/gg-engine/internal/tools/roadmap-status.js";
 
 const sessionLink = { sessionId: "phase-session", sessionPath: "/sessions/phase.jsonl" };
 function owningSession(): AppSidecarRoadmapToolSession {

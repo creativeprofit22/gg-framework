@@ -1,16 +1,16 @@
 import { afterEach, describe, expect, it, vi } from "vitest";
 import { Client } from "@modelcontextprotocol/client";
 import { buildMcpRows } from "./app-sidecar-mcp-rows.js";
-import { MCPClientManager } from "./core/mcp/client.js";
-import { loadServers, fromStoredEntry } from "./core/mcp/store.js";
-import type * as McpStore from "./core/mcp/store.js";
-import type * as Config from "./config.js";
+import { MCPClientManager } from "@kenkaiiii/gg-engine/internal/core/mcp/client.js";
+import { loadServers, fromStoredEntry } from "@kenkaiiii/gg-engine/internal/core/mcp/store.js";
+import type * as McpStore from "@kenkaiiii/gg-engine/internal/core/mcp/store.js";
+import type * as Config from "@kenkaiiii/gg-engine/internal/config.js";
 
-vi.mock("./core/mcp/store.js", async (importOriginal) => ({
+vi.mock("@kenkaiiii/gg-engine/internal/core/mcp/store.js", async (importOriginal) => ({
   ...(await importOriginal<typeof McpStore>()),
   loadServers: vi.fn(),
 }));
-vi.mock("./config.js", async (importOriginal) => ({
+vi.mock("@kenkaiiii/gg-engine/internal/config.js", async (importOriginal) => ({
   ...(await importOriginal<typeof Config>()),
   loadSavedSettings: vi.fn(() => ({ trustProjectMcpServers: false, trustedProjects: [] })),
 }));

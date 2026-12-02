@@ -7,7 +7,7 @@ import { previewCheckoutIdentity } from "./server-identity.mjs";
 
 // Pure backend snapshot construction, in memory only: never import the store or daemon.
 const source = await readFile(
-  new URL("../../../packages/ggcoder/src/core/progress/ranks.ts", import.meta.url),
+  new URL("../../../packages/gg-engine/src/core/progress/ranks.ts", import.meta.url),
   "utf8",
 );
 const { buildSnapshot, xpForLevel } = await import(

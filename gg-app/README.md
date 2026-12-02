@@ -11,8 +11,8 @@ thing we ship. The CLI is the same engine without the face.
 
 ```bash
 pnpm install                              # from the repo root
-pnpm --filter @kenkaiiii/ggcoder build    # build the sidecar first
-pnpm --filter gg-app prebundle           # stage Node + bundle the sidecar
+pnpm --filter "@kenkaiiii/ggcoder..." build # build the sidecar and the packages it uses
+pnpm --filter gg-app prebundle               # stage Node + bundle the sidecar
 pnpm --filter gg-app tauri dev
 ```
 

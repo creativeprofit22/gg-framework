@@ -1,6 +1,6 @@
 import { describe, expect, it, vi } from "vitest";
 import type { Message } from "@kenkaiiii/gg-ai";
-import type { AskUserPrompt } from "./core/ask-user.js";
+import type { AskUserPrompt } from "@kenkaiiii/gg-engine/internal/core/ask-user.js";
 import { createKenAskQueue } from "./app-sidecar-ken-ask.js";
 
 const prompt: AskUserPrompt = {

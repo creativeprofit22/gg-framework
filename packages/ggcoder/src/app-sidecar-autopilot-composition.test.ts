@@ -149,6 +149,8 @@ async function pane(
     kenSession: null,
     kenAutoSession: null,
     programmaticChat,
+    // Upstream 0.130 Feature map: a code session's watch is released on dispose.
+    featureMap: null,
     taskTurnActive: false,
     runUserTurn,
     promptActiveSession: prompt,

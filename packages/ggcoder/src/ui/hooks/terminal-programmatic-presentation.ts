@@ -1,5 +1,5 @@
 import type { Message } from "@kenkaiiii/gg-ai";
-import type { ProgrammaticAssessmentOutcome } from "../../core/programmatic/assessment.js";
+import type { ProgrammaticAssessmentOutcome } from "@kenkaiiii/gg-engine/internal/core/programmatic/assessment.js";
 
 /** Display only: never replaces the accepted assessment, receipts or history. */
 export function renderTerminalProgrammaticAssessment(

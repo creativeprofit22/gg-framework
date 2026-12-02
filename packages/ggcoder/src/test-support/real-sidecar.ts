@@ -127,13 +127,15 @@ export async function withRealSidecar<T>(
     // Keep filesystem URLs out of Vite's browser asset URL transform in the UI harness.
     const moduleUrl = import.meta.url;
     const require = createRequire(new URL("../../package.json", moduleUrl));
-    const managerUrl = new URL("../core/session-manager.ts", moduleUrl).href;
+    const managerUrl = new URL("../../../gg-engine/src/core/session-manager.ts", moduleUrl).href;
     const { SessionManager } = (await import(managerUrl)) as {
       SessionManager: new (root: string) => FixtureSessions;
     };
     child = spawn(
       process.execPath,
       [
+        // Workspace packages from their src/, like the test run itself.
+        "--conditions=@kenkaiiii/source",
         "--import",
         pathToFileURL(require.resolve("tsx")).href,
         fileURLToPath(new URL("./real-sidecar-entry.ts", moduleUrl)),

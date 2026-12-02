@@ -1,5 +1,5 @@
-import type { ProgrammaticExecutionOutcome } from "./core/programmatic/execution.js";
-import type { RunOutcome } from "./core/session-manager.js";
+import type { ProgrammaticExecutionOutcome } from "@kenkaiiii/gg-engine/internal/core/programmatic/execution.js";
+import type { RunOutcome } from "@kenkaiiii/gg-engine/internal/core/session-manager.js";
 
 /** Project only the bounded result, never the isolated route or conversation. */
 export function settleProgrammaticRun(result: ProgrammaticExecutionOutcome | void) {

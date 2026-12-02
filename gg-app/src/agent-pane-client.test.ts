@@ -1,6 +1,6 @@
 import { beforeEach, describe, expect, it, vi } from "vitest";
-import { buildSnapshot } from "../../packages/ggcoder/src/core/progress/ranks";
-import { createEmptyProgress } from "../../packages/ggcoder/src/core/progress/store";
+import { buildSnapshot } from "../../packages/gg-engine/src/core/progress/ranks";
+import { createEmptyProgress } from "../../packages/gg-engine/src/core/progress/store";
 
 const { invoke, listeners, logError } = vi.hoisted(() => ({
   invoke: vi.fn(),

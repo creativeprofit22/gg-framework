@@ -10,8 +10,8 @@ import {
   type ProjectNotesDiagnosticPhaseLink,
   type ProjectNotesStorageDiagnostics,
 } from "@kenkaiiii/gg-core/project-notes-diagnostics";
-import type { ActivePhaseContextV1 } from "./phase-context.js";
-import type { ProjectNotesPaths } from "./project-notes-repository.js";
+import type { ActivePhaseContextV1 } from "@kenkaiiii/gg-engine/internal/phase-context.js";
+import type { ProjectNotesPaths } from "@kenkaiiii/gg-engine/internal/project-notes-repository.js";
 
 export interface StorageDiagnosticsRepository {
   paths(cwd: string): ProjectNotesPaths;

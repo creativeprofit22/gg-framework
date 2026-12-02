@@ -8,9 +8,11 @@ import {
   type AuthStorage,
 } from "@kenkaiiii/gg-core";
 import { desktopGuidance } from "./app-sidecar/desktop-guidance.js";
-import type { AuthMethod, AuthProviderMeta } from "./core/auth-providers.js";
-import { loginChatGPT, revokeChatGPTSignIn } from "./core/oauth/openai.js";
-import type { OAuthLoginCallbacks } from "./core/oauth/types.js";
+import type {
+  AuthMethod,
+  AuthProviderMeta,
+} from "@kenkaiiii/gg-engine/internal/core/auth-providers.js";
+import { loginChatGPT, revokeChatGPTSignIn, type OAuthLoginCallbacks } from "@kenkaiiii/gg-core";
 
 /** Runs one provider's sign-in. Claude Code holds the Claude login (auth.json
  * gets only a marker); ChatGPT is stored apart from the OpenAI API key. */

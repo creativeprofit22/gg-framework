@@ -75,8 +75,8 @@ export function GitPanel({
     return () => {
       cancelled = true;
     };
-    // Re-read when the uncommitted count changes so the list can't lag the heading.
-  }, [reload, dirty]);
+    // Re-read when the uncommitted count or branch changes (a commit or ship from the title row).
+  }, [reload, dirty, branch]);
 
   const counts: Record<GitTab, number | null> = {
     changes: data ? data.changes.length : dirty,

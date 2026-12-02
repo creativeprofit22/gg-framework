@@ -1,9 +1,12 @@
 import { createHash } from "node:crypto";
 import { KIE_AUTH_KEY } from "@kenkaiiii/gg-core";
 import type { MediaBalanceProblem, MediaBalanceSnapshot } from "@kenkaiiii/gg-core/media";
-import { createKieClient, type KieClientOptions } from "../media/kie/client.js";
-import { KieApiError } from "../media/kie/errors.js";
-import { log } from "../core/logger.js";
+import {
+  createKieClient,
+  type KieClientOptions,
+} from "@kenkaiiii/gg-engine/internal/media/kie/client.js";
+import { KieApiError } from "@kenkaiiii/gg-engine/internal/media/kie/errors.js";
+import { log } from "@kenkaiiii/gg-engine/internal/core/logger.js";
 
 /** The slice of AuthStorage this service needs. */
 export interface KieBalanceAuth {

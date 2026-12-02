@@ -1,21 +1,21 @@
 import type React from "react";
-import { workflowQueuePolicyError } from "../core/workflow-busy-policy.js";
-import type { ImageAttachment } from "../utils/image.js";
-import { getModel } from "../core/model-registry.js";
+import { workflowQueuePolicyError } from "@kenkaiiii/gg-engine/internal/core/workflow-busy-policy.js";
+import type { ImageAttachment } from "@kenkaiiii/gg-engine/internal/utils/image.js";
+import { getModel } from "@kenkaiiii/gg-engine/internal/core/model-registry.js";
 import {
   CUSTOM_OVERRIDABLE_PROMPT_COMMANDS,
   getPromptCommand,
   PROMPT_COMMANDS,
-} from "../core/prompt-commands.js";
+} from "@kenkaiiii/gg-engine/internal/core/prompt-commands.js";
 import {
   createProgrammaticReadinessReader,
   programmaticReadinessGuidance,
-} from "../core/command-discovery.js";
-import { parseProgrammaticAssessmentInput } from "../core/programmatic/advisory-context.js";
-import { loadCustomCommands } from "../core/custom-commands.js";
-import { parseSlashCommandInput } from "../core/slash-commands.js";
+} from "@kenkaiiii/gg-engine/internal/core/command-discovery.js";
+import { parseProgrammaticAssessmentInput } from "@kenkaiiii/gg-engine/internal/core/programmatic/advisory-context.js";
+import { loadCustomCommands } from "@kenkaiiii/gg-engine/internal/core/custom-commands.js";
+import { parseSlashCommandInput } from "@kenkaiiii/gg-engine/internal/core/slash-commands.js";
 import { parseReferencedFiles } from "@kenkaiiii/gg-core";
-import { log } from "../core/logger.js";
+import { log } from "@kenkaiiii/gg-engine/internal/core/logger.js";
 import { buildUserContentWithAttachments, routePromptCommandInput } from "./prompt-routing.js";
 import type { CompletedItem, UserItem } from "./app-items.js";
 import type { AgentInvocationOptions, UserContent } from "./hooks/useAgentLoop.js";

@@ -6,7 +6,7 @@ import type { StructuredToolResult } from "@kenkaiiii/gg-agent";
 import { agentLoop } from "@kenkaiiii/gg-agent";
 import { stream, StreamResult, type Message } from "@kenkaiiii/gg-ai";
 import type * as GgAi from "@kenkaiiii/gg-ai";
-import { SessionManager } from "../../core/session-manager.js";
+import { SessionManager } from "@kenkaiiii/gg-engine/internal/core/session-manager.js";
 import { restoreToolImages } from "../../app-sidecar-image-history.js";
 import {
   failureText,
@@ -19,7 +19,7 @@ import {
   tmpDir,
   useTempDir,
   valid,
-} from "./test-helpers.fixtures.js";
+} from "@kenkaiiii/gg-engine/internal/tools/generate-image/test-helpers.fixtures.js";
 
 vi.mock("@kenkaiiii/gg-ai", async (importOriginal) => ({
   ...(await importOriginal<typeof GgAi>()),
@@ -53,7 +53,8 @@ describe("generate_image — saved originals survive failures (Local Fork)", () 
             : makeImageResponse(failure === "empty" ? [] : [TINY_PNG_B64]);
         });
       globalThis.fetch = fetchMock as unknown as typeof globalThis.fetch;
-      const { createGenerateImageTool } = await import("../generate-image.js");
+      const { createGenerateImageTool } =
+        await import("@kenkaiiii/gg-engine/internal/tools/generate-image.js");
       const result = await createGenerateImageTool(tmpDir, fakeAuth()).execute(
         {
           prompt: valid("two icons"),
@@ -100,7 +101,8 @@ describe("generate_image — saved originals survive failures (Local Fork)", () 
         throw controller.signal.reason;
       });
     globalThis.fetch = fetchMock as unknown as typeof globalThis.fetch;
-    const { createGenerateImageTool } = await import("../generate-image.js");
+    const { createGenerateImageTool } =
+      await import("@kenkaiiii/gg-engine/internal/tools/generate-image.js");
     const result = await createGenerateImageTool(tmpDir, fakeAuth()).execute(
       { prompt: valid("two icons"), n: 2, out_path: path.join(tmpDir, "cancel.png") },
       ctx(controller.signal),
@@ -119,13 +121,14 @@ describe("generate_image — saved originals survive failures (Local Fork)", () 
   });
 
   it("reports all saved originals when preview generation fails without retrying", async () => {
-    const images = await import("../../utils/image.js");
+    const images = await import("@kenkaiiii/gg-engine/internal/utils/image.js");
     vi.spyOn(images, "downscaleForPreview").mockRejectedValueOnce(
       new Error("offline preview failure"),
     );
     const fetchMock = vi.fn().mockImplementation(async () => makeImageResponse([TINY_PNG_B64]));
     globalThis.fetch = fetchMock as unknown as typeof globalThis.fetch;
-    const { createGenerateImageTool } = await import("../generate-image.js");
+    const { createGenerateImageTool } =
+      await import("@kenkaiiii/gg-engine/internal/tools/generate-image.js");
     const result = await createGenerateImageTool(tmpDir, fakeAuth()).execute(
       { prompt: valid("two icons"), n: 2, out_path: path.join(tmpDir, "preview.png") },
       ctx(),
@@ -152,7 +155,8 @@ describe("generate_image — saved originals survive failures (Local Fork)", () 
     globalThis.fetch = vi
       .fn()
       .mockResolvedValue(makeImageResponse([TINY_PNG_B64])) as unknown as typeof globalThis.fetch;
-    const { createGenerateImageTool } = await import("../generate-image.js");
+    const { createGenerateImageTool } =
+      await import("@kenkaiiii/gg-engine/internal/tools/generate-image.js");
     const result = await createGenerateImageTool(tmpDir, fakeAuth()).execute(
       { prompt: valid("edit"), image: source, out_path: source },
       ctx(),
@@ -176,7 +180,8 @@ describe("generate_image — saved originals survive failures (Local Fork)", () 
       .mockResolvedValueOnce(
         makeImageResponse([originals[1]?.toString("base64") ?? ""]),
       ) as unknown as typeof globalThis.fetch;
-    const { createGenerateImageTool } = await import("../generate-image.js");
+    const { createGenerateImageTool } =
+      await import("@kenkaiiii/gg-engine/internal/tools/generate-image.js");
     const outPath = path.join(tmpDir, "my images, originals", "two colours, original.png");
     vi.mocked(stream).mockReturnValueOnce(
       new StreamResult(

@@ -8,6 +8,7 @@ import { StatusGlyph, type SessionStatus } from "./StatusGlyph";
 import { PixelCheck } from "./PixelCheck";
 import { StudioIcon } from "./studio-icons";
 import "./AppPreview.css";
+import "./FeatureMap.css";
 
 /** What the Live key shows: the window's preview at a glance. */
 export type LiveKeyState = "live" | "starting" | "off" | "stopped" | "none";
@@ -54,6 +55,30 @@ export function LiveKey({
   );
 }
 
+/** Opens and closes the window's Feature map panel. */
+export function MapKey({
+  open,
+  onToggle,
+}: {
+  open: boolean;
+  onToggle: () => void;
+}): React.ReactElement {
+  const action = open ? "Hide the feature map" : "Show the feature map";
+  return (
+    <button
+      type="button"
+      id="map-key"
+      className="key key-sm map-key"
+      aria-expanded={open}
+      aria-label={`Feature map. ${action}`}
+      title={action}
+      onClick={onToggle}
+    >
+      <span className="mk-label">Map</span>
+    </button>
+  );
+}
+
 /** What the goal's play/pause control says, by what the goal is doing. */
 const GOAL_STATE_LABEL: Readonly<Record<"running" | "paused" | "stopped", string>> = {
   running: "Pause the goal",
@@ -63,8 +88,8 @@ const GOAL_STATE_LABEL: Readonly<Record<"running" | "paused" | "stopped", string
 
 /**
  * The right end of the one-row title bar: what has to stay visible in every
- * window, however small. In a project that's Commit with the count of
- * uncommitted files in it (or "Clean"); in a started Goal, also one readout
+ * window, however small. In a project that's the ship key (Commit & push…,
+ * with the count of uncommitted files in it, or "Clean"); in a started Goal, also one readout
  * of its workers' tasks with its pause key.
  */
 export function TitleBarActions({
@@ -87,7 +112,9 @@ export function TitleBarActions({
   projectTasks,
   onOpenTasks,
   tasksOpen = false,
+  shipKey,
   liveKey,
+  mapKey,
 }: {
   workspaceMode: WorkspaceMode;
   isGoal?: boolean;
@@ -111,18 +138,29 @@ export function TitleBarActions({
   dirtyCount: number;
   needsGitInit: boolean;
   onInitGit: () => void;
+  /** Local Fork: the project's /commit workflow (a local commit, never a push). */
   commitCommand: string | null;
   hasCommit: boolean;
   onCommit: () => void;
-  /** Code windows: the preview panel's key, left of Commit, and where its page tools go. */
+  /** The ship key (commit, push, PR, pull), beside Commit once the folder is a git repo. */
+  shipKey?: React.ReactNode;
+  /** Code windows: the preview panel's key, left of the ship key, and where its page tools go. */
   liveKey?: React.ComponentProps<typeof LiveKey> & {
     onToolsHost?: (el: HTMLElement | null) => void;
+    /** The panel shows, and its head carries the key: none here. */
+    inPanel?: boolean;
+  };
+  /** Code windows: the Feature map panel's key, left of the Live key. */
+  mapKey?: React.ComponentProps<typeof MapKey> & {
+    /** The panel shows, and its head carries the key: none here. */
+    inPanel?: boolean;
   };
 }): React.ReactElement {
   const showGit = workspaceMode === "code" || isGoal;
   const pending = (projectTasks ?? []).filter((t) => t.status !== "done").length;
   const showPins = (onNewSession && !isGoal) || notes || onOpenTasks;
-  const { onToolsHost, ...liveKeyProps } = liveKey ?? {};
+  const { onToolsHost, inPanel = false, ...liveKeyProps } = liveKey ?? {};
+  const { inPanel: mapInPanel = false, ...mapKeyProps } = mapKey ?? {};
   return (
     <>
       {showPins && (
@@ -173,11 +211,14 @@ export function TitleBarActions({
       {isGoal && goalTally && (
         <GoalReadout tally={goalTally} state={goalState} onPauseChange={onGoalPauseChange} />
       )}
+      {mapKey && !isGoal && !mapInPanel && (
+        <MapKey {...(mapKeyProps as React.ComponentProps<typeof MapKey>)} />
+      )}
       {liveKey && !isGoal && (
         <>
-          {/* The preview's page tools land here while the title row runs across the window. */}
+          {!inPanel && <LiveKey {...(liveKeyProps as React.ComponentProps<typeof LiveKey>)} />}
+          {/* The open panel's key and tools land here while the title row runs across the window. */}
           <div className="pv-tools-host" ref={onToolsHost} />
-          <LiveKey {...(liveKeyProps as React.ComponentProps<typeof LiveKey>)} />
         </>
       )}
       {showGit &&
@@ -192,24 +233,32 @@ export function TitleBarActions({
           >
             <span className="lb">Initialize Git</span>
           </button>
-        ) : commitCommand && dirtyCount > 0 ? (
-          <button
-            type="button"
-            className="key key-sm commit-key"
-            disabled={running}
-            title={hasCommit ? `Run /${commitCommand}` : "Generate a /commit command"}
-            aria-label={`Commit ${dirtyCount} ${dirtyCount === 1 ? "file" : "files"}`}
-            onClick={onCommit}
-          >
-            <span className="lb">Commit</span>
-            <span className="well">{dirtyCount}</span>
-          </button>
-        ) : commitCommand ? (
-          <span className="clean-mark" title="Nothing to commit">
-            <PixelCheck />
-            <span>Clean</span>
-          </span>
-        ) : null)}
+        ) : (
+          <>
+            {/* Local Fork: Commit stays beside the ship key, since shipping pushes
+                whenever the repo has a remote and Commit never does. */}
+            {commitCommand && dirtyCount > 0 && (
+              <button
+                type="button"
+                className="key key-sm commit-key"
+                disabled={running}
+                title={hasCommit ? `Run /${commitCommand}` : "Generate a /commit command"}
+                aria-label={`Commit ${dirtyCount} ${dirtyCount === 1 ? "file" : "files"}`}
+                onClick={onCommit}
+              >
+                <span className="lb">Commit</span>
+                <span className="well">{dirtyCount}</span>
+              </button>
+            )}
+            {shipKey ??
+              (commitCommand && dirtyCount === 0 ? (
+                <span className="clean-mark" title="Nothing to commit">
+                  <PixelCheck />
+                  <span>Clean</span>
+                </span>
+              ) : null)}
+          </>
+        ))}
     </>
   );
 }
@@ -291,6 +340,7 @@ export function DeckMenu({
   onOpenChecklist,
   onOpenLivePreview,
   livePreviewRunning = false,
+  onOpenFeatureMap,
   hasHealth = false,
   onOpenHealth,
   onOpenRadio,
@@ -318,6 +368,8 @@ export function DeckMenu({
   /** Code windows: open the project's running app in the browser, with the chat on it. */
   onOpenLivePreview?: () => void;
   livePreviewRunning?: boolean;
+  /** Code windows: open the Feature map panel. */
+  onOpenFeatureMap?: () => void;
   /** A Project Health score exists for this project. */
   hasHealth?: boolean;
   onOpenHealth?: () => void;
@@ -377,6 +429,16 @@ export function DeckMenu({
               On
             </span>
           )}
+        </button>
+      )}
+      {code && onOpenFeatureMap && (
+        <button
+          type="button"
+          className="key"
+          title="See each feature of this project and what needs fixing in it"
+          onClick={onOpenFeatureMap}
+        >
+          Feature map
         </button>
       )}
       {code && hasHealth && onOpenHealth && (

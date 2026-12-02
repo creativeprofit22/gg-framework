@@ -2,7 +2,10 @@ import { afterEach, expect, it } from "vitest";
 import { mkdtempSync, readFileSync, rmSync, writeFileSync } from "node:fs";
 import { tmpdir } from "node:os";
 import path from "node:path";
-import { isNativeManagedAuthProvider, nativeDevAuthFile } from "./app-sidecar-native-auth.js";
+import {
+  isNativeManagedAuthProvider,
+  nativeDevAuthFile,
+} from "@kenkaiiii/gg-engine/internal/app-sidecar-native-auth.js";
 
 it("keeps Qwen and Azure native managed and guards the generic API-key route before writing", () => {
   expect(isNativeManagedAuthProvider("qwen-cloud")).toBe(true);
@@ -23,10 +26,10 @@ it("keeps Qwen and Azure native managed and guards the generic API-key route bef
 it("keeps Qwen out of CLI automatic fallback while accepting an explicitly selected provider", () => {
   const cli = readFileSync(new URL("./cli.ts", import.meta.url), "utf8");
   expect(cli).toContain(
-    'import { resolveActiveProvider } from "./core/resolve-active-provider.js";',
+    'import { resolveActiveProvider } from "@kenkaiiii/gg-engine/internal/core/resolve-active-provider.js";',
   );
   const source = readFileSync(
-    new URL("./core/resolve-active-provider.ts", import.meta.url),
+    new URL("../../gg-engine/src/core/resolve-active-provider.ts", import.meta.url),
     "utf8",
   );
   const resolver = source.slice(source.indexOf("export async function resolveActiveProvider("));

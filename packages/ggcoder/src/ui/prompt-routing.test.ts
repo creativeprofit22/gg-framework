@@ -1,7 +1,10 @@
 import { describe, expect, it } from "vitest";
 import { routePromptCommandInput } from "./prompt-routing.js";
-import { expandPromptCommand } from "../core/prompt-command-expansion.js";
-import { PROMPT_COMMANDS, getPromptCommand } from "../core/prompt-commands.js";
+import { expandPromptCommand } from "@kenkaiiii/gg-engine/internal/core/prompt-command-expansion.js";
+import {
+  PROMPT_COMMANDS,
+  getPromptCommand,
+} from "@kenkaiiii/gg-engine/internal/core/prompt-commands.js";
 
 const commands = [
   { name: "builtin", aliases: ["alias"], description: "Fixture", prompt: "Built-in prompt" },

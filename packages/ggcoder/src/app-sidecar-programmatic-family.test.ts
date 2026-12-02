@@ -6,16 +6,16 @@ import path from "node:path";
 import { promisify } from "node:util";
 import { afterEach, beforeEach, expect, it, vi } from "vitest";
 import { stream, StreamResult, type Message, type ToolCall } from "@kenkaiiii/gg-ai";
-import { AgentSession } from "./core/agent-session.js";
-import { AuthStorage } from "./core/auth-storage.js";
-import { RunClaim } from "./core/run-claim.js";
-import type { AskUserPrompt } from "./core/ask-user.js";
-import { useFakeHome } from "./test-support/fake-home.js";
+import { AgentSession } from "@kenkaiiii/gg-engine/internal/core/agent-session.js";
+import { AuthStorage } from "@kenkaiiii/gg-engine/internal/core/auth-storage.js";
+import { RunClaim } from "@kenkaiiii/gg-engine/internal/core/run-claim.js";
+import type { AskUserPrompt } from "@kenkaiiii/gg-engine/internal/core/ask-user.js";
+import { useFakeHome } from "@kenkaiiii/gg-engine/internal/test-support/fake-home.js";
 import {
   familyEvaluationFixtures,
   materializeFamilyFixture,
   type FamilyEvaluationFixture,
-} from "./test-support/programmatic-evaluation-fixtures.js";
+} from "@kenkaiiii/gg-engine/internal/test-support/programmatic-evaluation-fixtures.js";
 import {
   AppSidecarProgrammaticChat,
   programmaticChatIdentity,

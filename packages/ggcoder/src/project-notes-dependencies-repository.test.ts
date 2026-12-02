@@ -15,7 +15,7 @@ import {
   type RoadmapPhaseEditDraft,
   type RoadmapPhaseMoveDraft,
 } from "@kenkaiiii/gg-core/roadmap-workflow";
-import { ProjectNotesRepository } from "./project-notes-repository.js";
+import { ProjectNotesRepository } from "@kenkaiiii/gg-engine/internal/project-notes-repository.js";
 import { AppSidecarRoadmapDraftCoordinator } from "./app-sidecar-roadmap-drafts.js";
 
 const { completionCompatibilityFixture } = (await import(

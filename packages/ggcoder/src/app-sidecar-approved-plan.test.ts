@@ -5,9 +5,9 @@ import vm from "node:vm";
 import ts from "typescript";
 import type { NotesDocumentV3 } from "@kenkaiiii/gg-core/project-notes";
 import { afterEach, describe, expect, it, vi } from "vitest";
-import { ProjectNotesRepository } from "./project-notes-repository.js";
+import { ProjectNotesRepository } from "@kenkaiiii/gg-engine/internal/project-notes-repository.js";
 import { createApprovedPlan } from "./roadmap-phase-execution.js";
-import { IMPLEMENT_PLAN_PROMPT as SHARED_IMPLEMENT_PLAN_PROMPT } from "./core/plan-handoff.js";
+import { IMPLEMENT_PLAN_PROMPT as SHARED_IMPLEMENT_PLAN_PROMPT } from "@kenkaiiii/gg-engine/internal/core/plan-handoff.js";
 import {
   AppSidecarPlanHandoff,
   type ApprovedPlanConsumptionIdentity,

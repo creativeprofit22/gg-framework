@@ -42,6 +42,9 @@ pub(crate) struct WindowSessionReport {
     pub session_path: Option<String>,
     pub title: Option<String>,
     pub status: SessionStatus,
+    /// Its finished run left checks or a plan open.
+    #[serde(default)]
+    pub unverified: bool,
     /// False while the window is on Home or a picker: no session chosen yet,
     /// so its daemon session's folder (the default one) isn't filled in.
     #[serde(default = "default_open")]
@@ -63,6 +66,8 @@ pub(crate) struct WindowSession {
     pub session_path: Option<String>,
     pub title: Option<String>,
     pub status: SessionStatus,
+    #[serde(skip_serializing_if = "std::ops::Not::not")]
+    pub unverified: bool,
 }
 
 #[derive(Default)]
@@ -99,6 +104,7 @@ pub(crate) fn entry_for(label: &str, report: WindowSessionReport) -> Result<Wind
         session_path: clip(report.session_path, MAX_PATH),
         title: clip(report.title, MAX_TITLE),
         status: report.status,
+        unverified: report.unverified && report.status == SessionStatus::Ok,
     })
 }
 
@@ -155,6 +161,7 @@ pub(crate) fn snapshot(map: &HashMap<String, WindowSession>) -> Vec<WindowSessio
 
 fn broadcast(app: &tauri::AppHandle) {
     let list = snapshot(&app.state::<WindowSessions>().0.lock_or_recover());
+    crate::tray::set_tray_windows(app, list.clone());
     for label in app
         .webview_windows()
         .keys()
@@ -221,6 +228,14 @@ pub(crate) fn focus_window(app: tauri::AppHandle, label: String) -> Result<(), S
     win.set_focus().map_err(|e| e.to_string())
 }
 
+/// Whether any of the app's windows has focus (notifications skip it if so).
+#[tauri::command]
+pub(crate) fn app_focused(app: tauri::AppHandle) -> bool {
+    app.webview_windows()
+        .values()
+        .any(|w| w.is_focused().unwrap_or(false))
+}
+
 /// A window closed: drop its entries and tell the rest.
 pub(crate) fn remove_window_session(app: &tauri::AppHandle, label: &str) {
     let removed = remove_entries(
@@ -257,6 +272,7 @@ mod tests {
             session_path: Some("/Users/me/.gg/sessions/a.jsonl".into()),
             title: Some("  Checkout screens  ".into()),
             status,
+            unverified: false,
             open: true,
         }
     }
@@ -267,6 +283,15 @@ mod tests {
         assert_eq!(entry.label, "project-2");
         assert_eq!(entry.title.as_deref(), Some("Checkout screens"));
         assert!(entry_for("whatsnew", report("code", SessionStatus::Run)).is_err());
+    }
+
+    #[test]
+    fn only_a_finished_run_reports_unverified() {
+        let mut r = report("code", SessionStatus::Ok);
+        r.unverified = true;
+        assert!(entry_for("main", r.clone()).unwrap().unverified);
+        r.status = SessionStatus::Run;
+        assert!(!entry_for("main", r).unwrap().unverified);
     }
 
     #[test]

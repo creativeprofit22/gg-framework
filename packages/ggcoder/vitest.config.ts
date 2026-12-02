@@ -2,7 +2,13 @@ import { defineConfig } from "vitest/config";
 import { moduleCacheSettings } from "../../scripts/test-support/module-cache.mjs";
 import { isCi, LOCAL_FLAKY_NAMES, retryCount } from "../../scripts/test-support/retry-policy.mjs";
 
+// Workspace packages resolve to their src/, so tests need no build. Vite's
+// default conditions are listed too because setting the option replaces them.
+const conditions = ["@kenkaiiii/source", "module", "node", "development|production"];
+
 export default defineConfig({
+  resolve: { conditions },
+  ssr: { resolve: { conditions } },
   test: {
     include: ["src/**/*.test.ts", "src/**/*.test.tsx"],
     globalSetup: ["../../scripts/test-support/run-temp.mjs"],

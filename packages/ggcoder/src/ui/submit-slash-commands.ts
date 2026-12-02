@@ -1,4 +1,4 @@
-import { registryCommandListings } from "../core/command-discovery.js";
+import { registryCommandListings } from "@kenkaiiii/gg-engine/internal/core/command-discovery.js";
 
 export const UI_SLASH_COMMANDS = registryCommandListings([
   { name: "model", aliases: ["m", "models"], description: "Select model" },

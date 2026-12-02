@@ -6,15 +6,18 @@ import ts from "typescript";
 import type { Message } from "@kenkaiiii/gg-ai";
 import { describe, expect, it, vi } from "vitest";
 import { runUserTurn, type UserTurnDeps, type UserTurnOutcome } from "./app-sidecar-user-turn.js";
-import { isWorkflowCommandText } from "./core/autopilot-gate.js";
-import { driveAutopilotCycle, frameAutopilotInjection } from "./core/autopilot-cycle.js";
-import type { AutopilotVerdict } from "./core/autopilot-verdict.js";
+import { isWorkflowCommandText } from "@kenkaiiii/gg-engine/internal/core/autopilot-gate.js";
+import {
+  driveAutopilotCycle,
+  frameAutopilotInjection,
+} from "@kenkaiiii/gg-engine/internal/core/autopilot-cycle.js";
+import type { AutopilotVerdict } from "@kenkaiiii/gg-engine/internal/core/autopilot-verdict.js";
 import { AppSidecarPlanGate, planGateConflictCode } from "./app-sidecar-plan-gate.js";
 import {
   assertProviderExecutionAllowed,
   runUnattended,
   QWEN_UNATTENDED_ERROR,
-} from "./core/provider-execution-policy.js";
+} from "@kenkaiiii/gg-engine/internal/core/provider-execution-policy.js";
 
 // The task store now writes via lock file + temp file + rename, so the harness
 // models that whole surface in memory instead of touching the real home dir.
@@ -42,7 +45,7 @@ import {
   pruneDoneTasksSync,
   finalizeTaskRun,
   type TaskRecord,
-} from "./core/tasks-store.js";
+} from "@kenkaiiii/gg-engine/internal/core/tasks-store.js";
 
 function task(id: string, status: string): TaskRecord {
   return {

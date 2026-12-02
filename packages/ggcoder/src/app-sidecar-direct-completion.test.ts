@@ -3,7 +3,7 @@ import os from "node:os";
 import path from "node:path";
 import { afterEach, describe, expect, it } from "vitest";
 import { validateNotesDocumentV3 } from "@kenkaiiii/gg-core/project-notes";
-import { ProjectNotesRepository } from "./project-notes-repository.js";
+import { ProjectNotesRepository } from "@kenkaiiii/gg-engine/internal/project-notes-repository.js";
 
 const roots: string[] = [];
 afterEach(async () => {
@@ -78,7 +78,10 @@ describe("explicit completion independent of run settlement", () => {
 
   it("does not invoke settlement or verification follow-ups in daemon/session paths", async () => {
     const daemon = await fs.readFile(new URL("./app-sidecar.ts", import.meta.url), "utf8");
-    const session = await fs.readFile(new URL("./core/agent-session.ts", import.meta.url), "utf8");
+    const session = await fs.readFile(
+      new URL("../../gg-engine/src/core/agent-session.ts", import.meta.url),
+      "utf8",
+    );
     const terminal = await fs.readFile(new URL("./ui/App.tsx", import.meta.url), "utf8");
     expect(daemon).not.toMatch(
       /finalizeAppSidecarCompletionIntents|roadmapCompletionIntents|settleDurableRun/,

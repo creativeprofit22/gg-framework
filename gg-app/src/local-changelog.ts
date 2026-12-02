@@ -53,10 +53,22 @@ export const CURRENT_LOCAL_RELEASE_NOTES = requireCurrentReleaseNotes(releaseNot
 /** Newest first. Maintained only by the Local Fork release flow. */
 export const LOCAL_CHANGELOG: LocalChangelogEntry[] = [
   {
-    id: "local-2026-12-01-upstream-01240-studio-panes",
+    id: "local-2026-12-02-upstream-01301-feature-map-ship",
     label: CURRENT_LOCAL_RELEASE_NOTES.label,
     date: CURRENT_LOCAL_RELEASE_NOTES.date,
     items: CURRENT_LOCAL_RELEASE_NOTES.sections.flatMap(({ items }) => items),
+  },
+  {
+    id: "local-2026-12-01-upstream-01240-studio-panes",
+    label: "Upstream 0.124.0: the new Studio look, with your split panes kept",
+    date: "2026-12-01",
+    items: [
+      "Everything upstream added through `0.124.0` is here: the new `Studio` look with a session sidebar that shows every project and session at a glance, live marks for what is working, done or unread, a draft that stays with each session, and the new Home with its turning ASCII crystal. Hide the sidebar with `Cmd/Ctrl+B` when you want more room.",
+      "Your split panes now live inside the Studio window. Each pane keeps its own title row with `New`, `Notes`, `Tasks`, `Preview`, `Initialize Git` or `Commit`, and the `Opportunities` dial in its message box, so every pane still works on its own.",
+      "Click a session in the sidebar and it opens in the pane you are working in. If that session is already open in another pane, GG jumps to that pane instead of opening it twice.",
+      "In a narrow window your panes stack top to bottom. Two panes share the height; with three or more, the pane you are using takes the room and the others fold down to their title row, so nothing gets squeezed into a sliver.",
+      "Long windows like `Settings` now fit on screen and scroll inside, so their title and close button never slip off the top, and dialog buttons wrap instead of running off the edge in a narrow pane.",
+    ],
   },
   {
     id: "local-2026-11-30-kie-image-generation",

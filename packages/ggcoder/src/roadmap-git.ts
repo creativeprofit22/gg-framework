@@ -1,6 +1,6 @@
 import { execFile } from "node:child_process";
-import { withoutQwenRuntimeSecret } from "./tools/safe-env.js";
-import { resolveGitBinary } from "./utils/git.js";
+import { withoutQwenRuntimeSecret } from "@kenkaiiii/gg-engine/internal/tools/safe-env.js";
+import { resolveGitBinary } from "@kenkaiiii/gg-engine/internal/utils/git.js";
 
 // Approval is a human action: a slow answer from a busy disk beats a false failure.
 export const ROADMAP_SNAPSHOT_BUDGET_MS = 90_000;

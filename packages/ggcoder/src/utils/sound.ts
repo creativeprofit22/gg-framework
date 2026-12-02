@@ -1,4 +1,4 @@
-import { withoutQwenRuntimeSecret } from "../tools/safe-env.js";
+import { withoutQwenRuntimeSecret } from "@kenkaiiii/gg-engine/internal/tools/safe-env.js";
 import { execFile } from "node:child_process";
 import { fileURLToPath } from "node:url";
 import { resolve, dirname } from "node:path";

@@ -11,7 +11,7 @@ import {
   type PhaseLeaseTokenV1,
   type PhaseLeaseV1,
 } from "@kenkaiiii/gg-core/phase-binding-protocol";
-import { projectNotesHash } from "./project-notes-repository.js";
+import { projectNotesHash } from "@kenkaiiii/gg-engine/internal/project-notes-repository.js";
 
 const STORE_VERSION = 1;
 const DIRECTORY_MODE = 0o700;

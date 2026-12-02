@@ -230,8 +230,10 @@ export const projectPickerModuleMock = () => ({
   ProjectPicker: (props: {
     bindProject: (cwd: string, sessionPath?: string) => Promise<unknown>;
     onChosen: (cwd: string) => void;
+    initialProjectPath?: string | null;
   }) => (
     <button
+      data-initial-project={props.initialProjectPath ?? ""}
       onClick={() =>
         void Promise.resolve(props.bindProject("/chosen", "/chosen.jsonl")).then(() =>
           props.onChosen("/chosen"),

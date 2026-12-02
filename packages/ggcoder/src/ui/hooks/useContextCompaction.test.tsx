@@ -3,25 +3,28 @@ import { render } from "ink";
 import { beforeEach, describe, expect, it, vi } from "vitest";
 import type { Message, Provider, Usage } from "@kenkaiiii/gg-ai";
 import type { OpenAICodexContextProfile } from "@kenkaiiii/gg-core/models";
-import type * as CompactorModule from "../../core/compaction/compactor.js";
-import * as Pruner from "../../core/compaction/tool-result-pruner.js";
-import type { SettingsManager } from "../../core/settings-manager.js";
+import type * as CompactorModule from "@kenkaiiii/gg-engine/internal/core/compaction/compactor.js";
+import * as Pruner from "@kenkaiiii/gg-engine/internal/core/compaction/tool-result-pruner.js";
+import type { SettingsManager } from "@kenkaiiii/gg-engine/internal/core/settings-manager.js";
 import type { CompletedItem } from "../app-items.js";
 import { useContextCompaction } from "./useContextCompaction.js";
-import { getCalibratedRatio, setEstimatorModel } from "../../core/compaction/token-estimator.js";
+import {
+  getCalibratedRatio,
+  setEstimatorModel,
+} from "@kenkaiiii/gg-engine/internal/core/compaction/token-estimator.js";
 
 const compactMock = vi.hoisted(() => vi.fn());
 
-vi.mock("../../core/compaction/compactor.js", async () => {
+vi.mock("@kenkaiiii/gg-engine/internal/core/compaction/compactor.js", async () => {
   const actual = await vi.importActual<typeof CompactorModule>(
-    "../../core/compaction/compactor.js",
+    "@kenkaiiii/gg-engine/internal/core/compaction/compactor.js",
   );
   return { ...actual, compact: compactMock };
 });
 
-vi.mock("../../core/compaction/tool-result-pruner.js", async () => {
+vi.mock("@kenkaiiii/gg-engine/internal/core/compaction/tool-result-pruner.js", async () => {
   const actual = await vi.importActual<typeof Pruner>(
-    "../../core/compaction/tool-result-pruner.js",
+    "@kenkaiiii/gg-engine/internal/core/compaction/tool-result-pruner.js",
   );
   return {
     ...actual,

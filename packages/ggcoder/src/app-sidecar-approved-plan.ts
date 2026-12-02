@@ -10,8 +10,11 @@ import type {
   AppSidecarPhaseBindingService,
   PhaseBindingSession,
 } from "./app-sidecar-phase-binding.js";
-import type { RoadmapPhaseLeaseMarkerV1 } from "./phase-context.js";
-import type { ProjectNotesRepository, ProjectNotesSnapshot } from "./project-notes-repository.js";
+import type { RoadmapPhaseLeaseMarkerV1 } from "@kenkaiiii/gg-engine/internal/phase-context.js";
+import type {
+  ProjectNotesRepository,
+  ProjectNotesSnapshot,
+} from "@kenkaiiii/gg-engine/internal/project-notes-repository.js";
 
 export async function moveApprovedPhaseLeaseToFreshSession(input: {
   binding: AppSidecarPhaseBindingService;

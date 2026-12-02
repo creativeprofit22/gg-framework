@@ -1,4 +1,4 @@
-import type { AgentSession } from "../core/agent-session.js";
+import type { AgentSession } from "@kenkaiiii/gg-engine/internal/core/agent-session.js";
 import { APP_SIDECAR_KEN_ALLOWED_TOOL_NAMES } from "../app-sidecar-roadmap-tool-host.js";
 
 /**

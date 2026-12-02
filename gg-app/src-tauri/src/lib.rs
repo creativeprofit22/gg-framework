@@ -166,9 +166,9 @@ pub fn run() {
         builder
     };
     builder
-        .plugin(tauri_plugin_notification::init())
         .plugin(tauri_plugin_opener::init())
         .plugin(tauri_plugin_dialog::init())
+        .plugin(tauri_plugin_notification::init())
         .plugin(tauri_plugin_updater::Builder::new().build())
         .plugin(tauri_plugin_process::init())
         .plugin(logging.build())
@@ -240,6 +240,7 @@ pub fn run() {
             commands::agent::agent_progress,
             commands::agent::agent_trophies,
             commands::agent::agent_background_sessions,
+            commands::agent::agent_pr_status,
             commands::agent::agent_keep_awake_get,
             commands::agent::agent_keep_awake_set,
             commands::agent::agent_session_rename,
@@ -286,11 +287,16 @@ pub fn run() {
             commands::agent::agent_checklist,
             commands::agent::agent_verify_plan_status,
             commands::agent::agent_approve_verify_plan,
+            commands::agent::agent_feature_map,
+            commands::agent::agent_feature_map_act,
             commands::agent::agent_git_overview,
             commands::agent::agent_git_branches,
             commands::agent::agent_git_switch_branch,
             commands::agent::agent_git_create_branch,
             commands::agent::agent_git_refresh,
+            commands::agent::agent_git_ship_state,
+            commands::agent::agent_git_ship_message,
+            commands::agent::agent_git_ship,
             commands::agent::agent_run_tasks,
             commands::agent::agent_delete_task,
             commands::agent::agent_cycle_thinking,
@@ -368,12 +374,14 @@ pub fn run() {
             window_sessions::report_window_session,
             window_sessions::list_window_sessions,
             window_sessions::focus_window,
+            window_sessions::app_focused,
             window_zoom::zoom_window,
             window_drag::begin_window_drag,
             settings::window_restore_target,
             tray::window_tray_intent,
             tray::set_update_available,
-            tray::set_remote_active
+            tray::set_remote_active,
+            tray::set_tray_background
         ])
         .setup(|app| {
             log::info!(

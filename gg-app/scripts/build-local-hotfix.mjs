@@ -213,7 +213,7 @@ export function committedReleaseNotes(root, runGit = (args) => gitBytes(root, ar
  * (build:local-patched, build:local-hotfix, and the local-update workflow all
  * run through here). Running bundle:sidecar directly, and upstream CI/release
  * builds, do not run this gate; they rely on the regular test suite instead.
- * Paths are relative to packages/ggcoder.
+ * Paths are relative to their package under packages/ (ggcoder unless `pkg` says otherwise).
  */
 export const PHASE_LEASE_REGRESSION_GATE = Object.freeze([
   Object.freeze({
@@ -225,6 +225,8 @@ export const PHASE_LEASE_REGRESSION_GATE = Object.freeze([
     marker: "compaction keeps phase ownership (regression: orphaned leases)",
   }),
   Object.freeze({
+    // Local Fork: AgentSession moved to gg-engine in upstream 0.130.
+    pkg: "gg-engine",
     file: "src/core/agent-session-compaction.test.ts",
     marker: "carries the Roadmap phase lease marker into the compaction checkpoint (regression)",
   }),
@@ -240,29 +242,39 @@ export const PHASE_LEASE_REGRESSION_GATE = Object.freeze([
   }),
 ]);
 
+/** Where a gate entry's test file lives, given packages/ggcoder. */
+export function phaseLeaseGuardPath(ggcoderRoot, { pkg = "ggcoder", file }) {
+  return join(ggcoderRoot, "..", pkg, file);
+}
+
 /** Returns the gate entries whose file or regression marker is missing. */
 export function missingPhaseLeaseRegressionGuards(
   ggcoderRoot,
   readText = (path) => readFileSync(path, "utf8"),
 ) {
-  return PHASE_LEASE_REGRESSION_GATE.filter(({ file, marker }) => {
+  return PHASE_LEASE_REGRESSION_GATE.filter((entry) => {
     try {
-      return !readText(join(ggcoderRoot, file)).includes(marker);
+      return !readText(phaseLeaseGuardPath(ggcoderRoot, entry)).includes(entry.marker);
     } catch {
       return true;
     }
   });
 }
 
+/** One vitest run per package that holds guarded files. */
 export function phaseLeaseRegressionGateArgs() {
-  return [
+  const byPackage = new Map();
+  for (const { pkg = "ggcoder", file } of PHASE_LEASE_REGRESSION_GATE) {
+    byPackage.set(pkg, [...(byPackage.get(pkg) ?? []), file]);
+  }
+  return [...byPackage].map(([pkg, files]) => [
     "--filter",
-    "@kenkaiiii/ggcoder",
+    `@kenkaiiii/${pkg}`,
     "exec",
     "vitest",
     "run",
-    ...PHASE_LEASE_REGRESSION_GATE.map(({ file }) => file),
-  ];
+    ...files,
+  ]);
 }
 
 function runPhaseLeaseRegressionGate() {
@@ -274,7 +286,11 @@ function runPhaseLeaseRegressionGate() {
     );
     process.exit(1);
   }
-  const status = run(pnpm, phaseLeaseRegressionGateArgs());
+  let status = 0;
+  for (const args of phaseLeaseRegressionGateArgs()) {
+    status = run(pnpm, args);
+    if (status !== 0) break;
+  }
   if (status !== 0) {
     console.error(
       "Build gate failed: agents could lose their Roadmap phase after compaction. " +

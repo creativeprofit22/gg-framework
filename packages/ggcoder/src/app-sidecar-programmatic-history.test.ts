@@ -11,20 +11,20 @@ import {
 import {
   buildProgrammaticProfileProposal,
   persistProgrammaticProfile,
-} from "./core/programmatic/profile.js";
+} from "@kenkaiiii/gg-engine/internal/core/programmatic/profile.js";
 import {
   readRecommendationHistory,
   updateRecommendationHistory,
   requireRecommendationHistoryPolicy,
-} from "./core/programmatic/recommendation-history.js";
-import { programmaticAssessmentResultV2Schema } from "./core/programmatic/contracts.js";
-import { recommendationHistoryV1Schema } from "./core/programmatic/recommendation-contracts.js";
+} from "@kenkaiiii/gg-engine/internal/core/programmatic/recommendation-history.js";
+import { programmaticAssessmentResultV2Schema } from "@kenkaiiii/gg-engine/internal/core/programmatic/contracts.js";
+import { recommendationHistoryV1Schema } from "@kenkaiiii/gg-engine/internal/core/programmatic/recommendation-contracts.js";
 import {
   captureRecommendationAssessment,
   reconcileRecommendations,
   type CapturedRecommendationAssessment,
-} from "./core/programmatic/recommendations.js";
-import { sha256 } from "./core/tauri-package/paths.js";
+} from "@kenkaiiii/gg-engine/internal/core/programmatic/recommendations.js";
+import { sha256 } from "@kenkaiiii/gg-engine/internal/core/tauri-package/paths.js";
 const roots: string[] = [],
   at = "2026-09-16T00:00:00.000Z";
 function capture(trigger = "Entries changed"): CapturedRecommendationAssessment {

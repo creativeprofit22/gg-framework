@@ -1,11 +1,14 @@
-import type { ActivePhaseContextV1 } from "./phase-context.js";
-import { canonicalProjectKey, isNotesPhaseDeleted } from "./project-notes-repository.js";
+import type { ActivePhaseContextV1 } from "@kenkaiiii/gg-engine/internal/phase-context.js";
+import {
+  canonicalProjectKey,
+  isNotesPhaseDeleted,
+} from "@kenkaiiii/gg-engine/internal/project-notes-repository.js";
 import type {
   NotesSessionLink,
   ProjectNotesPhaseLifecycleOutcome,
   ProjectNotesRepository,
   ProjectNotesSnapshot,
-} from "./project-notes-repository.js";
+} from "@kenkaiiii/gg-engine/internal/project-notes-repository.js";
 
 export type ActiveOperationCancellationResult =
   { status: "cancelled" } | { status: "idle" } | { status: "failed"; reason: string };

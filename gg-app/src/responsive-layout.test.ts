@@ -134,6 +134,19 @@ describe("narrow-window layout contracts", () => {
     );
   });
 
+  it("lets the pane's preview host fill the Studio aside, so the Feature map isn't squashed", () => {
+    // Regression: the portal host between .studio-aside-panel and .pv had no height, so the
+    // map's stage collapsed to its 140px minimum (measured 2026-12-02, 1280x800).
+    expect(effectiveValue(appCss, ".workspace-preview-host", "height")).toBe("100%");
+    expect(
+      effectiveValue(
+        appCss,
+        '.studio-win[data-layout="open"] .studio-aside-panel > .workspace-preview-host > .pv',
+        "background",
+      ),
+    ).toBe("var(--panel)");
+  });
+
   it("keeps the portaled model menu fixed above responsive footer clipping", () => {
     expect(appCss).toMatch(
       /\.model-menu\s*\{[\s\S]*?responsive footer overflow cannot clip[\s\S]*?position:\s*fixed;/,

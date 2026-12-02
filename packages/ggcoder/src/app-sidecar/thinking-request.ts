@@ -1,5 +1,8 @@
 import type { Provider, ThinkingLevel } from "@kenkaiiii/gg-ai";
-import { getNextThinkingLevel, getSupportedThinkingLevels } from "../core/thinking-level.js";
+import {
+  getNextThinkingLevel,
+  getSupportedThinkingLevels,
+} from "@kenkaiiii/gg-engine/internal/core/thinking-level.js";
 
 /**
  * What a POST /thinking asks for. An empty body cycles to the next level (the

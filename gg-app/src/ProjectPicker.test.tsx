@@ -8,6 +8,7 @@ import {
   importTranscript,
   listProjects,
   listSessions,
+  listSessionPage,
   saveSettings,
   setProjectHidden,
   waitForReady,
@@ -27,6 +28,7 @@ vi.mock("./agent", () => ({
   importTranscript: vi.fn(),
   listProjects: vi.fn(),
   listSessions: vi.fn(),
+  listSessionPage: vi.fn(),
   renameSession: vi.fn(),
   saveSettings: vi.fn(),
   setProjectHidden: vi.fn(),
@@ -40,6 +42,7 @@ const getSettingsMock = vi.mocked(getSettings);
 const importTranscriptMock = vi.mocked(importTranscript);
 const listProjectsMock = vi.mocked(listProjects);
 const listSessionsMock = vi.mocked(listSessions);
+const listSessionPageMock = vi.mocked(listSessionPage);
 const saveSettingsMock = vi.mocked(saveSettings);
 const setProjectHiddenMock = vi.mocked(setProjectHidden);
 const waitForReadyMock = vi.mocked(waitForReady);
@@ -47,6 +50,7 @@ const waitForReadyMock = vi.mocked(waitForReady);
 const PROJECT: DiscoveredProject = {
   name: "ui-test",
   path: "/Users/dev/ui-test",
+  lastActiveMs: 0,
   lastActiveDisplay: "1w ago",
   sources: ["claude-code"],
 };
@@ -98,6 +102,7 @@ afterEach(() => {
 const OTHER_PROJECT: DiscoveredProject = {
   name: "scratch",
   path: "/private/tmp",
+  lastActiveMs: 0,
   lastActiveDisplay: "1d ago",
   sources: ["ggcoder"],
 };
@@ -161,6 +166,7 @@ describe("ProjectPicker discovery", () => {
     const child: DiscoveredProject = {
       name: "direct-child",
       path: "/Users/workspace/direct-child",
+      lastActiveMs: 0,
       lastActiveDisplay: "now",
       sources: ["ggcoder"],
     };
@@ -298,6 +304,21 @@ describe("ProjectPicker hide", () => {
 });
 
 describe("ProjectPicker session list", () => {
+  it("shows one loading placeholder while a project's sessions load", async () => {
+    getSettingsMock.mockResolvedValue({ projectsRoot: "/Users/dev", configured: true });
+    waitForReadyMock.mockResolvedValue();
+    listProjectsMock.mockResolvedValue([PROJECT]);
+    listSessionsMock.mockReturnValue(new Promise(() => {}));
+    listSessionPageMock.mockReturnValue(new Promise(() => {}));
+
+    const { container } = render(
+      <ProjectPicker onChosen={vi.fn()} bindProject={bindProjectMock} />,
+    );
+    fireEvent.click(await screen.findByText(PROJECT.name));
+
+    await waitFor(() => expect(container.querySelectorAll(".list-skeleton")).toHaveLength(1));
+  });
+
   it("shows a retryable error when session listing fails", async () => {
     getSettingsMock.mockResolvedValue({ projectsRoot: "/Users/dev", configured: true });
     waitForReadyMock.mockResolvedValue();
@@ -828,5 +849,32 @@ describe("ProjectPicker returning from a session", () => {
     );
     expect(await screen.findByText("Choose a project")).toBeTruthy();
     expect(screen.getByRole("button", { name: "Open project directly" })).toBeTruthy();
+  });
+});
+
+// Regression: a project's list stopped at its 5 newest sessions, with no way to find older ones.
+describe("ProjectPicker session search", () => {
+  it("lists the project's history and searches all of it", async () => {
+    await renderSessionList([NATIVE_SESSION]);
+    // Local Fork: the list is the daemon's newest 100 (listSessions); search pages the history.
+    expect(listSessionsMock).toHaveBeenCalledWith(PROJECT.path);
+
+    const OLD: RecentSession = {
+      ...NATIVE_SESSION,
+      id: "gg-old",
+      preview: "Old auth refactor",
+      messageCount: 0,
+    };
+    listSessionPageMock.mockResolvedValue({ sessions: [OLD], hasMore: false });
+    fireEvent.change(screen.getByRole("textbox", { name: "Search sessions" }), {
+      target: { value: "auth" },
+    });
+
+    expect(await screen.findByText("Old auth refactor")).toBeTruthy();
+    expect(listSessionPageMock).toHaveBeenLastCalledWith(PROJECT.path, {
+      limit: 100,
+      query: "auth",
+    });
+    expect(screen.queryByText("0 msgs")).toBeNull();
   });
 });

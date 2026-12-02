@@ -10,11 +10,14 @@ import {
 
 const mockedPaths = vi.hoisted(() => ({ agentDir: "" }));
 
-vi.mock("../config.js", () => ({
+vi.mock("@kenkaiiii/gg-engine/internal/config.js", () => ({
   getAppPaths: () => ({ agentDir: mockedPaths.agentDir }),
 }));
 
-import { discoverCommands, projectAdvisoryCommands } from "./command-discovery.js";
+import {
+  discoverCommands,
+  projectAdvisoryCommands,
+} from "@kenkaiiii/gg-engine/internal/core/command-discovery.js";
 
 const BUNDLED_COMMANDS = path.resolve(
   path.dirname(fileURLToPath(import.meta.url)),

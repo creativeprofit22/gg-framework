@@ -17,7 +17,7 @@ import {
   type RoadmapPhaseMoveBatchRequest,
 } from "@kenkaiiii/gg-core/roadmap-workflow";
 import { listUnfinishedPrerequisites } from "@kenkaiiii/gg-core/roadmap-phase-dependencies";
-import type { ProjectNotesRepository } from "./project-notes-repository.js";
+import type { ProjectNotesRepository } from "@kenkaiiii/gg-engine/internal/project-notes-repository.js";
 import {
   type AppSidecarRoadmapDraftCoordinator,
   type RoadmapPhaseDraftCreateResult,
@@ -30,22 +30,25 @@ import {
   createRoadmapInspectTool,
   type RoadmapInspectInput,
   type RoadmapInspectScope,
-} from "./tools/roadmap-inspect.js";
+} from "@kenkaiiii/gg-engine/internal/tools/roadmap-inspect.js";
 import {
   createRoadmapPhaseDraftTool,
   type RoadmapPhaseDraftToolResult,
-} from "./tools/roadmap-phase-draft.js";
+} from "@kenkaiiii/gg-engine/internal/tools/roadmap-phase-draft.js";
 import {
   createRoadmapPhaseEditTool,
   type RoadmapPhaseEditToolRequest,
   type RoadmapPhaseEditToolResult,
-} from "./tools/roadmap-phase-edit.js";
+} from "@kenkaiiii/gg-engine/internal/tools/roadmap-phase-edit.js";
 import {
   createRoadmapPhaseMoveTool,
   type RoadmapPhaseMoveToolRequest,
   type RoadmapPhaseMoveToolResult,
-} from "./tools/roadmap-phase-move.js";
-import { checkDraftCitations, type ResearchSourceLedger } from "./core/research-sources.js";
+} from "@kenkaiiii/gg-engine/internal/tools/roadmap-phase-move.js";
+import {
+  checkDraftCitations,
+  type ResearchSourceLedger,
+} from "@kenkaiiii/gg-engine/internal/core/research-sources.js";
 
 export const APP_SIDECAR_ROADMAP_DRAFT_SYSTEM_PROMPT = `
 ## App Roadmap intent

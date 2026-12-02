@@ -7,9 +7,9 @@
  */
 import type { Provider } from "@kenkaiiii/gg-ai";
 import { getModel } from "@kenkaiiii/gg-core";
-import { AgentSession } from "../core/agent-session.js";
-import { buildKenAutopilotSystemPrompt } from "../core/ken-prompt.js";
-import { validateKenModelPref } from "../core/ken-model.js";
+import { AgentSession } from "@kenkaiiii/gg-engine/internal/core/agent-session.js";
+import { buildKenAutopilotSystemPrompt } from "@kenkaiiii/gg-engine/internal/core/ken-prompt.js";
+import { validateKenModelPref } from "@kenkaiiii/gg-engine/internal/core/ken-model.js";
 import {
   KEN_ALLOWED_MCP_SERVERS,
   KEN_ALLOWED_TOOLS,

@@ -1,6 +1,6 @@
 import chalk from "chalk";
 import { renderLogoBlock } from "../cli/shared.js";
-import { LOGIN_PROVIDERS } from "../core/auth-providers.js";
+import { LOGIN_PROVIDERS } from "@kenkaiiii/gg-engine/internal/core/auth-providers.js";
 
 // Defaults — ggcoder branding. ggeditor passes its own palette.
 const DEFAULT_GRADIENT = [

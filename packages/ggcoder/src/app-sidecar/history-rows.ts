@@ -1,9 +1,9 @@
 import { stat } from "node:fs/promises";
 import path from "node:path";
 import type { KieJobEndState, KieJobSummary } from "@kenkaiiii/gg-core/media";
-import { readFileBounded } from "../tools/operations.js";
-import { spawnedTasks } from "../tools/subagent-shared.js";
-import { animatedPreview } from "../utils/image.js";
+import { readFileBounded } from "@kenkaiiii/gg-engine/internal/tools/operations.js";
+import { spawnedTasks } from "@kenkaiiii/gg-engine/internal/tools/subagent-shared.js";
+import { animatedPreview } from "@kenkaiiii/gg-engine/internal/utils/image.js";
 
 /**
  * The worker rows a restored transcript shows for one delegation call. A

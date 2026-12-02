@@ -28,6 +28,7 @@ import { TranscriptRow } from "../../src/TranscriptRow";
 import type { Item } from "../../src/AgentPane";
 import type { Item as TranscriptItem } from "../../src/transcript-item";
 import { useAgentEvents } from "../../src/useAgentEvents";
+import type { PlanDecision } from "../../src/PlanDecisionNotice";
 import { createLiveTextStore, LiveTextContext } from "../../src/live-text";
 import { createEntranceLifetime } from "../../src/transcript-motion";
 import { INITIAL_ACTIVITY, reduceTaskActivity, type TaskActivity } from "../../src/task-activity";
@@ -122,6 +123,7 @@ function LiveApp() {
     planTotalRef: useRef(0),
     planReviewPathRef: useRef<string | null>(null),
     pendingPlanTotalRef: useRef<number | null>(null),
+    pendingPlanDecisionRef: useRef<PlanDecision | null>(null),
     stickToBottomRef: useRef(true),
   };
   const { handleEvent } = useAgentEvents({

@@ -498,6 +498,9 @@ test(".svg in any case is planned as binary whatever its content", () => {
 
 const repoFile = (rel) =>
   readFileSync(fileURLToPath(new URL(`../${rel}`, import.meta.url)), "utf8");
+// The engine moved to packages/gg-engine in upstream 0.130.
+const engineFile = (rel) =>
+  readFileSync(fileURLToPath(new URL(`../../gg-engine/${rel}`, import.meta.url)), "utf8");
 
 function capture(text, re, where) {
   const m = re.exec(text);
@@ -508,7 +511,7 @@ function capture(text, re, where) {
 const toNumber = (s) => Number(s.replace(/[_,]/g, ""));
 
 test("engine limits copied into the planner and setup-sweep.md match the engine source", () => {
-  const session = repoFile("src/core/agent-session.ts");
+  const session = engineFile("src/core/agent-session.ts");
   const turn = capture(
     session,
     /Math\.max\(\s*([\d_]+),\s*Math\.min\(\s*Math\.floor\(\s*contextChars \* 0\.15\s*\),\s*([\d_]+)\s*\)\s*\)/,
@@ -520,7 +523,7 @@ test("engine limits copied into the planner and setup-sweep.md match the engine 
   assert.equal(TURN_TOOL_RESULT_CHAR_FLOOR, floor);
   assert.ok(DEFAULT_SETTINGS.chunkChars + 60000 <= cap, "chunkChars keeps a 60,000 margin");
 
-  const manager = repoFile("src/core/subagent-manager.ts");
+  const manager = engineFile("src/core/subagent-manager.ts");
   const where = "src/core/subagent-manager.ts";
   const constant = (name) =>
     toNumber(
@@ -530,7 +533,7 @@ test("engine limits copied into the planner and setup-sweep.md match the engine 
   const waitLimit = constant("WAIT_OUTPUT_LIMIT");
   const perAgentLimit = constant("WAIT_OUTPUT_PER_AGENT_LIMIT");
 
-  const truncate = repoFile("src/tools/truncate.ts");
+  const truncate = engineFile("src/tools/truncate.ts");
   const maxLines = toNumber(
     capture(truncate, /^export const MAX_LINES = ([\d_]+);/m, "src/tools/truncate.ts")[1],
   );
@@ -542,7 +545,7 @@ test("engine limits copied into the planner and setup-sweep.md match the engine 
   const maxBytes = toNumber(bytes[1]) * (bytes[2] === undefined ? 1 : toNumber(bytes[2]));
   assert.deepEqual(READ_LIMITS, { lines: maxLines, bytes: maxBytes });
 
-  const readTool = repoFile("src/tools/read.ts");
+  const readTool = engineFile("src/tools/read.ts");
   capture(readTool, /\btruncateHead\(content\)/, "src/tools/read.ts");
   assert.doesNotMatch(readTool, /\btruncateHead\(content,/, "read.ts overrides truncate limits");
   const set = capture(

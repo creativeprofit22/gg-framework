@@ -12,25 +12,28 @@ import { useAgentLoop, type UseAgentLoopReturn } from "./useAgentLoop.js";
 import { submitPromptCommand } from "../submit-prompt-command.js";
 import { UI_SLASH_COMMANDS } from "../submit-slash-commands.js";
 import { ScreenRecorder, makeRecordingStdout } from "../testing/screen-recorder.js";
-import { useFakeHome } from "../../test-support/fake-home.js";
-import { createReadTool } from "../../tools/read.js";
-import { createCommandInformationTool } from "../../tools/command-information.js";
-import { createProgrammaticScanTool } from "../../tools/programmatic-scan.js";
-import { createProgrammaticProfileTool } from "../../tools/programmatic-profile.js";
-import { createResearchCorpusTool } from "../../tools/research-corpus.js";
+import { useFakeHome } from "@kenkaiiii/gg-engine/internal/test-support/fake-home.js";
+import { createReadTool } from "@kenkaiiii/gg-engine/internal/tools/read.js";
+import { createCommandInformationTool } from "@kenkaiiii/gg-engine/internal/tools/command-information.js";
+import { createProgrammaticScanTool } from "@kenkaiiii/gg-engine/internal/tools/programmatic-scan.js";
+import { createProgrammaticProfileTool } from "@kenkaiiii/gg-engine/internal/tools/programmatic-profile.js";
+import { createResearchCorpusTool } from "@kenkaiiii/gg-engine/internal/tools/research-corpus.js";
 import {
   buildProgrammaticProfileProposal,
   persistProgrammaticProfile,
-} from "../../core/programmatic/profile.js";
-import { PROGRAMMATIC_STATE_PATH, runProgrammaticScan } from "../../core/programmatic/lifecycle.js";
-import { programmaticLifecycleStateV1Schema } from "../../core/programmatic/contracts.js";
-import { readRecommendationHistory } from "../../core/programmatic/recommendation-history.js";
+} from "@kenkaiiii/gg-engine/internal/core/programmatic/profile.js";
+import {
+  PROGRAMMATIC_STATE_PATH,
+  runProgrammaticScan,
+} from "@kenkaiiii/gg-engine/internal/core/programmatic/lifecycle.js";
+import { programmaticLifecycleStateV1Schema } from "@kenkaiiii/gg-engine/internal/core/programmatic/contracts.js";
+import { readRecommendationHistory } from "@kenkaiiii/gg-engine/internal/core/programmatic/recommendation-history.js";
 import {
   ProgrammaticAssessmentCoordinator,
   type ProgrammaticAssessmentOutcome,
-} from "../../core/programmatic/assessment.js";
+} from "@kenkaiiii/gg-engine/internal/core/programmatic/assessment.js";
 import { renderTerminalProgrammaticAssessment } from "./terminal-programmatic-presentation.js";
-import * as storage from "../../core/programmatic/storage.js";
+import * as storage from "@kenkaiiii/gg-engine/internal/core/programmatic/storage.js";
 
 // Provider I/O is scripted; selected history cases inject storage failures/revocation.
 // Submission, Ink, hook, agentLoop, command resolution, receipts and scans are real.

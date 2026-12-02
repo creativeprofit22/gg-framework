@@ -3,13 +3,13 @@ import type { NotesWorkspaceSnapshotV1 } from "@kenkaiiii/gg-core/project-notes"
 import type { AppSidecarProjectAutopilotState } from "./app-sidecar-autopilot-state.js";
 import type { AppSidecarRoadmapReconciliationCoordinator } from "./app-sidecar-roadmap-reconciliation.js";
 import type { PhaseStatusLeaseFailure } from "./app-sidecar-phase-binding.js";
-import { log } from "./core/logger.js";
-import type { ActivePhaseContextV1 } from "./phase-context.js";
+import { log } from "@kenkaiiii/gg-engine/internal/core/logger.js";
+import type { ActivePhaseContextV1 } from "@kenkaiiii/gg-engine/internal/phase-context.js";
 import type {
   NotesReference,
   ProjectNotesRepository,
   ProjectNotesSnapshot,
-} from "./project-notes-repository.js";
+} from "@kenkaiiii/gg-engine/internal/project-notes-repository.js";
 import {
   RepositoryUnverifiableError,
   repositoryUnverifiableDiagnostics,
@@ -19,12 +19,12 @@ import {
   createRoadmapCheckpointTool,
   type RoadmapCheckpointInput,
   type RoadmapCheckpointToolResult,
-} from "./tools/roadmap-checkpoint.js";
+} from "@kenkaiiii/gg-engine/internal/tools/roadmap-checkpoint.js";
 import {
   createRoadmapStatusTool,
   type RoadmapStatusInput,
   type RoadmapStatusToolResult,
-} from "./tools/roadmap-status.js";
+} from "@kenkaiiii/gg-engine/internal/tools/roadmap-status.js";
 
 export type AppSidecarRoadmapSessionRole = "coding" | "ken" | "ken-autopilot";
 

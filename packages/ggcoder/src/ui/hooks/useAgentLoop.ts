@@ -1,17 +1,17 @@
 import { useState, useRef, useCallback, useEffect } from "react";
-import { assertProviderExecutionAllowed, runUnattended } from "../../core/provider-execution-policy.js";
+import { assertProviderExecutionAllowed, runUnattended } from "@kenkaiiii/gg-engine/internal/core/provider-execution-policy.js";
 import { prepareTerminalProgrammaticAssessment, type TerminalProgrammaticAssessment } from "./terminal-programmatic-assessment.js";
 import { renderTerminalProgrammaticAssessment } from "./terminal-programmatic-presentation.js";
-import { NotLoggedInError } from "../../core/auth-storage.js";
+import { NotLoggedInError } from "@kenkaiiii/gg-engine/internal/core/auth-storage.js";
 import type { ProgrammaticAssessment } from "@kenkaiiii/gg-core/programmatic-assessment-contract";
 import { randomUUID } from "node:crypto";
-import type { ProgrammaticAssessmentOutcome } from "../../core/programmatic/assessment.js";
-import { captureAssessmentHistoryPolicy, saveAssessmentHistory } from "../../core/programmatic/assessment-history.js";
-import { isPlanModeActive } from "../../core/runtime-mode.js";
+import type { ProgrammaticAssessmentOutcome } from "@kenkaiiii/gg-engine/internal/core/programmatic/assessment.js";
+import { captureAssessmentHistoryPolicy, saveAssessmentHistory } from "@kenkaiiii/gg-engine/internal/core/programmatic/assessment-history.js";
+import { isPlanModeActive } from "@kenkaiiii/gg-engine/internal/core/runtime-mode.js";
 import {
   guardTerminalTools,
   type ProgrammaticAdvisoryTools,
-} from "../../core/programmatic/advisory-tools.js";
+} from "@kenkaiiii/gg-engine/internal/core/programmatic/advisory-tools.js";
 import {
   agentLoop,
   type AgentEvent,
@@ -21,7 +21,7 @@ import {
   type TransformContextOptions,
 } from "@kenkaiiii/gg-agent";
 import { ProviderError } from "@kenkaiiii/gg-ai";
-import { WORKFLOW_BUSY_MESSAGE, workflowQueuePolicyError } from "../../core/workflow-busy-policy.js";
+import { WORKFLOW_BUSY_MESSAGE, workflowQueuePolicyError } from "@kenkaiiii/gg-engine/internal/core/workflow-busy-policy.js";
 import type {
   Message,
   Provider,
@@ -36,21 +36,21 @@ import {
   ToolCallProgressTracker,
   type CycleDetection,
   type LoopBreakStats,
-} from "../../core/loop-breaker.js";
+} from "@kenkaiiii/gg-engine/internal/core/loop-breaker.js";
 import {
   resolveSessionToolResultCharLimit,
   resolveSessionTurnToolResultCharLimit,
-} from "../../core/agent-session.js";
-import { claudeCodeLoop } from "../../core/claude-code/loop.js";
-import type { ClaudeCodeProcess } from "../../core/claude-code/complete.js";
+} from "@kenkaiiii/gg-engine/internal/core/agent-session.js";
+import { claudeCodeLoop } from "@kenkaiiii/gg-engine/internal/core/claude-code/loop.js";
+import type { ClaudeCodeProcess } from "@kenkaiiii/gg-engine/internal/core/claude-code/complete.js";
 import {
   CLAUDE_CODE_SEED_CHARS,
   claudeCodeResumeId,
   type ClaudeCodeSessionState,
-} from "../../core/claude-code/session-sync.js";
-import { flagUntrustedToolResult } from "../../core/injection-detect.js";
-import { log } from "../../core/logger.js";
-import { recordUserDecision } from "../../core/regrounding.js";
+} from "@kenkaiiii/gg-engine/internal/core/claude-code/session-sync.js";
+import { flagUntrustedToolResult } from "@kenkaiiii/gg-engine/internal/core/injection-detect.js";
+import { log } from "@kenkaiiii/gg-engine/internal/core/logger.js";
+import { recordUserDecision } from "@kenkaiiii/gg-engine/internal/core/regrounding.js";
 
 /** Extract plain text from this run's user input — the verbatim request that
  *  the re-grounding hook re-pins after a compaction. Captured at run start so

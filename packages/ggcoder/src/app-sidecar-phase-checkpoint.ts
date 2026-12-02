@@ -4,12 +4,15 @@ import type {
   ProjectNotesLoadOutcome,
   ProjectNotesPhaseLinkOutcome,
   ProjectNotesSnapshot,
-} from "./project-notes-repository.js";
+} from "@kenkaiiii/gg-engine/internal/project-notes-repository.js";
 import type {
   PhaseLifecycleReconcileOutcome,
   PhaseLifecycleSignal,
 } from "./app-sidecar-phase-lifecycle.js";
-import type { ActivePhaseContextV1, ActivePhaseExecutionStage } from "./phase-context.js";
+import type {
+  ActivePhaseContextV1,
+  ActivePhaseExecutionStage,
+} from "@kenkaiiii/gg-engine/internal/phase-context.js";
 
 export type PhaseCheckpointErrorCode =
   | "phase-stage-persistence-failed"

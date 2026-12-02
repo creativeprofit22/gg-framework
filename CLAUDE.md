@@ -9,10 +9,12 @@ Provider-flexible AI-agent monorepo whose primary product is the `ggcoder` codin
 - `packages/gg-ai` owns provider transports, unified streaming, message transforms, and raw provider errors.
 - `packages/gg-agent` owns the provider-independent turn loop, tool execution, and agent events.
 - `packages/gg-core` owns UI-free shared models, auth/OAuth, paths, usage, logging, transcription, Project Notes, and roadmap protocols.
-- `packages/ggcoder` owns coding sessions, built-in/MCP/LSP tools, persistence, Ink UI, CLI modes, and the desktop app sidecar.
+- `packages/gg-protocol` holds the types-only app↔engine HTTP contract.
+- `packages/gg-engine` owns coding sessions, built-in/MCP/LSP tools, persistence, the system prompt, and bundled skills.
+- `packages/ggcoder` owns the Ink UI, CLI modes, and the desktop app sidecar, importing engine code through `@kenkaiiii/gg-engine/internal/...`.
 - `gg-app` is the production React/Tauri desktop workspace; `Matey` is a separate Electron UI prototype with renderer-local chat state.
 
-Package layering is `gg-ai → gg-agent`/`gg-core → ggcoder`. Keep transports/raw provider failures in `gg-ai`, reusable UI-free state in `gg-core`, and native window/IPC behavior in `gg-app`.
+Package layering is `gg-ai → gg-agent`/`gg-core → gg-protocol → gg-engine → ggcoder`. `check` and `test` read sibling packages from `src/` through the `@kenkaiiii/source` export condition; the app's dev run, the sidecar bundle and CI gates use `dist`, so build first there. Keep transports/raw provider failures in `gg-ai`, reusable UI-free state in `gg-core`, and native window/IPC behavior in `gg-app`.
 
 ## Desktop architecture
 

@@ -1,8 +1,8 @@
 import { resolveFastModeModel, type Provider } from "@kenkaiiii/gg-ai";
 import { fetchChatGPTPlanModels, getAuthStorageKeys, requiredKeyLabel } from "@kenkaiiii/gg-core";
-import { getAllModels } from "./core/model-registry.js";
-import { log } from "./core/logger.js";
-import type { AuthStorage } from "./core/auth-storage.js";
+import { getAllModels } from "@kenkaiiii/gg-engine/internal/core/model-registry.js";
+import { log } from "@kenkaiiii/gg-engine/internal/core/logger.js";
+import type { AuthStorage } from "@kenkaiiii/gg-engine/internal/core/auth-storage.js";
 
 /** How long the ChatGPT plan's model list is trusted before it is read again. */
 const PLAN_MODELS_TTL_MS = 10 * 60_000;

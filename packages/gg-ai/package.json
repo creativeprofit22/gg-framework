@@ -1,6 +1,6 @@
 {
   "name": "@kenkaiiii/gg-ai",
-  "version": "6.2.2",
+  "version": "7.3.1",
   "type": "module",
   "description": "One streaming API for 12 LLM providers and local models: Anthropic, OpenAI, Gemini, xAI, Moonshot, GLM, DeepSeek, OpenRouter and more. Tool calls, reasoning, embeddings and reranking.",
   "author": "Ken Kai",
@@ -31,11 +31,13 @@
   },
   "exports": {
     "./qwen-cloud-policy": {
+      "@kenkaiiii/source": "./src/qwen-cloud-policy.ts",
       "types": "./dist/qwen-cloud-policy.d.ts",
       "import": "./dist/qwen-cloud-policy.js",
       "require": "./dist/qwen-cloud-policy.cjs"
     },
     ".": {
+      "@kenkaiiii/source": "./src/index.ts",
       "types": "./dist/index.d.ts",
       "import": "./dist/index.js",
       "require": "./dist/index.cjs"

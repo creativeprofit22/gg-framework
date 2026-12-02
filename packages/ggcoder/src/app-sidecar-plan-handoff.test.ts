@@ -1,4 +1,5 @@
-import { afterEach, beforeEach, describe, expect, it, vi } from "vitest";
+import { afterAll, afterEach, beforeAll, beforeEach, describe, expect, it, vi } from "vitest";
+import { bundleFromSource } from "./test-support/source-bundle.js";
 import fs from "node:fs/promises";
 import http from "node:http";
 import type { AddressInfo } from "node:net";
@@ -225,12 +226,17 @@ describe("AppSidecarPlanHandoff", () => {
  * recognised by his verdict-only system prompt and answers with the test's
  * verdicts in order (the last one repeats).
  */
-const SIDECAR = path.join(
-  path.dirname(fileURLToPath(import.meta.url)),
-  "..",
-  "dist",
-  "app-sidecar.js",
-);
+const SIDECAR_SOURCE = path.join(path.dirname(fileURLToPath(import.meta.url)), "app-sidecar.ts");
+/** The real sidecar, bundled once from today's source. */
+let SIDECAR = "";
+
+beforeAll(async () => {
+  SIDECAR = await bundleFromSource(SIDECAR_SOURCE);
+}, 60_000);
+
+afterAll(async () => {
+  if (SIDECAR) await fs.rm(path.dirname(SIDECAR), { recursive: true, force: true });
+});
 
 const PLAN_REL = path.join(".gg", "plans", "plan.md");
 const PLAN = "# Plan\n\n## Steps\n1. Add the helper\n2. Wire it in\n";

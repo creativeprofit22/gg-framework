@@ -2,17 +2,19 @@
 
 # GG Framework
 
-pnpm monorepo for GG Coder: a multi-provider coding agent shipped as the `ggcoder` CLI and a Tauri desktop app driven by that CLI's Node daemon. This checkout is the **Local Fork** of upstream.
+pnpm monorepo for GG Coder: a multi-provider coding agent shipped as the `ggcoder` CLI and a Tauri desktop app driven by that CLI's Node daemon (`ggcoder`, running the `gg-engine` engine). This checkout is the **Local Fork** of upstream.
 
 - User-facing work must work in `gg-app`; a CLI/Ink-only change is incomplete.
 - Read `CONTEXT.md` before naming anything.
-- `gg-app` reaches the engine over HTTP only. `gg-core` depends only on `gg-ai` and owns model and auth logic.
+- `gg-app` reaches the engine over HTTP only; the shared request/response types live in `gg-protocol` (types only). `gg-core` depends only on `gg-ai` and owns model and auth logic.
 - Retired, never re-add to builds or releases: Realtime Voice, Boss, Editor, Premiere Panel, Eyes.
 
 - `packages/gg-ai`: provider adapters behind one streaming API.
-- `packages/gg-agent`: agent loop and tool execution only (exposes a `transformContext` hook). Compaction and subagents live in `ggcoder/src/core/`.
+- `packages/gg-agent`: agent loop and tool execution only (exposes a `transformContext` hook). Compaction and subagents live in `gg-engine/src/core/`.
 - `packages/gg-core`: auth/config/path storage and the cross-process contracts (Project Notes, Roadmap, slash commands, programmatic execution, `verify-plan`) exported as subpaths. Harness check module map: [docs/harness-checks.md](docs/harness-checks.md).
-- `packages/ggcoder`: CLI, tools, compaction, subagent manager, desktop daemon (`app-sidecar.ts` + `app-sidecar-*.ts` routes), slash-command installers in `scripts/`.
+- `packages/gg-protocol`: types only, the app↔engine HTTP request/response shapes.
+- `packages/gg-engine`: the engine: `AgentSession`, tools, system prompt, compaction, subagent manager, Project Notes repository, bundled skills (`assets/skills`). Exports `.` and `./internal/*.js`.
+- `packages/ggcoder`: CLI and terminal UI, desktop daemon (`app-sidecar.ts` + `app-sidecar-*.ts` and `app-sidecar/` routes), slash-command installers in `scripts/`; imports engine code as `@kenkaiiii/gg-engine/internal/...`.
 - `gg-boss`, `gg-editor*`, `gg-voice`, `ggcoder-eyes`, `experiments/`, `stranger/` are empty.
 - `gg-app`: React UI; Rust `src-tauri` owns native access and spawns/proxies the daemon.
 - `Matey`: unrelated Electron app; imports no framework packages but is in the workspace and root lint/format.
@@ -43,7 +45,7 @@ pnpm monorepo for GG Coder: a multi-provider coding agent shipped as the `ggcode
 
 ## Build and test
 
-- Packages resolve each other through `dist`: run `pnpm build` before `pnpm check`, `pnpm test` or `pnpm --filter gg-app tauri dev`. After engine or Rust edits, rebuild and restart the app.
+- `pnpm check` and `pnpm test` read other workspace packages from `src/` (the `@kenkaiiii/source` export condition), so they need no build. `pnpm --filter gg-app tauri dev`, the sidecar bundle and the CI gates use `dist`: run `pnpm build` first, and after engine or Rust edits rebuild and restart the app.
 - One test file: `pnpm --filter <pkg> test <name>`. Adding `--` runs the whole suite, and the repo root has no vitest config.
 - pnpm settings live in `pnpm-workspace.yaml`, not package.json. A new native dep must be added to `onlyBuiltDependencies` or its install script silently doesn't run.
 - `patches/ink@6.8.0.patch` is not applied; ggcoder uses the fork `@kenkaiiii/ink`.
@@ -55,7 +57,7 @@ pnpm monorepo for GG Coder: a multi-provider coding agent shipped as the `ggcode
 - A new sidecar feature needs four parts: sidecar handler, Rust `#[tauri::command]` proxy that attaches the session, its `generate_handler!` entry, and a typed `agent.ts` wrapper that awaits `waitForReady()`.
 - `~/.gg/gg-app.json` is written by Rust and the sidecar: change its schema on both sides, and merge your own key under the lock instead of overwriting the file.
 - App-visible agent errors go through `broadcastError` in `app-sidecar.ts`, never a raw provider string.
-- Passing `skills` to `AgentSession` disables skill discovery; Motion relies on this, so keep `assets/motion/skills` out of `assets/skills`.
+- Passing `skills` to `AgentSession` disables skill discovery; Motion relies on this, so keep `ggcoder/assets/motion/skills` out of `gg-engine/assets/skills`.
 - Rust: resolve `~/.gg` paths with `paths::home_dir()` and spawn children through `hide_console`; anything else breaks only on Windows.
 - The packaged sidecar runs Node 24.22.3, not your dev Node. A new native, WASM, lazily loaded or spawned package must be externalized in `bundle-sidecar.mjs` (peers in `RUNTIME_PEERS`). Both fail only in installed builds.
 - App logs are in `~/.gg/gg-app-sidecar.log`, not `debug.log`.
@@ -70,7 +72,7 @@ pnpm monorepo for GG Coder: a multi-provider coding agent shipped as the `ggcode
 - Every npm release also needs a desktop release: `pnpm --filter gg-app bump …`, a `gg-app/src/changelog.ts` entry, and the `v<version>` tag pushed last, on `origin/main`.
 - Packaging: follow `gg-app/DISTRIBUTION.md`; `tauri build` does not stage Node or bundle the sidecar.
 
-- Build order: `gg-ai` → `gg-agent` → `gg-core` → `ggcoder`, then `pnpm --filter gg-app stage:node` → `bundle:sidecar` → `node gg-app/scripts/smoke-sidecar.mjs` → Tauri build. Root `build` (`pnpm -r`) doesn't enforce this; CI does. Sidecar bundles hold a staged Node + native addons, so they are per-OS.
+- Build order: `gg-ai` → `gg-agent` → `gg-core` → `gg-protocol` → `gg-engine` → `ggcoder`, then `pnpm --filter gg-app stage:node` → `bundle:sidecar` → `node gg-app/scripts/smoke-sidecar.mjs` → Tauri build. Root `build` (`pnpm -r`) doesn't enforce this; CI does. Sidecar bundles hold a staged Node + native addons, so they are per-OS.
 - Generated-output audit: `node --test scripts/audit-generated.test.mjs`, then `node scripts/audit-generated.mjs --inspect` (`--inspect` must be the only arg).
 - Upstream sync: `pnpm app:update:local-fixes` (`gg-app/scripts/update-with-local-fixes.mjs`). Default is `--check`; it never pushes without `--push`, which forbids `--no-build`/`--no-check`. Local installer: `app:build:local-patched`. Native dev with fork identity: `pnpm --filter gg-app dev:native`.
 - Dev smoke windows: `GG_APP_DEV_SMOKE_WINDOW` = `minimized|visible`. Launchers default to minimized; `--visual` only when visible UI/focus matters. `programmatic-execution-dev-smoke.mjs` (Windows-only, exact argv order) asserts minimization unless `--allow-normal-window`. Roadmap-reliability is always visible; `completed-verification-dev-smoke.mjs` requires `--visual`. Roadmap-reliability, cross-pane-isolation and `qwen-connection-dev-smoke.mjs` require `--identity com.ggcoder.local-fork`. Native smokes share port 1420 (Vite `strictPort`), so run them one at a time.

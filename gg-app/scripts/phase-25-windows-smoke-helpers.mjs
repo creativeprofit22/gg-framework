@@ -6,7 +6,7 @@ export {
   connectToDevWebview,
   createIsolatedProfile,
   sanitizedSmokeEnvironment,
-} from "../../packages/ggcoder/dist/dev-app-driver/index.js";
+} from "../../packages/gg-engine/dist/dev-app-driver/index.js";
 
 export const PHASE25_TOAST_TITLE = "Roadmap reminder due";
 export const PHASE25_TOAST_BODY = "Open GG Coder to review it.";

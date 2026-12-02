@@ -9,7 +9,7 @@ import {
   AppSidecarSessionMutationCoordinator,
   isAppSidecarSessionBusy,
 } from "./app-sidecar-session-mutation.js";
-import { RunClaim } from "./core/run-claim.js";
+import { RunClaim } from "@kenkaiiii/gg-engine/internal/core/run-claim.js";
 
 const APP_SIDECAR = path.resolve(path.dirname(fileURLToPath(import.meta.url)), "app-sidecar.ts");
 const eligibleState = {

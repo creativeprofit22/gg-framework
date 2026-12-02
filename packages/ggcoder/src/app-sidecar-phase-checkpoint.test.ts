@@ -9,11 +9,11 @@ import {
   type PhaseCheckpointRepository,
   type PhaseCheckpointSession,
 } from "./app-sidecar-phase-checkpoint.js";
-import type { ActivePhaseContextV1 } from "./phase-context.js";
+import type { ActivePhaseContextV1 } from "@kenkaiiii/gg-engine/internal/phase-context.js";
 import type {
   ProjectNotesPhaseLinkOutcome,
   ProjectNotesSnapshot,
-} from "./project-notes-repository.js";
+} from "@kenkaiiii/gg-engine/internal/project-notes-repository.js";
 
 const context: ActivePhaseContextV1 = {
   version: 1,

@@ -11,7 +11,7 @@ import {
 } from "./app-sidecar-cancellation.js";
 import { createAppSidecarPhaseBindingService } from "./app-sidecar-phase-binding.js";
 import { RoadmapPhaseLeaseRepository } from "./roadmap-phase-lease-repository.js";
-import type { RoadmapPhaseLeaseMarkerV1 } from "./phase-context.js";
+import type { RoadmapPhaseLeaseMarkerV1 } from "@kenkaiiii/gg-engine/internal/phase-context.js";
 import { AppSidecarPlanGate } from "./app-sidecar-plan-gate.js";
 import {
   abandonFreshSessionApproval,
@@ -38,13 +38,16 @@ import {
   type BoundPhaseLifecycleContext,
   type PhaseLifecycleRepositoryOutcome,
 } from "./app-sidecar-phase-lifecycle.js";
-import type { ActivePhaseContextV1, ActivePhaseExecutionStage } from "./phase-context.js";
-import { renderActivePhasePackage } from "./phase-context.js";
+import type {
+  ActivePhaseContextV1,
+  ActivePhaseExecutionStage,
+} from "@kenkaiiii/gg-engine/internal/phase-context.js";
+import { renderActivePhasePackage } from "@kenkaiiii/gg-engine/internal/phase-context.js";
 import {
   ProjectNotesRepository,
   type NotesDocumentV3,
   type ProjectNotesSnapshot,
-} from "./project-notes-repository.js";
+} from "@kenkaiiii/gg-engine/internal/project-notes-repository.js";
 
 const NOW = "2026-07-26T00:00:00.000Z";
 const roots: string[] = [];

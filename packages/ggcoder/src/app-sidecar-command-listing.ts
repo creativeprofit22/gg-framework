@@ -3,7 +3,10 @@ import {
   type SlashCommandListing,
   type SlashCommandsResponse,
 } from "@kenkaiiii/gg-core";
-import { discoverCommands, type CommandDiscoveryOptions } from "./core/command-discovery.js";
+import {
+  discoverCommands,
+  type CommandDiscoveryOptions,
+} from "@kenkaiiii/gg-engine/internal/core/command-discovery.js";
 
 // Local Fork: folders stay on /add-dir and /remove-dir (upstream's Folders panel was not ported).
 export const WORKSPACE_ACTIONS: SlashCommandListing[] = [

@@ -73,7 +73,7 @@ function seed(paths, discoveryOnly = false, familyWorkflow = false, areaSearch =
   writeFileSync(join(paths.project, "src-tauri/Cargo.toml"), "[package]\nname='fixture'\n");
   json(join(paths.project, "src-tauri/tauri.conf.json"), {});
   // Only this staged detector is mocked. Production profile validation, scanning and storage remain real.
-  const detector = readFileSync(join(workspace, "packages/ggcoder/dist/core/programmatic/opportunities.js"), "utf8");
+  const detector = readFileSync(join(workspace, "packages/gg-engine/dist/core/programmatic/opportunities.js"), "utf8");
   const needle = 'specialistCommand: "setup-tauri-package"';
   assert.equal(detector.split(needle).length - 1, 1, "Exactly one detector route boundary");
   const stagedDetector = join(paths.audit, "fixture-opportunities.js");
@@ -166,7 +166,7 @@ async function run() {
   const frontendOrigin = reuseBuiltDev ? process.env.GG_PROGRAMMATIC_BUILT_DEV_ORIGIN : `http://127.0.0.1:${frontendPort.port}`;
   assert.match(frontendOrigin ?? "", /^http:\/\/127\.0\.0\.1:\d{4,5}$/);
   await frontendPort.release();
-  assert.ok(existsSync(join(workspace, "packages/ggcoder/dist/core/programmatic/execution.js")), "Compile the development dispatcher first.");
+  assert.ok(existsSync(join(workspace, "packages/gg-engine/dist/core/programmatic/execution.js")), "Compile the development dispatcher first.");
   const root = realpathSync.native(mkdtempSync(join(tmpdir(), "gg-programmatic-execution-")));
   const audit = join(root, "audit");
   mkdirSync(audit);
@@ -276,8 +276,8 @@ async function run() {
       RUSTUP_HOME: process.env.RUSTUP_HOME ?? join(process.env.USERPROFILE ?? "", ".rustup") });
     console.log(`Fixture evidence: ${paths.audit}`);
     if (discoveryOnly) json(join(paths.audit, "discovery-source.json"), Object.fromEntries([
-      "packages/ggcoder/src/core/agent-session.ts", "packages/ggcoder/src/core/agent-session-programmatic.ts",
-      "packages/ggcoder/src/core/agent-session-tool-guard.ts", "packages/ggcoder/src/app-sidecar-programmatic-chat.ts",
+      "packages/gg-engine/src/core/agent-session.ts", "packages/gg-engine/src/core/agent-session-programmatic.ts",
+      "packages/gg-engine/src/core/agent-session-tool-guard.ts", "packages/ggcoder/src/app-sidecar-programmatic-chat.ts",
       "packages/ggcoder/src/app-sidecar.ts", "packages/ggcoder/dist/app-sidecar-programmatic-chat.js",
       "packages/ggcoder/dist/app-sidecar.js", "gg-app/src-tauri/src/lib.rs", "gg-app/src/agent.ts",
       "gg-app/src/AgentPane.tsx", "gg-app/src/useProgrammaticChat.ts", "gg-app/src/programmatic-chat-state.ts", "gg-app/src/programmatic-discovery-state.ts",
@@ -597,7 +597,7 @@ async function run() {
     }
     await observeMinimized?.("scenario-rescanned");
     if (integratedRecovery) {
-      const { programmaticLifecycleStateV1Schema } = await import(pathToFileURL(join(workspace, "packages/ggcoder/dist/core/programmatic/contracts.js")));
+      const { programmaticLifecycleStateV1Schema } = await import(pathToFileURL(join(workspace, "packages/gg-engine/dist/core/programmatic/contracts.js")));
       const validBytes = readFileSync(fixture.statePath);
       const valid = programmaticLifecycleStateV1Schema.parse(JSON.parse(validBytes.toString("utf8")));
       assert.equal(valid.records.length, 1);
@@ -817,7 +817,7 @@ if (mode === "sidecar") {
     };
   }
   if (process.env.GG_PROGRAMMATIC_DISCOVERY_ONLY !== "1" && process.env.GG_PROGRAMMATIC_FAMILY_WORKFLOW !== "1" && process.env.GG_PROGRAMMATIC_AREA_SEARCH !== "1") {
-  const detectorUrl = pathToFileURL(join(workspace, "packages/ggcoder/dist/core/programmatic/opportunities.js")).href;
+  const detectorUrl = pathToFileURL(join(workspace, "packages/gg-engine/dist/core/programmatic/opportunities.js")).href;
   const original = readFileSync(fileURLToPath(detectorUrl), "utf8");
   const staged = readFileSync(process.env.GG_PROGRAMMATIC_EXECUTION_FIXTURE_DETECTOR, "utf8");
   const needle = 'specialistCommand: "setup-tauri-package"';
@@ -832,7 +832,7 @@ if (mode === "sidecar") {
   // a fresh identity after import keeps provider calls on the fixture instead of undici's network path.
   globalThis.fetch = (input, init) => fixtureFetch(input, init);
 } else if (process.argv[2] === "--preflight") {
-  const { resolveAzureOpenAIConfig } = await import(pathToFileURL(join(workspace, "packages/ggcoder/dist/core/auth-storage.js")));
+  const { resolveAzureOpenAIConfig } = await import(pathToFileURL(join(workspace, "packages/gg-engine/dist/core/auth-storage.js")));
   assert.ok(resolveAzureOpenAIConfig(providerEnvironment), "Fixture provider must satisfy real daemon startup validation");
   console.log("Fixture provider configuration preflight passed; no native app launched.");
 } else await run();

@@ -1,5 +1,6 @@
 import { useEffect, useRef, useState } from "react";
-import { asciiStyle } from "./ascii-metrics";
+import { asciiFluidStyle, asciiStyle } from "./ascii-metrics";
+import { createHeat, paintHeat } from "./ascii-heat";
 import { useHomeBackgroundEnabled } from "./home-background";
 import { studioMotionAllowed } from "./studio-ticker";
 import { readMotionLevel, subscribeMotion } from "./window-motion";
@@ -17,12 +18,14 @@ export const HERO_PHRASES = [
 
 /**
  * Plays an ascii.rest piece in a <pre> at its own frame rate, while the
- * window is in front. With reduced motion it shows one still frame.
+ * window is in front. With reduced motion it shows one still frame. With
+ * `heat`, cells that are forming or falling burn coral and cool (ascii-heat).
  */
 export function usePiece(
   frame: Frame,
   fps: number,
   still = false,
+  heat = false,
 ): React.RefObject<HTMLPreElement | null> {
   const ref = useRef<HTMLPreElement>(null);
   useEffect(() => {
@@ -34,12 +37,17 @@ export function usePiece(
     let last = -1;
     let origin = performance.now();
     let pausedAt: number | null = null;
+    const warmth = createHeat();
+    let paintedAt = 0;
     const step = (now: number): void => {
       const t = (now - origin) / 1000;
       const f = Math.floor(t * fps);
       if (f !== last) {
         last = f;
-        el.textContent = frame(t);
+        if (heat) {
+          paintHeat(el, frame(t), warmth, Math.min(0.1, t - paintedAt));
+          paintedAt = t;
+        } else el.textContent = frame(t);
       }
       raf = requestAnimationFrame(step);
     };
@@ -61,7 +69,7 @@ export function usePiece(
       unsubscribe();
       cancelAnimationFrame(raf);
     };
-  }, [frame, fps, still]);
+  }, [frame, fps, still, heat]);
   return ref;
 }
 
@@ -69,6 +77,8 @@ export function usePiece(
  * Home's hero: ascii.rest's icosahedron turning over its dissolve, which
  * cycles the four phrases. Decoration only; the heading says it in words.
  */
+const WORD_COLS = 176;
+
 export function AsciiHero({
   children,
 }: {
@@ -84,17 +94,22 @@ export function AsciiHero({
     };
   }, []);
   const [icosa] = useState(() => icosahedron());
-  const [words] = useState(() => dissolve({ words: HERO_PHRASES, cols: 176, rows: 9 }));
+  const [words] = useState(() => dissolve({ words: HERO_PHRASES, cols: WORD_COLS, rows: 9 }));
   // Settings → Effects can hold the hero still.
   const still = !useHomeBackgroundEnabled();
   const icosaRef = usePiece(icosa, icosaMeta.fps, still);
-  const wordsRef = usePiece(words, dissolveMeta.fps, still);
+  const wordsRef = usePiece(words, dissolveMeta.fps, still, true);
   return (
     <div className="hero" data-fonts={fontsReady || undefined}>
       <pre ref={icosaRef} className="ascii icosa" aria-hidden="true" style={asciiStyle(3.5)} />
       <div className="hero-text">
         <h1 className="sr-only">Let&apos;s have some fun</h1>
-        <pre ref={wordsRef} className="ascii hero-words" aria-hidden="true" style={asciiStyle(4)} />
+        <pre
+          ref={wordsRef}
+          className="ascii hero-words"
+          aria-hidden="true"
+          style={asciiFluidStyle(4, WORD_COLS)}
+        />
         {children}
       </div>
     </div>

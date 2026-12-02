@@ -2,7 +2,7 @@ import fs from "node:fs";
 import os from "node:os";
 import path from "node:path";
 import { CHAT_FOLDER_NAME } from "./chat-agents/shared.js";
-import { goalsRoot } from "./core/goals-store.js";
+import { goalsRoot } from "@kenkaiiii/gg-engine/internal/core/goals-store.js";
 
 /** GG Motion's video workspace inside the projects root (gg-app's motion-workspace.ts). */
 const MOTION_FOLDER_NAME = "GG Motion";

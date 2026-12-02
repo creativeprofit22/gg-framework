@@ -2,7 +2,10 @@ import { describe, expect, it, vi } from "vitest";
 import { createDetachedSessions, type DetachableSession } from "./detached-sessions.js";
 
 function setup() {
-  const live = new Map<string, DetachableSession & { busy: boolean; apps: boolean }>();
+  const live = new Map<
+    string,
+    DetachableSession & { busy: boolean; apps: boolean; plan: boolean; waiting: boolean }
+  >();
   const add = (id: string, file: string, busy: boolean, mode: "code" | "chat" = "code") => {
     const s = {
       id,
@@ -11,9 +14,13 @@ function setup() {
       chatAgent: "general" as const,
       busy,
       apps: false,
+      plan: false,
+      waiting: false,
       sessionPath: () => file,
       isBusy: () => s.busy,
       hasLiveProcesses: () => s.apps,
+      holdsState: () => s.plan,
+      awaitsUser: () => s.waiting,
     };
     live.set(id, s);
     return s;
@@ -37,9 +44,32 @@ describe("detached sessions", () => {
         mode: "code",
         chatAgent: "general",
         title: null,
+        status: "run",
       },
     ]);
     expect(announce).toHaveBeenLastCalledWith(reg.list());
+  });
+
+  // Regression: a left session waiting on a plan decision listed nothing, so its row showed done.
+  it("lists a session waiting on the user as waiting, and drops it once answered", () => {
+    const { add, reg, close, announce } = setup();
+    const a = add("a", "/s/a.jsonl", true);
+    reg.detach("a");
+    a.busy = false;
+    a.waiting = true;
+    reg.sweep();
+    expect(close).not.toHaveBeenCalled();
+    expect(reg.list()).toMatchObject([{ sessionPath: "/s/a.jsonl", status: "ask" }]);
+    expect(announce).toHaveBeenLastCalledWith(reg.list());
+
+    // A question mid-run blocks the run on the user: still waiting.
+    a.busy = true;
+    expect(reg.list()).toMatchObject([{ status: "ask" }]);
+
+    a.busy = false;
+    a.waiting = false;
+    reg.sweep();
+    expect(close).toHaveBeenCalledWith("a");
   });
 
   it("lets an idle session close as before", () => {
@@ -106,5 +136,65 @@ describe("detached sessions", () => {
     expect(reg.size).toBe(0);
     // Nothing the sidebar lists changed.
     expect(announce).not.toHaveBeenCalled();
+  });
+
+  // Regression: a session switched away from mid-plan finished in the
+  // background with its plan pending, was closed as idle, and the plan (held
+  // only in memory) was lost, so reopening it never showed the review box.
+  it("keeps a session holding state (a plan awaiting review) after its run ends, unlisted, until it clears", () => {
+    const { add, reg, close, announce } = setup();
+    const a = add("a", "/s/a.jsonl", true);
+    reg.detach("a");
+    a.busy = false;
+    a.plan = true;
+    reg.sweep();
+    expect(close).not.toHaveBeenCalled();
+    expect(reg.list()).toEqual([]);
+    expect(announce).toHaveBeenLastCalledWith([]);
+    expect(reg.reattach("/s/a.jsonl", "code", "general")).toBe("a");
+
+    // Switched away again from the open review box, then the plan is decided.
+    expect(reg.detach("a")).toBe(true);
+    a.plan = false;
+    reg.sweep();
+    expect(close).toHaveBeenCalledWith("a");
+    expect(reg.size).toBe(0);
+  });
+});
+
+describe("detached sessions: how a run ended", () => {
+  it("says how a listed session's run ended as it leaves the list", () => {
+    const { add, reg, announce } = setup();
+    let outcome: "completed" | "failed" | null = null;
+    const a = Object.assign(add("a", "/s/a.jsonl", true), { lastRunOutcome: () => outcome });
+    const b = Object.assign(add("b", "/s/b.jsonl", true), {
+      lastRunOutcome: () => "completed" as const,
+    });
+    reg.detach("a");
+    reg.detach("b");
+    b.apps = true;
+    a.busy = false;
+    b.busy = false;
+    outcome = "failed";
+    reg.sweep();
+    expect(announce).toHaveBeenLastCalledWith(
+      [],
+      [
+        { sessionPath: "/s/a.jsonl", outcome: "failed" },
+        { sessionPath: "/s/b.jsonl", outcome: "completed" },
+      ],
+    );
+    // Said once: the next sweep has nothing new.
+    announce.mockClear();
+    reg.sweep();
+    expect(announce).not.toHaveBeenCalled();
+  });
+
+  it("doesn't report an ending for a session handed back to a window", () => {
+    const { add, reg, announce } = setup();
+    Object.assign(add("a", "/s/a.jsonl", true), { lastRunOutcome: () => "completed" as const });
+    reg.detach("a");
+    reg.reattach("/s/a.jsonl", "code", "general");
+    expect(announce).toHaveBeenLastCalledWith([]);
   });
 });

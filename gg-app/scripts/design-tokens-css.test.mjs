@@ -15,7 +15,6 @@ const FILES = [
   "ChecklistScreen.css",
   "ChatErrorNotice.css",
   "AboutPage.css",
-  "UpdateBanner.css",
   "WhatsNew.css",
   "Studio.css",
 ];

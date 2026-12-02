@@ -1,7 +1,7 @@
 import React from "react";
 import { Box, Text } from "ink";
 import { BackgroundTasksBar, type FooterStatusLayoutDecision } from "./BackgroundTasksBar.js";
-import type { BackgroundTaskSnapshot } from "../../core/process-manager.js";
+import type { BackgroundTaskSnapshot } from "@kenkaiiii/gg-engine/internal/core/process-manager.js";
 import type { useTheme } from "../theme/theme.js";
 
 interface FooterStatusRowProps {

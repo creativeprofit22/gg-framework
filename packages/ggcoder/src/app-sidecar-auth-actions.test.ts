@@ -2,7 +2,7 @@ import { describe, expect, it, vi } from "vitest";
 import type * as GgCore from "@kenkaiiii/gg-core";
 import * as GgCoreActual from "@kenkaiiii/gg-core";
 import type { AuthStorage } from "@kenkaiiii/gg-core";
-import type { OAuthLoginCallbacks } from "./core/oauth/types.js";
+import type { OAuthLoginCallbacks } from "@kenkaiiii/gg-core";
 import { getAuthProvider } from "@kenkaiiii/gg-core";
 import {
   apiKeyTarget,
@@ -15,10 +15,15 @@ const signIn = vi.hoisted(() => vi.fn());
 const signOut = vi.hoisted(() => vi.fn());
 const loginChatGPT = vi.hoisted(() => vi.fn());
 const revokeChatGPTSignIn = vi.hoisted(() => vi.fn());
-vi.mock("./core/oauth/openai.js", () => ({ loginChatGPT, revokeChatGPTSignIn }));
 vi.mock("@kenkaiiii/gg-core", async () => {
   const actual = await vi.importActual<typeof GgCore>("@kenkaiiii/gg-core");
-  return { ...actual, signInWithClaudeCode: signIn, signOutOfClaudeCode: signOut };
+  return {
+    ...actual,
+    loginChatGPT,
+    revokeChatGPTSignIn,
+    signInWithClaudeCode: signIn,
+    signOutOfClaudeCode: signOut,
+  };
 });
 
 function fakeAuth() {

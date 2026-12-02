@@ -13,10 +13,12 @@ import { CompactionNotice } from "./CompactionNotice";
 import { PlanModeLogo } from "./PlanModeLogo";
 import { CritterMark } from "./CritterMark";
 import { KEN_CRITTER } from "./KenPowerBanner";
-import { PlanDecisionNotice } from "./PlanDecisionNotice";
+import { PlanDecisionNotice, type PlanDecision } from "./PlanDecisionNotice";
 import { SecurityNotice } from "./SecurityNotice";
 import { AskBand } from "./AskBand";
 import { ShellBlock } from "./ShellBlock";
+import { PrCard, type PrReply } from "./PrCard";
+import type { PrRef } from "./agent";
 import type { ShellActions } from "./useShellRuns";
 import { Markdown } from "./Markdown";
 import { ImageGenCard } from "./image-gen/ImageGenCard";
@@ -167,6 +169,11 @@ export const TranscriptRow = memo(function TranscriptRow({
   onAskAnswer,
   onAskType,
   shellActions,
+  prAnswer,
+  running,
+  onPrShip,
+  onPrRequestChanges,
+  planOutcome,
 }: {
   item: Item;
   view: { readonly visible: boolean };
@@ -183,6 +190,12 @@ export const TranscriptRow = memo(function TranscriptRow({
   onAskAnswer?: (itemId: number, promptId: string, delta: AskAnswerDelta) => void;
   onAskType?: (itemId: number, promptId: string, questionId: string, seed?: string) => void;
   shellActions?: ShellActions;
+  prAnswer?: PrReply;
+  running?: boolean;
+  onPrShip?: (pr: PrRef) => void;
+  onPrRequestChanges?: (pr: PrRef) => void;
+  /** For a plan row: what the user did with that plan, once decided. */
+  planOutcome?: PlanDecision;
 }): React.ReactElement | null {
   const entranceRef = useRef<HTMLDivElement>(null);
   useLayoutEffect(() => {
@@ -210,6 +223,12 @@ export const TranscriptRow = memo(function TranscriptRow({
       onAskAnswer={onAskAnswer}
       onAskType={onAskType}
       shellActions={shellActions}
+      prAnswer={prAnswer}
+      running={running}
+      onPrShip={onPrShip}
+      onPrRequestChanges={onPrRequestChanges}
+      animateIn={animateIn}
+      planOutcome={planOutcome}
     />
   );
   if (!animateIn) return row;
@@ -232,6 +251,12 @@ function TranscriptRowBody({
   onAskAnswer,
   onAskType,
   shellActions,
+  prAnswer,
+  running,
+  onPrShip,
+  onPrRequestChanges,
+  animateIn = false,
+  planOutcome,
 }: {
   item: Item;
   /** This is the Ken reply currently streaming in, so his face talks. */
@@ -248,6 +273,15 @@ function TranscriptRowBody({
   onAskType?: (itemId: number, promptId: string, questionId: string, seed?: string) => void;
   /** Run, cancel or stop the user's own `!` commands. */
   shellActions?: ShellActions;
+  /** A PR card's answer, read from the user's later replies. */
+  prAnswer?: PrReply;
+  /** A run is going (a PR card re-reads GitHub when it ends). */
+  running?: boolean;
+  onPrShip?: (pr: PrRef) => void;
+  onPrRequestChanges?: (pr: PrRef) => void;
+  /** A row that just arrived (plays its entrance). */
+  animateIn?: boolean;
+  planOutcome?: PlanDecision;
 }): React.ReactElement | null {
   switch (item.kind) {
     case "user": {
@@ -457,7 +491,7 @@ function TranscriptRowBody({
         </div>
       );
     case "plan":
-      return <PlanModeLogo reason={item.reason} />;
+      return <PlanModeLogo reason={item.reason} fresh={animateIn} outcome={planOutcome} />;
     case "plan_decision":
       return <PlanDecisionNotice decision={item.decision} variantKey={String(item.id)} />;
     case "ask":
@@ -488,6 +522,17 @@ function TranscriptRowBody({
       return <SubAgentFeed agents={item.agents} aborted={item.aborted} />;
     case "shell":
       return <ShellBlock item={item} actions={shellActions} onGrow={onContentGrow} />;
+    case "pr_card":
+      return (
+        <PrCard
+          pr={item.pr}
+          answer={prAnswer}
+          after={item.after}
+          running={running ?? false}
+          onShip={(pr) => onPrShip?.(pr)}
+          onRequestChanges={(pr) => onPrRequestChanges?.(pr)}
+        />
+      );
     case "security":
       return (
         <SecurityNotice

@@ -4,7 +4,7 @@ import path from "node:path";
 import { expect, it, vi } from "vitest";
 import type * as GgAgentModule from "@kenkaiiii/gg-agent";
 import type * as GgAiModule from "@kenkaiiii/gg-ai";
-import type * as ModelRegistryModule from "./core/model-registry.js";
+import type * as ModelRegistryModule from "@kenkaiiii/gg-engine/internal/core/model-registry.js";
 import type { Message } from "@kenkaiiii/gg-ai";
 
 const provider = vi.hoisted(() => vi.fn());
@@ -17,19 +17,21 @@ vi.mock("@kenkaiiii/gg-ai", async () => ({
   ...(await vi.importActual<typeof GgAiModule>("@kenkaiiii/gg-ai")),
   stream: summaryProvider,
 }));
-vi.mock("./core/model-registry.js", async () => ({
-  ...(await vi.importActual<typeof ModelRegistryModule>("./core/model-registry.js")),
+vi.mock("@kenkaiiii/gg-engine/internal/core/model-registry.js", async () => ({
+  ...(await vi.importActual<typeof ModelRegistryModule>(
+    "@kenkaiiii/gg-engine/internal/core/model-registry.js",
+  )),
   ...(await import(new URL("../../gg-core/src/model-registry.ts", import.meta.url).href)),
 }));
 // Cold production imports deliberately occur outside timed test bodies.
-import { AgentSession } from "./core/agent-session.js";
+import { AgentSession } from "@kenkaiiii/gg-engine/internal/core/agent-session.js";
 import {
   buildKenInteractiveSessionContext,
   runKenAutopilotSessionReview,
-} from "./core/ken-context.js";
-import { approvedPlanContentHash } from "./core/session-manager.js";
-import { useFakeHome } from "./test-support/fake-home.js";
-import { RunClaim } from "./core/run-claim.js";
+} from "@kenkaiiii/gg-engine/internal/core/ken-context.js";
+import { approvedPlanContentHash } from "@kenkaiiii/gg-engine/internal/core/session-manager.js";
+import { useFakeHome } from "@kenkaiiii/gg-engine/internal/test-support/fake-home.js";
+import { RunClaim } from "@kenkaiiii/gg-engine/internal/core/run-claim.js";
 import { createAppSidecarKenLifecycle } from "./app-sidecar-ken-lifecycle.js";
 import { AppSidecarSessionMutationCoordinator } from "./app-sidecar-session-mutation.js";
 import { AppSidecarContinuationHandoffService } from "./app-sidecar-continuation-handoff.js";

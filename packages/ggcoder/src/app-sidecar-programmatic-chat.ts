@@ -1,7 +1,7 @@
 import { randomBytes } from "node:crypto";
 import { stat } from "node:fs/promises";
-import { RecommendationHistoryReview } from "./core/programmatic/recommendation-history.js";
-import type { AgentSession } from "./core/agent-session.js";
+import { RecommendationHistoryReview } from "@kenkaiiii/gg-engine/internal/core/programmatic/recommendation-history.js";
+import type { AgentSession } from "@kenkaiiii/gg-engine/internal/core/agent-session.js";
 import type { DiscoveryReviewRequest, DiscoveryReview } from "@kenkaiiii/gg-core/programmatic-recommendation-contract";
 import { isProgrammaticAssessmentEvent, type ProgrammaticAssessment, type ProgrammaticAssessmentEvent } from "@kenkaiiii/gg-core/programmatic-assessment-contract";
 import {
@@ -11,19 +11,19 @@ import {
   type ProgrammaticChatResponse,
   type ProgrammaticChatRetryArea,
 } from "@kenkaiiii/gg-core/programmatic-chat-contract";
-import { AreaRetryUnavailableError } from "./core/programmatic/area-retry.js";
+import { AreaRetryUnavailableError } from "@kenkaiiii/gg-engine/internal/core/programmatic/area-retry.js";
 import {
   buildProgrammaticProfileProposal,
   persistProgrammaticProfile,
   type ProgrammaticProfileProposalV1,
-} from "./core/programmatic/profile.js";
+} from "@kenkaiiii/gg-engine/internal/core/programmatic/profile.js";
 import {
   readProgrammaticChatReport,
   readProgrammaticChatDetail,
   dismissProgrammaticOpportunity,
   runProgrammaticScan,
-} from "./core/programmatic/lifecycle.js";
-import { canonicalJson, sha256 } from "./core/tauri-package/paths.js";
+} from "@kenkaiiii/gg-engine/internal/core/programmatic/lifecycle.js";
+import { canonicalJson, sha256 } from "@kenkaiiii/gg-engine/internal/core/tauri-package/paths.js";
 import { projectProgrammaticSetup } from "./app-sidecar-programmatic-projection.js";
 
 /** Bind the existing session bus to the desktop broadcast surface. Retired

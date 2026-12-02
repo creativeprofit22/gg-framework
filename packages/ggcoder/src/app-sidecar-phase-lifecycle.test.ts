@@ -9,7 +9,7 @@ import {
   type PhaseLifecycleSignal,
   type PhaseLifecycleTransition,
 } from "./app-sidecar-phase-lifecycle.js";
-import type { ProjectNotesSnapshot } from "./project-notes-repository.js";
+import type { ProjectNotesSnapshot } from "@kenkaiiii/gg-engine/internal/project-notes-repository.js";
 
 const snapshot = (revision: number): ProjectNotesSnapshot => ({
   projectKey: "/project",

@@ -11,11 +11,11 @@ import {
   RESEARCH_CHAT_ALLOWED_TOOL_NAMES,
   RESEARCH_CHAT_ALLOWED_TOOL_PREFIXES,
 } from "./chat-agents/research.js";
-import type { AgentSession } from "./core/agent-session.js";
-import { DeferredToolCatalog } from "./core/mcp/deferred-catalog.js";
-import { useFakeHome } from "./test-support/fake-home.js";
-import { createToolSearchTool } from "./tools/tool-search.js";
-import { toolText } from "./test-support/tool-text.js";
+import type { AgentSession } from "@kenkaiiii/gg-engine/internal/core/agent-session.js";
+import { DeferredToolCatalog } from "@kenkaiiii/gg-engine/internal/core/mcp/deferred-catalog.js";
+import { useFakeHome } from "@kenkaiiii/gg-engine/internal/test-support/fake-home.js";
+import { createToolSearchTool } from "@kenkaiiii/gg-engine/internal/tools/tool-search.js";
+import { toolText } from "@kenkaiiii/gg-engine/internal/test-support/tool-text.js";
 
 const observedProviderToolNames = vi.hoisted(() => [] as string[][]);
 const observedNativeWebSearch = vi.hoisted(() => [] as boolean[]);

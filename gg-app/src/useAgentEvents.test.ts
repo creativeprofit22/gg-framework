@@ -302,6 +302,7 @@ function setup(
     planTotalRef: { current: 0 },
     planReviewPathRef: { current: null },
     pendingPlanTotalRef: { current: null },
+    pendingPlanDecisionRef: { current: null },
     stickToBottomRef: { current: true },
     onSessionReset,
     liveText: createLiveTextStore(),
@@ -1628,6 +1629,26 @@ describe("useAgentEvents", () => {
 
     act(() => hook.result.current.handleEvent(ev("extras", { sessionPath: "/s/new.jsonl" })));
     expect(getState()?.sessionPath).toBe("/s/new.jsonl");
+  });
+
+  it("keeps the conversation's title when an accepted plan's build resets the session", () => {
+    const { hook, getState } = setup(undefined, {
+      sessionTitle: "plan the thing",
+      sessionPath: "/s/plan.jsonl",
+    });
+
+    act(() =>
+      hook.result.current.handleEvent(
+        ev("session_reset", {
+          planTotal: 3,
+          sessionTitle: "plan the thing",
+          sessionPath: "/s/build.jsonl",
+        }),
+      ),
+    );
+    expect(getState()?.sessionTitle).toBe("plan the thing");
+    // Regression: the build's file only arrived at the run's end, so the sidebar listed it twice.
+    expect(getState()?.sessionPath).toBe("/s/build.jsonl");
   });
 
   it("refreshes branch and uncommitted-file count from workspace extras", () => {
@@ -3599,5 +3620,50 @@ describe("ready frame after switching back to a session", () => {
     expect(deps.planDoneRef.current).toEqual(new Set([1]));
     expect(deps.setQueuedCount).toHaveBeenCalledWith(1);
     expect(deps.setQueuedMessages).toHaveBeenCalledWith(queued);
+  });
+});
+
+describe("PR cards", () => {
+  const card = (n: number, after?: "ship") => ({
+    owner: "acme",
+    repo: "app",
+    number: n,
+    url: `https://github.com/acme/app/pull/${n}`,
+    ...(after ? { after } : {}),
+  });
+
+  it("adds the sidecar's card after the reply, replacing an older card for the PR", () => {
+    const { hook, getItems } = setup();
+    const send = (type: string, data: Record<string, unknown>) =>
+      act(() => hook.result.current.handleEvent(ev(type, data)));
+    send("run_start", {});
+    send("tool_call_start", {
+      toolCallId: "t1",
+      name: "bash",
+      args: { command: "gh pr create --fill" },
+    });
+    send("tool_call_end", {
+      toolCallId: "t1",
+      isError: false,
+      result: "https://github.com/acme/app/pull/9\n",
+    });
+    // Detection is the sidecar's: a tool result alone adds no card.
+    send("run_end", {});
+    expect(getItems().some((it) => it.kind === "pr_card")).toBe(false);
+
+    send("pr_card", card(9));
+    const cards = getItems().filter((it) => it.kind === "pr_card");
+    expect(cards).toEqual([
+      expect.objectContaining({
+        pr: { owner: "acme", repo: "app", number: 9, url: "https://github.com/acme/app/pull/9" },
+      }),
+    ]);
+
+    send("pr_card", card(9, "ship"));
+    send("pr_card", { url: 3 });
+    const after = getItems().filter((it) => it.kind === "pr_card");
+    expect(after).toHaveLength(1);
+    expect(after[0]).toMatchObject({ after: "ship" });
+    expect(after[0]?.id).not.toBe(cards[0]?.id);
   });
 });

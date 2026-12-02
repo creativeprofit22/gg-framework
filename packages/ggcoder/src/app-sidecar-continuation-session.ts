@@ -3,7 +3,7 @@ import {
   captureContinuationReviewEvidence,
   continuationReviewSchema,
   type ContinuationReviewEvidence,
-} from "./core/continuation-review-context.js";
+} from "@kenkaiiii/gg-engine/internal/core/continuation-review-context.js";
 import type {
   ContinuationAcceptedEvent,
   ContinuationCommitRequest,
@@ -12,9 +12,9 @@ import type {
   ContinuationPrepareResponse,
   ContinuationSourceRevision,
 } from "@kenkaiiii/gg-core/desktop-session-ux";
-import type { AgentSession } from "./core/agent-session.js";
-import type { RunClaim } from "./core/run-claim.js";
-import { CONTINUATION_HANDOFF_LIMITS } from "./core/continuation-handoff.js";
+import type { AgentSession } from "@kenkaiiii/gg-engine/internal/core/agent-session.js";
+import type { RunClaim } from "@kenkaiiii/gg-engine/internal/core/run-claim.js";
+import { CONTINUATION_HANDOFF_LIMITS } from "@kenkaiiii/gg-engine/internal/core/continuation-handoff.js";
 import { isOpenAICodexAstraSession } from "./app-sidecar-context-profile.js";
 import type {
   AppSidecarSessionMutationCoordinator,

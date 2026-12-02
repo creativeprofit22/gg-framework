@@ -3,20 +3,26 @@ import os from "node:os";
 import path from "node:path";
 import ts from "typescript";
 import { expect, it, vi } from "vitest";
-import { createAskUserBridge, promptSteersRun } from "./core/ask-user.js";
+import {
+  createAskUserBridge,
+  promptSteersRun,
+} from "@kenkaiiii/gg-engine/internal/core/ask-user.js";
 import { resolveChatResearchCommandRoute } from "./app-sidecar-chat-research-handoff.js";
 import { handleAppSidecarChatResearchPrompt } from "./app-sidecar-chat-research-route.js";
 import { withRealSidecar } from "./test-support/real-sidecar.js";
 import { isAppSidecarSessionBusy } from "./app-sidecar-session-mutation.js";
 import { isProgrammaticCodeMode } from "./app-sidecar-programmatic-execution.js";
-import { loadWorkspaceCustomCommands } from "./core/custom-commands.js";
+import { loadWorkspaceCustomCommands } from "@kenkaiiii/gg-engine/internal/core/custom-commands.js";
 import {
   CUSTOM_OVERRIDABLE_PROMPT_COMMANDS,
   getPromptCommand,
   PROMPT_COMMANDS,
-} from "./core/prompt-commands.js";
+} from "@kenkaiiii/gg-engine/internal/core/prompt-commands.js";
 import { CHAT_FOLDER_NAME } from "./chat-agents/shared.js";
-import { mentionedPaths, slashCommandName } from "./core/trophies/engine.js";
+import {
+  mentionedPaths,
+  slashCommandName,
+} from "@kenkaiiii/gg-engine/internal/core/trophies/engine.js";
 
 it.each(["research", "attachment", "accepted"] as const)(
   "controller supersession follows acceptance: %s",
@@ -91,6 +97,9 @@ async function promptController(controllerBindings: Record<string, unknown>) {
     recordPromptTrophies: async () => {},
     trophies: { count: async () => {} },
     opts: { id: "pane" },
+    // Upstream 0.128 PR cards: a plain prompt answers no card.
+    prAnswer: null,
+    prCards: { note: () => {} },
     scheduled: false,
     ...controllerBindings,
   };

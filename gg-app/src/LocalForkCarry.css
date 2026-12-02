@@ -2964,7 +2964,7 @@
 /* App-update banner — its own row below the footer so it reads as a distinct,
    noticeable announcement. Themed on the critter meadow: dark glass, a strip of
    the home screen's pixel grass along the bottom edge, and three critters
-   hopping by the words (UpdateBanner.tsx). The whole row is the click target
+   hopping by the words (upstream's retired UpdateBanner). The whole row is the click target
    that downloads, installs, and restarts. */
 .update-banner {
   position: relative;

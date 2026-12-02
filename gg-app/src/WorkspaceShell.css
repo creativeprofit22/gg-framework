@@ -2080,3 +2080,13 @@
   overflow-y: auto;
   overscroll-behavior: contain;
 }
+
+/* The focused pane portals its preview or Feature map into this host, which sits between
+   Studio's aside panel and the .pv; without its height the panel collapsed to its content. */
+.workspace-preview-host {
+  height: 100%;
+}
+.studio-win[data-layout="open"] .studio-aside-panel > .workspace-preview-host > .pv {
+  border-radius: 12px;
+  background: var(--panel);
+}

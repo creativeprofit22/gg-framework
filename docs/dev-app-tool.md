@@ -2,8 +2,8 @@
 
 The `dev_app` agent tool drives the running GG desktop dev app (Tauri + Vite on `:1420`). It is for the GG dev app only; the `screenshot` tool stays the way to look at any other URL. Load it with `tool_search` ("dev_app") when it is not already listed.
 
-- Code: `packages/ggcoder/src/tools/dev-app.ts` (the one agent tool), `packages/ggcoder/src/dev-app-driver/` (the one shared driver, also used by the dev smoke scripts in `gg-app/scripts/`). The driver's `DevCdpClient` is the only control client.
-- Tests: `packages/ggcoder/src/tools/dev-app.test.ts`, `packages/ggcoder/src/dev-app-driver/*.test.ts`. They run against a linkedom fixture page with a fake clock, not a real webview, so they are **simulated** evidence and do not prove native Tauri behaviour. Native evidence comes from the replay smoke below.
+- Code: `packages/gg-engine/src/tools/dev-app.ts` (the one agent tool), `packages/gg-engine/src/dev-app-driver/` (the one shared driver, also used by the dev smoke scripts in `gg-app/scripts/`). The driver's `DevCdpClient` is the only control client.
+- Tests: `packages/gg-engine/src/tools/dev-app.test.ts`, `packages/gg-engine/src/dev-app-driver/*.test.ts`. They run against a linkedom fixture page with a fake clock, not a real webview, so they are **simulated** evidence and do not prove native Tauri behaviour. Native evidence comes from the replay smoke below.
 
 ## A typical session
 

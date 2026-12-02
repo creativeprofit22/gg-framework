@@ -229,7 +229,7 @@ export const COVERAGE_LABELS = {
 const TOOL_LIMIT = /\b([a-z][a-z0-9]*(?:_[a-z0-9]+)*): (tool error|cancelled)\./g;
 
 // Must stay in sync with TOOL_LABELS and plainToolLimitation() in
-// packages/ggcoder/src/core/programmatic/advisory.ts, so old and new sessions
+// packages/gg-engine/src/core/programmatic/advisory.ts, so old and new sessions
 // word the same failure identically. Display text only, not a gg-core contract.
 const TOOL_LABELS: Readonly<Record<string, string>> = {
   programmatic_scan: "Running your project checks",

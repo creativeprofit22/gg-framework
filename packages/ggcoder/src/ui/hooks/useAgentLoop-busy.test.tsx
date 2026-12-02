@@ -1,13 +1,13 @@
 import React from "react";
 import { z } from "zod";
 import type { AgentTool } from "@kenkaiiii/gg-agent";
-import { createProgrammaticProfileTool } from "../../tools/programmatic-profile.js";
-import { createCommandInformationTool } from "../../tools/command-information.js";
-import { createProgrammaticScanTool } from "../../tools/programmatic-scan.js";
-import { createReadTool } from "../../tools/read.js";
-import { createFindTool } from "../../tools/find.js";
-import { NotLoggedInError } from "../../core/auth-storage.js";
-import { ASSESSMENT_EVIDENCE_LIMITS } from "../../core/programmatic/assessment-evidence.js";
+import { createProgrammaticProfileTool } from "@kenkaiiii/gg-engine/internal/tools/programmatic-profile.js";
+import { createCommandInformationTool } from "@kenkaiiii/gg-engine/internal/tools/command-information.js";
+import { createProgrammaticScanTool } from "@kenkaiiii/gg-engine/internal/tools/programmatic-scan.js";
+import { createReadTool } from "@kenkaiiii/gg-engine/internal/tools/read.js";
+import { createFindTool } from "@kenkaiiii/gg-engine/internal/tools/find.js";
+import { NotLoggedInError } from "@kenkaiiii/gg-engine/internal/core/auth-storage.js";
+import { ASSESSMENT_EVIDENCE_LIMITS } from "@kenkaiiii/gg-engine/internal/core/programmatic/assessment-evidence.js";
 import type { AgentLoopOptions } from "./useAgentLoop.js";
 import { render } from "ink";
 import fs from "node:fs/promises";
@@ -19,11 +19,11 @@ import { useAgentLoop, type UseAgentLoopReturn } from "./useAgentLoop.js";
 import * as terminalPresentation from "./terminal-programmatic-presentation.js";
 import { submitPromptCommand } from "../submit-prompt-command.js";
 import { ScreenRecorder, makeRecordingStdout } from "../testing/screen-recorder.js";
-import { useFakeHome } from "../../test-support/fake-home.js";
+import { useFakeHome } from "@kenkaiiii/gg-engine/internal/test-support/fake-home.js";
 import {
   buildProgrammaticProfileProposal,
   persistProgrammaticProfile,
-} from "../../core/programmatic/profile.js";
+} from "@kenkaiiii/gg-engine/internal/core/programmatic/profile.js";
 
 // Only provider I/O is replaced; Ink, submission, the hook and agentLoop are real.
 vi.mock("@kenkaiiii/gg-ai", async (original) => ({

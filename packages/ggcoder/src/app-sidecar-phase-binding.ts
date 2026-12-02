@@ -23,14 +23,14 @@ import {
   type ActivePhaseContextClearReason,
   type ActivePhaseContextV1,
   type RoadmapPhaseLeaseMarkerV1,
-} from "./phase-context.js";
+} from "@kenkaiiii/gg-engine/internal/phase-context.js";
 import { publishCommittedNotesSnapshot } from "./app-sidecar-committed-notes.js";
-import { log } from "./core/logger.js";
-import { safeToolEnvironmentDigest } from "./core/verification-evidence.js";
+import { log } from "@kenkaiiii/gg-engine/internal/core/logger.js";
+import { safeToolEnvironmentDigest } from "@kenkaiiii/gg-engine/internal/core/verification-evidence.js";
 import type {
   ProjectNotesPhaseBindingRequest,
   ProjectNotesRepository,
-} from "./project-notes-repository.js";
+} from "@kenkaiiii/gg-engine/internal/project-notes-repository.js";
 import {
   captureGitWorkspaceSnapshot,
   isGitAncestor,

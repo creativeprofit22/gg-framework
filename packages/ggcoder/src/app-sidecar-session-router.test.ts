@@ -7,10 +7,10 @@ import {
   sessionEventSseData,
   type SessionEventFrame,
 } from "./app-sidecar-session-router.js";
-import { BASH_DIAGNOSTICS_FIXTURE } from "./test-fixtures/bash-diagnostics.js";
-import type { BackgroundTaskSnapshot } from "./core/process-manager.js";
-import type { TaskOutputDetails } from "./tools/task-output.js";
-import type { BashDiagnostics } from "./types.js";
+import { BASH_DIAGNOSTICS_FIXTURE } from "@kenkaiiii/gg-engine/internal/test-fixtures/bash-diagnostics.js";
+import type { BackgroundTaskSnapshot } from "@kenkaiiii/gg-engine/internal/core/process-manager.js";
+import type { TaskOutputDetails } from "@kenkaiiii/gg-engine/internal/tools/task-output.js";
+import type { BashDiagnostics } from "@kenkaiiii/gg-engine/internal/types.js";
 
 interface FakeContext {
   transcript: string[];

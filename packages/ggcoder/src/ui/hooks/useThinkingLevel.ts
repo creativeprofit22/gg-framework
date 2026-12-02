@@ -1,6 +1,9 @@
 import { useEffect, useState } from "react";
 import type { Provider, ThinkingLevel } from "@kenkaiiii/gg-ai";
-import { clampThinkingLevel, resolveInitialThinkingLevel } from "../../core/thinking-level.js";
+import {
+  clampThinkingLevel,
+  resolveInitialThinkingLevel,
+} from "@kenkaiiii/gg-engine/internal/core/thinking-level.js";
 
 /** Keep runtime, status badges and remount snapshots on the same legal level. */
 export function useThinkingLevel(

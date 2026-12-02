@@ -24,7 +24,11 @@ vi.mock("node:fs", async () => {
   };
 });
 
-import { deleteTaskSync, loadTasksSync, type TaskRecord } from "./core/tasks-store.js";
+import {
+  deleteTaskSync,
+  loadTasksSync,
+  type TaskRecord,
+} from "@kenkaiiii/gg-engine/internal/core/tasks-store.js";
 
 const CWD = "project";
 let tasksFile = "";

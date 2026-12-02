@@ -156,10 +156,10 @@ async function* run(options: StreamOptions): AsyncGenerator<StreamEvent, StreamR
       if (!choice?.message || typeof choice.finish_reason !== "string" || !choice.finish_reason) {
         throw safeError("Qwen Cloud returned an invalid response.");
       }
-      const response = completionToResponse(completion, QWEN_CLOUD_TOKEN_PLAN_ENDPOINT);
+      const response = completionToResponse(completion, QWEN_CLOUD_TOKEN_PLAN_ENDPOINT, null);
       // Match Qwen's streaming path: preserve and emit returned reasoning even
       // for always-on models when the caller did not explicitly request thinking.
-      yield* synthesizeEventsFromCompletion(completion, true, QWEN_CLOUD_TOKEN_PLAN_ENDPOINT);
+      yield* synthesizeEventsFromCompletion(completion, true, QWEN_CLOUD_TOKEN_PLAN_ENDPOINT, null);
       return {
         ...response,
         message: { ...response.message, content: response.message.content || [] },

@@ -1,12 +1,12 @@
-import type { ActivePhaseExecutionStage } from "./phase-context.js";
-import { NOTES_PHASE_LIFECYCLE_REASON_MAX_LENGTH } from "./project-notes-repository.js";
+import type { ActivePhaseExecutionStage } from "@kenkaiiii/gg-engine/internal/phase-context.js";
+import { NOTES_PHASE_LIFECYCLE_REASON_MAX_LENGTH } from "@kenkaiiii/gg-engine/internal/project-notes-repository.js";
 import type {
   NotesAutomaticPhaseStatus,
   NotesLifecycleEventKind,
   NotesLifecycleEventSource,
   NotesSessionLink,
   ProjectNotesSnapshot,
-} from "./project-notes-repository.js";
+} from "@kenkaiiii/gg-engine/internal/project-notes-repository.js";
 
 export const PHASE_LIFECYCLE_REASON_MAX_LENGTH = NOTES_PHASE_LIFECYCLE_REASON_MAX_LENGTH;
 

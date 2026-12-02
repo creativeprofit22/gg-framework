@@ -5,7 +5,7 @@ import os from "node:os";
 import path from "node:path";
 import { afterEach, describe, expect, it, vi } from "vitest";
 import { isSlashCommandsResponse } from "@kenkaiiii/gg-core";
-import * as logger from "./core/logger.js";
+import * as logger from "@kenkaiiii/gg-engine/internal/core/logger.js";
 import {
   commitChatResearchTransition,
   resolveChatResearchCommandRoute,
@@ -15,12 +15,12 @@ import {
   appSidecarChatCommandsResponse,
   handleAppSidecarChatResearchPrompt,
 } from "./app-sidecar-chat-research-route.js";
-import { loadCustomCommands } from "./core/custom-commands.js";
+import { loadCustomCommands } from "@kenkaiiii/gg-engine/internal/core/custom-commands.js";
 import {
   buildProgrammaticProfileProposal,
   persistProgrammaticProfile,
-} from "./core/programmatic/profile.js";
-import { useFakeHome } from "./test-support/fake-home.js";
+} from "@kenkaiiii/gg-engine/internal/core/programmatic/profile.js";
+import { useFakeHome } from "@kenkaiiii/gg-engine/internal/test-support/fake-home.js";
 
 interface FakeMarker {
   kind: "agent_handoff" | "user_hint";

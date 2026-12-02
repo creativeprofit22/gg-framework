@@ -1,5 +1,5 @@
 import { describe, expect, it } from "vitest";
-import { RoadmapStatusParams } from "./tools/roadmap-status.js";
+import { RoadmapStatusParams } from "@kenkaiiii/gg-engine/internal/tools/roadmap-status.js";
 
 const report = {
   update_id: "honest-report",

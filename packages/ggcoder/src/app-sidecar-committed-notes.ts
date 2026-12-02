@@ -1,5 +1,5 @@
 import type { ProjectNotesSnapshot } from "@kenkaiiii/gg-core/project-notes";
-import type { ProjectNotesRepository } from "./project-notes-repository.js";
+import type { ProjectNotesRepository } from "@kenkaiiii/gg-engine/internal/project-notes-repository.js";
 
 export async function publishCommittedNotesSnapshot(
   repository: Pick<ProjectNotesRepository, "load">,

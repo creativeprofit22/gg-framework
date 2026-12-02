@@ -7,6 +7,8 @@ const supported = /\.(?:cjs|css|html|js|json|jsx|md|mjs|mts|ts|tsx|yaml|yml)$/i;
 const generated = new Set([
   "packages/ggcoder/src/__golden__/system-prompt-prefix.md",
   "packages/ggcoder/src/tools/tool-catalog.snapshot.json",
+  "packages/gg-engine/src/__golden__/system-prompt-prefix.md",
+  "packages/gg-engine/src/tools/tool-catalog.snapshot.json",
 ]);
 // A file deleted in the working tree (e.g. a staged merge) has nothing left to format.
 const shouldCheck = (file) =>

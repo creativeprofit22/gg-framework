@@ -1,11 +1,11 @@
 import fs from "node:fs";
 import { describe, expect, it } from "vitest";
-import { getDefaultModel } from "./model-registry.js";
+import { getDefaultModel } from "@kenkaiiii/gg-engine/internal/core/model-registry.js";
 import {
   resolveInteractiveCliModel,
   resolveRpcModel,
   resolveSavedCliModel,
-} from "./cli-model-resolution.js";
+} from "@kenkaiiii/gg-engine/internal/core/cli-model-resolution.js";
 
 describe("CLI model resolution", () => {
   it("uses the provider registry when no model is saved", () => {

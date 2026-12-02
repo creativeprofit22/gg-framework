@@ -12,7 +12,7 @@ import {
   checkAgentPhaseStart,
   isAgentPhaseAttachAction,
 } from "./app-sidecar-agent-phase-start-gate.js";
-import { ProjectNotesRepository } from "./project-notes-repository.js";
+import { ProjectNotesRepository } from "@kenkaiiii/gg-engine/internal/project-notes-repository.js";
 
 const { completionCompatibilityFixture } = (await import(
   new URL(

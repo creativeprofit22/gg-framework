@@ -16,7 +16,7 @@ import {
   type NotesDocumentV3,
   type ProjectNotesReminderDeliveryRequest,
   type ProjectNotesSnapshot,
-} from "./project-notes-repository.js";
+} from "@kenkaiiii/gg-engine/internal/project-notes-repository.js";
 
 const NOW_MS = Date.parse("2026-07-28T12:00:00.000Z");
 const PROJECT = "C:\\Work\\Reminder";

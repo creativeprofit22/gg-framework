@@ -4,11 +4,11 @@ import path from "node:path";
 import { afterEach, beforeEach, describe, expect, it, vi } from "vitest";
 import type { Message } from "@kenkaiiii/gg-ai";
 import type { AgentEvent } from "@kenkaiiii/gg-agent";
-import type { SessionVerificationEvidenceLedger } from "./verification-evidence.js";
+import type { SessionVerificationEvidenceLedger } from "@kenkaiiii/gg-engine/internal/core/verification-evidence.js";
 import type * as GgAgentModule from "@kenkaiiii/gg-agent";
-import type * as CompactorModule from "./compaction/compactor.js";
-import type * as ModelRegistryModule from "./model-registry.js";
-import { useFakeHome } from "../test-support/fake-home.js";
+import type * as CompactorModule from "@kenkaiiii/gg-engine/internal/core/compaction/compactor.js";
+import type * as ModelRegistryModule from "@kenkaiiii/gg-engine/internal/core/model-registry.js";
+import { useFakeHome } from "@kenkaiiii/gg-engine/internal/test-support/fake-home.js";
 import { runContextProfileRequest } from "../app-sidecar-context-profile.js";
 import { handleAppSidecarChatResearchPrompt } from "../app-sidecar-chat-research-route.js";
 import { resolveChatResearchCommandRoute } from "../app-sidecar-chat-research-handoff.js";
@@ -22,9 +22,11 @@ const agentLoopMock = vi.hoisted(() => vi.fn());
 const compactMock = vi.hoisted(() => vi.fn());
 
 const sourceModelRegistry = new URL("../../../gg-core/src/model-registry.ts", import.meta.url).href;
-vi.doMock("./model-registry.js", async () => {
+vi.doMock("@kenkaiiii/gg-engine/internal/core/model-registry.js", async () => {
   const [local, source] = await Promise.all([
-    vi.importActual<typeof ModelRegistryModule>("./model-registry.js"),
+    vi.importActual<typeof ModelRegistryModule>(
+      "@kenkaiiii/gg-engine/internal/core/model-registry.js",
+    ),
     import(sourceModelRegistry),
   ]);
   return { ...local, ...source };
@@ -35,8 +37,10 @@ vi.mock("@kenkaiiii/gg-agent", async () => {
   return { ...actual, agentLoop: agentLoopMock };
 });
 
-vi.mock("./compaction/compactor.js", async () => {
-  const actual = await vi.importActual<typeof CompactorModule>("./compaction/compactor.js");
+vi.mock("@kenkaiiii/gg-engine/internal/core/compaction/compactor.js", async () => {
+  const actual = await vi.importActual<typeof CompactorModule>(
+    "@kenkaiiii/gg-engine/internal/core/compaction/compactor.js",
+  );
   return { ...actual, compact: compactMock };
 });
 
@@ -81,7 +85,7 @@ afterEach(async () => {
 });
 
 async function createSession(sessionId?: string) {
-  const { AgentSession } = await import("./agent-session.js");
+  const { AgentSession } = await import("@kenkaiiii/gg-engine/internal/core/agent-session.js");
   const session = new AgentSession({
     provider: "openai",
     model: "gpt-6.2-astra",
@@ -268,8 +272,9 @@ describe("real continuation renderer, registry and durable core acceptance", () 
         await import("../app-sidecar-continuation-session.js");
       const { AppSidecarContinuationHandoffService } =
         await import("../app-sidecar-continuation-handoff.js");
-      const { RunClaim } = await import("./run-claim.js");
-      const { SessionManager } = await import("./session-manager.js");
+      const { RunClaim } = await import("@kenkaiiii/gg-engine/internal/core/run-claim.js");
+      const { SessionManager } =
+        await import("@kenkaiiii/gg-engine/internal/core/session-manager.js");
       const session = await createSession();
       await session.switchOpenAICodexContextProfile(
         profile === "stable" ? "experimental" : "stable",
@@ -459,7 +464,8 @@ describe("real continuation renderer, registry and durable core acceptance", () 
 describe("daemon startup with actual AgentSession persistence", () => {
   it("rejects prompt startup while a real profile save is pending, without queueing it", async () => {
     const session = await createSession();
-    const { SessionManager } = await import("./session-manager.js");
+    const { SessionManager } =
+      await import("@kenkaiiii/gg-engine/internal/core/session-manager.js");
     const entered = deferred();
     const resume = deferred();
     const original = SessionManager.prototype.updateOpenAICodexContextProfile;
@@ -500,7 +506,8 @@ describe("daemon startup with actual AgentSession persistence", () => {
     "holds %s startup through durable acceptance, not the provider run",
     async (kind) => {
       const session = await createSession();
-      const { SessionManager } = await import("./session-manager.js");
+      const { SessionManager } =
+        await import("@kenkaiiii/gg-engine/internal/core/session-manager.js");
       const entered = deferred();
       const resume = deferred();
       const generating = deferred();
@@ -814,7 +821,8 @@ describe("AgentSession OpenAI Codex context profiles", () => {
     );
     await session.dispose();
 
-    const { SessionManager } = await import("./session-manager.js");
+    const { SessionManager } =
+      await import("@kenkaiiii/gg-engine/internal/core/session-manager.js");
     const manager = new SessionManager(path.join(tmpHome, ".gg", "sessions"));
     const stored = await manager.create(tmpProject, "openai", "gpt-6.2-astra");
     await manager.appendEntry(stored.path, {
@@ -860,7 +868,7 @@ describe("AgentSession OpenAI Codex context profiles", () => {
     await session.dispose();
   });
   it("locks after acceptance and preserves the selected profile through compaction and resume", async () => {
-    const { AgentSession } = await import("./agent-session.js");
+    const { AgentSession } = await import("@kenkaiiii/gg-engine/internal/core/agent-session.js");
     const session = new AgentSession({
       provider: "openai",
       model: "gpt-6.2-astra",
@@ -947,7 +955,8 @@ describe("AgentSession OpenAI Codex context profiles", () => {
 
   /** A saved session as older builds wrote it, with the retired Fast flag on. */
   async function legacyFastSession(model: string): Promise<string> {
-    const { SessionManager } = await import("./session-manager.js");
+    const { SessionManager } =
+      await import("@kenkaiiii/gg-engine/internal/core/session-manager.js");
     const manager = new SessionManager(path.join(tmpHome, ".gg", "sessions"));
     const stored = await manager.create(tmpProject, "openai", model, {
       openAICodexContextProfile: "experimental",
@@ -966,7 +975,7 @@ describe("AgentSession OpenAI Codex context profiles", () => {
   }
 
   async function resume(sessionPath: string, model: string) {
-    const { AgentSession } = await import("./agent-session.js");
+    const { AgentSession } = await import("@kenkaiiii/gg-engine/internal/core/agent-session.js");
     const session = new AgentSession({
       provider: "openai",
       model,
@@ -1036,7 +1045,7 @@ describe("AgentSession OpenAI Codex context profiles", () => {
   });
 
   it("refreshes shared OpenAI identity without refreshing an expired token", async () => {
-    const { AgentSession } = await import("./agent-session.js");
+    const { AgentSession } = await import("@kenkaiiii/gg-engine/internal/core/agent-session.js");
     const session = new AgentSession({
       provider: "openai",
       model: "gpt-6.2-astra",
@@ -1093,7 +1102,7 @@ describe("AgentSession OpenAI Codex context profiles", () => {
       yield { type: "agent_done" };
     });
 
-    const { AgentSession } = await import("./agent-session.js");
+    const { AgentSession } = await import("@kenkaiiii/gg-engine/internal/core/agent-session.js");
     const session = new AgentSession({
       provider: "openai",
       model: "gpt-6.2-astra",
@@ -1112,8 +1121,8 @@ describe("AgentSession OpenAI Codex context profiles", () => {
 
   it("defaults legacy headers without a profile to stable on standard Astra", async () => {
     const [{ AgentSession }, { SessionManager }] = await Promise.all([
-      import("./agent-session.js"),
-      import("./session-manager.js"),
+      import("@kenkaiiii/gg-engine/internal/core/agent-session.js"),
+      import("@kenkaiiii/gg-engine/internal/core/session-manager.js"),
     ]);
     const manager = new SessionManager(path.join(tmpHome, ".gg", "sessions"));
     const legacy = await manager.create(tmpProject, "openai", "gpt-6.2-astra");

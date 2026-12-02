@@ -2,7 +2,7 @@ import { describe, it, expect, beforeEach, afterEach } from "vitest";
 import fs from "node:fs/promises";
 import path from "node:path";
 import os from "node:os";
-import { createTestSymlink } from "../test-utils/symlink.js";
+import { createTestSymlink } from "@kenkaiiii/gg-engine/internal/test-utils/symlink.js";
 
 // ── Plan loading logic (extracted from PlanOverlay.tsx) ──────
 // We re-implement the pure loading function here for testability,

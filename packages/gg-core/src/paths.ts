@@ -26,7 +26,7 @@ export interface AppPaths {
   trophiesFile: string;
   /** On-demand Claude Code binaries for "Sign in with Claude", one dir per version. */
   claudeCodeDir: string;
-  /** GG Coder's own Claude Code login (CLAUDE_CONFIG_DIR), separate from the user's. */
+  /** The app's own Claude Code login (CLAUDE_CONFIG_DIR), separate from the user's. */
   claudeCodeConfigDir: string;
 }
 
@@ -41,8 +41,15 @@ export function resolveAgentDir(
   return path.join(homeDir, ".gg");
 }
 
+let dataDirOverride: string | undefined;
+
+/** Store app data in `dir` instead of `~/.gg`. Pass `undefined` to restore the default. */
+export function configureAppDataDir(dir: string | undefined): void {
+  dataDirOverride = dir === undefined ? undefined : path.resolve(dir);
+}
+
 export function getAppPaths(): AppPaths {
-  const agentDir = resolveAgentDir();
+  const agentDir = dataDirOverride ?? resolveAgentDir();
   return {
     agentDir,
     sessionsDir: path.join(agentDir, "sessions"),

@@ -2,18 +2,18 @@ import fs from "node:fs/promises";
 import os from "node:os";
 import path from "node:path";
 import { afterEach, describe, expect, it, vi } from "vitest";
-import { RunLifecycle } from "./core/run-lifecycle.js";
+import { RunLifecycle } from "@kenkaiiii/gg-engine/internal/core/run-lifecycle.js";
 import {
   AppSidecarPhaseCancellationCoordinator,
   type PhaseCancellationSession,
 } from "./app-sidecar-phase-cancellation.js";
-import type { ActivePhaseContextV1 } from "./phase-context.js";
+import type { ActivePhaseContextV1 } from "@kenkaiiii/gg-engine/internal/phase-context.js";
 import {
   ProjectNotesRepository,
   canonicalProjectKey,
   type NotesDocumentV3,
   type NotesSessionLink,
-} from "./project-notes-repository.js";
+} from "@kenkaiiii/gg-engine/internal/project-notes-repository.js";
 
 const NOW = "2026-08-03T00:00:00.000Z";
 const roots: string[] = [];

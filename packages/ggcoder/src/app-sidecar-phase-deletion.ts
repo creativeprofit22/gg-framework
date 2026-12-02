@@ -5,8 +5,8 @@ import {
   type ProjectNotesSnapshot,
 } from "@kenkaiiii/gg-core/project-notes";
 import type { AppSidecarRoadmapReconciliationCoordinator } from "./app-sidecar-roadmap-reconciliation.js";
-import type { ActivePhaseContextV1 } from "./phase-context.js";
-import type { ProjectNotesRepository } from "./project-notes-repository.js";
+import type { ActivePhaseContextV1 } from "@kenkaiiii/gg-engine/internal/phase-context.js";
+import type { ProjectNotesRepository } from "@kenkaiiii/gg-engine/internal/project-notes-repository.js";
 import type { RoadmapPhaseLeaseRepository } from "./roadmap-phase-lease-repository.js";
 import {
   isAppSidecarSessionBusy,

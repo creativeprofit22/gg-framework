@@ -22,7 +22,7 @@ import {
   canonicalProjectKey,
   type NotesDocumentV3,
   type ProjectNotesSnapshot,
-} from "./project-notes-repository.js";
+} from "@kenkaiiii/gg-engine/internal/project-notes-repository.js";
 
 const NOW = "2026-07-25T12:00:00.000Z";
 

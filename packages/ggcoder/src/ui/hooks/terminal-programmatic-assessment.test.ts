@@ -4,10 +4,10 @@ import path from "node:path";
 import { afterEach, expect, it, vi } from "vitest";
 import { z } from "zod";
 import type { AgentTool } from "@kenkaiiii/gg-agent";
-import type * as CommandDiscovery from "../../core/command-discovery.js";
+import type * as CommandDiscovery from "@kenkaiiii/gg-engine/internal/core/command-discovery.js";
 import { prepareTerminalProgrammaticAssessment } from "./terminal-programmatic-assessment.js";
 
-vi.mock("../../core/command-discovery.js", async (original) => ({
+vi.mock("@kenkaiiii/gg-engine/internal/core/command-discovery.js", async (original) => ({
   ...(await original<typeof CommandDiscovery>()),
   // Configured mode needs an approved setup; readiness is not under test here.
   createProgrammaticReadinessReader: () => async () => "current" as const,

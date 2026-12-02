@@ -614,6 +614,28 @@ describe("AgentPane lifecycle", () => {
     expect(await screen.findByRole("region", { name: "Home" })).toBeTruthy();
   });
 
+  it("opens the picker on the project the sidebar's All sessions names", async () => {
+    const pane = client("pane-2", 3);
+    const actionsRef: { current: PaneInputActions | null } = { current: null };
+    render(
+      <AgentPane
+        client={pane}
+        paneId="pane-2"
+        kind="auxiliary"
+        initialTarget={null}
+        workspaceOwnsSessionLifecycle
+        registerInput={(_id, actions) => {
+          actionsRef.current = actions;
+        }}
+      />,
+    );
+
+    await screen.findByRole("region", { name: "Home" });
+    act(() => actionsRef.current?.showEntry("code", "/work/alpha-project"));
+    const picker = await screen.findByRole("button", { name: "Bind project" });
+    expect(picker.getAttribute("data-initial-project")).toBe("/work/alpha-project");
+  });
+
   it("renders the local-build identity in the agent footer", async () => {
     const pane = client("pane-1", 1);
     render(

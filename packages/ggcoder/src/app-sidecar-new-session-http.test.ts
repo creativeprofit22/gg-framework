@@ -3,7 +3,7 @@ import fs from "node:fs/promises";
 import path from "node:path";
 import type { DesktopSessionUXState } from "@kenkaiiii/gg-core/desktop-session-ux";
 import { expect, expectTypeOf, it } from "vitest";
-import type { SessionManager } from "./core/session-manager.js";
+import type { SessionManager } from "@kenkaiiii/gg-engine/internal/core/session-manager.js";
 import { hashPlanContent, type PersistedPlanReviewCheckpoint } from "./app-sidecar-plan-gate.js";
 import { withRealSidecar, type FixtureSessions } from "./test-support/real-sidecar.js";
 

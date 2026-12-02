@@ -1,14 +1,18 @@
 import fs from "node:fs/promises";
 import path from "node:path";
 import os from "node:os";
-import { createProgrammaticProfileTool } from "./tools/programmatic-profile.js";
+import { createProgrammaticProfileTool } from "@kenkaiiii/gg-engine/internal/tools/programmatic-profile.js";
 import { fileURLToPath } from "node:url";
 import { describe, expect, it, vi } from "vitest";
 
-import { createAskUserBridge, promptSteersRun, type AskUserPrompt } from "./core/ask-user.js";
+import {
+  createAskUserBridge,
+  promptSteersRun,
+  type AskUserPrompt,
+} from "@kenkaiiii/gg-engine/internal/core/ask-user.js";
 import { withRealSidecar } from "./test-support/real-sidecar.js";
-import { createAskUserTool } from "./tools/ask-user.js";
-import { commandCreationReviewer } from "./core/programmatic/command-creation.js";
+import { createAskUserTool } from "@kenkaiiii/gg-engine/internal/tools/ask-user.js";
+import { commandCreationReviewer } from "@kenkaiiii/gg-engine/internal/core/programmatic/command-creation.js";
 
 /**
  * A prompt typed while a question is on screen is the user's answer: they chose

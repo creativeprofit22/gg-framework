@@ -8,7 +8,7 @@ pnpm-lock.yaml
 # Byte-exact fixtures: config.test.ts asserts their SHA-256 to detect drift in
 # the seeded agent files. Formatting them would change the hash and break that
 # test — the fixture's whole job is to preserve the shipped bytes verbatim.
-packages/ggcoder/src/__fixtures__/
+packages/gg-engine/src/__fixtures__/
 
 # Bundled motion assets: third-party licensed templates, skills and helpers
 # (see THIRD-PARTY.md) shipped to the motion agent as-is. Keeping upstream bytes
@@ -32,22 +32,22 @@ packages/ggcoder/src/app-sidecar.ts
 packages/ggcoder/src/app-sidecar-programmatic-chat.ts
 packages/ggcoder/src/app-sidecar-programmatic-execution.ts
 packages/ggcoder/src/app-sidecar-programmatic-projection.ts
-packages/ggcoder/src/core/custom-commands.ts
-packages/ggcoder/src/core/programmatic/advisory-tools.ts
-packages/ggcoder/src/core/programmatic/assessment-history.ts
-packages/ggcoder/src/core/programmatic/assessment.ts
-packages/ggcoder/src/core/programmatic/command-verification.ts
-packages/ggcoder/src/core/programmatic/discovery-projection.ts
-packages/ggcoder/src/core/programmatic/discovery-review.ts
-packages/ggcoder/src/core/programmatic/execution.ts
-packages/ggcoder/src/core/programmatic/inventory.ts
-packages/ggcoder/src/core/programmatic/lifecycle.ts
-packages/ggcoder/src/core/programmatic/profile.ts
-packages/ggcoder/src/core/programmatic/recommendation-contracts.ts
-packages/ggcoder/src/core/programmatic/recommendation-history.ts
-packages/ggcoder/src/core/programmatic/recommendations.ts
-packages/ggcoder/src/core/programmatic/storage.ts
-packages/ggcoder/src/tools/programmatic-profile.ts
+packages/gg-engine/src/core/custom-commands.ts
+packages/gg-engine/src/core/programmatic/advisory-tools.ts
+packages/gg-engine/src/core/programmatic/assessment-history.ts
+packages/gg-engine/src/core/programmatic/assessment.ts
+packages/gg-engine/src/core/programmatic/command-verification.ts
+packages/gg-engine/src/core/programmatic/discovery-projection.ts
+packages/gg-engine/src/core/programmatic/discovery-review.ts
+packages/gg-engine/src/core/programmatic/execution.ts
+packages/gg-engine/src/core/programmatic/inventory.ts
+packages/gg-engine/src/core/programmatic/lifecycle.ts
+packages/gg-engine/src/core/programmatic/profile.ts
+packages/gg-engine/src/core/programmatic/recommendation-contracts.ts
+packages/gg-engine/src/core/programmatic/recommendation-history.ts
+packages/gg-engine/src/core/programmatic/recommendations.ts
+packages/gg-engine/src/core/programmatic/storage.ts
+packages/gg-engine/src/tools/programmatic-profile.ts
 packages/ggcoder/src/ui/hooks/useAgentLoop.ts
 
 # CI-guarded config and smoke scripts: verify-release-ci.test.mjs and the smoke

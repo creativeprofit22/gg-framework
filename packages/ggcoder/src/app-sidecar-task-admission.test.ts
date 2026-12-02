@@ -4,13 +4,13 @@ import ts from "typescript";
 import { describe, expect, it, vi } from "vitest";
 import { formatSidecarError } from "./app-sidecar-error.js";
 import { gitSwitchRunConflictBody } from "./app-sidecar-git-switch.js";
-import { RunClaim } from "./core/run-claim.js";
+import { RunClaim } from "@kenkaiiii/gg-engine/internal/core/run-claim.js";
 import {
   assertProviderExecutionAllowed,
   isUnattendedExecution,
   QWEN_UNATTENDED_ERROR,
   runUnattended,
-} from "./core/provider-execution-policy.js";
+} from "@kenkaiiii/gg-engine/internal/core/provider-execution-policy.js";
 import { AppSidecarPlanGate } from "./app-sidecar-plan-gate.js";
 import { AppSidecarReloadCoordinator } from "./app-sidecar-reload.js";
 import {

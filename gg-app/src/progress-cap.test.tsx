@@ -7,8 +7,8 @@ import {
   buildSnapshot,
   MAX_LEVEL,
   xpForLevel,
-} from "../../packages/ggcoder/src/core/progress/ranks";
-import { createEmptyProgress } from "../../packages/ggcoder/src/core/progress/store";
+} from "../../packages/gg-engine/src/core/progress/ranks";
+import { createEmptyProgress } from "../../packages/gg-engine/src/core/progress/store";
 
 afterEach(cleanup);
 

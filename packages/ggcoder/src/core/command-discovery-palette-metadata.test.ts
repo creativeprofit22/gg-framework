@@ -6,12 +6,15 @@ import { isSlashCommandsResponse } from "@kenkaiiii/gg-core";
 
 const mockedPaths = vi.hoisted(() => ({ agentDir: "" }));
 
-vi.mock("../config.js", () => ({
+vi.mock("@kenkaiiii/gg-engine/internal/config.js", () => ({
   getAppPaths: () => ({ agentDir: mockedPaths.agentDir }),
 }));
 
-import { discoverCommands } from "./command-discovery.js";
-import { boundCommandProblems, commandProblem } from "./custom-commands.js";
+import { discoverCommands } from "@kenkaiiii/gg-engine/internal/core/command-discovery.js";
+import {
+  boundCommandProblems,
+  commandProblem,
+} from "@kenkaiiii/gg-engine/internal/core/custom-commands.js";
 import { appSidecarCodeCommandsResponse } from "../app-sidecar-command-listing.js";
 
 const temporaryDirs: string[] = [];

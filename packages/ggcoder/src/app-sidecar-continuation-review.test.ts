@@ -4,15 +4,15 @@ import path from "node:path";
 import { describe, expect, it, vi } from "vitest";
 import type * as GgAgentModule from "@kenkaiiii/gg-agent";
 import type * as GgAiModule from "@kenkaiiii/gg-ai";
-import type * as ModelRegistryModule from "./core/model-registry.js";
-import { useFakeHome } from "./test-support/fake-home.js";
-import { approvedPlanContentHash } from "./core/session-manager.js";
+import type * as ModelRegistryModule from "@kenkaiiii/gg-engine/internal/core/model-registry.js";
+import { useFakeHome } from "@kenkaiiii/gg-engine/internal/test-support/fake-home.js";
+import { approvedPlanContentHash } from "@kenkaiiii/gg-engine/internal/core/session-manager.js";
 import {
   buildKenAutopilotSessionContext,
   buildKenAutopilotPlanSessionContext,
   runKenAutopilotSessionReview,
-} from "./core/ken-context.js";
-import { parseContinuationReviewRecord } from "./core/continuation-review-context.js";
+} from "@kenkaiiii/gg-engine/internal/core/ken-context.js";
+import { parseContinuationReviewRecord } from "@kenkaiiii/gg-engine/internal/core/continuation-review-context.js";
 
 const summaryProvider = vi.hoisted(() => vi.fn());
 vi.mock("@kenkaiiii/gg-ai", async () => ({
@@ -25,11 +25,11 @@ vi.mock("@kenkaiiii/gg-agent", async () => {
   return { ...actual, agentLoop: realSessionAgentLoop };
 });
 import type { Message } from "@kenkaiiii/gg-ai";
-import type { AgentSession } from "./core/agent-session.js";
-import { RunClaim } from "./core/run-claim.js";
-import { sourceFingerprint } from "./core/session-compaction.js";
-import { driveAutopilotCycle } from "./core/autopilot-cycle.js";
-import { isWorkflowCommandText } from "./core/autopilot-gate.js";
+import type { AgentSession } from "@kenkaiiii/gg-engine/internal/core/agent-session.js";
+import { RunClaim } from "@kenkaiiii/gg-engine/internal/core/run-claim.js";
+import { sourceFingerprint } from "@kenkaiiii/gg-engine/internal/core/session-compaction.js";
+import { driveAutopilotCycle } from "@kenkaiiii/gg-engine/internal/core/autopilot-cycle.js";
+import { isWorkflowCommandText } from "@kenkaiiii/gg-engine/internal/core/autopilot-gate.js";
 import { AppSidecarSessionMutationCoordinator } from "./app-sidecar-session-mutation.js";
 import { AppSidecarContinuationHandoffService } from "./app-sidecar-continuation-handoff.js";
 import { AppSidecarContinuationSession } from "./app-sidecar-continuation-session.js";
@@ -233,9 +233,11 @@ describe("production continuation reviewer context persistence (B)", () => {
     // no MCP/project extensions, no dispose()/global process cleanup.
     const sourceModelRegistry = new URL("../../gg-core/src/model-registry.ts", import.meta.url)
       .href;
-    vi.doMock("./core/model-registry.js", async () => {
+    vi.doMock("@kenkaiiii/gg-engine/internal/core/model-registry.js", async () => {
       const [local, source] = await Promise.all([
-        vi.importActual<typeof ModelRegistryModule>("./core/model-registry.js"),
+        vi.importActual<typeof ModelRegistryModule>(
+          "@kenkaiiii/gg-engine/internal/core/model-registry.js",
+        ),
         import(sourceModelRegistry),
       ]);
       return { ...local, ...source };
@@ -266,7 +268,8 @@ describe("production continuation reviewer context persistence (B)", () => {
         });
         yield { type: "agent_done" };
       });
-      const { AgentSession: RealAgentSession } = await import("./core/agent-session.js");
+      const { AgentSession: RealAgentSession } =
+        await import("@kenkaiiii/gg-engine/internal/core/agent-session.js");
       const options = {
         provider: "openai" as const,
         model: "gpt-6.2-astra",
@@ -466,7 +469,7 @@ describe("production continuation reviewer context persistence (B)", () => {
         await generation;
       } finally {
         realSessionAgentLoop.mockReset();
-        vi.doUnmock("./core/model-registry.js");
+        vi.doUnmock("@kenkaiiii/gg-engine/internal/core/model-registry.js");
         restoreHome();
         await Promise.all([
           fs.rm(tmpHome, { recursive: true, force: true }),
@@ -486,8 +489,10 @@ async function withReviewerStore(
   await fs.mkdir(cwd, { recursive: true });
   const restoreHome = useFakeHome(home);
   const sourceModelRegistry = new URL("../../gg-core/src/model-registry.ts", import.meta.url).href;
-  vi.doMock("./core/model-registry.js", async () => ({
-    ...(await vi.importActual<typeof ModelRegistryModule>("./core/model-registry.js")),
+  vi.doMock("@kenkaiiii/gg-engine/internal/core/model-registry.js", async () => ({
+    ...(await vi.importActual<typeof ModelRegistryModule>(
+      "@kenkaiiii/gg-engine/internal/core/model-registry.js",
+    )),
     ...(await import(sourceModelRegistry)),
   }));
   try {
@@ -512,7 +517,8 @@ async function withReviewerStore(
       messages.push({ role: "assistant", content: "done" });
       yield { type: "agent_done" };
     });
-    const { AgentSession: RealAgentSession } = await import("./core/agent-session.js");
+    const { AgentSession: RealAgentSession } =
+      await import("@kenkaiiii/gg-engine/internal/core/agent-session.js");
     await run(async (sessionId) => {
       const session = new RealAgentSession({
         provider: "openai",
@@ -529,7 +535,7 @@ async function withReviewerStore(
     }, cwd);
   } finally {
     realSessionAgentLoop.mockReset();
-    vi.doUnmock("./core/model-registry.js");
+    vi.doUnmock("@kenkaiiii/gg-engine/internal/core/model-registry.js");
     restoreHome();
     await fs.rm(root, { recursive: true, force: true });
   }

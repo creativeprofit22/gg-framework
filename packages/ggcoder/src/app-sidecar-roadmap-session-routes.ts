@@ -1,6 +1,6 @@
 import type http from "node:http";
-import type { AgentSession } from "./core/agent-session.js";
-import { captureSidecarError } from "./core/sidecar-error-reporter.js";
+import type { AgentSession } from "@kenkaiiii/gg-engine/internal/core/agent-session.js";
+import { captureSidecarError } from "@kenkaiiii/gg-engine/internal/core/sidecar-error-reporter.js";
 import { json, readBody } from "./app-sidecar/http.js";
 import { AppSidecarJsonBodyError, readJsonBody } from "./app-sidecar-http-json.js";
 import type { AppSidecarNotesHandler } from "./app-sidecar-notes.js";

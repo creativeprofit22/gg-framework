@@ -5,16 +5,16 @@ import { afterEach, beforeEach, describe, expect, it, vi } from "vitest";
 import { AppSidecarPlanGate, hashPlanContent } from "../app-sidecar-plan-gate.js";
 import { agentLoop, type AgentEvent, type ToolExecuteResult } from "@kenkaiiii/gg-agent";
 import { stream, StreamResult, type Message, type StreamResponse } from "@kenkaiiii/gg-ai";
-import { createExitPlanTool } from "./exit-plan.js";
+import { createExitPlanTool } from "@kenkaiiii/gg-engine/internal/tools/exit-plan.js";
 import {
   ResearchSourceLedger,
   checkPlanCitations,
   withDelegatedSourceRecording,
-} from "../core/research-sources.js";
+} from "@kenkaiiii/gg-engine/internal/core/research-sources.js";
 import type { AgentTool } from "@kenkaiiii/gg-agent";
 import { z } from "zod";
-import { shouldStartAutopilotCycle } from "../core/autopilot-gate.js";
-import { driveAutopilotCycle } from "../core/autopilot-cycle.js";
+import { shouldStartAutopilotCycle } from "@kenkaiiii/gg-engine/internal/core/autopilot-gate.js";
+import { driveAutopilotCycle } from "@kenkaiiii/gg-engine/internal/core/autopilot-cycle.js";
 
 vi.mock("@kenkaiiii/gg-ai", async (importOriginal) => {
   // eslint-disable-next-line @typescript-eslint/consistent-type-imports

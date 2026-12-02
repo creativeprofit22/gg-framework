@@ -1,8 +1,8 @@
 import type http from "node:http";
 import type { ContinuationCommitResponse } from "@kenkaiiii/gg-core/desktop-session-ux";
-import type { AgentSession } from "./core/agent-session.js";
-import { CONTINUATION_HANDOFF_LIMITS } from "./core/continuation-handoff.js";
-import { captureSidecarError } from "./core/sidecar-error-reporter.js";
+import type { AgentSession } from "@kenkaiiii/gg-engine/internal/core/agent-session.js";
+import { CONTINUATION_HANDOFF_LIMITS } from "@kenkaiiii/gg-engine/internal/core/continuation-handoff.js";
+import { captureSidecarError } from "@kenkaiiii/gg-engine/internal/core/sidecar-error-reporter.js";
 import { readCappedBody } from "./utils/http-body.js";
 import { json, readBody } from "./app-sidecar/http.js";
 import {

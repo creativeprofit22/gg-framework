@@ -6,7 +6,7 @@ import {
   emptyRecommendationHistory,
   reconcileRecommendations,
   recommendationDetail,
-} from "../../packages/ggcoder/src/core/programmatic/recommendations.ts";
+} from "../../packages/gg-engine/src/core/programmatic/recommendations.ts";
 
 export function recommendationHistoryFixture(decision) {
   const at = "2026-09-16T00:00:00.000Z";

@@ -1,6 +1,9 @@
 import type { Message } from "@kenkaiiii/gg-ai";
-import type { AskUserPrompt } from "./core/ask-user.js";
-import { parseKenAskAnswer, type KenAskAnswer } from "./core/ken-ask-answer.js";
+import type { AskUserPrompt } from "@kenkaiiii/gg-engine/internal/core/ask-user.js";
+import {
+  parseKenAskAnswer,
+  type KenAskAnswer,
+} from "@kenkaiiii/gg-engine/internal/core/ken-ask-answer.js";
 import { lastAssistantText } from "./app-sidecar/ken-context.js";
 
 export interface KenAskDeps<P extends string = string> {

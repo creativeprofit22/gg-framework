@@ -7,13 +7,17 @@ import { CHAT_FOLDER_NAME, chatAgentSessionsDir } from "./chat-agents/index.js";
 import {
   listSidecarSessions,
   normalizeSessionTitle,
+  pageProjectSessions,
   renameSidecarSession,
 } from "./app-sidecar-sessions.js";
 import { motionSessionsDir } from "./motion-agent/motion-agent.js";
-import { encodeCwd } from "./core/encode-cwd.js";
-import { archiveColdSession, archiveSessionPath } from "./core/session-storage.js";
-import { importForeignSession } from "./core/foreign-session-import.js";
-import { SessionManager } from "./core/session-manager.js";
+import { encodeCwd } from "@kenkaiiii/gg-engine/internal/core/encode-cwd.js";
+import {
+  archiveColdSession,
+  archiveSessionPath,
+} from "@kenkaiiii/gg-engine/internal/core/session-storage.js";
+import { importForeignSession } from "@kenkaiiii/gg-engine/internal/core/foreign-session-import.js";
+import { SessionManager } from "@kenkaiiii/gg-engine/internal/core/session-manager.js";
 
 /**
  * Write a Claude Code transcript into a fixture `~/.claude/projects` dir.
@@ -127,6 +131,40 @@ describe("gg-app sidecar session listings", () => {
     expect(chatSessions).toHaveLength(30);
     expect(chatSessions[0]).toMatchObject({ id: "chat-30", chatAgent: "general" });
     expect(chatSessions.at(-1)).toMatchObject({ id: "chat-1", chatAgent: "general" });
+  });
+
+  // Regression: only a project's 5 newest sessions could ever be reached from the app.
+  it("pages a project's sessions and says when older ones exist", async () => {
+    await writeSessions(coderSessionsDir, cwd, "coding", 31);
+    const home = path.join(tmp, "home");
+
+    const first = await pageProjectSessions(cwd, coderSessionsDir, { limit: 3 }, home);
+    expect(first.sessions.map((s) => s.id)).toEqual(["coding-30", "coding-29", "coding-28"]);
+    expect(first.hasMore).toBe(true);
+
+    const deep = await pageProjectSessions(cwd, coderSessionsDir, { limit: 13 }, home);
+    expect(deep.sessions).toHaveLength(13);
+    const all = await pageProjectSessions(cwd, coderSessionsDir, { limit: 40 }, home);
+    expect(all.sessions).toHaveLength(31);
+    expect(all.hasMore).toBe(false);
+  });
+
+  it("searches a project's whole history, not just its newest sessions", async () => {
+    await writeSessions(coderSessionsDir, cwd, "coding", 31);
+    const home = path.join(tmp, "home");
+
+    const found = await pageProjectSessions(
+      cwd,
+      coderSessionsDir,
+      { limit: 20, query: "session 2" },
+      home,
+    );
+    // "Session 2" and "Session 20".."Session 29": the oldest is far past any page.
+    expect(found.sessions.map((s) => s.id).sort()).toEqual(
+      ["coding-2", ...Array.from({ length: 10 }, (_, i) => `coding-2${i}`)].sort(),
+    );
+    expect(found.sessions[0]?.id).toBe("coding-29");
+    expect(found.hasMore).toBe(false);
   });
 
   it("surfaces a Claude Code session for the project and opens it as a resumable GG Coder session", async () => {

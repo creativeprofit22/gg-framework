@@ -7,7 +7,7 @@ import {
   isRoadmapPhaseCreateDraft,
   type RoadmapPhaseNotEditableReason,
 } from "@kenkaiiii/gg-core/roadmap-workflow";
-import { ProjectNotesRepository } from "./project-notes-repository.js";
+import { ProjectNotesRepository } from "@kenkaiiii/gg-engine/internal/project-notes-repository.js";
 import type {
   NotesDocumentV3,
   NotesPhase,
@@ -23,7 +23,7 @@ import {
   projectRoadmapInspection,
 } from "./app-sidecar-roadmap-draft-tool-host.js";
 import { AppSidecarRoadmapDraftCoordinator } from "./app-sidecar-roadmap-drafts.js";
-import { ResearchSourceLedger } from "./core/research-sources.js";
+import { ResearchSourceLedger } from "@kenkaiiii/gg-engine/internal/core/research-sources.js";
 
 const timestamp = "2026-08-05T12:00:00.000Z";
 

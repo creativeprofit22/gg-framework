@@ -48,7 +48,7 @@ async function waitFor(label, check, timeoutMs = 60_000) {
 
 async function seed(paths, agentDir) {
   const { SessionManager } = await import(
-    pathToFileURL(join(workspace, "packages/ggcoder/dist/core/session-manager.js"))
+    pathToFileURL(join(workspace, "packages/gg-engine/dist/core/session-manager.js"))
   );
   const manager = new SessionManager(join(agentDir, "sessions"));
   const session = await manager.create(paths.project, "azure", "azure:fixture");

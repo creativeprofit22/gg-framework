@@ -12,6 +12,7 @@
     "opener:default",
     "log:default",
     "dialog:default",
+    "notification:default",
     "updater:default",
     "process:default"
   ]

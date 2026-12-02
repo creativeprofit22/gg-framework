@@ -1,6 +1,6 @@
 import { readFileSync } from "node:fs";
 import { describe, expect, it } from "vitest";
-import { resolveModelMaxTokens } from "../core/model-registry.js";
+import { resolveModelMaxTokens } from "@kenkaiiii/gg-engine/internal/core/model-registry.js";
 
 describe("TUI request output-token caps", () => {
   it("uses Astra's output ceiling at startup", () => {

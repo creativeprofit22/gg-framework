@@ -1,7 +1,7 @@
 import { randomUUID } from "node:crypto";
 import type http from "node:http";
-import { log } from "./core/logger.js";
-import { captureSidecarError } from "./core/sidecar-error-reporter.js";
+import { log } from "@kenkaiiii/gg-engine/internal/core/logger.js";
+import { captureSidecarError } from "@kenkaiiii/gg-engine/internal/core/sidecar-error-reporter.js";
 import { daemonJson } from "./app-sidecar/http.js";
 import { createAppSidecarNotesHandler } from "./app-sidecar-notes.js";
 import { AppSidecarProjectAutopilotState } from "./app-sidecar-autopilot-state.js";
@@ -30,7 +30,7 @@ import {
   ProjectNotesRepository,
   canonicalProjectKey,
   type ProjectNotesSnapshot,
-} from "./project-notes-repository.js";
+} from "@kenkaiiii/gg-engine/internal/project-notes-repository.js";
 import {
   isRoadmapPhaseLeasePredecessorProofV1,
   RoadmapPhaseLeaseRepository,

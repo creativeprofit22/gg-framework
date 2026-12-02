@@ -779,22 +779,34 @@ function SendPromptBlock({ body }: { body: string }): React.ReactElement {
       if (!ok) setSent(false);
     });
   }, [body, onSend]);
+  // A chat card, like a PR card: what it is, the prompt, then the action.
   return (
-    <div className="ken-prompt-block">
-      <pre className="ken-prompt-body">{body.replace(/\n$/, "")}</pre>
+    <div className="chat-card ken-prompt" role="group" aria-label="Prompt for GG Coder">
+      <div className="chat-card-head">
+        <ArrowElbowDownLeftIcon size={14} aria-hidden="true" />
+        <span>Prompt for GG Coder</span>
+      </div>
+      <div className="chat-card-text">{body.replace(/\n$/, "")}</div>
       {ready && (
-        <button
-          type="button"
-          className={`ken-prompt-send${sent ? " sent" : ""}`}
-          onClick={send}
-          disabled={sent}
-          title={
-            sent ? `Sent to ${PRODUCT_DISPLAY_NAME}` : `Send this prompt to ${PRODUCT_DISPLAY_NAME}`
-          }
-        >
-          {sent ? <CheckIcon size={12} /> : <ArrowElbowDownLeftIcon size={12} />}
-          {sent ? "Sent" : `Send to ${PRODUCT_DISPLAY_NAME}`}
-        </button>
+        <div className="chat-card-foot">
+          {sent ? (
+            <span className="chat-card-state" role="status">
+              <CheckIcon size={12} aria-hidden="true" /> <b>{`Sent to ${PRODUCT_DISPLAY_NAME}`}</b>
+            </span>
+          ) : (
+            <>
+              <span className="chat-card-state">Ken's suggestion</span>
+              <button
+                type="button"
+                className="btn btn-sm btn-primary"
+                onClick={send}
+                title={`Send this prompt to ${PRODUCT_DISPLAY_NAME}`}
+              >
+                {`Send to ${PRODUCT_DISPLAY_NAME}`}
+              </button>
+            </>
+          )}
+        </div>
       )}
     </div>
   );

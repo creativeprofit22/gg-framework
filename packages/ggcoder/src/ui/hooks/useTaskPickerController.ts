@@ -1,12 +1,12 @@
 import { useCallback, useState } from "react";
-import { assertProviderExecutionAllowed } from "../../core/provider-execution-policy.js";
+import { assertProviderExecutionAllowed } from "@kenkaiiii/gg-engine/internal/core/provider-execution-policy.js";
 import {
   deleteTaskSync,
   getNextRunnableTask,
   loadTasksSync,
   recoverAbandonedTaskRunsSync,
   type TaskRecord,
-} from "../../core/tasks-store.js";
+} from "@kenkaiiii/gg-engine/internal/core/tasks-store.js";
 
 interface UseTaskPickerControllerOptions {
   displayedCwd: string;

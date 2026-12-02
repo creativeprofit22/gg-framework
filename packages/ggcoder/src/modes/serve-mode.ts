@@ -1,20 +1,38 @@
 import fs from "node:fs/promises";
 import path from "node:path";
 import type { Provider, ThinkingLevel } from "@kenkaiiii/gg-ai";
-import { AgentSession, paidModelRefusal } from "../core/agent-session.js";
+import {
+  AgentSession,
+  paidModelRefusal,
+} from "@kenkaiiii/gg-engine/internal/core/agent-session.js";
 import { isAbortError } from "@kenkaiiii/gg-agent";
-import { TelegramBot, type TelegramMessage, type TelegramVoiceMessage } from "../core/telegram.js";
-import { transcribeVoice, isModelLoaded, setProgressCallback } from "../core/voice-transcriber.js";
+import {
+  TelegramBot,
+  type TelegramMessage,
+  type TelegramVoiceMessage,
+} from "@kenkaiiii/gg-engine/internal/core/telegram.js";
+import {
+  transcribeVoice,
+  isModelLoaded,
+  setProgressCallback,
+} from "@kenkaiiii/gg-engine/internal/core/voice-transcriber.js";
 import chalk from "chalk";
 import { formatUserError } from "../utils/error-handler.js";
-import { log, closeLogger } from "../core/logger.js";
-import { installTerminationHandlers } from "../core/shutdown.js";
-import { getAppPaths } from "../config.js";
-import { MODELS, getContextWindow, getListedModels } from "../core/model-registry.js";
-import { estimateConversationTokens } from "../core/compaction/token-estimator.js";
-import { discoverCommands, registryCommandListings } from "../core/command-discovery.js";
+import { log, closeLogger } from "@kenkaiiii/gg-engine/internal/core/logger.js";
+import { installTerminationHandlers } from "@kenkaiiii/gg-engine/internal/core/shutdown.js";
+import { getAppPaths } from "@kenkaiiii/gg-engine/internal/config.js";
+import {
+  MODELS,
+  getContextWindow,
+  getListedModels,
+} from "@kenkaiiii/gg-engine/internal/core/model-registry.js";
+import { estimateConversationTokens } from "@kenkaiiii/gg-engine/internal/core/compaction/token-estimator.js";
+import {
+  discoverCommands,
+  registryCommandListings,
+} from "@kenkaiiii/gg-engine/internal/core/command-discovery.js";
 import { renderLogoBlock } from "../cli/shared.js";
-import { verifyBotToken } from "../core/telegram-config.js";
+import { verifyBotToken } from "@kenkaiiii/gg-engine/internal/core/telegram-config.js";
 
 export const SERVE_COMMANDS = registryCommandListings([
   { name: "help", aliases: [], description: "Show help" },

@@ -10,15 +10,18 @@ import { z } from "zod";
 import { useTaskPickerController } from "./useTaskPickerController.js";
 import { useAgentLoop, type UseAgentLoopReturn } from "./useAgentLoop.js";
 import { admitTerminalTask, settleTerminalTask } from "../task-execution.js";
-import { createTasksTool } from "../../tools/tasks.js";
+import { createTasksTool } from "@kenkaiiii/gg-engine/internal/tools/tasks.js";
 import {
   createTaskRecord,
   getNextRunnableTask,
   loadTasksSync,
   saveTasks,
-} from "../../core/tasks-store.js";
-import { QWEN_UNATTENDED_ERROR, isUnattendedWorker } from "../../core/provider-execution-policy.js";
-import { childSubAgentEnv } from "../../tools/subagent-shared.js";
+} from "@kenkaiiii/gg-engine/internal/core/tasks-store.js";
+import {
+  QWEN_UNATTENDED_ERROR,
+  isUnattendedWorker,
+} from "@kenkaiiii/gg-engine/internal/core/provider-execution-policy.js";
+import { childSubAgentEnv } from "@kenkaiiii/gg-engine/internal/tools/subagent-shared.js";
 import { ScreenRecorder, makeRecordingStdout } from "../testing/screen-recorder.js";
 
 vi.mock("node:os", async (original) => {

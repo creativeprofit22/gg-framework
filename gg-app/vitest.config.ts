@@ -54,8 +54,13 @@ const uiTestFiles = readdirSync("src", { recursive: true, encoding: "utf8" })
   })
   .sort();
 
+// Workspace packages resolve to their src/, so tests need no build. Vite's
+// default conditions are listed too because setting the option replaces them.
+const conditions = ["@kenkaiiii/source", "module", "browser", "development|production"];
+
 export default defineConfig({
   define: whatsNewHeadDefines,
+  resolve: { conditions },
   test: {
     globals: true,
     globalSetup: ["../scripts/test-support/run-temp.mjs"],

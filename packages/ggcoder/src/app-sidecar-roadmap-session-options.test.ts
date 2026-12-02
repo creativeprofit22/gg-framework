@@ -10,7 +10,7 @@ import {
   createAppSidecarCodingRoadmapSessionOptions,
   createPhaseScopedRoadmapWiring,
 } from "./app-sidecar-roadmap-session-options.js";
-import type { ActivePhaseContextV1 } from "./phase-context.js";
+import type { ActivePhaseContextV1 } from "@kenkaiiii/gg-engine/internal/phase-context.js";
 
 function phaseContext(id: string): ActivePhaseContextV1 {
   return {

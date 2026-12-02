@@ -119,7 +119,7 @@ describe("Clockwork.css", () => {
       top.find(([prelude]) => prelude.replace(/\s+/g, " ") === selector)?.[1];
     const backdrop = rule(`:where(${DARK}) .modal-backdrop`);
     expect(backdrop).toMatch(/align-items: flex-start;/);
-    expect(backdrop).toMatch(/padding-block: var\(--clk-case-band, 26px\);/);
+    expect(backdrop).toMatch(/padding-block: var\(--cw-case-band\);/);
     expect(rule(`:where(${DARK}) .modal`)).toMatch(
       /animation: cw-drawer-out var\(--dur-strip-in\) var\(--ease-out\) backwards;/,
     );

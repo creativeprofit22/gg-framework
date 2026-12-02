@@ -41,6 +41,15 @@ describe("clockwork world pack", () => {
     }
   });
 
+  it("keeps the project's case band equal to the pack's", () => {
+    const band = (text: string, name: string) =>
+      text.match(new RegExp(`${name}:\\s*(\\d+px);`))?.[1];
+    const pack = band(read("world/clockwork/tokens.css"), "--clk-case-band");
+    expect(pack).toBeDefined();
+    expect(band(read("Clockwork.css"), "--cw-case-band")).toBe(pack);
+    expect(band(read("WorkspaceShell.css"), "--ws-case-band")).toBe(pack);
+  });
+
   it("insets the window for the case in the dark theme only", () => {
     const css = read("WorkspaceShell.css").replace(/\/\*[\s\S]*?\*\//g, "");
     const rules = [...css.matchAll(/([^{}]+)\{([^{}]*)\}/g)].filter((m) =>

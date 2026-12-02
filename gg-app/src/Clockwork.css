@@ -241,6 +241,8 @@
   --cw-danger-text: #e8735f;
   --cw-info-text: #8fa6ae;
   --world-surface: var(--cw-surface);
+  /* The case's metal band depth, kept equal to the pack's own by world-clockwork.test.ts. */
+  --cw-case-band: 26px;
   --cw-grain-fine: url("data:image/svg+xml,%3Csvg xmlns='http://www.w3.org/2000/svg' width='160' height='160'%3E%3Cfilter id='g'%3E%3CfeTurbulence type='fractalNoise' baseFrequency='0.85' numOctaves='3' stitchTiles='stitch'/%3E%3CfeColorMatrix values='0 0 0 0 1 0 0 0 0 0.9 0 0 0 0 0.78 0 0 0 0.22 -0.08'/%3E%3C/filter%3E%3Crect width='100%25' height='100%25' filter='url(%23g)'/%3E%3C/svg%3E");
   --cw-grain-paper: url("data:image/svg+xml,%3Csvg xmlns='http://www.w3.org/2000/svg' width='160' height='160'%3E%3Cfilter id='g'%3E%3CfeTurbulence type='fractalNoise' baseFrequency='0.75' numOctaves='3' stitchTiles='stitch'/%3E%3CfeColorMatrix values='0 0 0 0 0.16 0 0 0 0 0.1 0 0 0 0 0.07 0 0 0 0.3 -0.1'/%3E%3C/filter%3E%3Crect width='100%25' height='100%25' filter='url(%23g)'/%3E%3C/svg%3E");
   --cw-grain-brushed: url("data:image/svg+xml,%3Csvg xmlns='http://www.w3.org/2000/svg' width='240' height='240'%3E%3Cfilter id='g'%3E%3CfeTurbulence type='fractalNoise' baseFrequency='0.004 0.9' numOctaves='2' stitchTiles='stitch'/%3E%3CfeColorMatrix values='0 0 0 0 1 0 0 0 0 0.94 0 0 0 0 0.86 0 0 0 0.34 -0.12'/%3E%3C/filter%3E%3Crect width='100%25' height='100%25' filter='url(%23g)'/%3E%3C/svg%3E");
@@ -497,7 +499,7 @@
    the rail still reaches the drawer's edges; the default is Studio's. */
 :where(:root[data-theme="dark"]) .modal-backdrop {
   align-items: flex-start;
-  padding-block: var(--clk-case-band, 26px);
+  padding-block: var(--cw-case-band);
 }
 :root[data-theme="dark"] .modal-backdrop {
   background: color-mix(in srgb, var(--cw-bg) 70%, transparent);
@@ -606,7 +608,7 @@
    drawer's front rail (CLOCK-5) stays the title bar and keeps the only ×. */
 :root[data-theme="dark"] .modal.notes-logbook {
   --notes-content-width: 1240px;
-  width: min(1240px, calc(100% - 2 * var(--clk-case-band, 26px)));
+  width: min(1240px, calc(100% - 2 * var(--cw-case-band)));
 }
 :root[data-theme="dark"] .notes-logbook .notes-logbook-cover {
   position: relative;

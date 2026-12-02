@@ -65,7 +65,9 @@ describe("Clockwork.css", () => {
         expect(prelude).toMatch(/^@keyframes cw-[\w-]+$/);
         continue;
       }
-      const rules = prelude.startsWith("@media") ? blocks(body) : [[prelude, body] as const];
+      const rules = /^@(media|container)\b/.test(prelude)
+        ? blocks(body)
+        : [[prelude, body] as const];
       expect(rules.length, prelude).toBeGreaterThan(0);
       for (const [selector] of rules) {
         for (const s of selectorsOf(selector)) {
@@ -140,6 +142,18 @@ describe("Clockwork.css", () => {
     );
     const metrics = readFileSync(new URL("./ascii-metrics.ts", import.meta.url), "utf8");
     expect(metrics).toMatch(/ASCII_FAMILY = '"Cascadia Code"/);
+  });
+
+  it("keeps the Done when list styling off the Depends on list", () => {
+    const selectors = blocks(css)
+      .flatMap(([prelude, body]) => (/^@(media|container)\b/.test(prelude) ? blocks(body) : []))
+      .concat(blocks(css))
+      .map(([selector]) => selector);
+    const listRules = selectors.filter((s) => /\.notes-phase-content\b[^{]*\b(ul|li)\b/.test(s));
+    expect(listRules.length).toBeGreaterThan(0);
+    for (const selector of listRules) {
+      expect(selector, selector).toMatch(/\.notes-phase-content > div > /);
+    }
   });
 
   it("points every font url at a shipped file", () => {

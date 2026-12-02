@@ -33,6 +33,7 @@ import {
   primaryAction,
   referenceLinkAnnouncement,
   reminderRowLabel,
+  roadmapBookmarkPhaseId,
   roadmapMutationMessage,
   visibleRoadmapAttentionReason,
 } from "./notes-roadmap/roadmap-presentation";
@@ -194,6 +195,7 @@ export function NotesRoadmap({
   onReconciliationSuccess,
 }: RoadmapProps): React.ReactElement {
   const phaseGroups = useMemo(() => groupNotesPhases(phases), [phases]);
+  const bookmarkPhaseId = useMemo(() => roadmapBookmarkPhaseId(phaseGroups.open), [phaseGroups]);
   // Display order: open phases, then the Completed group.
   const visiblePhases = useMemo(
     () => [...phaseGroups.open, ...phaseGroups.completed],
@@ -504,8 +506,13 @@ export function NotesRoadmap({
       }
     : null;
 
-  const renderPhaseRow = (phase: NotesPhase, reorderable: boolean): React.ReactElement => {
+  const renderPhaseRow = (
+    phase: NotesPhase,
+    reorderable: boolean,
+    chapter: number | null,
+  ): React.ReactElement => {
     const selected = phase.id === selectedId;
+    const bookmarked = chapter !== null && phase.id === bookmarkPhaseId;
     const action = primaryAction(phase);
     const actionLabel = phaseActionLabel(phase, action);
     const lifecycle = notesLifecyclePresentation(phase);
@@ -519,7 +526,7 @@ export function NotesRoadmap({
     return (
       <li
         key={phase.id}
-        className={`notes-roadmap-row${selected ? " is-selected" : ""}${attentionReason ? " is-blocked" : ""}${dragPhaseId === phase.id ? " is-dragging" : ""}${dropPosition ? ` is-drop-${dropPosition}` : ""}`}
+        className={`notes-roadmap-row${selected ? " is-selected" : ""}${bookmarked ? " is-bookmarked" : ""}${attentionReason ? " is-blocked" : ""}${dragPhaseId === phase.id ? " is-dragging" : ""}${dropPosition ? ` is-drop-${dropPosition}` : ""}`}
         onDragOver={
           reorderable && dragPhaseId !== null
             ? (event) => {
@@ -556,7 +563,14 @@ export function NotesRoadmap({
               }
             : undefined
         }
+        aria-current={bookmarked ? "step" : undefined}
       >
+        {chapter !== null && (
+          <span className="notes-roadmap-chapter" aria-hidden="true">
+            {chapter}
+          </span>
+        )}
+        {bookmarked && <span className="notes-roadmap-ribbon" aria-hidden="true" />}
         <div className="notes-roadmap-card-summary">
           <div className={`notes-roadmap-card-heading${showHandle ? " has-reorder-handle" : ""}`}>
             {showHandle && (
@@ -733,7 +747,7 @@ export function NotesRoadmap({
               </div>
             ) : (
               <ol className="notes-roadmap-list" aria-label="Roadmap phases">
-                {phaseGroups.open.map((phase) => renderPhaseRow(phase, true))}
+                {phaseGroups.open.map((phase, index) => renderPhaseRow(phase, true, index + 1))}
               </ol>
             )}
             {onReorderPhase && (
@@ -746,9 +760,10 @@ export function NotesRoadmap({
               count={phaseGroups.completed.length}
               storageKey={expectedProjectKey ? `${expectedProjectKey}:completed-phases` : null}
               forceOpen={selectedPhase !== null && isCompletedNotesPhase(selectedPhase)}
+              variant="book-back"
             >
               <ol className="notes-roadmap-list" aria-label="Completed phases">
-                {phaseGroups.completed.map((phase) => renderPhaseRow(phase, false))}
+                {phaseGroups.completed.map((phase) => renderPhaseRow(phase, false, null))}
               </ol>
             </NotesCompletedGroup>
           </div>
@@ -799,10 +814,10 @@ export function NotesRoadmapArchive({
               <li key={phase.id}>
                 <span>
                   <strong>{phase.title}</strong>
-                  <small>
-                    {lifecycle.state}
-                    {stageNote ? ` · ${stageNote}` : ""}
-                  </small>
+                  <span className="notes-phase-archive-status">
+                    <NotesPhaseStatusBadge status={phase.status} />
+                    {stageNote && <small>{stageNote}</small>}
+                  </span>
                 </span>
                 <button
                   type="button"

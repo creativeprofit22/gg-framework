@@ -23,6 +23,25 @@ function renderGroup(props: { count?: number; storageKey?: string | null; forceO
 }
 
 describe("NotesCompletedGroup", () => {
+  it("marks the Roadmap's group as the back of the book only when asked", () => {
+    const { container, rerender } = render(
+      <NotesCompletedGroup id="completed-region" count={1} storageKey={null}>
+        <p>Finished item</p>
+      </NotesCompletedGroup>,
+    );
+    expect(container.querySelector(".notes-completed-group")?.className).toBe(
+      "notes-completed-group",
+    );
+    rerender(
+      <NotesCompletedGroup id="completed-region" count={1} storageKey={null} variant="book-back">
+        <p>Finished item</p>
+      </NotesCompletedGroup>,
+    );
+    expect(container.querySelector(".notes-completed-group")?.classList).toContain(
+      "notes-book-back",
+    );
+  });
+
   it("renders nothing when there is nothing completed", () => {
     const { container } = renderGroup({ count: 0 });
     expect(container.innerHTML).toBe("");

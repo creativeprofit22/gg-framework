@@ -135,6 +135,29 @@ export function NotesPhaseOverviewView(): ReactElement {
 
   return (
     <>
+      {/* The chapter's purpose reads first; status and session controls follow. */}
+      <div className="notes-phase-content">
+        <div>
+          <h4>Goal</h4>
+          <p>{phase.goal || "No goal added."}</p>
+        </div>
+        <div>
+          <h4>Done when</h4>
+          {phase.doneWhen.length > 0 ? (
+            <ul>
+              {phase.doneWhen.map((criterion, index) => (
+                <li key /* Stable criterion identity. */={`${phase.id}-criterion-${index}`}>
+                  {criterion}
+                </li>
+              ))}
+            </ul>
+          ) : (
+            <p>No completion criteria added.</p>
+          )}
+        </div>
+        <NotesPhaseDependencies phases={phases} phase={phase} />
+      </div>
+
       <PhaseOverview
         phase={phase}
         currentTime={currentTime}
@@ -176,28 +199,6 @@ export function NotesPhaseOverviewView(): ReactElement {
         onMutateLease={onMutatePhaseLease}
         onSuccess={onActionSuccess}
       />
-      <div className="notes-phase-content">
-        <div>
-          <h4>Goal</h4>
-          <p>{phase.goal || "No goal added."}</p>
-        </div>
-        <div>
-          <h4>Done when</h4>
-          {phase.doneWhen.length > 0 ? (
-            <ul>
-              {phase.doneWhen.map((criterion, index) => (
-                <li key /* Stable criterion identity. */={`${phase.id}-criterion-${index}`}>
-                  {criterion}
-                </li>
-              ))}
-            </ul>
-          ) : (
-            <p>No completion criteria added.</p>
-          )}
-        </div>
-        <NotesPhaseDependencies phases={phases} phase={phase} />
-      </div>
-
       {phase.sourcePrompt.trim().length > 0 && (
         <details className="notes-phase-saved-prompt">
           <summary>

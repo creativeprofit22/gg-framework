@@ -107,6 +107,23 @@ const timeFormatter = new Intl.DateTimeFormat(undefined, { timeStyle: "short" })
 
 export type PhasePrimaryAction = "Start" | "Resume" | "Recover" | "Review";
 
+const BOOKMARK_STATUS_PRIORITY = [
+  "in-progress",
+  "review",
+  "needs-attention",
+] as const satisfies readonly NotesPhaseStatus[];
+
+// Ribbon target: first in-progress, else first in review, else first needing attention.
+export function roadmapBookmarkPhaseId(
+  openPhases: readonly Pick<NotesPhase, "id" | "status">[],
+): string | null {
+  for (const status of BOOKMARK_STATUS_PRIORITY) {
+    const match = openPhases.find((phase) => phase.status === status);
+    if (match) return match.id;
+  }
+  return null;
+}
+
 export function statusOutcomeLabel(outcome: NotesRoadmapStatusUpdate["statusOutcome"]): string {
   return STATUS_OUTCOME_LABELS[outcome];
 }

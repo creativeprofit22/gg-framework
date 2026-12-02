@@ -3522,6 +3522,85 @@ describe("ProjectNotes", () => {
     expect(row.textContent).toContain("Needs attention");
   });
 
+  it("numbers open phases as chapters and bookmarks the phase being worked on", async () => {
+    const cwd = "/work/roadmap-chapters";
+    const client = new FakeProjectNotesClient(cwd);
+    const document = notes("roadmap chapters");
+    const planned = phase("planned", "not-started");
+    const reviewing = phase("reviewing", "review");
+    reviewing.order = 1;
+    const running = phase("running", "in-progress");
+    running.order = 2;
+    const finished = phase("finished", "done");
+    finished.order = 3;
+    document.phases = [planned, reviewing, running, finished];
+    client.seed(cwd, document);
+    render(<ProjectNotes cwd={cwd} client={client} />);
+
+    fireEvent.click(await screen.findByRole("button", { name: "Notes" }));
+    await selectNotesTab("Roadmap");
+    const openList = screen.getByRole("list", { name: "Roadmap phases" });
+    const chapters = [...openList.querySelectorAll(".notes-roadmap-chapter")];
+    expect(chapters.map((chapter) => chapter.textContent)).toEqual(["1", "2", "3"]);
+    expect(chapters.every((chapter) => chapter.getAttribute("aria-hidden") === "true")).toBe(true);
+
+    const bookmarked = window.document.body.querySelectorAll('[aria-current="step"]');
+    expect(bookmarked).toHaveLength(1);
+    const runningRow = screen
+      .getByRole("button", { name: "Inspect phase: Phase running" })
+      .closest("li")!;
+    expect(bookmarked[0]).toBe(runningRow);
+    expect(runningRow.classList.contains("is-bookmarked")).toBe(true);
+    expect(runningRow.querySelector(".notes-roadmap-ribbon")?.getAttribute("aria-hidden")).toBe(
+      "true",
+    );
+    expect(window.document.body.querySelectorAll(".notes-roadmap-ribbon")).toHaveLength(1);
+
+    const completedToggle = screen.getByRole("button", { name: "Completed (1)" });
+    expect(completedToggle.closest(".notes-completed-group")?.classList).toContain(
+      "notes-book-back",
+    );
+    fireEvent.click(completedToggle);
+    const completedList = screen.getByRole("list", { name: "Completed phases" });
+    expect(completedList.querySelector(".notes-roadmap-chapter")).toBeNull();
+    expect(completedList.querySelector('[aria-current="step"]')).toBeNull();
+  });
+
+  it("shows the archived phase status as icon plus word", async () => {
+    const cwd = "/work/roadmap-archive-status";
+    const client = new FakeProjectNotesClient(cwd);
+    const document = notes("archive status");
+    const archived = phase("shelved", "done");
+    archived.archivedAt = NOW;
+    document.phases = [archived];
+    client.seed(cwd, document);
+    render(<ProjectNotes cwd={cwd} client={client} />);
+
+    fireEvent.click(await screen.findByRole("button", { name: "Notes" }));
+    await selectNotesTab("Archive");
+    const row = screen.getByRole("button", { name: "Restore phase: Phase shelved" }).closest("li")!;
+    const status = row.querySelector(".notes-phase-status")!;
+    expect(status.textContent).toBe("Done");
+    expect(status.querySelector("svg")?.getAttribute("aria-hidden")).toBe("true");
+  });
+
+  it("reads the phase goal and Done when before its status", async () => {
+    const cwd = "/work/roadmap-detail-order";
+    const client = new FakeProjectNotesClient(cwd);
+    const document = notes("detail order");
+    document.phases = [phase("ordered", "in-progress")];
+    client.seed(cwd, document);
+    render(<ProjectNotes cwd={cwd} client={client} />);
+
+    fireEvent.click(await screen.findByRole("button", { name: "Notes" }));
+    await selectNotesTab("Roadmap");
+    fireEvent.click(screen.getByRole("button", { name: "Inspect phase: Phase ordered" }));
+    const goal = await screen.findByRole("heading", { name: "Goal", level: 4 });
+    const overview = window.document.body.querySelector(".notes-phase-overview")!;
+    expect(overview).not.toBeNull();
+    expect(goal.compareDocumentPosition(overview) & Node.DOCUMENT_POSITION_FOLLOWING).toBeTruthy();
+  });
+
   it("renders authoritative lifecycle labels and recovery actions without losing selection", async () => {
     const cwd = "/work/roadmap-lifecycle";
     const client = new FakeProjectNotesClient(cwd);

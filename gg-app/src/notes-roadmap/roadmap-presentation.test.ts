@@ -1,6 +1,10 @@
 import { describe, expect, it } from "vitest";
 import type { NotesPhase } from "../notes-types";
-import { isManuallyDone, statusBeforeManualDone } from "./roadmap-presentation";
+import {
+  isManuallyDone,
+  roadmapBookmarkPhaseId,
+  statusBeforeManualDone,
+} from "./roadmap-presentation";
 
 const NOW = "2026-08-10T12:00:00.000Z";
 
@@ -61,5 +65,46 @@ describe("manual Done reopen target", () => {
     expect(
       isManuallyDone({ ...manualDone("review"), overrides: { status: null, referenceIds: null } }),
     ).toBe(false);
+  });
+});
+
+describe("roadmap bookmark ribbon", () => {
+  const withStatus = (id: string, status: NotesPhase["status"]) => ({ id, status });
+
+  it("marks the first in-progress phase over review and needs-attention ones", () => {
+    expect(
+      roadmapBookmarkPhaseId([
+        withStatus("attention", "needs-attention"),
+        withStatus("review", "review"),
+        withStatus("first-run", "in-progress"),
+        withStatus("second-run", "in-progress"),
+      ]),
+    ).toBe("first-run");
+  });
+
+  it("falls back to review, then needs-attention, in roadmap order", () => {
+    expect(
+      roadmapBookmarkPhaseId([
+        withStatus("attention", "needs-attention"),
+        withStatus("review", "review"),
+      ]),
+    ).toBe("review");
+    expect(
+      roadmapBookmarkPhaseId([
+        withStatus("idle", "not-started"),
+        withStatus("attention", "needs-attention"),
+      ]),
+    ).toBe("attention");
+  });
+
+  it("marks nothing when no phase is being worked on", () => {
+    expect(
+      roadmapBookmarkPhaseId([
+        withStatus("idle", "not-started"),
+        withStatus("planning", "planning"),
+        withStatus("waiting", "waiting-for-approval"),
+      ]),
+    ).toBeNull();
+    expect(roadmapBookmarkPhaseId([])).toBeNull();
   });
 });

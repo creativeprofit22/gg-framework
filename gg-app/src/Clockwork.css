@@ -858,3 +858,237 @@
     border-color: CanvasText;
   }
 }
+
+/* ── Roadmap chapters (CLOCK-7) ──
+   The Roadmap reads as the logbook's chapters: open phases are numbered in an
+   engraved gutter and ruled off like ledger entries (no cards on the page).
+   An oxblood ribbon with one brass stitch hangs from the phase being worked on
+   (roadmapBookmarkPhaseId). Completed phases and the Archive tab sit behind an
+   end-paper double rule as the back of the book. The phase detail gets the
+   wider column and stacks its multi-column blocks by its own width. */
+:root[data-theme="dark"] .notes-logbook .notes-roadmap-list {
+  gap: 0;
+}
+:root[data-theme="dark"] .notes-logbook .notes-roadmap-row {
+  position: relative;
+  border-color: transparent;
+  border-block-end-color: var(--border);
+  border-radius: 0;
+  background: transparent;
+  box-shadow: none;
+}
+:root[data-theme="dark"] .notes-logbook .notes-roadmap-list > .notes-roadmap-row:first-child {
+  border-block-start-color: var(--border);
+}
+:root[data-theme="dark"] .notes-logbook .notes-roadmap-row.is-selected {
+  border-inline-start-color: transparent;
+  background: color-mix(in srgb, var(--cw-brass) 9%, transparent);
+}
+:root[data-theme="dark"] .notes-logbook .notes-roadmap-row.is-blocked {
+  border-inline-start-color: var(--warning);
+}
+:root[data-theme="dark"] .notes-logbook .notes-roadmap-row:has(> .notes-roadmap-chapter) {
+  display: grid;
+  grid-template-columns: 56px minmax(0, 1fr);
+}
+:root[data-theme="dark"] .notes-logbook .notes-roadmap-row > .notes-roadmap-card-summary {
+  grid-column: -2;
+  padding-inline: var(--space-4) var(--space-6);
+}
+/* One-line titles were 24px tall: hold the 32px mouse / 44px touch floor. */
+:root[data-theme="dark"] .notes-logbook .notes-roadmap-title {
+  min-height: 32px;
+}
+@media (pointer: coarse) {
+  :root[data-theme="dark"] .notes-logbook .notes-roadmap-title {
+    min-height: 44px;
+  }
+}
+:root[data-theme="dark"] .notes-logbook .notes-roadmap-chapter {
+  display: block;
+  grid-column: 1;
+  grid-row: 1;
+  padding-block-start: var(--space-6);
+  padding-inline-end: var(--space-2);
+  color: color-mix(in srgb, var(--cw-brass) 82%, var(--cw-text));
+  font-size: calc(var(--fs-3xl) * 1.4);
+  font-weight: 300;
+  font-variant-numeric: tabular-nums lining-nums;
+  line-height: 1;
+  text-align: end;
+  /* Engraved: dark cut above, a lit lip below. */
+  text-shadow:
+    0 -1px 0 rgb(0 0 0 / 0.55),
+    0 1px 0 rgb(255 228 205 / 0.1);
+  user-select: none;
+}
+:root[data-theme="dark"] .notes-logbook .notes-roadmap-row.is-bookmarked .notes-roadmap-chapter {
+  color: var(--cw-text);
+}
+:root[data-theme="dark"] .notes-logbook .notes-roadmap-ribbon {
+  position: absolute;
+  top: 0;
+  inset-inline-start: var(--space-3);
+  display: block;
+  width: 12px;
+  height: 40px;
+  /* One brass stitch down the middle, over oxblood silk lit from the left. */
+  background:
+    linear-gradient(180deg, rgb(201 149 63 / 0.75) 0 3px, transparent 3px 6px) 50% 2px / 1px 6px
+      repeat-y,
+    linear-gradient(90deg, #5c1612 0%, #8f2a22 38%, #7a1f1a 62%, #4a110e 100%);
+  clip-path: polygon(0 0, 100% 0, 100% 100%, 50% 78%, 0 100%);
+  pointer-events: none;
+}
+/* Back of the book: an end-paper double rule and an engraved caption. The
+   caption's alternative text is empty, so screen readers skip it. */
+:root[data-theme="dark"] .notes-logbook .notes-completed-group.notes-book-back,
+:root[data-theme="dark"] .notes-logbook .notes-phase-archive {
+  margin-top: var(--space-8);
+  padding-top: var(--space-6);
+  border-top: 3px double var(--border-strong);
+}
+:root[data-theme="dark"] .notes-logbook .notes-completed-group.notes-book-back::before,
+:root[data-theme="dark"] .notes-logbook .notes-phase-archive::before {
+  content: "Back of the book";
+  content: "Back of the book" / "";
+  display: block;
+  margin-bottom: var(--space-3);
+  color: var(--text-muted);
+  font-size: var(--fs-sm);
+  font-variant-caps: all-small-caps;
+  letter-spacing: 0.14em;
+  text-shadow: 0 -1px 0 rgb(0 0 0 / 0.5);
+}
+:root[data-theme="dark"] .notes-logbook .notes-phase-archive ul {
+  gap: 0;
+}
+:root[data-theme="dark"] .notes-logbook .notes-phase-archive li {
+  padding-block: var(--space-4);
+  border-bottom: 1px solid var(--border);
+}
+/* Title and status take the line; Restore and Delete phase sit together at the end. */
+:root[data-theme="dark"] .notes-logbook .notes-phase-archive li > span {
+  flex: 1 1 auto;
+}
+:root[data-theme="dark"] .notes-logbook .notes-phase-archive li:first-child {
+  border-top: 1px solid var(--border);
+}
+/* The list measures itself: beside an open detail or at phone width it is narrow. */
+:root[data-theme="dark"] .notes-logbook .notes-roadmap-groups {
+  container: notes-roadmap-list / inline-size;
+}
+/* The detail gets the wider column and measures itself for stacking. */
+:root[data-theme="dark"] .notes-logbook .notes-roadmap-workspace.has-detail {
+  grid-template-columns: minmax(240px, 0.62fr) minmax(0, 1.38fr);
+}
+:root[data-theme="dark"] .notes-logbook .notes-phase-detail {
+  container: notes-phase-detail / inline-size;
+}
+/* Goal and Done when sit in plain divs; the Depends on section keeps its own list. */
+:root[data-theme="dark"] .notes-logbook .notes-phase-content > div > :is(p, ul > li) {
+  max-width: 72ch;
+  font-size: var(--fs-md);
+  line-height: var(--line-height-md);
+}
+:root[data-theme="dark"] .notes-logbook .notes-phase-content > div > ul {
+  list-style: square;
+  padding-inline-start: var(--space-8);
+}
+:root[data-theme="dark"] .notes-logbook .notes-phase-content > div > ul > li {
+  padding-block: var(--space-3);
+  border-bottom: 1px solid var(--border);
+}
+:root[data-theme="dark"] .notes-logbook .notes-phase-content > div > ul > li::marker {
+  color: var(--cw-brass);
+}
+@container notes-phase-detail (max-width: 720px) {
+  :root[data-theme="dark"] .notes-logbook .notes-phase-content {
+    grid-template-columns: minmax(0, 1fr);
+    gap: var(--space-7);
+  }
+  :root[data-theme="dark"] .notes-logbook .notes-phase-overview-heading {
+    grid-template-columns: minmax(0, 1fr);
+    gap: var(--space-5);
+  }
+  :root[data-theme="dark"] .notes-logbook .notes-phase-overview-next {
+    padding-inline-start: 0;
+    padding-top: var(--space-4);
+    border-inline-start: 0;
+    border-top: 1px solid var(--border);
+  }
+  :root[data-theme="dark"] .notes-logbook .notes-phase-overview-completion dl {
+    grid-template-columns: minmax(0, 1fr);
+  }
+  :root[data-theme="dark"] .notes-logbook .notes-phase-overview-completion dl > div {
+    padding: var(--space-3) 0;
+    border-inline-start: 0;
+    border-top: 1px solid var(--border);
+  }
+  :root[data-theme="dark"] .notes-logbook .notes-phase-overview-completion dl > div:first-child {
+    padding-top: 0;
+    border-top: 0;
+  }
+  :root[data-theme="dark"] .notes-logbook .notes-phase-metadata {
+    grid-template-columns: minmax(0, 1fr);
+    gap: var(--space-3);
+  }
+  :root[data-theme="dark"] .notes-logbook .notes-phase-metadata div {
+    display: flex;
+    align-items: baseline;
+    justify-content: space-between;
+    gap: var(--space-6);
+  }
+  :root[data-theme="dark"] .notes-logbook .notes-phase-metadata dd {
+    margin: 0;
+  }
+}
+@media (max-width: 560px) {
+  /* Phone width: the title gets the whole line, Restore and Delete phase go under it. */
+  :root[data-theme="dark"] .notes-logbook .notes-phase-archive li {
+    flex-wrap: wrap;
+    justify-content: flex-start;
+    row-gap: var(--space-3);
+  }
+  :root[data-theme="dark"] .notes-logbook .notes-phase-archive li > span {
+    flex-basis: 100%;
+  }
+}
+/* Narrow list: a slimmer gutter, and the status drops under the title (aligned
+   with it) so titles keep whole lines next to the numeral and drag handle. */
+@container notes-roadmap-list (max-width: 520px) {
+  :root[data-theme="dark"] .notes-logbook .notes-roadmap-row:has(> .notes-roadmap-chapter) {
+    grid-template-columns: 36px minmax(0, 1fr);
+  }
+  :root[data-theme="dark"] .notes-logbook .notes-roadmap-row > .notes-roadmap-card-summary {
+    padding-inline: var(--space-3) var(--space-4);
+  }
+  :root[data-theme="dark"] .notes-logbook .notes-roadmap-chapter {
+    font-size: var(--fs-2xl);
+  }
+  :root[data-theme="dark"] .notes-logbook .notes-roadmap-ribbon {
+    inset-inline-start: var(--space-2);
+    width: 10px;
+    height: 32px;
+  }
+  :root[data-theme="dark"] .notes-logbook .notes-roadmap-card-heading {
+    display: grid;
+    grid-template-columns: minmax(0, 1fr);
+    row-gap: var(--space-2);
+  }
+  :root[data-theme="dark"] .notes-logbook .notes-roadmap-card-heading.has-reorder-handle {
+    grid-template-columns: auto minmax(0, 1fr);
+  }
+  :root[data-theme="dark"] .notes-logbook .notes-roadmap-card-heading > .notes-phase-status {
+    grid-column: -2;
+    justify-self: start;
+    max-width: none;
+    margin-inline-start: 0;
+  }
+}
+@media (forced-colors: active) {
+  :root[data-theme="dark"] .notes-logbook .notes-roadmap-ribbon {
+    forced-color-adjust: none;
+    background: CanvasText;
+  }
+}

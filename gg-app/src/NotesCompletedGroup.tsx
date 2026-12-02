@@ -7,6 +7,8 @@ export interface NotesCompletedGroupProps {
   count: number;
   storageKey: string | null;
   forceOpen?: boolean;
+  // "book-back" marks the Roadmap's Completed group as the logbook's back pages (dark only).
+  variant?: "book-back";
   children: ReactNode;
 }
 
@@ -16,6 +18,7 @@ export function NotesCompletedGroup({
   count,
   storageKey,
   forceOpen = false,
+  variant,
   children,
 }: NotesCompletedGroupProps) {
   const [expanded, toggle] = useSessionDisclosure(storageKey, forceOpen);
@@ -23,7 +26,7 @@ export function NotesCompletedGroup({
   return (
     <NotesDisclosure
       id={id}
-      className="notes-completed-group"
+      className={`notes-completed-group${variant === "book-back" ? " notes-book-back" : ""}`}
       label={`Completed (${count})`}
       expanded={expanded}
       onToggle={toggle}

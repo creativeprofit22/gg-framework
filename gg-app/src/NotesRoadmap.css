@@ -461,6 +461,11 @@ button.notes-btn-quiet.notes-btn-danger:is(:hover, :focus-visible):not(:disabled
 .notes-roadmap-row.is-blocked {
   border-inline-start-color: var(--warning);
 }
+/* Chapter numeral and bookmark ribbon are dark-logbook only (Clockwork.css, CLOCK-7). */
+.notes-roadmap-chapter,
+.notes-roadmap-ribbon {
+  display: none;
+}
 .notes-roadmap-card-summary {
   padding: var(--space-7) var(--space-8) var(--space-6);
 }
@@ -1265,6 +1270,17 @@ button.notes-btn-quiet.notes-btn-danger:is(:hover, :focus-visible):not(:disabled
   color: var(--text-muted);
   font-size: var(--fs-sm);
   line-height: var(--line-height-xs);
+}
+.notes-phase-archive-status {
+  display: flex;
+  min-width: 0;
+  flex-wrap: wrap;
+  align-items: center;
+  gap: var(--space-3);
+  margin-top: var(--space-2);
+}
+.notes-phase-archive-status .notes-phase-status {
+  max-width: none;
 }
 .notes-archive-task-heading {
   margin-top: var(--space-7);

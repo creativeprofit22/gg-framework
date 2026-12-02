@@ -5826,7 +5826,8 @@ export function AgentPane(props: AgentPaneProps): React.ReactElement {
                   refreshKey={`${state?.gitBranch ?? ""}|${state?.gitDirtyFileCount ?? 0}`}
                   project={state?.cwd ?? null}
                   paneId={paneId}
-                  besideCommit
+                  // Local Fork: only step aside while the Commit key is actually shown.
+                  besideCommit={commitCommand !== null && (state?.gitDirtyFileCount ?? 0) > 0}
                   onShipped={(result) => {
                     const { message, url } = shippedToast(result, state?.gitHubRepoUrl ?? null);
                     toast(

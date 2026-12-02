@@ -176,3 +176,54 @@ describe.each([
     );
   });
 });
+
+// Local Fork: without the user's Commit key (catalog empty or failed), upstream's ship key
+// must still offer the commit so the header never loses its commit control.
+describe.each([
+  { kind: "primary" as const, paneId: "primary" },
+  { kind: "auxiliary" as const, paneId: "pane-2" },
+])("Local Fork pane header without /commit ($kind pane)", ({ kind, paneId }) => {
+  it("falls back to the ship key's Commit", async () => {
+    nativeMocks.invoke.mockImplementation(async (command) => {
+      if (command === "agent_pane_status")
+        return { ready: true, error: null, generation: 1, sessionId: `${paneId}-session` };
+      if (command === "agent_git_ship_state") {
+        return {
+          state: {
+            branch: "main",
+            defaultBranch: "main",
+            hasRemote: true,
+            upstream: "origin/main",
+            ahead: 0,
+            behind: 0,
+            changes: 3,
+            gh: false,
+            pr: null,
+          },
+          action: {
+            kind: "commit_push",
+            label: "",
+            target: "main",
+            reason: null,
+            canBranch: false,
+          },
+          locked: null,
+        };
+      }
+      return undefined;
+    });
+    const pane = client(`${paneId}-no-commit-command`, 1);
+    vi.mocked(pane.listCommands).mockResolvedValue([]);
+    vi.mocked(pane.getState).mockResolvedValue({
+      ...agentState("azure:gpt-test"),
+      cwd: `/work/${paneId}-no-commit-command`,
+      isGitRepo: true,
+      gitDirtyFileCount: 3,
+    });
+    render(<AgentPane client={pane} target={target} paneId={paneId} kind={kind} />);
+
+    const ship = await screen.findByRole("button", { name: "Commit 3 files" });
+    expect(ship.classList.contains("git-ship")).toBe(true);
+    expect(document.querySelector(".commit-key")).toBeNull();
+  });
+});

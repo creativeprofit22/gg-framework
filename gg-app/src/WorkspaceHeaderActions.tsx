@@ -236,8 +236,8 @@ export function TitleBarActions({
         ) : (
           <>
             {/* Local Fork: the one commit key runs the user's own /commit (their
-                rules decide grouping, checks and pushing); the ship key beside it
-                only appears for push, pull and blocked states. */}
+                rules decide grouping, checks and pushing); while it shows, the ship key
+                beside it only appears for push, pull and blocked states. */}
             {commitCommand && dirtyCount > 0 && (
               <button
                 type="button"

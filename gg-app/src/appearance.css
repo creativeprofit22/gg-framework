@@ -712,3 +712,17 @@
     border-color: CanvasText;
   }
 }
+
+/* Local Fork: when the OS asks for reduced motion, every animation and
+   transition finishes at once (UImaxxxing world-motion: nothing may move
+   without a reduced-motion switch). Nothing in the app waits on their end
+   events. The app's own motion setting (data-motion) still applies too. */
+@media (prefers-reduced-motion: reduce) {
+  *,
+  *::before,
+  *::after {
+    animation-duration: 0s !important;
+    animation-iteration-count: 1 !important;
+    transition-duration: 0s !important;
+  }
+}

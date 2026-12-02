@@ -147,6 +147,25 @@ describe("narrow-window layout contracts", () => {
     ).toBe("var(--panel)");
   });
 
+  it("gives each pane its own Feature map slot, beside a wide chat or over a narrow pane only", () => {
+    const side = '.workspace-pane-slot[data-map="side"]';
+    const cover = '.workspace-pane-slot[data-map="cover"] > .workspace-pane-map-host';
+    // Hidden until its pane opens a map.
+    expect(effectiveValue(appCss, ".workspace-pane-map-host", "display")).toBe("none");
+    // Beside: the chat flexes and the map keeps the width the pane measured for it.
+    expect(effectiveValue(appCss, side, "display")).toBe("flex");
+    expect(effectiveValue(appCss, `${side} > .workspace-pane-body`, "flex")).toBe("1 1 0");
+    expect(effectiveValue(appCss, `${side} > .workspace-pane-body`, "width")).toBe("auto");
+    expect(effectiveValue(appCss, `${side} > .workspace-pane-map-host`, "width")).toBe(
+      "var(--aside-w, 440px)",
+    );
+    expect(effectiveValue(appCss, `${side} > .workspace-pane-map-host`, "flex")).toBe("none");
+    // Over: inside its own pane (the slot clips it), never across the window.
+    expect(effectiveValue(appCss, cover, "position")).toBe("absolute");
+    expect(effectiveValue(appCss, cover, "inset")).toBe("0");
+    expect(effectiveValue(appCss, ".workspace-pane-slot", "overflow")).toBe("hidden");
+  });
+
   it("keeps the portaled model menu fixed above responsive footer clipping", () => {
     expect(appCss).toMatch(
       /\.model-menu\s*\{[\s\S]*?responsive footer overflow cannot clip[\s\S]*?position:\s*fixed;/,

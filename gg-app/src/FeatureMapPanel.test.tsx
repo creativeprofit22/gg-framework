@@ -129,6 +129,61 @@ describe("FeatureMapPanel", () => {
     expect(onClose).toHaveBeenCalledTimes(1);
   });
 
+  it("closes only the map of the pane in use when two panes cover their chat", () => {
+    const closeA = vi.fn();
+    const closeB = vi.fn();
+    render(
+      <>
+        <section className="workspace-pane-slot pane-focused">
+          <FeatureMapPanel map={map()} project="shop" overlay running={false} onClose={closeA} />
+        </section>
+        <section className="workspace-pane-slot">
+          <FeatureMapPanel map={map()} project="blog" overlay running={false} onClose={closeB} />
+        </section>
+      </>,
+    );
+    fireEvent.keyDown(document.body, { key: "Escape" });
+    expect(closeA).toHaveBeenCalledTimes(1);
+    expect(closeB).not.toHaveBeenCalled();
+    const [, mapB] = screen.getAllByRole("region", { name: "Feature map" });
+    fireEvent.keyDown(mapB, { key: "Escape" });
+    expect(closeB).toHaveBeenCalledTimes(1);
+    expect(closeA).toHaveBeenCalledTimes(1);
+  });
+
+  it("fits the map once it gets a size when it opened hidden", () => {
+    const observers: (() => void)[] = [];
+    vi.stubGlobal(
+      "ResizeObserver",
+      class {
+        constructor(cb: () => void) {
+          observers.push(cb);
+        }
+        observe(): void {}
+        disconnect(): void {}
+      },
+    );
+    let size = 0;
+    const width = vi
+      .spyOn(HTMLElement.prototype, "clientWidth", "get")
+      .mockImplementation(() => size);
+    const height = vi
+      .spyOn(HTMLElement.prototype, "clientHeight", "get")
+      .mockImplementation(() => size);
+    try {
+      panel(map());
+      const zoom = screen.getByTitle("Fit (0)");
+      expect(zoom.textContent).toBe("Fit");
+      size = 600;
+      for (const cb of observers) cb();
+      expect(zoom.textContent).toMatch(/^\d+%$/);
+    } finally {
+      width.mockRestore();
+      height.mockRestore();
+      vi.unstubAllGlobals();
+    }
+  });
+
   it("shows what GG does while it builds", () => {
     panel(
       map({

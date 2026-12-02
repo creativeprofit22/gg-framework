@@ -1,5 +1,13 @@
 /* eslint-disable react-hooks/refs -- The stable lifecycle dispatcher reads its ref only when a child invokes it outside render. */
-import { useCallback, useLayoutEffect, useRef, useState, type CSSProperties } from "react";
+import {
+  useCallback,
+  useEffect,
+  useLayoutEffect,
+  useMemo,
+  useRef,
+  useState,
+  type CSSProperties,
+} from "react";
 import { createPortal } from "react-dom";
 import {
   ArrowsOutCardinalIcon,
@@ -10,6 +18,7 @@ import {
 } from "./phosphor-icons";
 import { AgentPane, type AgentPaneProps, type PreviewHost } from "./AgentPane";
 import { PaneDropOverlay, PANE_DRAG_MIME } from "./PaneDropOverlay";
+import { paneMapLayout } from "./pane-map-layout";
 import { PRIMARY_PANE_ID } from "./pane-routing";
 import { PaneSwapButton } from "./PaneSwapButton";
 import {
@@ -77,6 +86,8 @@ export interface WorkspaceNodeProps {
     ratio: number,
   ) => void;
 }
+
+type MapReport = Parameters<PreviewHost["report"]>[0];
 
 function isPaneDragHandle(target: EventTarget | null): boolean {
   return target instanceof Element && target.closest(".pane-drag-handle") !== null;
@@ -185,6 +196,41 @@ function WorkspaceAgentLeaf({
   style: CSSProperties;
 }): React.ReactElement {
   const focused = focusedPaneId === paneId;
+  // Local Fork: every pane hosts its own Feature map, beside its chat or over it when narrow.
+  const slotRef = useRef<HTMLElement | null>(null);
+  const [mapHostEl, setMapHostEl] = useState<HTMLDivElement | null>(null);
+  const [mapState, setMapState] = useState<MapReport>(null);
+  const [mapCover, setMapCover] = useState(false);
+  const mapOpen = mapState?.open ?? false;
+  const mapWidth = mapState?.width ?? null;
+  const mapOnWidth = mapState?.onWidth;
+  const mapHost = useMemo<PreviewHost>(
+    () => ({ element: mapHostEl, overlay: mapCover, report: setMapState }),
+    [mapHostEl, mapCover],
+  );
+  // Sized here rather than in a render: a pane resize only sets the numbers.
+  useLayoutEffect(() => {
+    const slot = slotRef.current;
+    const host = mapHostEl;
+    if (!slot || !host || !mapOpen) return;
+    const measure = (): void => {
+      const { mode, width, min, max } = paneMapLayout(slot.clientWidth, mapWidth);
+      for (const el of [slot, host]) el.style.setProperty("--aside-w", `${width}px`);
+      Object.assign(host.dataset, { width: String(width), min: String(min), max: String(max) });
+      setMapCover(mode === "cover");
+    };
+    measure();
+    if (typeof ResizeObserver === "undefined") return;
+    const ro = new ResizeObserver(measure);
+    ro.observe(slot);
+    return () => ro.disconnect();
+  }, [mapHostEl, mapOpen, mapWidth]);
+  useEffect(() => {
+    if (!mapHostEl || !mapOnWidth) return;
+    const onWidth = (e: Event): void => mapOnWidth((e as CustomEvent<number>).detail);
+    mapHostEl.addEventListener("gg-aside-width", onWidth);
+    return () => mapHostEl.removeEventListener("gg-aside-width", onWidth);
+  }, [mapHostEl, mapOnWidth]);
   // The pane's session header hosts its controls when it has one; panes showing
   // Home or a picker keep them floating in the pane's top-right corner.
   const [chromeSlot, setChromeSlot] = useState<HTMLElement | null>(null);
@@ -222,12 +268,16 @@ function WorkspaceAgentLeaf({
     preserveWorkspaceFocus: swaps?.preserveFocus,
     paneChromeSlotRef: setChromeSlot,
     ...(paneId === PRIMARY_PANE_ID && previewHost ? { previewHost } : {}),
+    mapHost,
   };
 
   const registerHost = swaps?.registerHost;
   const registerButton = swaps?.registerButton;
   const hostRef = useCallback(
-    (el: HTMLElement | null) => registerHost?.(paneId, el),
+    (el: HTMLElement | null) => {
+      slotRef.current = el;
+      registerHost?.(paneId, el);
+    },
     [paneId, registerHost],
   );
   const buttonRef = useCallback(
@@ -381,6 +431,7 @@ function WorkspaceAgentLeaf({
       aria-label={`Conversation ${paneId}`}
       className={`workspace-pane-slot${focused ? " pane-focused" : ""}${chromeSlot ? " has-header-chrome" : ""}`}
       data-pane-id={paneId}
+      data-map={mapOpen ? (mapCover ? "cover" : "side") : undefined}
       id={`workspace-pane-${paneId}`}
       style={style}
       onPointerDownCapture={(event) => {
@@ -410,6 +461,7 @@ function WorkspaceAgentLeaf({
       <div className="workspace-pane-body">
         {renderPane ? renderPane(paneProps) : <AgentPane {...paneProps} />}
       </div>
+      <div className="workspace-pane-map-host" ref={setMapHostEl} />
     </section>
   );
 }

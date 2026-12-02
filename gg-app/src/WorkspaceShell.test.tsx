@@ -2,6 +2,8 @@
 
 import { act, cleanup, fireEvent, render, screen, waitFor } from "@testing-library/react";
 import { useEffect, useRef, useState } from "react";
+import { createPortal } from "react-dom";
+import { MAIN_MIN } from "./AppShell";
 import { afterEach, beforeEach, describe, expect, it, vi } from "vitest";
 import type { AgentPaneProps, PaneSnapshot } from "./AgentPane";
 import { clampWorkspaceSplitRatio, mergePaneSnapshot, WorkspaceShell } from "./WorkspaceShell";
@@ -988,6 +990,68 @@ describe("WorkspaceShell", () => {
     expect(
       document.querySelector('[data-pane-id="secondary"]')?.classList.contains("has-header-chrome"),
     ).toBe(false);
+  });
+
+  it("opens a Feature map inside each pane, so two maps on two projects share no slot", async () => {
+    saveTwoPaneLayout();
+    // A wide primary pane (map beside its chat) and a narrow secondary one (map over it).
+    const widths: Record<string, number> = { primary: 1200, secondary: 600 };
+    const clientWidth = vi
+      .spyOn(HTMLElement.prototype, "clientWidth", "get")
+      .mockImplementation(function (this: HTMLElement) {
+        return widths[this.dataset.paneId ?? ""] ?? 0;
+      });
+    function MapPane(props: AgentPaneProps): React.ReactElement {
+      const [open, setOpen] = useState(true);
+      const report = props.mapHost?.report;
+      useEffect(() => {
+        report?.({ open, width: null, onWidth: () => undefined });
+      }, [report, open]);
+      return (
+        <>
+          <button
+            type="button"
+            onClick={() => setOpen(false)}
+          >{`close ${props.paneId} map`}</button>
+          {open && props.mapHost?.element
+            ? createPortal(
+                <p data-testid={`map-${props.paneId}`}>{props.initialTarget?.cwd}</p>,
+                props.mapHost.element,
+              )
+            : null}
+          <FakePane {...props} />
+        </>
+      );
+    }
+    try {
+      render(<WorkspaceShell renderPane={(props) => <MapPane {...props} />} />);
+      const primaryMap = await screen.findByTestId("map-primary");
+      const secondaryMap = await screen.findByTestId("map-secondary");
+      const primary = document.querySelector<HTMLElement>('[data-pane-id="primary"]')!;
+      const secondary = document.querySelector<HTMLElement>('[data-pane-id="secondary"]')!;
+      // Each pane's map lives in that pane's own slot and shows its own project.
+      expect(primary.querySelector(".workspace-pane-map-host")?.contains(primaryMap)).toBe(true);
+      expect(secondary.querySelector(".workspace-pane-map-host")?.contains(secondaryMap)).toBe(
+        true,
+      );
+      expect(primaryMap.textContent).toBe("/one");
+      expect(secondaryMap.textContent).toBe("/two");
+      // The wide pane keeps a usable chat beside its map; the narrow one lays the map over itself.
+      await waitFor(() => expect(primary.dataset.map).toBe("side"));
+      const asideW = parseInt(primary.style.getPropertyValue("--aside-w"), 10);
+      expect(widths.primary - asideW).toBeGreaterThanOrEqual(MAIN_MIN);
+      expect(secondary.dataset.map).toBe("cover");
+      expect(secondary.querySelector<HTMLElement>(".workspace-pane-map-host")?.dataset.width).toBe(
+        "600",
+      );
+
+      fireEvent.click(screen.getByRole("button", { name: "close primary map" }));
+      await waitFor(() => expect(primary.dataset.map).toBeUndefined());
+      expect(secondary.dataset.map).toBe("cover");
+      expect(screen.getByTestId("map-secondary")).toBeTruthy();
+    } finally {
+      clientWidth.mockRestore();
+    }
   });
 
   it("offers rearrangement only when more than one pane is open", async () => {

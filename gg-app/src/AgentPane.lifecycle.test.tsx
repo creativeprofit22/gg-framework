@@ -3497,6 +3497,108 @@ describe("AgentPane lifecycle", () => {
     for (const call of auxReport.mock.calls) expect(call).toEqual([null]);
   });
 
+  it("gives an auxiliary pane its own Feature map, reading its own pane, and no live preview", async () => {
+    const mapSnapshot = {
+      state: "none",
+      reason: null,
+      checkedAt: "2026-12-02T00:00:00.000Z",
+      commit: null,
+      scanned: 0,
+      truncated: false,
+      features: [],
+      rules: [],
+      buildPrompt: "Build a feature map",
+    };
+    nativeMocks.invoke.mockImplementation(async (command) => {
+      if (command.startsWith("list_")) return [];
+      if (command === "agent_pane_status")
+        return { ready: true, error: null, generation: 3, sessionId: "pane-2-session" };
+      if (command === "agent_feature_map") return mapSnapshot;
+      return undefined;
+    });
+    const aux = client("pane-2", 3);
+    vi.mocked(aux.getState).mockResolvedValue({
+      ...agentState("m"),
+      cwd: "/blog",
+      sessionPath: "/aux",
+    });
+    const mapReport = vi.fn();
+    const mapElement = document.createElement("div");
+    document.body.appendChild(mapElement);
+    const previewReport = vi.fn();
+    const view = render(
+      <AgentPane
+        client={aux}
+        kind="auxiliary"
+        target={{ ...target, cwd: "/blog", sessionPath: "/aux" }}
+        previewHost={{ element: null, overlay: false, report: previewReport }}
+        mapHost={{ element: mapElement, overlay: false, report: mapReport }}
+      />,
+    );
+    const mapKey = await waitFor(() => {
+      const el = document.getElementById("map-key-pane-2");
+      expect(el).not.toBeNull();
+      return el!;
+    });
+    expect(document.getElementById("live-key")).toBeNull();
+    fireEvent.click(mapKey);
+    await waitFor(() =>
+      expect(mapReport).toHaveBeenLastCalledWith(expect.objectContaining({ open: true })),
+    );
+    await waitFor(() => expect(mapElement.querySelectorAll("section.fm")).toHaveLength(1));
+    await waitFor(() =>
+      expect(nativeMocks.invoke).toHaveBeenCalledWith("agent_feature_map", { paneId: "pane-2" }),
+    );
+    expect(nativeMocks.invoke).not.toHaveBeenCalledWith("agent_feature_map", {
+      paneId: "primary",
+    });
+    // The window's preview slot never shows an auxiliary pane's map.
+    for (const call of previewReport.mock.calls) expect(call).toEqual([null]);
+
+    fireEvent.click(within(mapElement).getByRole("button", { name: /Hide the feature map/ }));
+    await waitFor(() =>
+      expect(mapReport).toHaveBeenLastCalledWith(expect.objectContaining({ open: false })),
+    );
+    expect(mapElement.querySelector("section.fm")).toBeNull();
+    view.unmount();
+    expect(mapReport).toHaveBeenLastCalledWith(null);
+    mapElement.remove();
+  });
+
+  it("keeps the primary pane's map out of the window's preview slot", async () => {
+    nativeMocks.invoke.mockImplementation(async (command) =>
+      command.startsWith("list_") ? [] : undefined,
+    );
+    const pane = client("primary", 9);
+    vi.mocked(pane.getState).mockResolvedValue({ ...agentState("m"), sessionPath: "/session" });
+    const previewReport = vi.fn();
+    const mapReport = vi.fn();
+    const mapElement = document.createElement("div");
+    document.body.appendChild(mapElement);
+    const view = render(
+      <AgentPane
+        client={pane}
+        kind="primary"
+        target={target}
+        previewHost={{ element: null, overlay: false, report: previewReport }}
+        mapHost={{ element: mapElement, overlay: false, report: mapReport }}
+      />,
+    );
+    const mapKey = await waitFor(() => {
+      const el = document.getElementById("map-key-primary");
+      expect(el).not.toBeNull();
+      return el!;
+    });
+    expect(document.getElementById("live-key")).not.toBeNull();
+    fireEvent.click(mapKey);
+    await waitFor(() =>
+      expect(mapReport).toHaveBeenLastCalledWith(expect.objectContaining({ open: true })),
+    );
+    expect(previewReport).toHaveBeenLastCalledWith(expect.objectContaining({ open: false }));
+    view.unmount();
+    mapElement.remove();
+  });
+
   it("disposes each generation it owns across a target replacement", async () => {
     const pane = client("pane-1", 9);
     vi.mocked(pane.restore).mockResolvedValueOnce(10);

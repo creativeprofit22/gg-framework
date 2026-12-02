@@ -678,6 +678,8 @@ export interface AgentPaneProps {
   onGenerationChange?: (generation: number) => void;
   onLifecycleError?: (error: unknown) => void;
   previewHost?: PreviewHost;
+  /** Local Fork: this pane's own Feature map slot; overlay when the pane is too narrow for both. */
+  mapHost?: PreviewHost;
 }
 
 /** The pane's glow state as upstream's session status mark. */
@@ -872,6 +874,9 @@ export function AgentPane(props: AgentPaneProps): React.ReactElement {
   const previewHostRef = useRef(props.previewHost);
   previewHostRef.current = props.previewHost;
   useEffect(() => () => previewHostRef.current?.report(null), []);
+  const mapHostRef = useRef(props.mapHost);
+  mapHostRef.current = props.mapHost;
+  useEffect(() => () => mapHostRef.current?.report(null), []);
   const generatedClient = useMemo(() => createPaneAgentClient(paneId), [paneId]);
   const client = props.client ?? generatedClient;
   const ownsWindowGlobals = kind === "primary" && props.client === undefined;
@@ -3889,8 +3894,10 @@ export function AgentPane(props: AgentPaneProps): React.ReactElement {
           ),
     onStartDevServer: startDevServer,
   });
-  // The Feature map shares the preview's slot: one panel at a time. Its actions run in this pane.
-  const canFeatureMap = canLivePreview;
+  // Local Fork: every code pane with a project has its own Feature map, in its own slot (mapHost),
+  // reading its own session's project. Its actions run in this pane.
+  const canFeatureMap =
+    Boolean(props.mapHost) && livePreviewAvailable(workspaceMode, needsProject, state);
   const sendFromMap = useCallback(
     (prompt: string, label: string) => submitTextRef.current(prompt, label, { keepInput: true }),
     [],
@@ -3930,31 +3937,27 @@ export function AgentPane(props: AgentPaneProps): React.ReactElement {
     setPreviewOpen(false);
     setMapOpen(true);
   }, [setPreviewOpen, setMapOpen]);
+  const mapKeyId = `map-key-${paneId}`;
   const closeMap = useCallback(() => {
     setMapOpen(false);
-    requestAnimationFrame(() => document.getElementById("map-key")?.focus({ preventScroll: true }));
-  }, [setMapOpen]);
+    requestAnimationFrame(() => document.getElementById(mapKeyId)?.focus({ preventScroll: true }));
+  }, [setMapOpen, mapKeyId]);
   const previewOverlay = props.previewHost?.overlay ?? false;
   const reportPreview = props.previewHost?.report;
-  // Local Fork: the window's aside slot shows this pane's preview or its map, never both.
+  // Local Fork: the window's aside slot shows only the primary pane's live preview.
   useEffect(() => {
     reportPreview?.(
       canLivePreview
-        ? mapShown
-          ? { open: true, width: featureMap.width, onWidth: setMapWidth }
-          : { open: previewShown, width: appPreview.width, onWidth: setPreviewWidth }
+        ? { open: previewShown, width: appPreview.width, onWidth: setPreviewWidth }
         : null,
     );
-  }, [
-    reportPreview,
-    canLivePreview,
-    previewShown,
-    mapShown,
-    appPreview.width,
-    featureMap.width,
-    setPreviewWidth,
-    setMapWidth,
-  ]);
+  }, [reportPreview, canLivePreview, previewShown, appPreview.width, setPreviewWidth]);
+  const reportMap = props.mapHost?.report;
+  useEffect(() => {
+    reportMap?.(
+      canFeatureMap ? { open: mapShown, width: featureMap.width, onWidth: setMapWidth } : null,
+    );
+  }, [reportMap, canFeatureMap, mapShown, featureMap.width, setMapWidth]);
   // Another session or folder in this pane: the preview closes and the pick goes.
   const previewSessionKey = `${state?.cwd ?? ""}\n${state?.sessionPath ?? ""}`;
   const previewSessionKeyRef = useRef(previewSessionKey);
@@ -3987,31 +3990,35 @@ export function AgentPane(props: AgentPaneProps): React.ReactElement {
   const previewPortal =
     canLivePreview && previewElement
       ? createPortal(
-          mapShown ? (
-            <FeatureMapPanel
-              map={featureMap}
-              open={mapShown}
-              project={previewProject}
-              overlay={previewOverlay}
-              toolsHost={null}
-              mapKey={<MapKey open onToggle={closeMap} />}
-              running={running}
-              onClose={closeMap}
-            />
-          ) : (
-            <AppPreview
-              preview={appPreview}
-              project={previewProject}
-              overlay={previewOverlay}
-              toolsHost={null}
-              liveKey={
-                previewShown ? <LiveKey state={liveKeyState} open onToggle={closePreview} /> : null
-              }
-              onClose={closePreview}
-              onPick={pickIntoComposer}
-            />
-          ),
+          <AppPreview
+            preview={appPreview}
+            project={previewProject}
+            overlay={previewOverlay}
+            toolsHost={null}
+            liveKey={
+              previewShown ? <LiveKey state={liveKeyState} open onToggle={closePreview} /> : null
+            }
+            onClose={closePreview}
+            onPick={pickIntoComposer}
+          />,
           previewElement,
+        )
+      : null;
+  const mapElement = props.mapHost?.element ?? null;
+  const mapPortal =
+    mapShown && mapElement
+      ? createPortal(
+          <FeatureMapPanel
+            map={featureMap}
+            open
+            project={previewProject}
+            overlay={props.mapHost?.overlay ?? false}
+            toolsHost={null}
+            mapKey={<MapKey id={mapKeyId} open onToggle={closeMap} />}
+            running={running}
+            onClose={closeMap}
+          />,
+          mapElement,
         )
       : null;
 
@@ -5795,6 +5802,7 @@ export function AgentPane(props: AgentPaneProps): React.ReactElement {
               </div>
             )}
             {previewPortal}
+            {mapPortal}
             <TitleBarActions
               workspaceMode={workspaceMode}
               isGoal={Boolean(state?.goal)}
@@ -5853,7 +5861,12 @@ export function AgentPane(props: AgentPaneProps): React.ReactElement {
               }
               mapKey={
                 canFeatureMap
-                  ? { open: mapShown, onToggle: mapShown ? closeMap : openMap, inPanel: mapShown }
+                  ? {
+                      id: mapKeyId,
+                      open: mapShown,
+                      onToggle: mapShown ? closeMap : openMap,
+                      inPanel: mapShown,
+                    }
                   : undefined
               }
               onNewSession={() => setConfirmNewSession(true)}

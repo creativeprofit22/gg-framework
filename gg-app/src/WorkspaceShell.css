@@ -2081,10 +2081,47 @@
   overscroll-behavior: contain;
 }
 
-/* The focused pane portals its preview or Feature map into this host, which sits between
+/* The primary pane portals its live preview into this host, which sits between
    Studio's aside panel and the .pv; without its height the panel collapsed to its content. */
 .workspace-preview-host {
   height: 100%;
+}
+
+/* Every pane hosts its own Feature map. A wide pane puts it beside the chat (WorkspaceNode
+   sets --aside-w; the divider drags it); a narrow one lays it over that pane only, so the
+   other panes keep their width. */
+.workspace-pane-map-host {
+  display: none;
+}
+.workspace-pane-slot[data-map="side"] {
+  display: flex;
+}
+.workspace-pane-slot[data-map="side"] > .workspace-pane-body {
+  flex: 1 1 0;
+  width: auto;
+}
+.workspace-pane-slot[data-map="side"] > .workspace-pane-map-host {
+  position: relative;
+  display: block;
+  flex: none;
+  width: var(--aside-w, 440px);
+  height: 100%;
+}
+/* Over the chat, like the window's preview overlay: solid, under the pane's drag handle. */
+.workspace-pane-slot[data-map="cover"] > .workspace-pane-map-host {
+  position: absolute;
+  inset: 0;
+  z-index: 11;
+  display: block;
+  background: linear-gradient(var(--panel), var(--panel)), var(--glass-solid);
+}
+/* Stacked narrow panes fold to their header row: a map there would hide it. */
+@media (max-width: 639.98px) {
+  .workspace-grid:not([data-pane-count="1"], [data-pane-count="2"])
+    > .workspace-pane-slot:not(.pane-focused)
+    > .workspace-pane-map-host {
+    display: none;
+  }
 }
 .studio-win[data-layout="open"] .studio-aside-panel > .workspace-preview-host > .pv {
   border-radius: 12px;

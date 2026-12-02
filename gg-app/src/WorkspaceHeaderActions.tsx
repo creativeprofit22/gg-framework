@@ -55,19 +55,22 @@ export function LiveKey({
   );
 }
 
-/** Opens and closes the window's Feature map panel. */
+/** Opens and closes a pane's Feature map panel. */
 export function MapKey({
   open,
   onToggle,
+  id = "map-key",
 }: {
   open: boolean;
   onToggle: () => void;
+  /** Unique per pane: closing a map returns focus to that pane's own key. */
+  id?: string;
 }): React.ReactElement {
   const action = open ? "Hide the feature map" : "Show the feature map";
   return (
     <button
       type="button"
-      id="map-key"
+      id={id}
       className="key key-sm map-key"
       aria-expanded={open}
       aria-label={`Feature map. ${action}`}

@@ -952,8 +952,9 @@ export function PreviewDivider({
 }): React.ReactElement {
   const ref = useRef<HTMLDivElement>(null);
   const [now, setNow] = useState<{ value: number; min: number; max: number } | null>(null);
+  // The window's aside, or (Local Fork) a pane's own Feature map slot.
   const slotOf = (): HTMLElement | null =>
-    ref.current?.closest<HTMLElement>(".studio-aside") ?? null;
+    ref.current?.closest<HTMLElement>(".studio-aside, .workspace-pane-map-host") ?? null;
   const read = useCallback(() => {
     const slot = slotOf();
     if (!slot) return null;

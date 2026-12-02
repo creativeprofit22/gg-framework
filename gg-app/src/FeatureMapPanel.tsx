@@ -78,7 +78,15 @@ export function FeatureMapPanel({
   useEffect(() => {
     if (!open || !overlay) return;
     const onKey = (e: KeyboardEvent): void => {
-      if (e.key === "Escape" && !e.defaultPrevented) onClose();
+      if (e.key !== "Escape" || e.defaultPrevented) return;
+      // Local Fork: with a map in several panes, Esc closes only the one in the pane in use.
+      const pane = sectionRef.current?.closest(".workspace-pane-slot");
+      if (pane) {
+        const inPane = e.target instanceof Node && pane.contains(e.target);
+        const idle = e.target === document.body && pane.classList.contains("pane-focused");
+        if (!inPane && !idle) return;
+      }
+      onClose();
     };
     window.addEventListener("keydown", onKey);
     return () => window.removeEventListener("keydown", onKey);
@@ -243,6 +251,7 @@ function MapView({
   const view = useRef<View>({ x: 0, y: 0, z: 1 });
   const settle = useRef<ReturnType<typeof setTimeout> | null>(null);
   const frame = useRef(0);
+  const fitted = useRef(false);
 
   const apply = useCallback(() => {
     frame.current = 0;
@@ -293,6 +302,7 @@ function MapView({
         x: (stage.clientWidth - w * z) / 2,
         y: Math.max(12, (stage.clientHeight - h * z) / 2),
       };
+      fitted.current = true;
       moving(fly);
       apply();
     },
@@ -306,9 +316,12 @@ function MapView({
     const stage = stageRef.current;
     if (!stage || typeof ResizeObserver === "undefined") return;
     let first = true;
+    // The first report is the size it was fitted at, unless it opened hidden (a pane's map slot
+    // shows a frame after the map mounts): then it's the first size it can be fitted to.
     const ro = new ResizeObserver(() => {
-      if (first) first = false;
-      else fit(false);
+      const skip = first && fitted.current;
+      first = false;
+      if (!skip) fit(false);
     });
     ro.observe(stage);
     return () => ro.disconnect();

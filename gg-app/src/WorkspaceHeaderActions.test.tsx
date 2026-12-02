@@ -322,6 +322,11 @@ describe("Feature map keys", () => {
     expect(screen.queryByRole("button", { name: /Feature map/ })).toBeNull();
   });
 
+  it("gives each pane's Map key its own id", () => {
+    renderTitleBar({ mapKey: { open: false, onToggle: vi.fn(), id: "map-key-pane-2" } });
+    expect(screen.getByRole("button", { name: /Feature map/ }).id).toBe("map-key-pane-2");
+  });
+
   it("opens the map from the keypad in code windows", () => {
     const onOpenFeatureMap = vi.fn();
     renderMenu("code", false, { onOpenFeatureMap });

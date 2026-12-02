@@ -2,10 +2,10 @@
   "version": 1,
   "pack": {
     "id": "clockwork",
-    "version": "0.1.0"
+    "version": "0.2.0"
   },
   "source": {
-    "commit": "298b9a4e2eb703e1454b757ea6ac95cf83f001ba",
+    "commit": "9f0285a2588be03f322890aa3fdd10d0314db4d3",
     "dirty": false
   },
   "light": {
@@ -18,8 +18,8 @@
   "files": [
     {
       "path": "README.md",
-      "sha256": "60967a0cd1de80928eec78cbda4062551b294ac337488df8aa95d67faef33276",
-      "bytes": 6937,
+      "sha256": "12fb6d891ecc887c53430483de578ee08f0da9e51b22d224c7cd0352b116bad2",
+      "bytes": 14873,
       "from": "pack"
     },
     {
@@ -29,21 +29,99 @@
       "from": "pack"
     },
     {
+      "path": "code-tab.webp",
+      "sha256": "2a298c0e6887a1fc6229acbf9444f98900ee0cae6d0cd84711ada81fca5fa9d2",
+      "bytes": 4608,
+      "from": "pack"
+    },
+    {
+      "path": "context-gauge.webp",
+      "sha256": "ba5d1c79e9660b6aa430e8e177bb194e69fdd2373a4cc7cd7991dcbc08084401",
+      "bytes": 4890,
+      "from": "pack"
+    },
+    {
       "path": "core.css",
       "sha256": "b87a90ce2f6e2d73f6eabaf55e08d0c1c123820d968e4218d2459abd6c611a5f",
       "bytes": 4749,
       "from": "core-css"
     },
     {
+      "path": "cyan-gem.webp",
+      "sha256": "90aa7f1d8b87b14fed001caf1334d1ad122d41c05f3a09df67b5e75c9444ebf3",
+      "bytes": 1554,
+      "from": "pack"
+    },
+    {
+      "path": "escapement-dial.webp",
+      "sha256": "699249b3869972ebb1f04a89dc5e74c1bdd169454d8549102b2a17a050534d77",
+      "bytes": 5256,
+      "from": "pack"
+    },
+    {
+      "path": "filament-lamp.webp",
+      "sha256": "d78480e8176de44532e7ac375824d41705417cf34387c556040705ef70b280b9",
+      "bytes": 1844,
+      "from": "pack"
+    },
+    {
+      "path": "layout-knob.webp",
+      "sha256": "d513d380aa7610257d77b5ec2772c27ccb24c4f3a98b14c3917c330eee99ee38",
+      "bytes": 3336,
+      "from": "pack"
+    },
+    {
+      "path": "ledger-clasp.webp",
+      "sha256": "3047e1a1ae40c7bc9620e1157a4b40d736c6d97c403f8b4bc59fa67657f1bcf6",
+      "bytes": 3516,
+      "from": "pack"
+    },
+    {
+      "path": "lever-key.webp",
+      "sha256": "eb98061923f22caa900c7e5b594136ba3b2cb7eb69ad2e74a1d99e25c0678a8f",
+      "bytes": 4122,
+      "from": "pack"
+    },
+    {
+      "path": "medal.webp",
+      "sha256": "e3818acb05cc977be724386da4974b2778caed4698c255d43a413845266361b9",
+      "bytes": 7624,
+      "from": "pack"
+    },
+    {
       "path": "pack.json",
-      "sha256": "1cddcb12fbccb23cebdda718e12da04ff6ccb7e925c2fdc11ee41acb348fc1c1",
-      "bytes": 6961,
+      "sha256": "4ad1447f2f20f4edb4db5c1b13de603fd202c1a469dbc6f12057fc97ea43da4a",
+      "bytes": 120113,
+      "from": "pack"
+    },
+    {
+      "path": "rotary-lit.webp",
+      "sha256": "01a392d8b0573bdd81e09ef4da6b720198f15f2afff9113b2ac2a20cec7dde0e",
+      "bytes": 8352,
+      "from": "pack"
+    },
+    {
+      "path": "rotary-unlit.webp",
+      "sha256": "7ce9847fe107c791b47eba5f0a6b9b4584d6002f2f3922c61cbf8eac49c7b70b",
+      "bytes": 8258,
+      "from": "pack"
+    },
+    {
+      "path": "selector-off.webp",
+      "sha256": "615c5d2ee639b04092395816a5ca5efc49f337254542e5855390e0f155c64126",
+      "bytes": 3456,
+      "from": "pack"
+    },
+    {
+      "path": "selector-on.webp",
+      "sha256": "032838229d4a89720066776c2ae62ae940841eaa8e26fffbb68049201f631d93",
+      "bytes": 4198,
       "from": "pack"
     },
     {
       "path": "tokens.css",
-      "sha256": "13f50f9f635bbf16c492d5880db12c2cfb9790ea47f628447386b38ad760046a",
-      "bytes": 2540,
+      "sha256": "4ab3158b930e0924fc52943bce4d166d31a5b1fba7d33f14a94531866c507ce1",
+      "bytes": 12017,
       "from": "pack"
     }
   ]

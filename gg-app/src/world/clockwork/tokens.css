@@ -1,6 +1,8 @@
 /* Clockwork world pack: the study of a Victorian horologist, machined
    gunmetal and aged brass under one warm lamp at 12 o'clock. Load after
-   core.css. Version 0.1.0 ships one recipe, the window case.
+   core.css. Version 0.2.0 ships the window case and the part faces from
+   the part sheet: gauge, escapement dial, lever key, rotary switch, layout
+   knob, selector stop, filament lamp, cyan gem, medal, code tab and clasp.
 
    The case is a baked raster (pack.json `bake`): a 9-slice gunmetal frame
    from the clockwork part sheet's frame corner, its lower corners from a
@@ -68,6 +70,314 @@
 /* Nothing in the pack animates: no raster moves under reduced motion. */
 @media (prefers-reduced-motion: reduce) {
   .world-clockwork .clk-case::after {
+    transition: none;
+  }
+}
+
+/* Part faces (0.2.0). Every face is a baked raster from the part sheet,
+   relit under the pack light (azimuth 0), so each recipe declares
+   --world-bake-azimuth: 0. Size, spacing and layout are the project's;
+   each face is baked for the size in its comment and stays sharp at 2x.
+   Plates fill their box (100% 100%); keep the box at the face's aspect.
+   Under each plate a solid fallback shape in the face's sampled colour
+   (a hard-stop gradient sitting inside the silhouette, so it never shows
+   round the edge) stands in when the raster is missing. The selector stop
+   and code tab are 9-slice frames (border-image fill) under live text:
+   their solid fallback is the background colour behind the text. */
+.world-clockwork
+  :is(
+    .clk-gauge,
+    .clk-escapement,
+    .clk-lever,
+    .clk-rotary,
+    .clk-knob,
+    .clk-selector,
+    .clk-lamp,
+    .clk-gem,
+    .clk-medal,
+    .clk-code-tab,
+    .clk-clasp
+  ) {
+  --world-bake-azimuth: 0;
+}
+
+/* Context gauge, 40 x 40. */
+.world-clockwork .clk-gauge {
+  aspect-ratio: 1;
+  background:
+    url('context-gauge.webp') center / 100% 100% no-repeat,
+    radial-gradient(closest-side, #9f7b5b 97%, transparent 97.5%);
+}
+
+/* Escapement status dial, 44 x 44. */
+.world-clockwork .clk-escapement {
+  aspect-ratio: 1;
+  background:
+    url('escapement-dial.webp') center / 100% 100% no-repeat,
+    radial-gradient(closest-side, #3c2315 97%, transparent 97.5%);
+}
+
+/* Send lever key, 40 x 34: brass dome, gunmetal collar, two screw ears. */
+.world-clockwork .clk-lever {
+  aspect-ratio: 40 / 34;
+  background:
+    url('lever-key.webp') center / 100% 100% no-repeat,
+    radial-gradient(41% 48% at 50% 50%, #684628 99%, transparent 100%);
+}
+
+/* Mode rotary switch, 56 x 56: every lamp dark, or the top lamp lit with
+   clk-rotary-lit. */
+.world-clockwork .clk-rotary {
+  --clk-rotary-fallback: radial-gradient(closest-side, #543c29 97%, transparent 97.5%);
+  aspect-ratio: 1;
+  background:
+    url('rotary-unlit.webp') center / 100% 100% no-repeat,
+    var(--clk-rotary-fallback);
+}
+
+.world-clockwork .clk-rotary.clk-rotary-lit {
+  background-image: url('rotary-lit.webp'), var(--clk-rotary-fallback);
+}
+
+/* Layout knob, 28 x 28. */
+.world-clockwork .clk-knob {
+  aspect-ratio: 1;
+  background:
+    url('layout-knob.webp') center / 100% 100% no-repeat,
+    radial-gradient(closest-side, #5a422e 96.5%, transparent 97%);
+}
+
+/* Rail selector stop, 32 px tall, as wide as its label: a gunmetal plate
+   with round ends, its lamp in the fixed left end (28 px), the right end
+   16 px, the blank face between repeating along the label. Unselected the
+   lamp is dark glass; aria-selected="true" or clk-selector-selected lights
+   it. The label stays live text, clear of the lamp; the solid fallback is
+   the content box behind it, inside the plate. */
+.world-clockwork .clk-selector {
+  box-sizing: border-box;
+  block-size: 32px;
+  padding-block: 2px;
+  padding-inline: 32px 18px;
+  border-style: solid;
+  border-width: 0;
+  border-image-source: url('selector-off.webp');
+  border-image-slice: 27 36 27 63 fill;
+  border-image-width: 12px 16px 12px 28px;
+  border-image-repeat: round;
+  background-color: #4f3d2f;
+  background-clip: content-box;
+  color: #e9dcc4;
+  line-height: 28px;
+}
+
+.world-clockwork .clk-selector:is([aria-selected='true'], .clk-selector-selected) {
+  border-image-source: url('selector-on.webp');
+  background-color: #4c3c31;
+}
+
+.world-clockwork .clk-selector:focus-visible {
+  outline: 2px solid #e8a13c;
+  outline-offset: 2px;
+}
+
+/* Amber filament lamp, 12 x 16; the glow is CSS so it can follow state. */
+.world-clockwork .clk-lamp {
+  aspect-ratio: 12 / 16;
+  border-radius: 50% 50% 12% 12% / 40% 40% 8% 8%;
+  background:
+    url('filament-lamp.webp') center / 100% 100% no-repeat,
+    radial-gradient(40% 28% at 50% 33%, #744724 99%, transparent 100%),
+    linear-gradient(#744724, #744724) 50% 92% / 84% 30% no-repeat;
+  box-shadow: 0 0 6px 1px rgb(232 161 60 / 0.45);
+}
+
+/* Cyan working gem, 12 x 12; cool glow in CSS. */
+.world-clockwork .clk-gem {
+  aspect-ratio: 1;
+  border-radius: 50%;
+  background:
+    url('cyan-gem.webp') center / 100% 100% no-repeat,
+    radial-gradient(closest-side, #3d6658 95.5%, transparent 96%);
+  box-shadow: 0 0 6px 1px rgb(79 209 217 / 0.4);
+}
+
+/* Trophy medal, 40 x 54: brass disc on an oxblood ribbon. */
+.world-clockwork .clk-medal {
+  aspect-ratio: 40 / 54;
+  background:
+    url('medal.webp') center / 100% 100% no-repeat,
+    radial-gradient(47% 35% at 50% 63.5%, #764926 99%, transparent 100%),
+    linear-gradient(#6d251c, #6d251c) 50% 2% / 52% 13% no-repeat;
+}
+
+/* Code block file tab, 24 px tall, as wide as its file name: a low brass
+   lid with its screw (fixed, 48 px), a step up, then the raised tab that
+   repeats along the name and its rounded end (8 px). The name sits on the
+   raised tab in dark ink; the solid fallback is the content box behind it,
+   inside the tab. */
+.world-clockwork .clk-code-tab {
+  box-sizing: border-box;
+  block-size: 24px;
+  padding-block: 1px 0;
+  padding-inline: 47px 7px;
+  border-style: solid;
+  border-width: 0;
+  border-image-source: url('code-tab.webp');
+  border-image-slice: 24 24 24 144 fill;
+  border-image-width: 8px 8px 8px 48px;
+  border-image-repeat: round;
+  background-color: #cb8745;
+  background-clip: content-box;
+  color: #140d0a;
+  line-height: 23px;
+  /* 3 px of the fallback colour either side of the name. */
+  text-indent: 3px;
+}
+
+.world-clockwork .clk-code-tab::after {
+  content: '';
+  display: inline-block;
+  inline-size: 3px;
+}
+
+/* Logbook clasp, 48 x 20: oxblood strap and brass clasp plate. */
+.world-clockwork .clk-clasp {
+  aspect-ratio: 48 / 20;
+  background:
+    url('ledger-clasp.webp') center / 100% 100% no-repeat,
+    linear-gradient(#623a21, #623a21) 50% 52% / 97% 78% no-repeat;
+}
+
+/* Forced colours: faces and glows give way to system colours. Controls
+   keep a ButtonText ring, the selected stop turns Highlight, status marks
+   stay a CanvasText dot, emblems drop out. */
+@media (forced-colors: active) {
+  .world-clockwork :is(.clk-gauge, .clk-escapement, .clk-medal, .clk-clasp) {
+    background: none;
+  }
+
+  /* :is() takes its strongest branch, so these outrank the lit and
+     selected faces. */
+  .world-clockwork :is(.clk-lever, .clk-rotary, .clk-rotary.clk-rotary-lit, .clk-knob) {
+    background: ButtonFace;
+    border-radius: 50%;
+    outline: 1px solid ButtonText;
+  }
+
+  .world-clockwork :is(.clk-lamp, .clk-gem) {
+    background: CanvasText;
+    box-shadow: none;
+  }
+
+  .world-clockwork :is(.clk-selector, .clk-code-tab) {
+    border-image: none;
+    border-width: 1px;
+    border-color: CanvasText;
+    background: Canvas;
+    color: CanvasText;
+  }
+
+  .world-clockwork .clk-selector:is([aria-selected='true'], .clk-selector-selected) {
+    border-image: none;
+    background: Highlight;
+    color: HighlightText;
+    /* System colours only; no backplate behind the label. */
+    forced-color-adjust: none;
+  }
+}
+
+/* Print: no faces or glows; stops and tabs keep a thin rule round their
+   text, and a selected stop is set in bold. */
+@media print {
+  .world-clockwork
+    :is(
+      .clk-gauge,
+      .clk-escapement,
+      .clk-lever,
+      .clk-rotary,
+      .clk-rotary.clk-rotary-lit,
+      .clk-knob,
+      .clk-lamp,
+      .clk-gem,
+      .clk-medal,
+      .clk-clasp
+    ) {
+    background: none;
+    box-shadow: none;
+  }
+
+  .world-clockwork :is(.clk-selector, .clk-code-tab) {
+    border-image: none;
+    border-width: 1px;
+    border-color: #000;
+    background: none;
+    color: #000;
+  }
+
+  .world-clockwork .clk-selector:is([aria-selected='true'], .clk-selector-selected) {
+    border-image: none;
+    background: none;
+    font-weight: 700;
+  }
+}
+
+/* Reduced transparency: the baked faces give way to their solid fallback
+   shapes and colours; glows go. */
+@media (prefers-reduced-transparency: reduce) {
+  .world-clockwork .clk-gauge {
+    background-image: radial-gradient(closest-side, #9f7b5b 97%, transparent 97.5%);
+  }
+
+  .world-clockwork .clk-escapement {
+    background-image: radial-gradient(closest-side, #3c2315 97%, transparent 97.5%);
+  }
+
+  .world-clockwork .clk-lever {
+    background-image: radial-gradient(41% 48% at 50% 50%, #684628 99%, transparent 100%);
+  }
+
+  .world-clockwork .clk-rotary,
+  .world-clockwork .clk-rotary.clk-rotary-lit {
+    background-image: var(--clk-rotary-fallback);
+  }
+
+  .world-clockwork .clk-knob {
+    background-image: radial-gradient(closest-side, #5a422e 96.5%, transparent 97%);
+  }
+
+  .world-clockwork .clk-lamp {
+    background: #744724;
+    box-shadow: none;
+  }
+
+  .world-clockwork .clk-gem {
+    background: #3d6658;
+    box-shadow: none;
+  }
+
+  .world-clockwork .clk-medal {
+    background-image: radial-gradient(47% 35% at 50% 63.5%, #764926 99%, transparent 100%);
+  }
+
+  .world-clockwork .clk-clasp {
+    background-image: linear-gradient(#623a21, #623a21);
+  }
+
+  .world-clockwork
+    :is(
+      .clk-selector,
+      .clk-selector[aria-selected='true'],
+      .clk-selector.clk-selector-selected,
+      .clk-code-tab
+    ) {
+    border-image: none;
+    background-clip: border-box;
+  }
+}
+
+/* No part face animates: no raster moves under reduced motion. */
+@media (prefers-reduced-motion: reduce) {
+  .world-clockwork :is(.clk-selector, .clk-rotary, .clk-lever, .clk-knob) {
     transition: none;
   }
 }

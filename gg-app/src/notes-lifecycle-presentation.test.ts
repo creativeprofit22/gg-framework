@@ -2,6 +2,7 @@ import { describe, expect, it } from "vitest";
 import type { NotesPhase, NotesPhaseStatus } from "./notes-types";
 import {
   NOTES_PHASE_STATUS_PRESENTATION,
+  notesLifecycleStageNote,
   notesLifecyclePresentation,
   notesPhaseStatusLabel,
 } from "./notes-lifecycle-presentation";
@@ -105,5 +106,21 @@ describe("notesLifecyclePresentation", () => {
     });
 
     expect(notesLifecyclePresentation(reviewing).stage).toBe("Review");
+  });
+});
+
+describe("notesLifecycleStageNote", () => {
+  it.each([
+    ["not-started", null],
+    ["planning", null],
+    ["waiting-for-approval", null],
+    ["in-progress", null],
+    ["review", null],
+    ["done", null],
+    ["needs-attention", "Implementation"],
+    ["cancelled", "Implementation"],
+  ] as const)("shows %s with stage note %s", (status, note) => {
+    const presented = phase(status);
+    expect(notesLifecycleStageNote(notesLifecyclePresentation(presented), status)).toBe(note);
   });
 });

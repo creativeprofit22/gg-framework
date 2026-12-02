@@ -289,7 +289,9 @@ export function NotesTaskList({
       <div className="notes-task-list">
         {groups.open.length === 0 && (
           <p className="notes-empty">
-            {groups.completed.length === 0 ? "No active tasks." : "All tasks are done."}
+            {groups.completed.length === 0
+              ? "No tasks yet. Add the next thing to do above."
+              : "All tasks are done."}
           </p>
         )}
         {groups.open.map((task, index) => renderTaskRow(task, index))}

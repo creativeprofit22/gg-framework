@@ -45,6 +45,25 @@ export function notesLifecyclePresentation(phase: PresentablePhase): NotesLifecy
   };
 }
 
+// The stage each status already says on its own; showing it again beside the badge
+// reads as a second, conflicting status ("Not started · Planning").
+const STAGE_IMPLIED_BY_STATUS: Partial<Record<NotesPhaseStatus, NotesLifecycleStage>> = {
+  "not-started": "Planning",
+  planning: "Planning",
+  "waiting-for-approval": "Planning",
+  "in-progress": "Implementation",
+  review: "Review",
+  done: "Verification",
+};
+
+// The stage word worth showing beside the status badge, or null when the badge says it.
+export function notesLifecycleStageNote(
+  presentation: NotesLifecyclePresentation,
+  status: NotesPhaseStatus,
+): NotesLifecycleStage | null {
+  return STAGE_IMPLIED_BY_STATUS[status] === presentation.stage ? null : presentation.stage;
+}
+
 function lifecycleStage(phase: PresentablePhase): NotesLifecycleStage {
   if (phase.status === "done") return "Verification";
   if (phase.status === "review") return reviewStage(phase);

@@ -99,7 +99,7 @@ describe("Clockwork.css", () => {
     }
   });
 
-  it("is applied only by the Modal dialog shell", () => {
+  it("is applied only by the Modal dialog shell and the Notes logbook", () => {
     const src = new URL("./", import.meta.url);
     const files = readdirSync(src, { recursive: true, encoding: "utf8" }).filter((f) =>
       /\.tsx?$/.test(f),
@@ -108,7 +108,7 @@ describe("Clockwork.css", () => {
     const users = files.filter(
       (f) => !/\.test\.tsx?$/.test(f) && recipe.test(readFileSync(new URL(f, src), "utf8")),
     );
-    expect(users.map((f) => f.replace(/\\/g, "/"))).toEqual(["Modal.tsx"]);
+    expect(users.map((f) => f.replace(/\\/g, "/")).sort()).toEqual(["Modal.tsx", "NotesModal.tsx"]);
   });
 
   it("dresses dialogs as drawers without outranking each dialog's own sizing", () => {

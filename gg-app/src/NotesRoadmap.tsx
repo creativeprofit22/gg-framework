@@ -6,7 +6,11 @@ import {
   type RoadmapPhaseOrderRefusal,
   type RoadmapPhasePlacement,
 } from "@kenkaiiii/gg-core/roadmap-workflow";
-import { notesLifecyclePresentation, notesPhaseStatusLabel } from "./notes-lifecycle-presentation";
+import {
+  notesLifecycleStageNote,
+  notesLifecyclePresentation,
+  notesPhaseStatusLabel,
+} from "./notes-lifecycle-presentation";
 import { openReferenceUrl, type OpenReferenceUrl } from "./notes-open-source";
 import { referenceSourceLabel } from "./notes-reference";
 import {
@@ -14,8 +18,6 @@ import {
   groupNotesPhases,
   isActiveNotesPhase,
   isCompletedNotesPhase,
-  roadmapProgressLabel,
-  selectNotesRoadmapProgress,
 } from "./notes-status";
 import { NotesCompletedGroup } from "./NotesCompletedGroup";
 import { NotesPhaseStatusBadge, NotesSavedPromptIndicator } from "./NotesStatusBadge";
@@ -197,8 +199,6 @@ export function NotesRoadmap({
     () => [...phaseGroups.open, ...phaseGroups.completed],
     [phaseGroups],
   );
-  const progress = useMemo(() => selectNotesRoadmapProgress(phases), [phases]);
-  const progressLabel = roadmapProgressLabel(progress);
   const currentTime = useRoadmapCurrentTime(phases);
   const [showCreate, setShowCreate] = useState(false);
   const [title, setTitle] = useState("");
@@ -509,6 +509,7 @@ export function NotesRoadmap({
     const action = primaryAction(phase);
     const actionLabel = phaseActionLabel(phase, action);
     const lifecycle = notesLifecyclePresentation(phase);
+    const stageNote = notesLifecycleStageNote(lifecycle, phase.status);
     const attentionReason = visibleRoadmapAttentionReason(phase);
     const showHandle = reorderable && onReorderPhase !== undefined && phaseGroups.open.length > 1;
     const dropPosition =
@@ -614,7 +615,7 @@ export function NotesRoadmap({
 
           <div className="notes-roadmap-card-footer">
             <div className="notes-roadmap-meta">
-              <span>{lifecycle.stage}</span>
+              {stageNote && <span>{stageNote}</span>}
               <span>
                 {phase.referenceIds.length} {phase.referenceIds.length === 1 ? "ref" : "refs"}
               </span>
@@ -649,13 +650,8 @@ export function NotesRoadmap({
             Roadmap
           </h2>
           <p>{activePhaseCountLabel(visiblePhases.filter(isActiveNotesPhase).length)}</p>
-          {progressLabel !== null && (
-            <p className="notes-roadmap-progress">
-              <span>{progressLabel}</span>
-              <progress value={progress.done} max={progress.total} aria-label="Roadmap progress" />
-            </p>
-          )}
         </div>
+        {/* Hidden while the form is open, so Create phase and Cancel are its only ways out. */}
         <button
           ref={newPhaseButtonRef}
           type="button"
@@ -663,16 +659,11 @@ export function NotesRoadmap({
           className="notes-roadmap-new"
           aria-expanded={showCreate}
           aria-controls="notes-roadmap-create"
+          hidden={showCreate}
           disabled={actionDisabled || pendingPhaseId !== null}
-          onClick={() => {
-            if (showCreate) {
-              closeCreate();
-              return;
-            }
-            setShowCreate(true);
-          }}
+          onClick={() => setShowCreate(true)}
         >
-          {showCreate ? "Close" : "New phase"}
+          New phase
         </button>
       </div>
 
@@ -716,10 +707,10 @@ export function NotesRoadmap({
           </p>
         </div>
         <div className="notes-phase-form-actions">
-          <button type="submit" disabled={!title.trim()}>
+          <button type="submit" className="notes-btn-primary" disabled={!title.trim()}>
             Create phase
           </button>
-          <button type="button" onClick={closeCreate}>
+          <button type="button" className="notes-btn-quiet" onClick={closeCreate}>
             Cancel
           </button>
         </div>
@@ -803,12 +794,14 @@ export function NotesRoadmapArchive({
         <ul aria-label="Archived roadmap phases">
           {archivedPhases.map((phase) => {
             const lifecycle = notesLifecyclePresentation(phase);
+            const stageNote = notesLifecycleStageNote(lifecycle, phase.status);
             return (
               <li key={phase.id}>
                 <span>
                   <strong>{phase.title}</strong>
                   <small>
-                    {lifecycle.state} · {lifecycle.stage}
+                    {lifecycle.state}
+                    {stageNote ? ` · ${stageNote}` : ""}
                   </small>
                 </span>
                 <button

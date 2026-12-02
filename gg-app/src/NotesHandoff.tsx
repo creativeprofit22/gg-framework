@@ -5,6 +5,8 @@ interface Props {
   updatedAt: string | null;
   unread: boolean;
   visible: boolean;
+  // The visible section heading names the field, so it has exactly one label.
+  labelledBy: string;
   onChange(value: string): void;
   onPresented(text: string, updatedAt: string): void;
 }
@@ -14,6 +16,7 @@ export function NotesHandoff({
   updatedAt,
   unread,
   visible,
+  labelledBy,
   onChange,
   onPresented,
 }: Props): React.ReactElement {
@@ -39,11 +42,12 @@ export function NotesHandoff({
 
   return (
     <div className="notes-field">
-      <label htmlFor="notes-handoff">Handoff notes</label>
       <textarea
         ref={textareaRef}
         id="notes-handoff"
+        aria-labelledby={labelledBy}
         value={value}
+        placeholder="Where you stopped and what comes next"
         onChange={(event) => onChange(event.target.value)}
         spellCheck={true}
       />

@@ -1751,10 +1751,15 @@ describe("ProjectNotes", () => {
     expect(panel?.parentElement).toBe(workspace);
     expect(card?.contains(panel)).toBe(false);
     expect(panel?.querySelector(".notes-phase-detail")).not.toBeNull();
-    // Without a next-phase card, the selected detail's action is the one Primary.
+    // Without a next-phase card, the selected detail's action is the one visible Primary
+    // (the closed create form's Create phase is hidden).
     const detailAction = panel?.querySelector(".notes-phase-detail-heading .notes-roadmap-primary");
     expect(detailAction?.classList.contains("notes-btn-primary")).toBe(true);
-    expect(globalThis.document.querySelectorAll(".notes-btn-primary")).toHaveLength(1);
+    expect(
+      [...globalThis.document.querySelectorAll(".notes-btn-primary")].filter(
+        (button) => button.closest("[hidden]") === null,
+      ),
+    ).toHaveLength(1);
     // Exactly one title, and the criteria remain reachable in detail.
     expect(
       globalThis.document.querySelectorAll(`[id="notes-phase-detail-${alpha.id}"]`),
@@ -2029,7 +2034,7 @@ describe("ProjectNotes", () => {
 
     const overview = screen.getByRole("tab", { name: "Overview" });
     const close = screen.getByRole("button", { name: "Close" });
-    const lastVisibleControl = screen.getByLabelText("Handoff notes");
+    const lastVisibleControl = screen.getByLabelText("Handoff");
     expect(screen.getAllByRole("tabpanel", { hidden: true })).toHaveLength(4);
     expect(document.activeElement).toBe(overview);
 
@@ -2088,16 +2093,10 @@ describe("ProjectNotes", () => {
 
     fireEvent.click(await screen.findByRole("button", { name: "Notes" }));
 
-    const summary = screen.getByLabelText("Roadmap summary");
-    expect(summary.textContent).toContain("2 active phases");
-    expect(summary.textContent).toContain("1 active reminder");
-    expect(screen.getByRole("tab", { name: "Roadmap" }).textContent).toBe("Roadmap2");
-    expect(
-      screen
-        .getByRole("tab", { name: "Roadmap" })
-        .querySelector(".notes-tab-count")
-        ?.getAttribute("title"),
-    ).toBe("2 active phases");
+    // Overview carries no Roadmap summary and the tab no count badge: the Roadmap's own
+    // heading line owns the active count, and the header owns progress.
+    expect(screen.queryByLabelText("Roadmap summary")).toBeNull();
+    expect(screen.getByRole("tab", { name: "Roadmap" }).textContent).toBe("Roadmap");
     await selectNotesTab("Roadmap");
     expect(
       globalThis.document.getElementById("notes-roadmap-heading")?.nextElementSibling?.textContent,
@@ -3587,12 +3586,12 @@ describe("ProjectNotes", () => {
     await selectNotesTab("Roadmap");
     expandCompletedPhases();
     const expectedRows = [
-      ["Not started phase", "Not started", "Planning", "Start"],
-      ["Planning phase", "Planning", "Planning", "Start"],
-      ["Waiting phase", "Needs approval", "Planning", "Resume"],
-      ["Progress phase", "In progress", "Implementation", "Resume"],
-      ["Review phase", "In review", "Review", "Review"],
-      ["Done phase", "Done", "Verification", "Review"],
+      ["Not started phase", "Not started", null, "Start"],
+      ["Planning phase", "Planning", null, "Start"],
+      ["Waiting phase", "Needs approval", null, "Resume"],
+      ["Progress phase", "In progress", null, "Resume"],
+      ["Review phase", "In review", null, "Review"],
+      ["Done phase", "Done", null, "Review"],
       ["Attention phase", "Needs attention", "Implementation", "Retry"],
       ["Bound attention phase", "Needs attention", "Implementation", "Retry"],
       ["Cancelled phase", "Cancelled", "Implementation", "Retry"],
@@ -3601,7 +3600,13 @@ describe("ProjectNotes", () => {
     for (const [title, state, stage, action] of expectedRows) {
       const button = screen.getByRole("button", { name: `${action} phase: ${title}` });
       expect(button.closest("li")?.textContent).toContain(state);
-      expect(button.closest("li")?.textContent).toContain(stage);
+      // The stage word shows only when the status badge doesn't already say it.
+      const meta = button.closest("li")?.querySelector(".notes-roadmap-meta")?.textContent ?? "";
+      if (stage === null) {
+        expect(meta, title).not.toMatch(/Planning|Implementation|Review|Verification/);
+      } else {
+        expect(meta, title).toContain(stage);
+      }
     }
 
     fireEvent.click(screen.getByRole("button", { name: "Inspect phase: Attention phase" }));
@@ -5307,7 +5312,7 @@ describe("ProjectNotes", () => {
     expect(screen.queryByRole("button", { name: "Task actions: Pasted edit" })).toBeNull();
   });
 
-  it("labels the add field once and keeps Current focus to one wrapping line", async () => {
+  it("labels the add field once and keeps Today’s focus to one wrapping line", async () => {
     const cwd = "/work/task-add-copy";
     const client = new FakeProjectNotesClient(cwd);
     client.seed(cwd, notes("reference", 1));
@@ -5327,7 +5332,7 @@ describe("ProjectNotes", () => {
       expect(client.snapshots.get(canonicalProjectKey(cwd))?.document.tasks).toHaveLength(2),
     );
 
-    const focus = screen.getByLabelText("Current focus") as HTMLTextAreaElement;
+    const focus = screen.getByLabelText("Today’s focus") as HTMLTextAreaElement;
     expect(focus.tagName).toBe("TEXTAREA");
     expect(fireEvent.keyDown(focus, { key: "Enter" })).toBe(false);
     fireEvent.change(focus, { target: { value: "Ship the menu\nthen the probes" } });
@@ -5354,8 +5359,10 @@ describe("ProjectNotes", () => {
 
     fireEvent.click(await screen.findByRole("button", { name: "Notes" }));
     await selectNotesTab("Roadmap");
+    // One progress indicator, in the dialog header, on every tab.
+    expect(screen.getAllByRole("progressbar")).toHaveLength(1);
     const bar = screen.getByLabelText("Roadmap progress") as HTMLProgressElement;
-    expect(bar.closest("p")?.textContent).toBe("1 of 3 phases done");
+    expect(bar.closest(".notes-modal-progress")?.textContent).toBe("1 of 3 phases done");
     expect(bar.value).toBe(1);
     expect(bar.max).toBe(3);
 
@@ -5365,9 +5372,9 @@ describe("ProjectNotes", () => {
     );
     act(() => client.publish(cwd, allDone, 2));
     await waitFor(() =>
-      expect(screen.getByLabelText("Roadmap progress").closest("p")?.textContent).toBe(
-        "3 of 3 phases done",
-      ),
+      expect(
+        screen.getByLabelText("Roadmap progress").closest(".notes-modal-progress")?.textContent,
+      ).toBe("3 of 3 phases done"),
     );
     expect(screen.getByText("All phases are done")).toBeTruthy();
     expect(screen.queryByRole("list", { name: "Roadmap phases" })).toBeNull();
@@ -5410,7 +5417,7 @@ describe("ProjectNotes", () => {
     render(<ProjectNotes cwd={cwd} client={client} />);
 
     fireEvent.click(await screen.findByRole("button", { name: "Notes, 2 unfinished tasks" }));
-    expect((screen.getByLabelText("Current focus") as HTMLTextAreaElement).value).toBe(
+    expect((screen.getByLabelText("Today’s focus") as HTMLTextAreaElement).value).toBe(
       "Focus sidecar reference",
     );
     await selectNotesTab("Reference");
@@ -5434,11 +5441,11 @@ describe("ProjectNotes", () => {
     render(<ProjectNotes cwd={cwd} client={client} />);
 
     fireEvent.click(await screen.findByRole("button", { name: "Notes, 1 unfinished task" }));
-    fireEvent.change(screen.getByLabelText("Current focus"), {
+    fireEvent.change(screen.getByLabelText("Today’s focus"), {
       target: { value: "Finish the port" },
     });
     fireEvent.click(screen.getByRole("checkbox", { name: "Complete task: Task 1" }));
-    fireEvent.change(screen.getByLabelText("Handoff notes"), {
+    fireEvent.change(screen.getByLabelText("Handoff"), {
       target: { value: "Review the uncommitted diff" },
     });
 
@@ -5472,7 +5479,7 @@ describe("ProjectNotes", () => {
     expect(screen.getByRole("tab", { name: "Overview" }).getAttribute("aria-selected")).toBe(
       "true",
     );
-    expect((screen.getByLabelText("Current focus") as HTMLTextAreaElement).value).toBe(
+    expect((screen.getByLabelText("Today’s focus") as HTMLTextAreaElement).value).toBe(
       "Focus project B",
     );
     await selectNotesTab("Reference");
@@ -5629,5 +5636,104 @@ describe("ProjectNotes", () => {
     expect(client.snapshots.get(canonicalProjectKey(cwd))?.document.reference).toBe(
       "saved reference",
     );
+  });
+});
+
+describe("Notes logbook (CLOCK-6)", () => {
+  it("keeps one way out of the dialog and of each create form", async () => {
+    const cwd = "/work/logbook-exits";
+    const client = new FakeProjectNotesClient(cwd);
+    client.seed(cwd, notes("reference"));
+    render(<ProjectNotes cwd={cwd} client={client} />);
+
+    fireEvent.click(await screen.findByRole("button", { name: "Notes" }));
+    // The live dialog (DeferredNotesModal) carries the logbook class its dark styles key on.
+    expect(screen.getByRole("dialog", { name: "Your notes" }).classList).toContain("notes-logbook");
+    expect(screen.getAllByRole("button", { name: "Close" })).toHaveLength(1);
+
+    await selectNotesTab("Roadmap");
+    fireEvent.click(screen.getByRole("button", { name: "New phase" }));
+    // While creating, the toggle steps aside: Create phase and Cancel are the form's exits.
+    expect(screen.queryByRole("button", { name: "New phase" })).toBeNull();
+    expect(screen.getAllByRole("button", { name: "Close" })).toHaveLength(1);
+    expect(screen.getAllByRole("button", { name: "Cancel" })).toHaveLength(1);
+    const create = screen.getByRole("button", { name: "Create phase" });
+    const cancel = screen.getByRole("button", { name: "Cancel" });
+    expect(create.classList.contains("notes-btn-primary")).toBe(true);
+    expect(cancel.classList.contains("notes-btn-quiet")).toBe(true);
+    fireEvent.click(cancel);
+    const newPhase = screen.getByRole("button", { name: "New phase" });
+    expect(document.activeElement).toBe(newPhase);
+    expect(screen.queryByRole("button", { name: "Create phase" })).toBeNull();
+
+    await selectNotesTab("Reference");
+    fireEvent.click(screen.getByRole("button", { name: "New reference" }));
+    expect(screen.queryByRole("button", { name: "New reference" })).toBeNull();
+    expect(screen.getAllByRole("button", { name: "Close" })).toHaveLength(1);
+    expect(screen.getAllByRole("button", { name: "Cancel" })).toHaveLength(1);
+    expect(
+      screen
+        .getByRole("button", { name: "Create reference" })
+        .classList.contains("notes-btn-primary"),
+    ).toBe(true);
+    expect(
+      screen.getByRole("button", { name: "Cancel" }).classList.contains("notes-btn-quiet"),
+    ).toBe(true);
+    fireEvent.click(screen.getByRole("button", { name: "Cancel" }));
+    expect(screen.getByRole("button", { name: "New reference" })).toBeTruthy();
+  });
+
+  it("shows Roadmap progress once, in the header, with no summary or tab badge", async () => {
+    const cwd = "/work/logbook-progress";
+    const client = new FakeProjectNotesClient(cwd);
+    const document = notes("reference");
+    document.phases = [phase("first", "done"), phase("second", "in-progress", true)].map(
+      (item, order) => ({ ...item, order }),
+    );
+    client.seed(cwd, document);
+    render(<ProjectNotes cwd={cwd} client={client} />);
+
+    fireEvent.click(await screen.findByRole("button", { name: /^Notes/ }));
+    for (const tab of ["Overview", "Roadmap", "Reference", "Archive"] as const) {
+      await selectNotesTab(tab);
+      const bars = screen.getAllByRole("progressbar");
+      expect(bars, tab).toHaveLength(1);
+      expect(bars[0]!.closest(".modal-head")).not.toBeNull();
+      expect(screen.getAllByText(/phases? done/), tab).toHaveLength(1);
+    }
+    expect(screen.queryByLabelText("Roadmap summary")).toBeNull();
+    expect(screen.getByRole("tab", { name: "Roadmap" }).textContent).toBe("Roadmap");
+  });
+
+  it("announces healthy project storage without a visible banner", async () => {
+    const cwd = "/work/logbook-storage";
+    const client = new FakeProjectNotesClient(cwd);
+    client.seed(cwd, notes("reference"));
+    render(<ProjectNotes cwd={cwd} client={client} />);
+
+    fireEvent.click(await screen.findByRole("button", { name: "Notes" }));
+    const status = await screen.findByLabelText("Notes storage status");
+    expect(status.getAttribute("role")).toBe("status");
+    expect(status.classList.contains("sr-only")).toBe(true);
+    expect(status.textContent).toBe("Notes are saved in this project");
+    expect(screen.queryByText("Project storage")).toBeNull();
+    expect(screen.queryByText(/authoritative/)).toBeNull();
+  });
+
+  it("names Today’s focus and Handoff once each, by their headings", async () => {
+    const cwd = "/work/logbook-labels";
+    const client = new FakeProjectNotesClient(cwd);
+    client.seed(cwd, notes("reference"));
+    render(<ProjectNotes cwd={cwd} client={client} />);
+
+    fireEvent.click(await screen.findByRole("button", { name: "Notes" }));
+    const focus = screen.getByLabelText("Today’s focus");
+    const handoff = screen.getByLabelText("Handoff");
+    expect(focus.getAttribute("aria-labelledby")).toBe("notes-focus-heading");
+    expect(handoff.getAttribute("aria-labelledby")).toBe("notes-handoff-heading");
+    expect(screen.queryByText("Current focus")).toBeNull();
+    expect(screen.queryByText("Handoff notes")).toBeNull();
+    expect(screen.queryByRole("heading", { name: "Now" })).toBeNull();
+    expect(screen.getAllByText("Handoff")).toHaveLength(1);
   });
 });

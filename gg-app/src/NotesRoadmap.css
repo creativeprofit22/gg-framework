@@ -67,7 +67,11 @@
   font-weight: var(--font-weight-strong);
   overflow-wrap: anywhere;
 }
+/* Words then bar, kept together: the one Roadmap progress indicator in Notes. */
 .notes-modal-progress {
+  display: inline-flex;
+  align-items: center;
+  gap: var(--space-4);
   font-variant-numeric: tabular-nums;
   white-space: nowrap;
 }
@@ -91,6 +95,20 @@
   width: min(100%, var(--notes-content-width));
   margin-inline: auto;
   padding: 0 var(--space-12) var(--space-7);
+}
+/* Healthy storage is announced to screen readers only, so it takes no room. */
+.notes-shell-status:has(> .notes-persistence-project) {
+  padding: 0;
+}
+/* The logbook cover, spine, clasp and today's two columns are drawn only in the
+   dark theme (Clockwork.css). Elsewhere they leave the layout exactly as before. */
+.notes-logbook-cover,
+.notes-today-main {
+  display: contents;
+}
+.notes-logbook-spine,
+.notes-logbook-clasp {
+  display: none;
 }
 .notes-tabs-scroll {
   flex: 0 0 auto;
@@ -138,11 +156,6 @@
   color: var(--text);
   font-weight: var(--font-weight-strong);
 }
-.notes-tab-count {
-  color: var(--text-secondary);
-  font-variant-numeric: tabular-nums;
-  font-weight: var(--font-weight-strong);
-}
 .notes-panels {
   flex: 1 1 auto;
   min-width: 0;
@@ -172,26 +185,6 @@
   margin-inline: auto;
   gap: var(--space-7);
   padding: var(--space-9) var(--space-12) var(--space-12);
-}
-.notes-roadmap-summary {
-  display: flex;
-  flex-wrap: wrap;
-  align-items: baseline;
-  gap: var(--space-3) var(--space-9);
-  border: 1px solid var(--border);
-  border-radius: var(--radius-card);
-  background: var(--surface-1);
-  padding: 9px var(--space-6);
-  color: var(--text-secondary);
-  font-size: var(--fs-base);
-  line-height: var(--line-height-sm);
-}
-.notes-roadmap-summary strong {
-  color: var(--text);
-  font-weight: var(--font-weight-strong);
-}
-.notes-roadmap-summary span {
-  font-variant-numeric: tabular-nums;
 }
 .notes-roadmap-section {
   padding: 0;
@@ -1530,6 +1523,35 @@ button.notes-btn-quiet.notes-btn-danger:is(:hover, :focus-visible):not(:disabled
   cursor: wait;
   opacity: 0.55;
 }
+/* The reference form's own button rules load after the shared tiers; restate them
+   so Create reference / Save changes stays Primary and Cancel stays Quiet. */
+.notes-reference-form-actions button.notes-btn-primary {
+  border-color: transparent;
+  background: var(--primary);
+  color: var(--on-primary);
+  box-shadow: none;
+}
+.notes-reference-form-actions button.notes-btn-primary:hover:not(:disabled) {
+  filter: none;
+  background: var(--primary-hi);
+  color: var(--on-primary);
+}
+.notes-reference-form-actions button.notes-btn-quiet {
+  border-color: transparent;
+  background: transparent;
+  color: var(--text-secondary);
+  box-shadow: none;
+}
+.notes-reference-form-actions button.notes-btn-quiet:is(:hover:not(:disabled), :focus-visible) {
+  border-color: var(--border-strong);
+  background: var(--gloss-neutral);
+  color: var(--text);
+  box-shadow: var(--gloss-shadow-neutral);
+}
+.notes-reference-form-actions button:disabled {
+  cursor: default;
+  opacity: 0.4;
+}
 .notes-reference-form {
   display: grid;
   min-width: 0;
@@ -2671,15 +2693,8 @@ button.notes-btn-quiet.notes-btn-danger:is(:hover, :focus-visible):not(:disabled
 .notes-disclosure-region.notes-task-list {
   margin-top: var(--space-4);
 }
-/* Roadmap progress: the label carries the value; the bar is a glanceable echo of it. */
-.notes-roadmap-toolbar .notes-roadmap-progress {
-  display: flex;
-  flex-wrap: wrap;
-  align-items: center;
-  gap: var(--space-2) var(--space-4);
-  margin-top: var(--space-2);
-}
-.notes-roadmap-progress progress {
+/* Roadmap progress (header): the label carries the value; the bar is a glanceable echo of it. */
+.notes-modal-progress progress {
   appearance: none;
   width: 96px;
   height: 6px;
@@ -2689,16 +2704,16 @@ button.notes-btn-quiet.notes-btn-danger:is(:hover, :focus-visible):not(:disabled
   box-shadow: inset 0 0 0 1px var(--border-strong);
   overflow: hidden;
 }
-.notes-roadmap-progress progress::-webkit-progress-bar {
+.notes-modal-progress progress::-webkit-progress-bar {
   border-radius: var(--radius-pill);
   background: var(--surface-3);
   box-shadow: inset 0 0 0 1px var(--border-strong);
 }
-.notes-roadmap-progress progress::-webkit-progress-value {
+.notes-modal-progress progress::-webkit-progress-value {
   border-radius: var(--radius-pill);
   background: var(--success);
 }
-.notes-roadmap-progress progress::-moz-progress-bar {
+.notes-modal-progress progress::-moz-progress-bar {
   border-radius: var(--radius-pill);
   background: var(--success);
 }
@@ -2730,14 +2745,14 @@ button.notes-btn-quiet.notes-btn-danger:is(:hover, :focus-visible):not(:disabled
   .notes-task-check input::after {
     border-color: HighlightText;
   }
-  .notes-roadmap-progress progress {
+  .notes-modal-progress progress {
     border: 1px solid CanvasText;
     box-shadow: none;
   }
-  .notes-roadmap-progress progress::-webkit-progress-value {
+  .notes-modal-progress progress::-webkit-progress-value {
     background: Highlight;
   }
-  .notes-roadmap-progress progress::-moz-progress-bar {
+  .notes-modal-progress progress::-moz-progress-bar {
     background: Highlight;
   }
 }

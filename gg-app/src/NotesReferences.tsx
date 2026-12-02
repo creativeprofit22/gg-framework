@@ -276,18 +276,16 @@ export function NotesReferences({
           <h3 id="notes-structured-references-heading">Structured references</h3>
           <p>{references.length === 1 ? "1 reference" : `${references.length} references`}</p>
         </div>
+        {/* Hidden while creating, so Create reference and Cancel are the form's only ways out. */}
         <button
           ref={newButtonRef}
           type="button"
           className="notes-reference-new"
           aria-expanded={formMode?.kind === "create"}
-          aria-controls={formMode?.kind === "create" ? "notes-reference-form" : undefined}
-          onClick={() => {
-            if (formMode?.kind === "create") closeForm();
-            else startCreate();
-          }}
+          hidden={formMode?.kind === "create"}
+          onClick={startCreate}
         >
-          {formMode?.kind === "create" ? "Close" : "New reference"}
+          New reference
         </button>
       </div>
 
@@ -671,10 +669,10 @@ function ReferenceForm({
       )}
 
       <div className="notes-reference-form-actions">
-        <button type="submit" disabled={pending}>
+        <button type="submit" className="notes-btn-primary" disabled={pending}>
           {pending ? "Saving…" : mode === "create" ? "Create reference" : "Save changes"}
         </button>
-        <button type="button" disabled={pending} onClick={onCancel}>
+        <button type="button" className="notes-btn-quiet" disabled={pending} onClick={onCancel}>
           Cancel
         </button>
       </div>

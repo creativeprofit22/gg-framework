@@ -63,12 +63,19 @@ describe("notesModalDescription", () => {
     expect(screen.getByText("gg-framework").getAttribute("title")).toBe("/work/gg-framework");
     expect(screen.getByText("·", { exact: false }).getAttribute("aria-hidden")).toBe("true");
     expect(screen.getByRole("heading", { name: "Your notes" })).toBeTruthy();
+    // The header owns the one Roadmap progress bar; it echoes the words.
+    const bar = screen.getByRole("progressbar", {
+      name: "Roadmap progress",
+    }) as HTMLProgressElement;
+    expect(bar.value).toBe(1);
+    expect(bar.max).toBe(2);
   });
 
   it("omits progress when no phase counts toward it", () => {
     const dialog = renderHeader("/work/empty", []);
     expect(description(dialog)).toBe("Project: empty");
     expect(screen.queryByText("·", { exact: false })).toBeNull();
+    expect(screen.queryByRole("progressbar")).toBeNull();
   });
 
   it("shows progress alone without a project and falls back to the plain header with neither", () => {

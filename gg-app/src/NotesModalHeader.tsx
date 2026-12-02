@@ -4,7 +4,8 @@ import { basename } from "./tool-format";
 
 /**
  * Supporting header line for the Notes modal: which project, and how far along
- * its Roadmap is. Progress comes only from the shared selector (one linear pass).
+ * its Roadmap is. Progress comes only from the shared selector (one linear pass),
+ * and its bar is the only Roadmap progress bar in Notes.
  * The folder name is never truncated (it wraps), so the visible text and the
  * dialog's accessible description both carry the full name; the full path is
  * the tooltip. Returns null when there is nothing to say, so Modal keeps its
@@ -14,7 +15,8 @@ export function notesModalDescription(
   projectPath: string | null,
   phases: readonly NotesPhase[],
 ): React.ReactElement | null {
-  const progress = roadmapProgressLabel(selectNotesRoadmapProgress(phases));
+  const counts = selectNotesRoadmapProgress(phases);
+  const progress = roadmapProgressLabel(counts);
   const projectName = projectPath ? basename(projectPath) : "";
   if (!projectName && !progress) return null;
   return (
@@ -34,7 +36,13 @@ export function notesModalDescription(
           {"\u00a0· "}
         </span>
       ) : null}
-      {progress ? <span className="notes-modal-progress">{progress}</span> : null}
+      {progress ? (
+        // The one Roadmap progress indicator in Notes: the words carry the value, the bar echoes it.
+        <span className="notes-modal-progress">
+          {progress}
+          <progress value={counts.done} max={counts.total} aria-label="Roadmap progress" />
+        </span>
+      ) : null}
     </span>
   );
 }

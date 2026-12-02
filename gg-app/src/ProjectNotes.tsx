@@ -1,15 +1,13 @@
 import { canonicalProjectKey, isNotesPhasePresent } from "@kenkaiiii/gg-core/project-notes";
 import { forwardRef, useEffect, useId, useImperativeHandle, useRef, useState } from "react";
 import { createPortal } from "react-dom";
-import { DatabaseIcon, HardDrivesIcon, WarningCircleIcon, WarningIcon } from "./phosphor-icons";
+import { HardDrivesIcon, WarningCircleIcon, WarningIcon } from "./phosphor-icons";
 import { DeferredNotesModal } from "./DeferredNotesModal";
 import { NotesDisclosure } from "./NotesDisclosure";
 import { RoadmapReminderAlert } from "./RoadmapReminderAlert";
 import type { OpenReferenceUrl } from "./notes-open-source";
 import { NotesStatusBadge, notesStatusLabel } from "./NotesStatusBadge";
 import {
-  getActiveNotesPhaseCount,
-  getActiveNotesReminderCount,
   getDueNotesReminderCount,
   getSavedPromptCount,
   getUnfinishedNotesTaskCount,
@@ -143,8 +141,6 @@ export const ProjectNotes = forwardRef<ProjectNotesPromptActions, Props>(functio
     savedPromptCount: getSavedPromptCount(notesDocument),
     handoffUnread: isNotesHandoffUnread(notesDocument),
   };
-  const activePhaseCount = getActiveNotesPhaseCount(notesDocument);
-  const activeReminderCount = getActiveNotesReminderCount(notesDocument);
   // Delivery admission reads the latest adopted document, never a render-time capture,
   // so a claim that resolves after a deletion snapshot cannot requeue a deleted phase.
   const notesDocumentRef = useRef(notesDocument);
@@ -408,8 +404,6 @@ export const ProjectNotes = forwardRef<ProjectNotesPromptActions, Props>(functio
             handoff={notesDocument.handoff.text}
             handoffUpdatedAt={notesDocument.handoff.updatedAt}
             handoffUnread={status.handoffUnread}
-            activePhaseCount={activePhaseCount}
-            activeReminderCount={activeReminderCount}
             authorityReady={authorityReady}
             expectedRevision={revision}
             expectedProjectKey={cwd ? canonicalProjectKey(cwd) : null}
@@ -546,8 +540,8 @@ function notesPersistenceStatus(
   }
   return {
     tone: "project",
-    title: "Project storage",
-    detail: "This project is the authoritative Notes store.",
+    title: "Notes are saved in this project",
+    detail: "",
   };
 }
 
@@ -557,19 +551,28 @@ export function NotesPersistenceStatus({
   detail,
 }: NotesPersistenceStatus): React.ReactElement {
   const Icon =
-    tone === "project"
-      ? DatabaseIcon
-      : tone === "local"
-        ? HardDrivesIcon
-        : tone === "warning"
-          ? WarningIcon
-          : WarningCircleIcon;
+    tone === "local" ? HardDrivesIcon : tone === "warning" ? WarningIcon : WarningCircleIcon;
   const urgent = tone === "error";
   // A working local fallback is routine, so it stays visible as one compact line
   // with its explanation behind a toggle. Warnings and errors always show in full.
   const compact = tone === "local";
   const [expanded, setExpanded] = useState(false);
   const detailId = useId();
+
+  // Healthy storage needs no banner; screen readers still hear where Notes live.
+  if (tone === "project") {
+    return (
+      <div
+        className="notes-persistence notes-persistence-project sr-only"
+        role="status"
+        aria-label="Notes storage status"
+        aria-live="polite"
+        aria-atomic="true"
+      >
+        {title}
+      </div>
+    );
+  }
 
   if (compact) {
     return (

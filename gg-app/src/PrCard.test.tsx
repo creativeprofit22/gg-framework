@@ -21,7 +21,15 @@ describe("PrCard", () => {
     vi.mocked(getPrStatus).mockResolvedValue({ title: "Fix login redirect", state: "OPEN" });
     const onShip = vi.fn();
     const onRequestChanges = vi.fn();
-    render(<PrCard pr={pr} running={false} onShip={onShip} onRequestChanges={onRequestChanges} />);
+    render(
+      <PrCard
+        pr={pr}
+        paneId="primary"
+        running={false}
+        onShip={onShip}
+        onRequestChanges={onRequestChanges}
+      />,
+    );
     expect(await screen.findByText("Fix login redirect")).toBeTruthy();
     expect(screen.getByText(/acme\/app#9/)).toBeTruthy();
     fireEvent.click(screen.getByRole("button", { name: "Ship it" }));
@@ -35,7 +43,14 @@ describe("PrCard", () => {
   it("folds once answered, and reads GitHub again when a run ends", async () => {
     vi.mocked(getPrStatus).mockResolvedValue({ title: "Fix login", state: "OPEN" });
     const { rerender } = render(
-      <PrCard pr={pr} answer="ship" running onShip={vi.fn()} onRequestChanges={vi.fn()} />,
+      <PrCard
+        pr={pr}
+        paneId="primary"
+        answer="ship"
+        running
+        onShip={vi.fn()}
+        onRequestChanges={vi.fn()}
+      />,
     );
     // Answered "ship" while its run goes: one line, "Merging".
     expect(screen.getByText("Merging")).toBeTruthy();
@@ -43,19 +58,50 @@ describe("PrCard", () => {
     expect(getPrStatus).not.toHaveBeenCalled();
     vi.mocked(getPrStatus).mockResolvedValue({ title: "Fix login", state: "MERGED" });
     rerender(
-      <PrCard pr={pr} answer="ship" running={false} onShip={vi.fn()} onRequestChanges={vi.fn()} />,
+      <PrCard
+        pr={pr}
+        paneId="primary"
+        answer="ship"
+        running={false}
+        onShip={vi.fn()}
+        onRequestChanges={vi.fn()}
+      />,
     );
     await waitFor(() => expect(screen.getByText(/Shipped/)).toBeTruthy());
-    expect(getPrStatus).toHaveBeenCalledWith(pr.url);
+    expect(getPrStatus).toHaveBeenCalledWith(pr.url, "primary");
   });
 
   it("stays usable when GitHub can't be reached", async () => {
     vi.mocked(getPrStatus).mockResolvedValue(null);
-    render(<PrCard pr={pr} running={false} onShip={vi.fn()} onRequestChanges={vi.fn()} />);
+    render(
+      <PrCard
+        pr={pr}
+        paneId="primary"
+        running={false}
+        onShip={vi.fn()}
+        onRequestChanges={vi.fn()}
+      />,
+    );
     await waitFor(() => expect(getPrStatus).toHaveBeenCalled());
     expect(screen.getByText("Pull request")).toBeTruthy();
     expect(screen.getByText("Waiting on you")).toBeTruthy();
     expect(screen.getByRole("button", { name: "Ship it" })).toBeTruthy();
+  });
+});
+
+describe("PrCard pane", () => {
+  it("reads GitHub through its own pane's session", async () => {
+    vi.mocked(getPrStatus).mockResolvedValue({ title: "Fix login", state: "OPEN" });
+    render(
+      <PrCard
+        pr={pr}
+        paneId="pane-2"
+        running={false}
+        onShip={vi.fn()}
+        onRequestChanges={vi.fn()}
+      />,
+    );
+    await waitFor(() => expect(getPrStatus).toHaveBeenCalledWith(pr.url, "pane-2"));
   });
 });
 
@@ -68,7 +114,14 @@ describe("PrCard after a ship that didn't merge", () => {
       base: "main",
     });
     render(
-      <PrCard pr={pr} after="ship" running={false} onShip={vi.fn()} onRequestChanges={vi.fn()} />,
+      <PrCard
+        pr={pr}
+        paneId="primary"
+        after="ship"
+        running={false}
+        onShip={vi.fn()}
+        onRequestChanges={vi.fn()}
+      />,
     );
     expect(await screen.findByText(/Not merged yet/)).toBeTruthy();
     expect(screen.getByText("fix-login → main")).toBeTruthy();
@@ -77,7 +130,15 @@ describe("PrCard after a ship that didn't merge", () => {
 
   it("shows no note on a card nobody shipped yet", async () => {
     vi.mocked(getPrStatus).mockResolvedValue({ title: "Fix login", state: "OPEN" });
-    render(<PrCard pr={pr} running={false} onShip={vi.fn()} onRequestChanges={vi.fn()} />);
+    render(
+      <PrCard
+        pr={pr}
+        paneId="primary"
+        running={false}
+        onShip={vi.fn()}
+        onRequestChanges={vi.fn()}
+      />,
+    );
     await screen.findByText("Fix login");
     expect(screen.queryByText(/Not merged yet/)).toBeNull();
   });
@@ -91,7 +152,15 @@ describe("PrCard refresh", () => {
   it("re-reads GitHub on focus and every few minutes while idle, until merged", async () => {
     vi.useFakeTimers();
     vi.mocked(getPrStatus).mockResolvedValue({ title: "Fix login", state: "OPEN" });
-    render(<PrCard pr={pr} running={false} onShip={vi.fn()} onRequestChanges={vi.fn()} />);
+    render(
+      <PrCard
+        pr={pr}
+        paneId="primary"
+        running={false}
+        onShip={vi.fn()}
+        onRequestChanges={vi.fn()}
+      />,
+    );
     expect(getPrStatus).toHaveBeenCalledTimes(1);
     await act(async () => {
       fireEvent.focus(window);
@@ -113,7 +182,7 @@ describe("PrCard refresh", () => {
   it("doesn't poll while a run is going", async () => {
     vi.useFakeTimers();
     vi.mocked(getPrStatus).mockResolvedValue({ title: "Fix login", state: "OPEN" });
-    render(<PrCard pr={pr} running onShip={vi.fn()} onRequestChanges={vi.fn()} />);
+    render(<PrCard pr={pr} paneId="primary" running onShip={vi.fn()} onRequestChanges={vi.fn()} />);
     await act(async () => {
       fireEvent.focus(window);
       await vi.advanceTimersByTimeAsync(PR_REFRESH_MS);

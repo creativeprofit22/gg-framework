@@ -2,6 +2,7 @@
 import { act, fireEvent, render, screen, waitFor } from "@testing-library/react";
 import { describe, expect, it, vi } from "vitest";
 import { AgentPane } from "./AgentPane";
+import { getPrStatus } from "./agent";
 import {
   target,
   client,
@@ -52,9 +53,10 @@ vi.mock("./sounds", async () =>
 vi.mock("./toast", async (importOriginal) =>
   (await import("./test-support/agent-pane-harness")).toastModuleMock(importOriginal),
 );
-vi.mock("./agent", async (importOriginal) =>
-  (await import("./test-support/agent-pane-harness")).agentModuleMock(importOriginal),
-);
+vi.mock("./agent", async (importOriginal) => ({
+  ...(await (await import("./test-support/agent-pane-harness")).agentModuleMock(importOriginal)),
+  getPrStatus: vi.fn(async () => null),
+}));
 
 installAgentPaneHooks();
 
@@ -104,5 +106,17 @@ describe.each([
     expect(pane.sendPrompt).toHaveBeenCalledWith("Ship it: merge acme/app#9.", [], {
       prAnswer: { url, answer: "ship" },
     });
+  });
+
+  it("reads the card's GitHub status through this pane's session", async () => {
+    nativeMocks.realMentor = true;
+    const pane = client(`${paneId}-pr-status`, 1);
+    const emit = liveEvents(pane);
+    render(<AgentPane client={pane} target={target} paneId={paneId} kind={kind} />);
+    await screen.findByRole("textbox");
+    act(() => emit("pr_card", card));
+    await screen.findByRole("button", { name: "Ship it" });
+    await waitFor(() => expect(getPrStatus).toHaveBeenCalledWith(url, paneId));
+    expect(vi.mocked(getPrStatus).mock.calls.every((call) => call[1] === paneId)).toBe(true);
   });
 });

@@ -33,6 +33,7 @@ function foldedGlyph(folded: string, running: boolean): SessionStatus {
  */
 export function PrCard({
   pr,
+  paneId,
   answer,
   after,
   running,
@@ -40,6 +41,8 @@ export function PrCard({
   onRequestChanges,
 }: {
   pr: PrRef;
+  /** The pane whose session reads GitHub, in that pane's project folder. */
+  paneId: string;
   answer?: PrReply;
   /** Set on the card that moved to the end once its answer's run ended. */
   after?: PrReply;
@@ -53,7 +56,7 @@ export function PrCard({
     if (running || settled) return;
     let alive = true;
     const read = (): void => {
-      void getPrStatus(pr.url).then((next) => {
+      void getPrStatus(pr.url, paneId).then((next) => {
         if (alive && next) setStatus(next);
       });
     };
@@ -67,7 +70,7 @@ export function PrCard({
       window.clearInterval(tick);
       window.removeEventListener("focus", read);
     };
-  }, [pr.url, running, settled]);
+  }, [pr.url, paneId, running, settled]);
 
   const label = prLabel(pr);
   const folded = prFoldedState(status, answer);

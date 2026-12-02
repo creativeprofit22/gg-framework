@@ -174,6 +174,7 @@ export const TranscriptRow = memo(function TranscriptRow({
   onPrShip,
   onPrRequestChanges,
   planOutcome,
+  paneId,
 }: {
   item: Item;
   view: { readonly visible: boolean };
@@ -196,6 +197,8 @@ export const TranscriptRow = memo(function TranscriptRow({
   onPrRequestChanges?: (pr: PrRef) => void;
   /** For a plan row: what the user did with that plan, once decided. */
   planOutcome?: PlanDecision;
+  /** The pane this row belongs to; a PR card reads GitHub through its session. */
+  paneId: string;
 }): React.ReactElement | null {
   const entranceRef = useRef<HTMLDivElement>(null);
   useLayoutEffect(() => {
@@ -229,6 +232,7 @@ export const TranscriptRow = memo(function TranscriptRow({
       onPrRequestChanges={onPrRequestChanges}
       animateIn={animateIn}
       planOutcome={planOutcome}
+      paneId={paneId}
     />
   );
   if (!animateIn) return row;
@@ -257,6 +261,7 @@ function TranscriptRowBody({
   onPrRequestChanges,
   animateIn = false,
   planOutcome,
+  paneId,
 }: {
   item: Item;
   /** This is the Ken reply currently streaming in, so his face talks. */
@@ -282,6 +287,7 @@ function TranscriptRowBody({
   /** A row that just arrived (plays its entrance). */
   animateIn?: boolean;
   planOutcome?: PlanDecision;
+  paneId: string;
 }): React.ReactElement | null {
   switch (item.kind) {
     case "user": {
@@ -526,6 +532,7 @@ function TranscriptRowBody({
       return (
         <PrCard
           pr={item.pr}
+          paneId={paneId}
           answer={prAnswer}
           after={item.after}
           running={running ?? false}

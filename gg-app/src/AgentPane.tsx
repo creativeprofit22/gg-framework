@@ -7344,6 +7344,7 @@ const TranscriptRowBody = memo(function TranscriptRowBody({
       return (
         <PrCard
           pr={item.pr}
+          paneId={paneId}
           answer={prAnswer}
           after={item.after}
           running={running}

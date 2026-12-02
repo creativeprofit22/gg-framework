@@ -491,6 +491,7 @@ function LiveApp() {
       animateIn
       consumeEntrance={entrances.consume}
       onContentGrow={scrollToBottom}
+      paneId="primary"
     />
   );
 

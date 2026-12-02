@@ -143,7 +143,7 @@ Only color and border feedback transition. There is no spatial tab animation, ho
 
 ### Content and count contract
 
-- **Overview:** Now, Next, and Handoff in that order. Show an inline Roadmap summary only when an active phase or active reminder exists.
+- **Overview:** Today's focus, Next, and Handoff in that order. Roadmap progress shows only in the dialog header, not on the Overview.
 - **Roadmap:** Show passive active-phase and active-reminder totals, or an honest empty state. Do not expose phase titles or create, edit, reorder, status, selection, or session actions.
 - **Reference:** Keep the existing free-form `Reference notes` textarea. Structured references remain undisplayed until Phase 19.
 - **Archive:** Keep the existing Done / Archive disclosure, archived rows, empty state, and Restore actions. Settled phases remain undisplayed until Phase 18.
@@ -178,22 +178,22 @@ Only color and border feedback transition. There is no spatial tab animation, ho
 
 ### State matrix
 
-| State                      | Required result                                                                              |
-| -------------------------- | -------------------------------------------------------------------------------------------- |
-| Initial open               | Overview is selected and focused; exactly one panel is visible.                              |
-| Populated Overview         | Existing edits and task actions remain available; non-zero Roadmap summary fragments appear. |
-| Empty Overview summary     | Zero phase/reminder fragments are absent; all tabs remain stable.                            |
-| Empty Roadmap              | Honest no-active-roadmap-work message with no CRUD or session action.                        |
-| Populated Roadmap          | Correct singular/plural passive counts only.                                                 |
-| Reference editing          | Existing textarea value and sidecar persistence flow remain intact across tab switches.      |
-| Archive collapsed/expanded | Disclosure and Restore behavior remain intact across tab switches.                           |
-| Authoritative rerender     | Selected tab and mounted local editor/disclosure state survive.                              |
-| Project switch             | Old modal closes; prior project tab and content cannot leak into the new project.            |
-| Save warning/error         | Existing live diagnostic stays fixed and visible above navigation.                           |
-| Long content               | Only the selected panel scrolls; shell title, status, and tabs remain fixed.                 |
-| Narrow/zoomed              | Tab rail scrolls horizontally, actions wrap, and no page-level horizontal overflow appears.  |
-| Reduced motion             | State feedback is immediate with no tab transition.                                          |
-| Forced colors              | Selected tab, controls, focus, and boundaries remain distinguishable.                        |
+| State                      | Required result                                                                             |
+| -------------------------- | ------------------------------------------------------------------------------------------- |
+| Initial open               | Overview is selected and focused; exactly one panel is visible.                             |
+| Populated Overview         | Existing edits and task actions remain available; no Roadmap summary or tab count appears.  |
+| Empty Overview             | Next shows its empty message; all tabs remain stable.                                       |
+| Empty Roadmap              | Honest no-active-roadmap-work message with no CRUD or session action.                       |
+| Populated Roadmap          | Correct singular/plural passive counts only.                                                |
+| Reference editing          | Existing textarea value and sidecar persistence flow remain intact across tab switches.     |
+| Archive collapsed/expanded | Disclosure and Restore behavior remain intact across tab switches.                          |
+| Authoritative rerender     | Selected tab and mounted local editor/disclosure state survive.                             |
+| Project switch             | Old modal closes; prior project tab and content cannot leak into the new project.           |
+| Save warning/error         | Existing live diagnostic stays fixed and visible above navigation.                          |
+| Long content               | Only the selected panel scrolls; shell title, status, and tabs remain fixed.                |
+| Narrow/zoomed              | Tab rail scrolls horizontally, actions wrap, and no page-level horizontal overflow appears. |
+| Reduced motion             | State feedback is immediate with no tab transition.                                         |
+| Forced colors              | Selected tab, controls, focus, and boundaries remain distinguishable.                       |
 
 ### Release evidence contract
 

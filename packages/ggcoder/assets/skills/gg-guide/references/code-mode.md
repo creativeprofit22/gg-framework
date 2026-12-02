@@ -166,7 +166,7 @@ Custom commands: each Markdown file in the project's `.gg/commands/` folder beco
 ## Notes
 
 - **Notes** (pinned in the title bar) opens **Your notes**, the project's notes and roadmap. They are saved with the project, so GG can read them and keep them up to date when you ask.
-- The sections are **Overview** (**Current focus**, "What matters right now?", plus **Handoff notes** and the next tasks), **Roadmap**, **Reference** and **Archive**.
+- The sections are **Overview** (**Today's focus**, "What matters right now?", plus **Next** for the next tasks and **Handoff** for where you stopped), **Roadmap**, **Reference** and **Archive**. The header shows how many Roadmap phases are done.
 - Notes tasks can be moved up or down (Alt+↑ / Alt+↓) or archived from each row's task actions. Finished ones collect in a completed group.
 - If the project's notes can't be read or saved, a banner says so (for example **Local fallback** while the app keeps a local copy) instead of losing your changes.
 

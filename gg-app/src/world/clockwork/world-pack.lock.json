@@ -2,10 +2,10 @@
   "version": 1,
   "pack": {
     "id": "clockwork",
-    "version": "0.6.0"
+    "version": "0.7.0"
   },
   "source": {
-    "commit": "7bc5322deee4348dd21f255c961cd81b70c8d0a9",
+    "commit": "b3727a7ff2c80ea259eacc9bab2d64095ba9fbda",
     "dirty": false
   },
   "light": {
@@ -18,8 +18,8 @@
   "files": [
     {
       "path": "README.md",
-      "sha256": "180c626946ae041304c346dccf0d19d9b6af346b40f11116d57c1f0d9091c4ec",
-      "bytes": 33480,
+      "sha256": "2c3c724dc521d64d81bd87b92388a2fab1d11a40259f106f9932b9b6c4ca12c0",
+      "bytes": 38065,
       "from": "pack"
     },
     {
@@ -119,6 +119,18 @@
       "from": "pack"
     },
     {
+      "path": "name-plate.webp",
+      "sha256": "c8d3922fab7211e4f50492485fafc832213d91d9668cfb22d6c1c8a6fdc9d809",
+      "bytes": 4088,
+      "from": "pack"
+    },
+    {
+      "path": "new-lever.webp",
+      "sha256": "51771ccba15d8befced55b45eb368678253d3b986e8310f536adab6ade5369d2",
+      "bytes": 2946,
+      "from": "pack"
+    },
+    {
       "path": "oxblood-leather.avif",
       "sha256": "516aef4ab1f651910b689f63f7e74d593f95fe786e0d5a4698bcd734fe93a67a",
       "bytes": 2743,
@@ -126,8 +138,8 @@
     },
     {
       "path": "pack.json",
-      "sha256": "a12f5716ca861ed408edb5b6fbf72d2d59a63dc3b70334f39654147bd0337d9f",
-      "bytes": 141918,
+      "sha256": "529533468ab2b90fc5e8ad7172332911db33ba76b59570921bb7ec7856a17b71",
+      "bytes": 182759,
       "from": "pack"
     },
     {
@@ -162,8 +174,8 @@
     },
     {
       "path": "tokens.css",
-      "sha256": "e29dbb26ec5f34ea46b265ee63709388210640fafb5e74f461b4d2c5f00aa252",
-      "bytes": 18394,
+      "sha256": "45f5794ed59b0ab66f4f628e25af29d41f011f6b3606644211c04dcfa46e1260",
+      "bytes": 20826,
       "from": "pack"
     }
   ]

@@ -98,9 +98,9 @@
    Plates fill their box (100% 100%); keep the box at the face's aspect.
    Under each plate a solid fallback shape in the face's sampled colour
    (a hard-stop gradient sitting inside the silhouette, so it never shows
-   round the edge) stands in when the raster is missing. The selector stop
-   and code tab are 9-slice frames (border-image fill) under live text:
-   their solid fallback is the background colour behind the text. */
+   round the edge) stands in when the raster is missing. The selector stop,
+   code tab and name plate are 9-slice frames (border-image fill) under live
+   text: their solid fallback is the background colour behind the text. */
 .world-clockwork
   :is(
     .clk-gauge,
@@ -114,7 +114,9 @@
     .clk-medal,
     .clk-code-tab,
     .clk-clasp,
-    .clk-corner-guard
+    .clk-corner-guard,
+    .clk-new-lever,
+    .clk-name-plate
   ) {
   --world-bake-azimuth: 0;
 }
@@ -284,6 +286,58 @@
   scale: -1 1;
 }
 
+/* New lever (0.7.0), a 47 x 44 button: a domed brass knob on an angled arm
+   over a gunmetal pivot collar. The sheet draws it 32 x 44, so the face is
+   centred at full height and the box keeps the brief's 47 x 44. The
+   fallback is the knob, arm and collar in their sampled colours, inside the
+   silhouette. */
+.world-clockwork .clk-new-lever {
+  aspect-ratio: 47 / 44;
+  background:
+    url('new-lever.webp') center / auto 100% no-repeat,
+    radial-gradient(closest-side, #845328 98%, transparent 100%) 75.4% 3.07% / 22.79% 24.29%
+      no-repeat,
+    linear-gradient(to bottom right, transparent 41.52%, #845328 41.52% 58.48%, transparent 58.48%)
+      55.67% 38.1% / 31.44% 62.04% no-repeat,
+    radial-gradient(closest-side, #4e3626 98%, transparent 100%) 30.64% 95.24% / 38.88% 41.43%
+      no-repeat;
+}
+
+.world-clockwork .clk-new-lever:focus-visible {
+  outline: 2px solid #e8a13c;
+  outline-offset: 2px;
+}
+
+/* Session title plate (0.7.0), 30 px tall, as wide as its title: a blank
+   brass plate with round ends, a domed screw in each fixed 16 px end, the
+   face between (one even column) stretching along the title. The title sits on the face in
+   dark ink, inside the inner rim (4 px top and bottom); the solid fallback
+   is the content box behind it, inside the plate. */
+.world-clockwork .clk-name-plate {
+  box-sizing: border-box;
+  block-size: 30px;
+  padding-block: 4px;
+  padding-inline: 16px;
+  border-style: solid;
+  border-width: 0;
+  border-image-source: url('name-plate.webp');
+  border-image-slice: 24 48 24 48 fill;
+  border-image-width: 8px 16px 8px 16px;
+  border-image-repeat: stretch;
+  background-color: #c07531;
+  background-clip: content-box;
+  color: #140d0a;
+  line-height: 22px;
+  /* 3 px of the fallback colour either side of the title. */
+  text-indent: 3px;
+}
+
+.world-clockwork .clk-name-plate::after {
+  content: '';
+  display: inline-block;
+  inline-size: 3px;
+}
+
 /* Surface tiles (0.3.0 to 0.5.0): baked seamless tiles from the materials sheet,
    relit under the pack light (azimuth 0), so each declares
    --world-bake-azimuth: 0. They repeat at their own size (exempt from the
@@ -414,7 +468,8 @@
 
   /* :is() takes its strongest branch, so these outrank the lit and
      selected faces. */
-  .world-clockwork :is(.clk-lever, .clk-rotary, .clk-rotary.clk-rotary-lit, .clk-knob) {
+  .world-clockwork
+    :is(.clk-lever, .clk-new-lever, .clk-rotary, .clk-rotary.clk-rotary-lit, .clk-knob) {
     background: ButtonFace;
     border-radius: 50%;
     outline: 1px solid ButtonText;
@@ -425,7 +480,7 @@
     box-shadow: none;
   }
 
-  .world-clockwork :is(.clk-selector, .clk-code-tab) {
+  .world-clockwork :is(.clk-selector, .clk-code-tab, .clk-name-plate) {
     border-image: none;
     border-width: 1px;
     border-color: CanvasText;
@@ -472,13 +527,14 @@
       .clk-gem,
       .clk-medal,
       .clk-clasp,
-      .clk-corner-guard
+      .clk-corner-guard,
+      .clk-new-lever
     ) {
     background: none;
     box-shadow: none;
   }
 
-  .world-clockwork :is(.clk-selector, .clk-code-tab) {
+  .world-clockwork :is(.clk-selector, .clk-code-tab, .clk-name-plate) {
     border-image: none;
     border-width: 1px;
     border-color: #000;
@@ -552,12 +608,25 @@
     background-image: none, radial-gradient(94% 91% at 100% 0, transparent 99.5%, #985f2c 100%);
   }
 
+  .world-clockwork .clk-new-lever {
+    background-image:
+      none, radial-gradient(closest-side, #845328 98%, transparent 100%),
+      linear-gradient(
+        to bottom right,
+        transparent 41.52%,
+        #845328 41.52% 58.48%,
+        transparent 58.48%
+      ),
+      radial-gradient(closest-side, #4e3626 98%, transparent 100%);
+  }
+
   .world-clockwork
     :is(
       .clk-selector,
       .clk-selector[aria-selected='true'],
       .clk-selector.clk-selector-selected,
-      .clk-code-tab
+      .clk-code-tab,
+      .clk-name-plate
     ) {
     border-image: none;
     background-clip: border-box;
@@ -571,6 +640,7 @@
       .clk-selector,
       .clk-rotary,
       .clk-lever,
+      .clk-new-lever,
       .clk-knob,
       .clk-paper,
       .clk-leather,

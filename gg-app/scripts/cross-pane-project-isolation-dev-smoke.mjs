@@ -131,11 +131,11 @@ function sessionState(sessionId, session) {
     runState: session.running ? "running" : "idle",
     ready: true,
     planMode: false,
-    pendingPlanReview: process.env.GG_LOCAL_LINK_FIXTURE === "1" ? {
+    pendingPlanReview: session.pendingPlanReview ?? (process.env.GG_LOCAL_LINK_FIXTURE === "1" ? {
       checkpointId: "local-link-plan", generation: 1, planPath: "plan.md",
       content: "[Plan file](same.txt)", contentHash: "fixture",
       state: "pending-review", reviewStatus: "unreviewed", feedback: null,
-    } : null,
+    } : null),
     thinkingLevel: null,
     supportedThinkingLevels: [],
     supportsVideo: false,
@@ -210,6 +210,18 @@ function stateScene(name) {
         ["run_end", { outcome: "completed" }],
       ];
     }
+    // A plan saved by the daemon; "planlost" never sends its plan_exit, so only a state read finds it.
+    case "plan": case "planlost": {
+      const lost = name === "planlost";
+      const plan = { checkpointId: lost ? "lost-plan" : "arrived-plan", generation: lost ? 1 : 2, planPath: ".gg/plans/fixture.md", contentHash: name,
+        content: `# ${lost ? "Recovered" : "Arrived"} plan\n\n${Array.from({ length: 30 }, (_, i) => `${i + 1}. Step ${i + 1} of a long plan that must scroll while its decisions stay visible.`).join("\n")}\n\n${lost ? "LOST" : "ARRIVED"}-PLAN-MARKER` };
+      return [
+        ["run_start", {}], ["plan_enter", { reason: "Planning a fixture change" }], ...chunks("Writing the plan."),
+        ["set-plan", { ...plan, state: "pending-review", reviewStatus: "unreviewed", feedback: null }],
+        ...(lost ? [] : [["plan_exit", plan]]),
+        ["run_end", { outcome: "completed" }],
+      ];
+    }
     case "drop": return [
       ["run_start", {}], ...chunks("Before the connection drops. "), ["hold", 800],
       ["drop", null], ["hold", 2500], ["await-stream", null], ["hold", 800],
@@ -237,6 +249,7 @@ async function playStateScene(name, sessionId, session, audit) {
   audit({ action: "scene-start", scene: name, sessionId });
   for (const [type, data] of stateScene(name)) {
     if (type === "hold") { await sceneDelay(data); continue; }
+    if (type === "set-plan") { session.pendingPlanReview = data; continue; }
     if (type === "drop") {
       for (const stream of session.streams ?? []) stream.end();
       session.streams?.clear();

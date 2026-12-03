@@ -154,6 +154,22 @@ describe("run worktree", () => {
     expect(git(again.path, "rev-parse", "HEAD")).toBe(again.base);
   });
 
+  // Regression (Local Fork): on Windows Git converts line endings, so a committed map whose
+  // working copy still has LF bytes differs from the run's CRLF checkout but has nothing to commit.
+  it("treats a committed map that differs only in line endings as unchanged", async () => {
+    git(repo, "config", "core.autocrlf", "true");
+    put(".gg-feature-map.json", '{"features":[]}\n');
+    git(repo, "add", "-A");
+    git(repo, "commit", "-q", "-m", "map");
+    const made = await createRunWorktree(repo, worktrees(), at);
+    expect(fs.readFileSync(path.join(made.path, ".gg-feature-map.json"), "utf8")).toBe(
+      '{"features":[]}\n',
+    );
+    expect(made.mapCommitted).toBe(false);
+    expect(git(made.path, "rev-parse", "HEAD")).toBe(made.base);
+    expect(git(made.path, "status", "--porcelain")).toBe("");
+  });
+
   it("copies a map the project ignores without committing it", async () => {
     put(".gitignore", ".env\nnode_modules/\n.gg-feature-map.json\n");
     git(repo, "commit", "-q", "-am", "ignore the map");

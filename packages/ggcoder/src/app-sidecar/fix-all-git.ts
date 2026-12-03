@@ -203,6 +203,12 @@ async function carryMap(from: string, to: string): Promise<boolean> {
   );
   if (ignored) return false;
   await runUserGit(["add", "--", FEATURE_MAP_FILE], to);
+  // Local Fork: bytes can differ only by line endings (core.autocrlf), leaving nothing to commit.
+  const staged = await read(to, ["diff", "--cached", "--quiet", "--", FEATURE_MAP_FILE]).then(
+    () => false,
+    () => true,
+  );
+  if (!staged) return false;
   await runUserGit(COMMIT_ARGS, to, {
     input: "Add the feature map\n",
     timeoutMs: COMMIT_TIMEOUT_MS,

@@ -14,6 +14,8 @@ import type { SessionSidebarProps } from "./SessionSidebar";
 import { DeleteGoalModal, DeleteSessionModal, RenameSessionModal } from "./SessionDialogs";
 import { setProjectPinned } from "./session-marks";
 import { SidebarUpdate } from "./SidebarUpdate";
+import { useSubscriptionUsage } from "./TitleUsageMeter";
+import { fullResetLabel } from "./usage-display";
 import { toast } from "./toast";
 import { useAppUpdate } from "./update";
 import { useSetupReady } from "./useSetupReady";
@@ -88,6 +90,7 @@ export function WorkspaceStudioChrome({
   const [searchOpen, setSearchOpen] = useState(false);
   const [dialog, setDialog] = useState<SessionDialog | null>(null);
   const focused = snapshots[focusedPaneId];
+  const usage = useSubscriptionUsage(focused?.provider ?? "");
   const view: SidebarView = picked ?? (focused?.projectBound ? modeOf(focused) : "code");
   const modeList = useModeList(view, sidebarData.windows, refresh);
   const setup = useSetupReady(refresh);
@@ -136,7 +139,17 @@ export function WorkspaceStudioChrome({
   };
 
   const current: RailPlace = !focused?.projectBound ? "new" : picked;
+  // Usage is a ring in the rail, for the focused pane's provider.
+  const railUsageWindow = usage.snapshot?.windows[0];
   const rail: IconRailProps = {
+    usage:
+      usage.snapshot && railUsageWindow
+        ? {
+            label: `${railUsageWindow.label} usage`,
+            percent: railUsageWindow.usedPercent,
+            title: `${usage.snapshot.displayName} ${railUsageWindow.label} usage: ${Math.round(railUsageWindow.usedPercent)}% used · ${fullResetLabel(railUsageWindow.resetsAt, usage.now)}${usage.snapshot.stale ? " · last known" : ""}`,
+          }
+        : null,
     current,
     onNewSession: () => {
       setPicked(null);

@@ -122,6 +122,11 @@ import {
 import { ShipButton, shippedToast } from "./GitShipModal";
 import { FeatureMapPanel } from "./FeatureMapPanel";
 import { useFeatureMap } from "./useFeatureMap";
+import { FixesPanel } from "./FixesPanel";
+import { fixAllBadge } from "./fix-all";
+import { useFixAll } from "./useFixAll";
+import { MessageTime, TimeMarker, useFinalReplies, useTimeMarkers } from "./TimeMarker";
+import type { TimeLabel } from "./time-marker";
 import { useSessionAttachments } from "./session-attachments";
 import { changesReply, latestPrCards, prCardAnswers, prCardItem, shipReply } from "./pr-card";
 import { PrCard } from "./PrCard";
@@ -449,6 +454,8 @@ export type Item =
       /** Server-assigned continuation acceptance identity, distinct from the UI row ID. */
       acceptedMessageId?: string;
       text: string;
+      // Epoch ms the message was sent; drives time markers and the hover time.
+      at?: number;
       command?: boolean;
       label?: string;
       images?: string[];
@@ -474,7 +481,7 @@ export type Item =
       // Sent from a PR card's Ship it / Request changes: the card it answered.
       prAnswer?: PrAnswer;
     }
-  | { kind: "assistant"; id: number; text: string }
+  | { kind: "assistant"; id: number; text: string; at?: number }
   // A PR the agent opened or found: shown after the run's reply, with Ship it /
   // Request changes. `after` marks the card that moved past the run its answer started.
   | { kind: "pr_card"; id: number; pr: PrRef; after?: "ship" | "changes" }
@@ -626,6 +633,8 @@ export interface PaneSnapshot {
   projectBound: boolean;
   restoreChecked: boolean;
   activeWork: boolean;
+  /** The pane's provider, so the window's rail shows its usage. */
+  provider?: string | null;
 }
 
 /** Pane-scoped actions the window chrome (rail, sidebar) drives. */
@@ -2681,7 +2690,7 @@ export function AgentPane(props: AgentPaneProps): React.ReactElement {
                 // Ken "Send to GG Coder" prompts: restore the shimmer label, not the
                 // full prompt body (matches live).
                 if (h.kenSent && h.role === "user")
-                  return { kind: "user", id: nextId(), text: h.text, kenSent: true };
+                  return { kind: "user", id: nextId(), text: h.text, at: h.at, kenSent: true };
                 // Persisted Ken (mentor) turns: his reply restores as a Ken bubble,
                 // the `@Ken` question as a Ken-tinted user bubble (matches live).
                 if (h.ken && h.role === "assistant")
@@ -2701,7 +2710,8 @@ export function AgentPane(props: AgentPaneProps): React.ReactElement {
                     copySeed: h.autopilot.copySeed,
                   };
                 if (h.prCard) return prCardItem(h.prCard, nextId());
-                if (h.role !== "user") return { kind: h.role, id: nextId(), text: h.text };
+                if (h.role !== "user")
+                  return { kind: h.role, id: nextId(), text: h.text, at: h.at };
                 // App-button prompts (e.g. "Initialize Git") were shown live as a
                 // friendly shimmer label, not the expanded body. The label is
                 // webview-only, so recover it from the restored prompt text. Slash
@@ -2714,6 +2724,7 @@ export function AgentPane(props: AgentPaneProps): React.ReactElement {
                   kind: "user",
                   id: nextId(),
                   text: parsed ? parsed.text : h.text,
+                  ...(h.at !== undefined ? { at: h.at } : {}),
                   command: h.command || label !== null,
                   ...(label !== null ? { label } : {}),
                   images: h.images && h.images.length > 0 ? h.images : undefined,
@@ -3677,6 +3688,7 @@ export function AgentPane(props: AgentPaneProps): React.ReactElement {
       kind: "user",
       id: nextId(),
       text: trimmed,
+      at: Date.now(),
       command: label !== undefined || isWorkflowCommand(trimmed),
       ...(label !== undefined ? { label } : {}),
       ...(opts?.prAnswer ? { prAnswer: opts.prAnswer } : {}),
@@ -3857,6 +3869,7 @@ export function AgentPane(props: AgentPaneProps): React.ReactElement {
       mode: reportMode,
       cwd: sessionOpen ? (state?.cwd ?? null) : null,
       sessionPath: sessionOpen ? state?.sessionPath || null : null,
+      ggWorktreeOf: sessionOpen ? (state?.ggWorktreeOf ?? null) : null,
       title: sessionOpen ? reportTitle : null,
       status: sessionOpen ? selfStatus : "idle",
       unverified: sessionOpen && selfStatus === "ok" && activity.phase === "unverified",
@@ -3868,6 +3881,7 @@ export function AgentPane(props: AgentPaneProps): React.ReactElement {
     sessionOpen,
     state?.cwd,
     state?.sessionPath,
+    state?.ggWorktreeOf,
     reportTitle,
     selfStatus,
     activity.phase,
@@ -3910,6 +3924,15 @@ export function AgentPane(props: AgentPaneProps): React.ReactElement {
     paneId,
     subscribe: client.subscribe,
   });
+  // Fix all lives beside the session, so its badge outlasts the fresh session each step starts.
+  const fixAll = useFixAll({
+    enabled: canFeatureMap,
+    cwd: state?.cwd ?? null,
+    paneId,
+    subscribe: client.subscribe,
+  });
+  const [fixesOpen, setFixesOpen] = useState(false);
+  const fixesBadge = canFeatureMap ? fixAllBadge(fixAll.state) : null;
   const liveKeyState: LiveKeyState =
     appPreview.phase === "starting"
       ? "starting"
@@ -3922,6 +3945,7 @@ export function AgentPane(props: AgentPaneProps): React.ReactElement {
             : "off";
   const {
     setOpen: setPreviewOpen,
+    hide: hidePreview,
     setWidth: setPreviewWidth,
     toggle: togglePreviewOpen,
     open: previewOpen,
@@ -3979,11 +4003,11 @@ export function AgentPane(props: AgentPaneProps): React.ReactElement {
   const pickIntoComposer = useCallback(
     (picked: PickedOnPage) => {
       setPreviewPick(picked);
-      // Over the chat, the panel steps back so the message box shows.
-      if (previewOverlay) setPreviewOpen(false);
+      // Over the chat, the panel steps back so the message box shows (it reopens next time).
+      if (previewOverlay) hidePreview();
       requestAnimationFrame(() => focusComposer());
     },
-    [previewOverlay, setPreviewOpen, focusComposer],
+    [previewOverlay, hidePreview, focusComposer],
   );
   const previewElement = props.previewHost?.element ?? null;
   const previewProject = folderNameOf(state?.cwd).replace(/^ in /, "") || "This project";
@@ -4016,6 +4040,7 @@ export function AgentPane(props: AgentPaneProps): React.ReactElement {
             toolsHost={null}
             mapKey={<MapKey id={mapKeyId} open onToggle={closeMap} />}
             running={running}
+            fixAll={canFeatureMap ? fixAll : null}
             onClose={closeMap}
           />,
           mapElement,
@@ -4082,6 +4107,8 @@ export function AgentPane(props: AgentPaneProps): React.ReactElement {
   }, []);
   // Each plan row's decision, so its PLAN MODE banner can turn into the outcome.
   const planOutcomeById = useMemo(() => planOutcomes(items), [items]);
+  const timeMarkerById = useTimeMarkers(items);
+  const finalReplyIds = useFinalReplies(items, running);
   const prAnswerById = useMemo(() => prCardAnswers(items), [items]);
 
   const hasOpenAsk = useCallback((): boolean => {
@@ -4395,6 +4422,7 @@ export function AgentPane(props: AgentPaneProps): React.ReactElement {
               kind: "user",
               id: nextId(),
               text: prompt,
+              at: Date.now(),
               kenSent: true,
             },
             submission,
@@ -4957,6 +4985,7 @@ export function AgentPane(props: AgentPaneProps): React.ReactElement {
         kind: "user",
         id: nextId(),
         text: trimmed,
+        at: Date.now(),
         command: isWorkflowCommand(trimmed),
         images: queuedImgs.length > 0 ? queuedImgs : undefined,
         attachments: withPick(attachmentChips(attachments)),
@@ -4989,6 +5018,7 @@ export function AgentPane(props: AgentPaneProps): React.ReactElement {
       kind: "user",
       id: pendingUserId,
       text: trimmed,
+      at: Date.now(),
       command: isWorkflowCommand(trimmed),
       images: imgPreviews.length > 0 ? imgPreviews : undefined,
       attachments: withPick(attachmentChips(attachments)),
@@ -5310,6 +5340,7 @@ export function AgentPane(props: AgentPaneProps): React.ReactElement {
       projectBound: !needsProject && Boolean(state?.cwd ?? target?.cwd),
       restoreChecked,
       activeWork: running || autopilotReviewing,
+      provider: state?.provider ?? null,
     });
   }, [
     autopilotReviewing,
@@ -5324,6 +5355,7 @@ export function AgentPane(props: AgentPaneProps): React.ReactElement {
     state?.gitBranch,
     state?.gitDirtyFileCount,
     state?.mode,
+    state?.provider,
     state?.sessionPath,
     target?.chatAgent,
     target?.cwd,
@@ -5963,6 +5995,8 @@ export function AgentPane(props: AgentPaneProps): React.ReactElement {
                         animateIn: it.id >= liveFromId,
                         consumeEntrance: entrances.consume,
                         kenTalking: it.id === talkingKenId,
+                        timeMarker: timeMarkerById.get(it.id),
+                        replyTime: finalReplyIds.has(it.id),
                         errorActive: it.id === currentErrorId,
                         errorModelPicker:
                           it.kind === "error" && it.id === currentErrorId ? (
@@ -6428,6 +6462,9 @@ export function AgentPane(props: AgentPaneProps): React.ReactElement {
                   thinkingAccumMs={thinkingAccumMs}
                   planTotal={workspaceMode !== "code" ? 0 : planTotal}
                   planDone={workspaceMode !== "code" ? 0 : Math.min(planDone.size, planTotal)}
+                  fixes={fixesBadge}
+                  fixesOpen={fixesOpen}
+                  onOpenFixes={() => setFixesOpen(true)}
                   toolsHidden={toolsHidden}
                   hasToolFeed={liveToolFeed.length > 0}
                   onToggleTools={toggleTools}
@@ -6919,6 +6956,23 @@ export function AgentPane(props: AgentPaneProps): React.ReactElement {
         />
       )}
 
+      {fixesOpen && fixesBadge && fixAll.state && (
+        <FixesPanel
+          state={fixAll.state}
+          onControl={fixAll.control}
+          onClose={() => setFixesOpen(false)}
+          // Not from the run's own folder: this pane already shows it. Local Fork: the pane
+          // reopens the run's session there (the daemon reattaches a live background one).
+          onOpen={
+            fixAll.state.worktree && fixAll.state.worktree !== state?.cwd
+              ? (cwd, sessionPath) => {
+                  setFixesOpen(false);
+                  void paneActions.openSession({ mode: "code", cwd, sessionPath });
+                }
+              : undefined
+          }
+        />
+      )}
       {confirmNewSession && (
         <ConfirmModal
           title={workspaceMode === "chat" ? "New Chat" : "New Session"}
@@ -6961,10 +7015,13 @@ export function AgentPane(props: AgentPaneProps): React.ReactElement {
 function AssistantReply({
   id,
   text: stored,
+  at,
   onGrow,
 }: {
   id: number;
   text: string;
+  /** When the reply arrived; shown on hover under its last text. */
+  at?: number;
   onGrow?: () => void;
 }): React.ReactElement {
   const { text, streaming } = useLiveText(id, stored);
@@ -6976,6 +7033,10 @@ function AssistantReply({
   // Step rows that arrive mid-stream dissolve in; ones already in the reply
   // when it mounted (restored history) don't.
   const [mountedSegments] = useState(segments.length);
+  let lastText = -1;
+  segments.forEach((seg, i) => {
+    if (seg.kind === "text") lastText = i;
+  });
   return (
     <>
       {segments.map((seg, i) =>
@@ -6997,6 +7058,7 @@ function AssistantReply({
             </span>
             <div className="assistant-text">
               <StreamingMarkdown text={seg.text} streaming={streaming} onGrow={onGrow} />
+              {at !== undefined && i === lastText && <MessageTime at={at} />}
             </div>
           </div>
         ),
@@ -7074,7 +7136,7 @@ const TranscriptRow = memo(function TranscriptRow({
     }
     if (el) return enterTranscriptRow(el);
   }, [animateIn, consumeEntrance, itemId, view]);
-  const row = createElement(TranscriptRowBody, rest);
+  const row = createElement(TranscriptRowBody, { ...rest, animateIn });
   if (!animateIn) return row;
   return (
     <div ref={entranceRef} data-kind={rest.item.kind}>
@@ -7099,6 +7161,9 @@ const TranscriptRowBody = memo(function TranscriptRowBody({
   running = false,
   onPrShip,
   onPrRequestChanges,
+  timeMarker,
+  replyTime = false,
+  animateIn = false,
 }: {
   item: Item;
   /** This is the Ken reply currently streaming in, so his face talks. */
@@ -7124,114 +7189,145 @@ const TranscriptRowBody = memo(function TranscriptRowBody({
   running?: boolean;
   onPrShip?: (pr: PrRef) => void;
   onPrRequestChanges?: (pr: PrRef) => void;
+  /** For a user row: the time marker above it, when one is due. */
+  timeMarker?: TimeLabel;
+  /** For a reply: it ends its turn, so it shows its time. */
+  replyTime?: boolean;
+  /** A row that just arrived (its time marker decodes in). */
+  animateIn?: boolean;
 }): React.ReactElement | null {
   const paneId = useContext(PaneIdContext);
-  switch (item.kind) {
-    case "user":
-      if (item.kenSent) {
-        // Sent from a Ken "Send to GG Coder" button: show a shimmering "Sent to GG
-        // Coder" in Ken's color (like a slash command shows `/name`), not the
-        // full prompt body. The full body still went to GG Coder.
-        return (
-          <div
-            data-swap-row={item.id}
-            className={`user-msg command labelled user-ken-sent${item.queued ? " queued" : ""}`}
-          >
-            {item.queued && <span className="queued-pill">queued</span>}
-            <span className="command-shimmer" style={{ color: theme.ken }}>
-              Sent to {PRODUCT_DISPLAY_NAME}
-            </span>
-          </div>
-        );
-      }
-      if (item.command) {
-        // Workflow command: show just the short `/name` (or a friendly `label`
-        // phrase) with a highlight + shimmer sweep. The full expanded prompt
-        // was sent to the agent. Labels read as prose, so drop the mono font.
-        return (
-          <div
-            data-swap-row={item.id}
-            className={`user-msg command${item.label ? " labelled" : ""}`}
-          >
-            <span className="command-shimmer" style={{ color: theme.commandColor }}>
-              {item.label ?? item.text}
-            </span>
-          </div>
-        );
-      }
+  /** The user's bubble: Ken's "Sent to GG Coder", a command chip, or the message. */
+  function userBubble(item: Extract<Item, { kind: "user" }>): React.ReactElement {
+    if (item.kenSent) {
+      // Sent from a Ken "Send to GG Coder" button: show a shimmering "Sent to GG
+      // Coder" in Ken's color (like a slash command shows `/name`), not the
+      // full prompt body. The full body still went to GG Coder.
       return (
         <div
           data-swap-row={item.id}
-          className={`user-msg${item.queued ? " queued" : ""}${item.promoted ? " promoted" : ""}${item.ken ? " user-ken" : ""}`}
+          className={`user-msg command labelled user-ken-sent${item.queued ? " queued" : ""}`}
         >
-          {/* Kept mounted through the promotion beat so it can fade out; hidden
-              from screen readers once the message stops actually being queued. */}
-          {(item.queued || item.promoted) && (
-            <span
-              className="queued-tag"
-              aria-hidden={item.promoted}
-              title="Sends at the agent's next turn"
-            >
-              <span className="queued-pill">queued</span>
-              {item.queued && queueId !== undefined && onCancelQueued && (
-                <button
-                  type="button"
-                  className="queued-cancel"
-                  title="Cancel this queued message"
-                  aria-label="Cancel queued message"
-                  onClick={() => onCancelQueued(queueId)}
-                >
-                  <XIcon size={12} weight="bold" aria-hidden="true" />
-                </button>
-              )}
-            </span>
+          {item.queued && <span className="queued-pill">queued</span>}
+          <span className="command-shimmer" style={{ color: theme.ken }}>
+            Sent to {PRODUCT_DISPLAY_NAME}
+          </span>
+        </div>
+      );
+    }
+    if (item.command) {
+      // Workflow command: show just the short `/name` (or a friendly `label`
+      // phrase) with a highlight + shimmer sweep. The full expanded prompt
+      // was sent to the agent. Labels read as prose, so drop the mono font.
+      return (
+        <div data-swap-row={item.id} className={`user-msg command${item.label ? " labelled" : ""}`}>
+          <span className="command-shimmer" style={{ color: theme.commandColor }}>
+            {item.label ?? item.text}
+          </span>
+        </div>
+      );
+    }
+    return (
+      <div
+        data-swap-row={item.id}
+        className={`user-msg${item.queued ? " queued" : ""}${item.promoted ? " promoted" : ""}${item.ken ? " user-ken" : ""}`}
+      >
+        {/* Kept mounted through the promotion beat so it can fade out; hidden
+                from screen readers once the message stops actually being queued. */}
+        {(item.queued || item.promoted) && (
+          <span
+            className="queued-tag"
+            aria-hidden={item.promoted}
+            title="Sends at the agent's next turn"
+          >
+            <span className="queued-pill">queued</span>
+            {item.queued && queueId !== undefined && onCancelQueued && (
+              <button
+                type="button"
+                className="queued-cancel"
+                title="Cancel this queued message"
+                aria-label="Cancel queued message"
+                onClick={() => onCancelQueued(queueId)}
+              >
+                <XIcon size={12} weight="bold" aria-hidden="true" />
+              </button>
+            )}
+          </span>
+        )}
+        {item.images && item.images.length > 0 && (
+          <div className="user-img-row">
+            {item.images.map((src, i) => (
+              <button
+                key={i}
+                type="button"
+                className="user-img-open"
+                aria-label="Open attached image"
+                title="Open in image viewer"
+                onClick={(e) => openImage(src, e.currentTarget)}
+              >
+                <img className="user-img" src={src} alt="" onLoad={onImageLoad} />
+              </button>
+            ))}
+          </div>
+        )}
+        {item.enhancements && item.enhancements.some((s) => s.kind === "term") ? (
+          <EnhancedSegments segments={item.enhancements} />
+        ) : (
+          item.text
+        )}
+        {((item.attachments && item.attachments.length > 0) ||
+          (item.files && item.files.length > 0)) && (
+          <div className="user-files-row">
+            {item.attachments?.map((a, i) => (
+              <span key={`attachment-${i}`} className="user-file-chip" title={a.name}>
+                {a.kind === "video" ? (
+                  <FilmStripIcon size={11} aria-hidden style={{ color: theme.textMuted }} />
+                ) : (
+                  <FileTextIcon size={11} aria-hidden style={{ color: theme.textMuted }} />
+                )}
+                <span>{a.name}</span>
+              </span>
+            ))}
+            {item.files?.map((p) => (
+              <span key={p} className="user-file-chip" title={p}>
+                <AtIcon size={11} style={{ color: theme.accent }} />
+                <span style={{ color: theme.code }}>{p}</span>
+              </span>
+            ))}
+          </div>
+        )}
+      </div>
+    );
+  }
+  switch (item.kind) {
+    case "user": {
+      const bubble = userBubble(item);
+      if (item.at === undefined && !timeMarker) return bubble;
+      return (
+        <div className="user-turn">
+          {timeMarker && (
+            <TimeMarker long={timeMarker.long} short={timeMarker.short} animateIn={animateIn} />
           )}
-          {item.images && item.images.length > 0 && (
-            <div className="user-img-row">
-              {item.images.map((src, i) => (
-                <button
-                  key={i}
-                  type="button"
-                  className="user-img-open"
-                  aria-label="Open attached image"
-                  title="Open in image viewer"
-                  onClick={(e) => openImage(src, e.currentTarget)}
-                >
-                  <img className="user-img" src={src} alt="" onLoad={onImageLoad} />
-                </button>
-              ))}
+          {item.at !== undefined ? (
+            <div className="user-line">
+              <MessageTime at={item.at} />
+              {bubble}
             </div>
-          )}
-          {item.enhancements && item.enhancements.some((s) => s.kind === "term") ? (
-            <EnhancedSegments segments={item.enhancements} />
           ) : (
-            item.text
-          )}
-          {((item.attachments && item.attachments.length > 0) ||
-            (item.files && item.files.length > 0)) && (
-            <div className="user-files-row">
-              {item.attachments?.map((a, i) => (
-                <span key={`attachment-${i}`} className="user-file-chip" title={a.name}>
-                  {a.kind === "video" ? (
-                    <FilmStripIcon size={11} aria-hidden style={{ color: theme.textMuted }} />
-                  ) : (
-                    <FileTextIcon size={11} aria-hidden style={{ color: theme.textMuted }} />
-                  )}
-                  <span>{a.name}</span>
-                </span>
-              ))}
-              {item.files?.map((p) => (
-                <span key={p} className="user-file-chip" title={p}>
-                  <AtIcon size={11} style={{ color: theme.accent }} />
-                  <span style={{ color: theme.code }}>{p}</span>
-                </span>
-              ))}
-            </div>
+            bubble
           )}
         </div>
       );
+    }
     case "assistant":
-      return <AssistantReply id={item.id} text={item.text} onGrow={onImageLoad} />;
+      return (
+        <AssistantReply
+          id={item.id}
+          text={item.text}
+          at={replyTime ? item.at : undefined}
+          onGrow={onImageLoad}
+        />
+      );
     case "ken":
       return <KenReply id={item.id} text={item.text} talking={kenTalking} onGrow={onImageLoad} />;
     case "autopilot": {

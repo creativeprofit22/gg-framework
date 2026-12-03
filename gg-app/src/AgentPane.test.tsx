@@ -566,11 +566,10 @@ describe("pane-local opening (mocked native transport)", () => {
       end("current-transcript");
       begin("transcript-assertions");
       // Still streaming, so its words sit in separate fade-in spans: match the
-      // assistant row's text rather than a single text node.
+      // assistant row's text rather than a single text node (its hover time aside).
       expect(
-        Array.from(
-          view.container.querySelectorAll(".assistant-msg .assistant-text"),
-          (node) => node.textContent,
+        Array.from(view.container.querySelectorAll(".assistant-msg .assistant-text"), (node) =>
+          node.textContent?.replace(node.querySelector("time.msg-time")?.textContent ?? "", ""),
         ).filter((text) => text === "Current live answer"),
       ).toHaveLength(1);
       expect(screen.queryByText("Stale stored prompt")).toBeNull();

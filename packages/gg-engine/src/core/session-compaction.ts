@@ -2,7 +2,12 @@ import crypto from "node:crypto";
 import type { Message, Provider } from "@kenkaiiii/gg-ai";
 import type { OpenAICodexContextProfile } from "@kenkaiiii/gg-core/models";
 import { getHistoryMessageVisibility } from "./session-history.js";
-import type { SessionManager, MessageEntry, LabelEntry } from "./session-manager.js";
+import {
+  stampMessage,
+  type SessionManager,
+  type MessageEntry,
+  type LabelEntry,
+} from "./session-manager.js";
 
 /** Stable identity for one compaction source, including internal provenance. */
 export function sourceFingerprint(messages: readonly Message[]): string {
@@ -23,7 +28,8 @@ export async function appendMessagesToSession(
       type: "message",
       id: crypto.randomUUID(),
       parentId: null,
-      timestamp: new Date().toISOString(),
+      // A checkpoint keeps each message's original time.
+      timestamp: new Date(stampMessage(msg, Date.now())).toISOString(),
       message: msg,
     };
     await sessionManager.appendEntry(sessionPath, entry);

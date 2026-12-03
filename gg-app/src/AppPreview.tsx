@@ -1,7 +1,7 @@
 import { useCallback, useEffect, useLayoutEffect, useMemo, useRef, useState } from "react";
 import { createPortal } from "react-dom";
 import { parseEmbedMessage, type AppToPage, type PickedElement } from "../live-preview/protocol";
-import { openUrl, type LivePreviewPage } from "./agent";
+import { openUrl, type LivePreviewActivity, type LivePreviewPage } from "./agent";
 import {
   clampZoom,
   fitScale,
@@ -34,6 +34,56 @@ const SHORT_BELOW = 600;
 const THUMB_WAIT_MS = 8000;
 /** How long a resize must be still before the page gets one clean repaint. */
 const FRAME_SETTLE_MS = 160;
+/** How long "Updated" stays up after GG reloads the page. */
+const UPDATED_MS = 1800;
+
+/**
+ * What the preview just did on its own: updated, rebuilding, or why it
+ * couldn't. "Updated" fades by itself; a failure stays until it's dismissed
+ * or a later refresh replaces it.
+ */
+export function PreviewActivity({
+  activity,
+}: {
+  activity: LivePreviewActivity | undefined;
+}): React.ReactElement | null {
+  const [hidden, setHidden] = useState<number | null>(null);
+  const at = activity?.at ?? null;
+  useEffect(() => {
+    if (activity?.state !== "reloaded" || at === null) return;
+    const t = window.setTimeout(() => setHidden(at), UPDATED_MS);
+    return () => window.clearTimeout(t);
+  }, [activity?.state, at]);
+  if (!activity || hidden === at) return null;
+  if (activity.state === "failed") {
+    return (
+      <div className="pv-activity" data-state="failed" role="alert">
+        <div className="pv-act-head">
+          <span className="pv-act-dot" aria-hidden="true" />
+          <b>Didn't update cleanly</b>
+          <button
+            type="button"
+            className="key key-sm key-icon"
+            aria-label="Dismiss"
+            title="Dismiss"
+            onClick={() => setHidden(at)}
+          >
+            <StudioIcon name="x" size={12} />
+          </button>
+        </div>
+        {activity.message && <pre className="pv-act-msg">{activity.message}</pre>}
+      </div>
+    );
+  }
+  return (
+    <div className="pv-activity" data-state={activity.state} role="status">
+      <div className="pv-act-head">
+        <span className="pv-act-dot" aria-hidden="true" />
+        <span>{activity.state === "rebuilding" ? "Rebuilding…" : "Updated"}</span>
+      </div>
+    </div>
+  );
+}
 
 /**
  * Paint the scaled page once more at its final scale. Rescaled on every frame
@@ -145,12 +195,11 @@ export function AppPreview({
           short={short}
           toolsTarget={headTarget}
           lead={liveKey}
-          pane={sectionRef}
           onPick={onPick}
         />
       ) : (
         <>
-          {liveKey && <PaneHead target={headTarget} lead={liveKey} pane={sectionRef} />}
+          {liveKey && <PaneHead target={headTarget} lead={liveKey} />}
           <EmptyState preview={preview} project={project} onClose={onClose} />
         </>
       )}
@@ -161,70 +210,20 @@ export function AppPreview({
 /** Where the panel's head goes: a row of its own, the title row, or nowhere (panel closed). */
 export type HeadTarget = "inline" | HTMLElement | null;
 
-// The title row keeps this much of its title before the head may reach over it.
-const TITLE_ROOM = 160;
-// The head's own inset from the panel's edge (`.pv-bar`'s padding).
-const HEAD_INSET = 8;
-
-/**
- * In the title row, the head runs from the panel's left edge to the row's end,
- * so its first key (Live) lines up with the panel under it, whatever the
- * window's layout. Measured: the panel's edge moves with every resize.
- */
-function useAlignToPane(
-  ref: React.RefObject<HTMLElement | null>,
-  pane: React.RefObject<HTMLElement | null>,
-  on: boolean,
-): void {
-  useLayoutEffect(() => {
-    const el = ref.current;
-    const panel = pane.current;
-    if (!el) return;
-    if (!on || !panel || typeof ResizeObserver === "undefined") {
-      el.style.width = "";
-      return;
-    }
-    const fit = (): void => {
-      const box = el.getBoundingClientRect();
-      const title = el.closest(".wtop")?.querySelector(".wtitle");
-      const floor = title ? title.getBoundingClientRect().left + TITLE_ROOM : -Infinity;
-      const left = Math.max(panel.getBoundingClientRect().left + HEAD_INSET, floor);
-      const width = Math.max(0, Math.round(box.right - left));
-      if (Math.abs(box.width - width) > 0.5) el.style.width = `${width}px`;
-    };
-    fit();
-    const ro = new ResizeObserver(fit);
-    ro.observe(panel);
-    const row = el.closest(".wtop");
-    if (row) ro.observe(row);
-    window.addEventListener("resize", fit);
-    return () => {
-      ro.disconnect();
-      window.removeEventListener("resize", fit);
-      el.style.width = "";
-    };
-  }, [ref, pane, on]);
-}
-
 /** The panel's head: its key (Live, Map) at its left, the panel's tools at its right. */
 export function PaneHead({
   target,
   lead,
-  pane,
   label = "Preview",
   children,
 }: {
   target: HeadTarget;
   label?: string;
   lead: React.ReactNode;
-  pane: React.RefObject<HTMLElement | null>;
   children?: React.ReactNode;
 }): React.ReactElement | null {
-  const ref = useRef<HTMLDivElement>(null);
-  useAlignToPane(ref, pane, target instanceof HTMLElement && Boolean(lead));
   const head = (
     <div
-      ref={ref}
       className="pv-tools"
       role="toolbar"
       aria-label={label}
@@ -341,7 +340,6 @@ function LiveView({
   short,
   toolsTarget,
   lead,
-  pane,
   onPick,
 }: {
   preview: Preview;
@@ -350,7 +348,6 @@ function LiveView({
   toolsTarget: HeadTarget;
   /** The Live key, ahead of the tools. */
   lead: React.ReactNode;
-  pane: React.RefObject<HTMLElement | null>;
   onPick: (picked: PickedOnPage) => void;
 }): React.ReactElement {
   const { pages, status, marks, updates } = preview;
@@ -652,44 +649,50 @@ function LiveView({
   );
   return (
     <>
-      <PaneHead target={toolsTarget} lead={lead} pane={pane}>
+      <PaneHead target={toolsTarget} lead={lead}>
         {tools}
       </PaneHead>
-      <div
-        ref={stageRef}
-        id="pv-stage"
-        className="pv-stage"
-        role="region"
-        aria-label={`${current?.name ?? route} page`}
-        data-pick={picking || undefined}
-        data-zoomed={zoom !== null || undefined}
-        // Its empty space moves the window, except once zoomed: then it scrolls,
-        // and a press on its scrollbar must not start a window drag.
-        data-tauri-drag-region={zoom === null || undefined}
-      >
+      <div className="pv-view">
         <div
-          ref={fitRef}
-          className="pv-fit"
-          style={{ width: Math.round(size.width * scale), height: Math.round(size.height * scale) }}
+          ref={stageRef}
+          id="pv-stage"
+          className="pv-stage"
+          role="region"
+          aria-label={`${current?.name ?? route} page`}
+          data-pick={picking || undefined}
+          data-zoomed={zoom !== null || undefined}
+          // Its empty space moves the window, except once zoomed: then it scrolls,
+          // and a press on its scrollbar must not start a window drag.
+          data-tauri-drag-region={zoom === null || undefined}
         >
-          <div className="pv-device">
-            {/* Remounting only the ring replays it; the page itself stays loaded. */}
-            {flash > 0 && <span className="pv-ring" key={flash} aria-hidden="true" />}
-            <iframe
-              ref={frameRef}
-              key={nav.n}
-              className="pv-frame"
-              title={`${current?.name ?? route}, your app's page`}
-              src={new URL(nav.route, base).href}
-              sandbox={FRAME_SANDBOX}
-              style={{ width: size.width, height: size.height, transform: `scale(${scale})` }}
-              onLoad={() => {
-                post({ type: "gg-embed:hello" });
-                if (picking) post({ type: "gg-embed:picking", on: true });
-              }}
-            />
+          <div
+            ref={fitRef}
+            className="pv-fit"
+            style={{
+              width: Math.round(size.width * scale),
+              height: Math.round(size.height * scale),
+            }}
+          >
+            <div className="pv-device">
+              {/* Remounting only the ring replays it; the page itself stays loaded. */}
+              {flash > 0 && <span className="pv-ring" key={flash} aria-hidden="true" />}
+              <iframe
+                ref={frameRef}
+                key={nav.n}
+                className="pv-frame"
+                title={`${current?.name ?? route}, your app's page`}
+                src={new URL(nav.route, base).href}
+                sandbox={FRAME_SANDBOX}
+                style={{ width: size.width, height: size.height, transform: `scale(${scale})` }}
+                onLoad={() => {
+                  post({ type: "gg-embed:hello" });
+                  if (picking) post({ type: "gg-embed:picking", on: true });
+                }}
+              />
+            </div>
           </div>
         </div>
+        <PreviewActivity activity={status?.activity} />
       </div>
       {/* One page needs no strip: it's already on show. */}
       {pages.length > 1 && (

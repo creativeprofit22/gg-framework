@@ -22,6 +22,43 @@ export interface ChangelogEntry {
 /** Newest first. Prepended by the `/release` flow. */
 export const CHANGELOG: ChangelogEntry[] = [
   {
+    version: "0.133.0",
+    date: "2026-12-03",
+    items: [
+      "Your chats now know what time it is. A quiet marker shows when a conversation `Started`, and when you come back hours later it tells you, like `3 hours later`. Hover or tab onto any message to see exactly when it was sent.",
+      "`Fix all` is smarter and more honest. Anything that needs your eye now sits right inside the Fixes box under `needs a look`, one tidy row each with its reason in a line or two. I also stopped chasing false alarms: tests named after a file count, config files are left alone, and side projects with their own setup get their own checks.",
+      "Cleaning up is safe now. Old conversations and stale uploads go to a `7-day` trash instead of vanishing, so anything tidied away by mistake can still come back.",
+      "Sessions running in a GG worktree now show up under their project in the sidebar, right where you expect them.",
+    ],
+  },
+  {
+    version: "0.132.0",
+    date: "2026-12-03",
+    items: [
+      "The `Live preview` now keeps itself up to date. Every time a file changes, the page updates on its own, usually in under a second, keeping your scroll spot. No more asking me to refresh. If the page breaks, you see why right in the pane, and I hear about it too while I am working.",
+      "Phone apps now run right inside the preview. Your `iOS Simulator` or Android emulator screen shows up in the pane, and Flutter apps hot reload the moment I save. Native desktop apps rebuild by themselves after each change, and command-line apps rerun with their colourful output on show.",
+      "Plain websites with no dev server just work. I serve your project's real folders straight into the preview, with no extra server and no copied files.",
+      "`Fix all` is friendlier to start. Hide the dialog while it sets up and keep working, and when a check fails, its output tucks neatly behind `Show output`.",
+    ],
+  },
+  {
+    version: "0.131.1",
+    date: "2026-12-03",
+    items: [
+      "`Fix all` is now rock solid when you pause and pick it back up. A resumed run always wraps up cleanly as finished, instead of sometimes claiming it was `interrupted`, especially on Windows.",
+    ],
+  },
+  {
+    version: "0.131.0",
+    date: "2026-12-03",
+    items: [
+      "Meet `Fix all`. One click on the Feature map and I work through every fixable finding by myself, running your project's own checks after each fix and committing only what passes. It all happens on a fresh branch in its own folder, so your project and branch stay exactly as they are and you keep coding the whole time. Follow along from the `Fixes` badge, pause or stop whenever you like, and hop into the live run with `Open`.",
+      "Your subscription usage now lives in a tidy ring in the icon rail, always one glance away.",
+      "Switching sessions no longer wipes the activity bar. The timer, tokens and current step pick up right where they were when you come back.",
+      "Picking an element on a page now just tucks the preview away instead of closing it, so it is right there when you are done.",
+    ],
+  },
+  {
     version: "0.130.1",
     date: "2026-12-02",
     items: [

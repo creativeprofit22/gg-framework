@@ -56,6 +56,8 @@ const allowedRootChildren = [
   (el) => el.classes.length === 1 && el.classes[0] === "dock",
   (el) => el.tag === "Toaster",
   (el) => /Modal$/.test(el.tag),
+  // Fix all's Fixes panel renders through Modal, which portals out of the pane.
+  (el) => el.tag === "FixesPanel",
   (el) => el.classes.includes("visually-hidden") || el.classes.includes("sr-only"),
 ];
 

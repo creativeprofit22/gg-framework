@@ -114,7 +114,9 @@ import {
   APP_MARKER_CUSTOM_KIND,
   type ApprovedPlanConsumptionInput,
   type ApprovedPlanConsumptionRecord,
+  messageTime,
   processIsAlive,
+  stampMessage,
   type MessageEntry,
   type BranchInfo,
   type CustomEntry,
@@ -154,6 +156,8 @@ import {
 } from "./model-registry.js";
 import { discoverSkillsWithBlocked, type BlockedSkill, type Skill } from "./skills.js";
 import { ensureAppDirs } from "../config.js";
+import { liveGoalDirs } from "./goals-store.js";
+import { trashFor } from "./trash.js";
 import {
   buildSubAgentSystemPrompt,
   buildSystemPrompt,
@@ -382,6 +386,9 @@ const TURN_EXTENSION_MAX_FAILURE_RATIO = 0.5;
 /** Compaction rotations remembered for phase-lease hand-off between renewals. */
 const COMPACTION_PREDECESSOR_LIMIT = 32;
 
+/** Tools that change files in place: a preview rebuild waits until none is mid-call. */
+const FILE_WRITE_TOOLS = new Set(["edit", "write", "ui_adopt"]);
+
 // ── Output cap ─────────────────────────────────────────────
 
 /**
@@ -393,6 +400,7 @@ const COMPACTION_PREDECESSOR_LIMIT = 32;
  * up. The total window, not the route's: the ChatGPT/Codex route's 272K
  * window is an input budget, and GPT-6's 128K output sits outside it.
  */
+
 export function outputCapForRequest(options: {
   provider: Provider;
   model: string;
@@ -1745,11 +1753,14 @@ export class AgentSession {
     // awaited, so retention/compression cannot delay sidecar or CLI readiness.
     if (!this.opts.transient) {
       const retentionDays = this.settingsManager.get("sessionRetentionDays");
-      void Promise.resolve()
-        .then(() =>
+      const sessionsRoot = this.opts.sessionRootDir ?? paths.sessionsDir;
+      void liveGoalDirs(paths.agentDir)
+        .then((keepCwds) =>
           this.sessionManager.runMaintenance({
             retentionDays,
             keepPaths: this.sessionPath ? [this.sessionPath] : [],
+            keepCwds,
+            trashDir: trashFor(paths.agentDir, sessionsRoot),
           }),
         )
         .then((metrics) => {
@@ -2547,28 +2558,51 @@ export class AgentSession {
           policy.targetTokens,
         )
       ) {
-        try {
-          await this.compact(creds, "automatic");
-          if (this.lastCompactionCompacted) {
-            this.markCompacted();
-            this.compactionRetryAfter = 0;
-          } else {
-            this.compactionRetryAfter = Date.now() + 30_000;
-          }
-        } catch (error) {
-          if (error instanceof RequiredSessionPersistenceError) throw error;
-          this.compactionRetryAfter = Date.now() + 30_000;
-          if (isAbortError(error) || this.opts.signal?.aborted) throw error;
-          log(
-            "WARN",
-            "compaction",
-            `Pre-run compaction failed; cooling down for 30s: ${
-              error instanceof Error ? error.message : String(error)
-            }`,
-          );
-        }
+        await this.runAutomaticCompaction(creds, "Pre-run");
       }
     }
+  }
+
+  /** An automatic compaction between runs: arms re-grounding on success, else starts the cooldown. */
+  private async runAutomaticCompaction(
+    creds: { accessToken: string; accountId?: string; baseUrl?: string } | undefined,
+    where: string,
+  ): Promise<void> {
+    try {
+      await this.compact(creds, "automatic");
+      if (this.lastCompactionCompacted) {
+        this.markCompacted();
+        this.compactionRetryAfter = 0;
+      } else {
+        this.compactionRetryAfter = Date.now() + 30_000;
+      }
+    } catch (error) {
+      // Local Fork: a required persistence failure must surface, never cool down silently.
+      if (error instanceof RequiredSessionPersistenceError) throw error;
+      this.compactionRetryAfter = Date.now() + 30_000;
+      if (isAbortError(error) || this.opts.signal?.aborted) throw error;
+      log(
+        "WARN",
+        "compaction",
+        `${where} compaction failed; cooling down for 30s: ${
+          error instanceof Error ? error.message : String(error)
+        }`,
+      );
+    }
+  }
+
+  /** Every run ends here, whatever its route or outcome: resync and persist what it appended. */
+  private async finishRun(loopMessages: Message[]): Promise<void> {
+    // A stopped run records unplaced messages without an event.
+    this.settleDeliveredMessages(() => true);
+    this.messages = loopMessages;
+    // Backstop. Step-boundary flushes (checkpoint / turn_end) normally leave
+    // nothing here, but this still catches messages appended after the last
+    // checkpoint — an aborted final step, or a flush that failed mid-run.
+    for (let i = this.lastPersistedIndex; i < this.messages.length; i++) {
+      await this.persistMessage(this.messages[i]);
+    }
+    this.lastPersistedIndex = this.messages.length;
   }
 
   private compactionTransport(creds?: { accountId?: string }): string {
@@ -2601,14 +2635,7 @@ export class AgentSession {
       !resume &&
       renderTranscript(loopMessages, Number.MAX_SAFE_INTEGER).length > CLAUDE_CODE_SEED_CHARS
     ) {
-      try {
-        await this.compact(undefined, "automatic");
-      } catch (error) {
-        if (isAbortError(error) || this.opts.signal?.aborted) throw error;
-        log("WARN", "compaction", "Summary before seeding Claude Code failed", {
-          error: error instanceof Error ? error.message : String(error),
-        });
-      }
+      await this.runAutomaticCompaction(undefined, "Claude Code seed");
       loopMessages = await this.prepareDynamicContext();
     }
     let sessionId = resume;
@@ -2699,13 +2726,7 @@ export class AgentSession {
       // The SDK counts maxTurns per process, so a capped session runs one process per run.
       if (live !== this.claudeCodeLive?.session) live.close("one-shot");
       this.activeLoopMessages = null;
-      // A stopped run records unplaced messages without an event.
-      this.settleDeliveredMessages(() => true);
-      this.messages = loopMessages;
-      for (let i = this.lastPersistedIndex; i < this.messages.length; i++) {
-        await this.persistMessage(this.messages[i]);
-      }
-      this.lastPersistedIndex = this.messages.length;
+      await this.finishRun(loopMessages);
       if (sessionId) await this.recordClaudeCodeSession(sessionId);
     }
   }
@@ -3591,6 +3612,7 @@ export class AgentSession {
         break;
       case "tool_call_start":
         this.runToolCalls += 1;
+        if (FILE_WRITE_TOOLS.has(event.name)) this.writingToolCalls.add(event.toolCallId);
         this.hookToolCalls.set(event.toolCallId, {
           name: event.name,
           args: event.args ?? {},
@@ -3600,6 +3622,7 @@ export class AgentSession {
         });
         break;
       case "tool_call_end": {
+        this.writingToolCalls.delete(event.toolCallId);
         const call = this.hookToolCalls.get(event.toolCallId);
         // A reset/restore retires calls owned by the source checkpoint.
         if (!call) break;
@@ -4420,7 +4443,12 @@ export class AgentSession {
     } finally {
       this.runLoopDepth--;
       this.lastRealRequestAt = Date.now();
-      if (this.runLoopDepth === 0) this.notifyRunActive(false);
+      if (this.runLoopDepth === 0) {
+        // Undelivered preview news is about a run that has ended.
+        this.notifications.clear("preview", "live");
+        this.writingToolCalls.clear();
+        this.notifyRunActive(false);
+      }
     }
   }
 
@@ -4471,12 +4499,30 @@ export class AgentSession {
 
     // A Claude subscription only connects through Claude Code; compaction stays ours.
     const claudeCode = await this.claudeCodeProcess();
+    let creds: { accessToken: string; accountId?: string; baseUrl?: string } | undefined;
     if (claudeCode) {
       await this.maybeCompactPreRun();
       await this.runClaudeCodeLoop(claudeCode, options);
-      this.maybeCompactPostTurn();
-      return;
+    } else {
+      const apiCreds = await this.runApiLoop(options);
+      // An aborted run doesn't compact after the turn.
+      if (!apiCreds) return;
+      creds = apiCreds;
     }
+
+    // Final response is delivered — compact in the background while the user
+    // reads it, instead of charging the summarizer latency to their next
+    // prompt. Detached by design; the pre-run path remains the backstop.
+    this.maybeCompactPostTurn(creds);
+  }
+
+  /**
+   * One run on the API route, with auth retries. Returns the credentials the
+   * run ended on, or null when it was aborted.
+   */
+  private async runApiLoop(
+    options: PromptRunOptions,
+  ): Promise<{ accessToken: string; accountId?: string; baseUrl?: string } | null> {
     // Left the Claude subscription route (provider switch, sign-out).
     this.closeClaudeCodeLive("route changed");
 
@@ -4801,7 +4847,7 @@ export class AgentSession {
     } catch (err) {
       // Abort errors are expected (user cancellation) — don't retry or re-throw
       if (isAbortError(err) || this.opts.signal?.aborted) {
-        return;
+        return null;
       }
       // The ChatGPT plan ran out of usage (hard usage-limit stop, or an HTTP 402
       // billing stop). If the user ALSO configured an OpenAI API key, mark the
@@ -4897,22 +4943,11 @@ export class AgentSession {
       } else {
         throw err;
       }
+    } finally {
+      // Once, after every retry, on success, failure and abort alike.
+      await this.finishRun(loopMessages);
     }
-
-    this.messages = loopMessages;
-
-    // Backstop. Step-boundary flushes (checkpoint / turn_end) normally leave
-    // nothing here, but this still catches messages appended after the last
-    // checkpoint — an aborted final step, or a flush that failed mid-run.
-    for (let i = this.lastPersistedIndex; i < this.messages.length; i++) {
-      await this.persistMessage(this.messages[i]);
-    }
-    this.lastPersistedIndex = this.messages.length;
-
-    // Final response is delivered — compact in the background while the user
-    // reads it, instead of charging the summarizer latency to their next
-    // prompt. Detached by design; the pre-run path above remains the backstop.
-    this.maybeCompactPostTurn(creds);
+    return creds;
   }
 
   getOpenAICodexContextProfileEligibility(): OpenAICodexContextProfileEligibility {
@@ -6439,6 +6474,17 @@ export class AgentSession {
   }
 
   /**
+   * Tell a mid-run agent what the live preview just showed (a page error, a
+   * failed rebuild). Never urgent, so it cannot wake an idle session, and
+   * dropped when no run is active: a stale preview error is noise next turn.
+   * Returns whether it was queued.
+   */
+  notifyPreview(text: string): boolean {
+    if (this.runLoopDepth === 0) return false;
+    return this.notifications.enqueue("preview", "live", text);
+  }
+
+  /**
    * Observe urgent background alerts — a background task failed or exited
    * non-zero, or a child agent finished — as they are queued. Hosts use this to
    * wake an idle session (see {@link continueFromNotifications}); a live run
@@ -6512,9 +6558,41 @@ export class AgentSession {
     return this.subAgentManager?.list() ?? [];
   }
 
+  /** Interrupt every working sub-agent, even with no turn running (a host stopping its own work). */
+  async interruptSubAgents(): Promise<void> {
+    await this.subAgentManager?.interruptAll();
+  }
+
   /** Snapshot of background processes (bash run_in_background), newest-state. */
   listBackgroundProcesses(): BackgroundProcess[] {
     return this.processManager?.list() ?? [];
+  }
+
+  /**
+   * Start a background process on the host's behalf (a new worktree's setup),
+   * listed with the agent's own background tasks. Null without a process manager.
+   */
+  async startBackgroundProcess(
+    command: string,
+    cwd = this.cwd,
+  ): Promise<{ id: string; pid: number } | null> {
+    if (!this.processManager) return null;
+    const started = await this.processManager.start(command, cwd);
+    return { id: started.id, pid: started.pid };
+  }
+
+  /**
+   * Type into a background process (a `flutter run` taking `r` for hot reload).
+   * Returns a human-readable status string.
+   */
+  async sendBackgroundInput(id: string, input: string): Promise<string> {
+    if (!this.processManager) return `No background process with id "${id}"`;
+    return this.processManager.sendInput(id, input);
+  }
+
+  /** True while an edit or write tool call is running: files may be half-changed. */
+  isWritingFiles(): boolean {
+    return this.writingToolCalls.size > 0;
   }
 
   /** Stop a background process by id. Returns a human-readable status string. */
@@ -7327,6 +7405,11 @@ export class AgentSession {
     };
   }
 
+  /** Epoch ms the message was recorded, when known. */
+  getMessageTime(message: Message): number | undefined {
+    return messageTime(message);
+  }
+
   getTurnMetrics(): TurnMetricPayload[] {
     return this.turnMetrics.map((metric) => ({
       ...metric,
@@ -7787,6 +7870,8 @@ export class AgentSession {
   }
 
   private runLoopDepth = 0;
+  /** File-writing tool calls in flight (edit, write), by call id. */
+  private readonly writingToolCalls = new Set<string>();
   private lastRealRequestAt = 0;
   private lastPrewarmAt = 0;
   /** Last connection pre-open per provider origin (see {@link preconnect}). */
@@ -8552,7 +8637,8 @@ export class AgentSession {
       type: "message",
       id: entryId,
       parentId: this.currentLeafId,
-      timestamp: new Date().toISOString(),
+      // Re-persisting (compaction checkpoint) keeps the message's original time.
+      timestamp: new Date(stampMessage(message, Date.now())).toISOString(),
       message: stored as Message,
     };
     if (required) {

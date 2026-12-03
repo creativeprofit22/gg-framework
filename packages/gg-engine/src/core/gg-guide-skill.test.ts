@@ -160,6 +160,7 @@ const COVERAGE: Record<string, string> = {
   "image-gen/KieJobResult": "sessions-and-history.md",
   AskBand: "sessions-and-history.md",
   CompactionNotice: "sessions-and-history.md",
+  TimeMarker: "sessions-and-history.md",
   ConfirmModal: "sessions-and-history.md",
   StreamingMarkdown: "sessions-and-history.md",
   Markdown: "sessions-and-history.md",
@@ -251,6 +252,8 @@ const COVERAGE: Record<string, string> = {
   VerifyPlanNotice: "code-mode.md",
   AppPreview: "code-mode.md",
   FeatureMapPanel: "code-mode.md",
+  FixAllDialog: "code-mode.md",
+  FixesPanel: "code-mode.md",
   // ken-and-autopilot.md
   KenActivityBar: "ken-and-autopilot.md",
   KenPowerBanner: "ken-and-autopilot.md",

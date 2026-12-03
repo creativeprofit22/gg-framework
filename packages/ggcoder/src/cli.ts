@@ -91,6 +91,8 @@ import {
   projectScopeAllowed,
 } from "@kenkaiiii/gg-engine/internal/config.js";
 import { initLogger, log, closeLogger } from "@kenkaiiii/gg-engine/internal/core/logger.js";
+import { liveGoalDirs } from "@kenkaiiii/gg-engine/internal/core/goals-store.js";
+import { trashFor } from "@kenkaiiii/gg-engine/internal/core/trash.js";
 import { setStreamDiagnostic } from "@kenkaiiii/gg-agent";
 import { streamDiagLevel } from "@kenkaiiii/gg-engine/internal/core/stream-diag-level.js";
 import { setProviderDiagnostic } from "@kenkaiiii/gg-ai";
@@ -1104,8 +1106,15 @@ async function runInkTUI(opts: {
   {
     const { sessionRetentionDays } = loadSavedSettings(paths.settingsFile);
     const keepPaths = sessionPath ? [sessionPath] : [];
-    void sessionManager
-      .runMaintenance({ retentionDays: sessionRetentionDays, keepPaths })
+    void liveGoalDirs(paths.agentDir)
+      .then((keepCwds) =>
+        sessionManager.runMaintenance({
+          retentionDays: sessionRetentionDays,
+          keepPaths,
+          keepCwds,
+          trashDir: trashFor(paths.agentDir, paths.sessionsDir),
+        }),
+      )
       .then((metrics) => {
         if (metrics.deletedFiles > 0 || metrics.archivedFiles > 0 || metrics.failures > 0) {
           log("INFO", "session", "Session maintenance complete", {

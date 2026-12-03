@@ -41,4 +41,6 @@ export interface SessionRouteContext {
     run: () => Promise<void>,
     reviewPending?: () => boolean,
   ) => Promise<void>;
+  /** Why a typed prompt or `!` command can't run now (a Fix all run works this checkout), or null. */
+  readonly fixAllHolds: () => Promise<string | null>;
 }

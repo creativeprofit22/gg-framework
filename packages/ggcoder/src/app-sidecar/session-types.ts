@@ -3,6 +3,7 @@ import type { AgentSession } from "@kenkaiiii/gg-engine/internal/core/agent-sess
 import type { ChatAgentId } from "../chat-agents/index.js";
 import type { ChildProcess } from "node:child_process";
 import type { HfPullState, WorkspaceMode } from "@kenkaiiii/gg-protocol";
+import type { FixAllRunner } from "./fix-all-runner.js";
 
 export interface SseClient {
   id: number;
@@ -37,6 +38,10 @@ export interface SessionContext {
   stopBackgroundProcesses: () => void;
   /** Working right now: a run in progress, or a worker still on a task. */
   isBusy: () => boolean;
+  /** The project it belongs to when it works in a GG-made worktree of it, else null. */
+  ggWorktreeOf?: () => string | null;
+  /** Its Fix all runner (code windows on a project), or null. */
+  fixAll?: () => FixAllRunner | null;
 }
 
 /** The sidecar's running `ollama pull`: the wire state plus its process. */

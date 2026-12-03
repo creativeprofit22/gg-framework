@@ -214,7 +214,15 @@ it("serves the completed answer and image sizing warnings unchanged across sessi
         signal: AbortSignal.timeout(5000),
       });
       expect(response.status).toBe(200);
-      const result = (await response.json()) as { history: Array<{ role: string; text: string }> };
+      const result = (await response.json()) as {
+        history: Array<{ role: string; text: string; at?: number }>;
+      };
+      // Each restored user and assistant message carries the time it was recorded.
+      const times = result.history.flatMap((row) => (row.at === undefined ? [] : [row.at]));
+      expect(times.length).toBeGreaterThan(0);
+      expect(new Set(times)).toEqual(new Set([Date.parse(timestamp)]));
+      expect(result.history.at(-5)?.at).toBe(Date.parse(timestamp));
+      result.history = result.history.map(({ at: _at, ...row }) => row);
       expect(result.history).toEqual(fixture.history);
       expect(result.history.at(-5)).toEqual({
         role: "assistant",
@@ -225,6 +233,23 @@ it("serves the completed answer and image sizing warnings unchanged across sessi
         compacted: false,
       });
     }
+    // A pane switching back between runs gets no run in progress.
+    const reopened = await fetch(`${base}/session`, {
+      method: "POST",
+      headers: {
+        "content-type": "application/json",
+        "x-gg-token": token,
+        "x-gg-daemon-token": nativeToken,
+      },
+      body: JSON.stringify({ cwd: project, sessionPath: saved.path }),
+      signal: AbortSignal.timeout(15_000),
+    });
+    const { sessionId } = (await reopened.json()) as { sessionId: string };
+    const state = await fetch(`${base}/state`, {
+      headers: { "x-gg-token": token, "x-gg-session": sessionId },
+      signal: AbortSignal.timeout(5000),
+    });
+    expect(((await state.json()) as { runProgress?: unknown }).runProgress).toBeNull();
     expect(await fs.readFile(saved.path)).toEqual(original);
     for (const [imagePath, bytes] of originals) {
       expect(await fs.readFile(imagePath)).toEqual(bytes);

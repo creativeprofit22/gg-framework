@@ -550,6 +550,7 @@ mod tests {
             session_path: path.map(Into::into),
             title: title.map(Into::into),
             status,
+            gg_worktree_of: None,
             unverified: false,
         }
     }

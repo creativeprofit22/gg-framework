@@ -71,7 +71,7 @@ export interface AppSettings {
   shellTrusted?: string[];
 }
 
-export function stringArray(value: unknown): string[] | undefined {
+function stringArray(value: unknown): string[] | undefined {
   if (!Array.isArray(value)) return undefined;
   const out = value.filter((v): v is string => typeof v === "string" && v.trim().length > 0);
   return out.length > 0 ? out : undefined;
@@ -81,7 +81,7 @@ export function stringArray(value: unknown): string[] | undefined {
 // Fork identity root), never in the official app's ~/.gg/gg-app.json.
 export { appSettingsFile };
 
-export function defaultProjectsRoot(): string {
+function defaultProjectsRoot(): string {
   return path.join(os.homedir(), "gg-projects");
 }
 
@@ -121,7 +121,7 @@ export async function loadAppSettings(): Promise<AppSettings> {
   }
 }
 
-export async function saveAppSettings(settings: AppSettings): Promise<void> {
+async function saveAppSettings(settings: AppSettings): Promise<void> {
   await fs.mkdir(path.dirname(appSettingsFile()), { recursive: true });
   await atomicWrite(appSettingsFile(), JSON.stringify(settings, null, 2));
 }

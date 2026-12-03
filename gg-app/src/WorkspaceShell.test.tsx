@@ -621,6 +621,7 @@ describe("mergePaneSnapshot", () => {
     { field: "projectBound", current: baseSnapshot, changes: { projectBound: false } },
     { field: "restoreChecked", current: baseSnapshot, changes: { restoreChecked: false } },
     { field: "activeWork", current: baseSnapshot, changes: { activeWork: true } },
+    { field: "provider", current: baseSnapshot, changes: { provider: "openai" } },
   ] as const)("allocates when $field changes", ({ current, changes }) => {
     const snapshots = { [current.paneId]: current };
     const incoming = { ...current, ...changes } as PaneSnapshot;

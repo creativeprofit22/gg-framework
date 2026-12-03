@@ -66,7 +66,10 @@ describe("switching a pane keeps a working session running", () => {
   it("detaches on DELETE ?detach=1 before anything disposes the session", async () => {
     const source = await fs.readFile(SIDECAR, "utf8");
     const body = routeBody(source, 'if (method === "DELETE" && url.startsWith("/session/")) {');
-    const detach = body.indexOf('get("detach") === "1" && detached.detach(id)');
+    // `keepOnRelease` reads `?detach=1` (or a live Fix all run); `detachSession` detaches.
+    const detach = body.indexOf(
+      "keepOnRelease(query, sessions.get(id)?.fixAll?.()) && detachSession(id)",
+    );
     expect(detach, "the route must try a detach first").toBeGreaterThan(-1);
     // The id is read without the query, so a detached id is never "abc?detach=1".
     expect(body).toMatch(/split\("\?"\)/);

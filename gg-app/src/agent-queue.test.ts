@@ -13,24 +13,40 @@ vi.mock("@tauri-apps/api/webviewWindow", () => ({
 
 import { cancelQueued } from "./agent";
 
+/** Answers every command with `reply()` (Local Fork: no daemon-port check before the call). */
+function sidecarReplies(reply: () => unknown): void {
+  vi.mocked(invoke).mockImplementation(() => reply() as Promise<unknown>);
+}
+
 describe("queued cancellation bridge", () => {
   beforeEach(() => {
     vi.mocked(invoke).mockReset();
   });
 
   it.each([true, false])("preserves the cancellation verdict: %s", async (cancelled) => {
-    vi.mocked(invoke).mockResolvedValue({ cancelled, queued: [] });
+    sidecarReplies(() => Promise.resolve({ cancelled, queued: [] }));
     await expect(cancelQueued("a")).resolves.toBe(cancelled);
     expect(invoke).toHaveBeenCalledWith("agent_cancel_queued", { id: "a" });
   });
 
+  it("invokes agent_cancel_queued on the daemon directly", async () => {
+    sidecarReplies(() => Promise.resolve({ cancelled: true, queued: [] }));
+    await cancelQueued("a");
+    expect(invoke).toHaveBeenCalledTimes(1);
+    expect(invoke).toHaveBeenCalledWith("agent_cancel_queued", { id: "a" });
+  });
+
+  it("returns null when the sidecar failed", async () => {
+    vi.mocked(invoke).mockRejectedValueOnce("sidecar crashed");
+    await expect(cancelQueued("a")).resolves.toBeNull();
+  });
+
   it("does not expose a delayed snapshot as current queue state", async () => {
     let resolve!: (value: unknown) => void;
-    vi.mocked(invoke).mockReturnValue(
-      new Promise((done) => {
-        resolve = done;
-      }),
-    );
+    const reply = new Promise((done) => {
+      resolve = done;
+    });
+    sidecarReplies(() => reply);
     const pending = cancelQueued("a");
     // A newer queue event can arrive before this old HTTP snapshot.
     resolve({ cancelled: true, queued: [{ id: "stale", text: "already consumed" }] });
@@ -43,7 +59,7 @@ describe("queued cancellation bridge", () => {
   });
 
   it("does not treat a missing verdict as successful cancellation", async () => {
-    vi.mocked(invoke).mockResolvedValue({ queued: [] });
+    sidecarReplies(() => Promise.resolve({ queued: [] }));
     await expect(cancelQueued("a")).resolves.toBe(false);
   });
 });

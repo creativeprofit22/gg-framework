@@ -143,7 +143,12 @@ export function detectVerifyCommands(cwd: string, active: Set<LanguageId>): Veri
 
   // ── Bash — shellcheck when scripts present
   if (active.has("bash")) {
-    cmds.push({ label: "lint", command: "shellcheck **/*.sh", language: "bash" });
+    // Not `**/*.sh`: sh and bash without globstar pass that pattern through literally.
+    cmds.push({
+      label: "lint",
+      command: "git ls-files -z -- '*.sh' '*.bash' | xargs -0 -r shellcheck",
+      language: "bash",
+    });
   }
 
   // ── Terraform / OpenTofu
@@ -175,6 +180,18 @@ function readFileSafe(p: string): string | null {
   } catch {
     return null;
   }
+}
+
+/**
+ * The folder's own build, when its package.json has a `build` script: what makes `dist/`,
+ * bundles and generated or downloaded files that tests can rely on. Null otherwise.
+ */
+export function detectBuildCommand(cwd: string): string | null {
+  const scripts = readPackageJsonScripts(cwd);
+  if (typeof scripts?.build !== "string") return null;
+  const runner = detectNodeRunner(cwd);
+  // `bun build` is bun's bundler, not the script.
+  return runner === "bun" ? "bun run build" : `${runner} build`;
 }
 
 function readPackageJsonScripts(cwd: string): Record<string, unknown> | null {

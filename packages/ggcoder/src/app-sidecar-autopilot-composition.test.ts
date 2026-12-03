@@ -151,6 +151,11 @@ async function pane(
     programmaticChat,
     // Upstream 0.130 Feature map: a code session's watch is released on dispose.
     featureMap: null,
+    // Upstream 0.131 Fix all and run progress: no run here; dispose lets the empty folder go.
+    runProgress: { snapshot: () => null },
+    fixAll: null,
+    fixAllCheckout: { setLive: () => {} },
+    fixAllCleanup: { closed: async () => {} },
     taskTurnActive: false,
     runUserTurn,
     promptActiveSession: prompt,

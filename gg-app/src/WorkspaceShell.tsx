@@ -109,7 +109,8 @@ function sameWorkspaceSnapshot(current: PaneSnapshot, incoming: PaneSnapshot): b
     current.sessionTitle === incoming.sessionTitle &&
     current.projectBound === incoming.projectBound &&
     current.restoreChecked === incoming.restoreChecked &&
-    current.activeWork === incoming.activeWork
+    current.activeWork === incoming.activeWork &&
+    (current.provider ?? null) === (incoming.provider ?? null)
   );
 }
 

@@ -1,4 +1,7 @@
 import { execFile } from "node:child_process";
+import crypto from "node:crypto";
+import { existsSync } from "node:fs";
+import fs from "node:fs/promises";
 import path from "node:path";
 import {
   realpathNative,
@@ -18,6 +21,8 @@ const READ_TIMEOUT_MS = 5_000;
 /** `git switch` checks out files and runs the repo's hooks. */
 const WRITE_TIMEOUT_MS = 120_000;
 const MAX_BRANCHES = 200;
+/** Ignored local files bigger than this are not copied into a new worktree. */
+const MAX_COPY_BYTES = 5 * 1024 * 1024;
 
 export interface BranchRow {
   name: string;
@@ -163,6 +168,65 @@ async function validBranchName(dir: string, name: string): Promise<boolean> {
   } catch {
     return false;
   }
+}
+
+// Local Fork: kept only for Fix all's own run worktree (fix-all-git.ts); switchBranch never moves a window.
+/** `~/.gg/worktrees/<repo>-<hash>/<branch>`, outside the repo, never an existing path. */
+export async function worktreePathFor(
+  worktreesRoot: string,
+  repoRoot: string,
+  branch: string,
+): Promise<string> {
+  const hash = crypto.createHash("sha256").update(repoRoot).digest("hex").slice(0, 8);
+  const folder = branch.replace(/[^A-Za-z0-9._-]+/g, "-").replace(/^[-.]+/, "") || "branch";
+  const base = path.join(worktreesRoot, `${path.basename(repoRoot)}-${hash}`, folder);
+  let candidate = base;
+  for (let n = 2; existsSync(candidate); n++) candidate = `${base}-${n}`;
+  return candidate;
+}
+
+/**
+ * Copy the ignored local files a fresh checkout lacks (a worktree only gets
+ * tracked files): those listed in `.worktreeinclude` (gitignore syntax, the
+ * Claude Code / Conductor convention), else `.env` and `.env.*` at the root.
+ * Only files git ignores are copied; dependencies are not.
+ */
+export async function copyLocalFiles(fromRoot: string, toRoot: string): Promise<string[]> {
+  let candidates: string[];
+  if (existsSync(path.join(fromRoot, ".worktreeinclude"))) {
+    const { stdout } = await runBackgroundGit(
+      ["ls-files", "--others", "--ignored", "--exclude-from=.worktreeinclude", "-z"],
+      { cwd: fromRoot, timeoutMs: READ_TIMEOUT_MS },
+    );
+    candidates = stdout.split("\0").filter(Boolean);
+  } else {
+    candidates = (await fs.readdir(fromRoot)).filter((n) => /^\.env(\..+)?$/.test(n));
+  }
+  if (candidates.length === 0) return [];
+  let ignored: Set<string>;
+  try {
+    const { stdout } = await runBackgroundGit(["check-ignore", "--stdin", "-z"], {
+      cwd: fromRoot,
+      timeoutMs: READ_TIMEOUT_MS,
+      input: `${candidates.join("\0")}\0`,
+    });
+    ignored = new Set(stdout.split("\0").filter(Boolean));
+  } catch {
+    return []; // exit 1: none of them is ignored
+  }
+  const copied: string[] = [];
+  for (const rel of candidates.sort()) {
+    if (!ignored.has(rel)) continue;
+    const from = path.join(fromRoot, rel);
+    const stat = await fs.lstat(from).catch(() => null);
+    if (!stat?.isFile() || stat.size > MAX_COPY_BYTES) continue;
+    const to = path.join(toRoot, rel);
+    if (existsSync(to)) continue;
+    await fs.mkdir(path.dirname(to), { recursive: true });
+    await fs.copyFile(from, to);
+    copied.push(rel);
+  }
+  return copied;
 }
 
 export interface SwitchRequest {

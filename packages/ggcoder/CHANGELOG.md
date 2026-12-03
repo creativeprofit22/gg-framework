@@ -1,5 +1,58 @@
 # @kenkaiiii/ggcoder
 
+## 7.6.0
+
+### Minor Changes
+
+- Chat messages record when they were sent, and old conversations and uploads move to a 7-day trash instead of being deleted. Fix all keeps a fix the map still flags with a note instead of retrying it blindly, counts tests named after a file, stops flagging config files and entry points as untested, accepts a `:focus-visible` ring on any matching class, and runs a subproject's own checks when the root's checks don't reach it.
+
+### Patch Changes
+
+- @kenkaiiii/gg-ai@7.6.0
+- @kenkaiiii/gg-agent@7.6.0
+- @kenkaiiii/gg-core@7.6.0
+- @kenkaiiii/gg-engine@7.6.0
+- @kenkaiiii/gg-protocol@7.6.0
+
+## 7.5.0
+
+### Minor Changes
+
+- Live preview keeps itself current: web pages reload or hot-reload on their own, project folders are served directly with no file server, phone apps show from the iOS Simulator or Android emulator, native apps rebuild after each change and command-line apps re-run with their output shown. Fix all can be hidden while it starts and folds a failing check's output away.
+
+### Patch Changes
+
+- @kenkaiiii/gg-ai@7.5.0
+- @kenkaiiii/gg-agent@7.5.0
+- @kenkaiiii/gg-core@7.5.0
+- @kenkaiiii/gg-engine@7.5.0
+- @kenkaiiii/gg-protocol@7.5.0
+
+## 7.4.1
+
+### Patch Changes
+
+- A resumed Fix all run no longer shows as interrupted after it finishes: its journal writes now land in order, so a slow save (a retried rename on Windows) can't put back a stale "running" copy after the run removed it.
+  - @kenkaiiii/gg-ai@7.4.1
+  - @kenkaiiii/gg-agent@7.4.1
+  - @kenkaiiii/gg-core@7.4.1
+  - @kenkaiiii/gg-engine@7.4.1
+  - @kenkaiiii/gg-protocol@7.4.1
+
+## 7.4.0
+
+### Minor Changes
+
+- Run Fix all on a new branch in its own worktree and background session, so the project's folder and branch are never touched and every session of the repository can keep working, see the run and control it (#182). A session's activity bar also keeps its elapsed time, tokens and current step when you switch back to it.
+
+### Patch Changes
+
+- @kenkaiiii/gg-ai@7.4.0
+- @kenkaiiii/gg-agent@7.4.0
+- @kenkaiiii/gg-core@7.4.0
+- @kenkaiiii/gg-engine@7.4.0
+- @kenkaiiii/gg-protocol@7.4.0
+
 ## 7.3.1
 
 ### Patch Changes

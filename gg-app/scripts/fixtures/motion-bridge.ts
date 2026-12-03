@@ -213,6 +213,27 @@ mockIPC(
         return { cancelled: true };
       case "agent_ask_user":
         return null;
+      case "agent_fix_all_state":
+        return {
+          state: {
+            status: "idle",
+            step: null,
+            reason: null,
+            branch: null,
+            phase: null,
+            index: 0,
+            total: 0,
+            current: null,
+            done: [],
+            setAside: [],
+            needsYou: [],
+            next: [],
+            discard: [],
+            startedAt: null,
+            updatedAt: null,
+            preview: null,
+          },
+        };
       case "plugin:log|log":
       case "plugin:window|set_title":
         return null;

@@ -46,6 +46,7 @@ import {
   resolveRunEndOutcome,
 } from "@kenkaiiii/gg-core/desktop-session-ux";
 import { formatTokenCount } from "./ActivityBar";
+import { parseRunProgress } from "./task-activity";
 import type { LiveToolEntry } from "./transcript-item";
 
 /** Pure: an approved plan's progress, from a `plan_progress` event or a state frame. */
@@ -432,7 +433,7 @@ export function useAgentEvents(deps: AgentEventsDeps): AgentEvents {
         const id = nextId();
         streamingIdRef.current = id;
         liveText.begin(id, text);
-        setItems((prev) => [...prev, { kind: "assistant", id, text }]);
+        setItems((prev) => [...prev, { kind: "assistant", id, text, at: Date.now() }]);
       } else {
         // Subsequent tokens: buffer and flush on the 100ms timer
         pendingChunksRef.current += text;
@@ -455,7 +456,7 @@ export function useAgentEvents(deps: AgentEventsDeps): AgentEvents {
     const id = nextId();
     streamingIdRef.current = id;
     liveText.begin(id, held);
-    setItems((prev) => [...prev, { kind: "assistant", id, text: held }]);
+    setItems((prev) => [...prev, { kind: "assistant", id, text: held, at: Date.now() }]);
   }, [liveText, nextId, setItems]);
 
   // Flush any pending buffered text and end the current streaming section.
@@ -830,6 +831,12 @@ export function useAgentEvents(deps: AgentEventsDeps): AgentEvents {
           // A session switched back to: its context, plan steps and queue come
           // with the frame, not only with its next turn.
           if (typeof d.contextTokens === "number") setContextTokens(d.contextTokens);
+          // ...and a run in progress keeps counting from its real total, not from 0.
+          const progress = readyState.running ? parseRunProgress(d.runProgress) : null;
+          if (progress && progress.outputTokens > tokensRef.current) {
+            tokensRef.current = progress.outputTokens;
+            setTokens(progress.outputTokens);
+          }
           if (d.planProgress !== undefined) {
             const { total, completed } = parsePlanProgress(d.planProgress);
             planTotalRef.current = total;
@@ -879,6 +886,7 @@ export function useAgentEvents(deps: AgentEventsDeps): AgentEvents {
             kind: "user",
             id: nextId(),
             text,
+            at: Date.now(),
             ...(images.length > 0 ? { images } : {}),
             ...(chips.length > 0 ? { attachments: chips } : {}),
           });
@@ -1704,6 +1712,10 @@ export function useAgentEvents(deps: AgentEventsDeps): AgentEvents {
           // the (already-cleared) transcript so the user sees what's running.
           pushItem({ kind: "task", id: nextId(), title: String(d.title ?? "") });
           break;
+        case "fix_all_step":
+          // A Fix all step opened a fresh session: head it with "Fix 3 of 41 · …", as a task run does.
+          pushItem({ kind: "task", id: nextId(), title: String(d.title ?? "") });
+          break;
         case "tasks_run_done":
           // Run-all sweep finished — nothing to render; the modal reflects it.
           break;
@@ -2004,6 +2016,10 @@ export function useAgentEvents(deps: AgentEventsDeps): AgentEvents {
                         : s.gitHubCI,
                   projectHealth: d.projectHealth !== undefined ? d.projectHealth : s.projectHealth,
                   additionalRoots: (d.additionalRoots as string[] | undefined) ?? s.additionalRoots,
+                  ggWorktreeOf:
+                    d.ggWorktreeOf !== undefined
+                      ? (d.ggWorktreeOf as string | null)
+                      : s.ggWorktreeOf,
                   sessionPath: (d.sessionPath as string | undefined) ?? s.sessionPath,
                 }
               : s,

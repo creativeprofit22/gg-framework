@@ -171,10 +171,12 @@ import {
 } from "@tauri-apps/plugin-notification";
 import { isNotificationsEnabled } from "./notifications";
 import { parseFeatureMapSnapshot } from "./feature-map";
+import { parseFixAllState } from "./fix-all";
 import type {
   BackgroundSession,
   BackgroundSessionEnd,
   DiscoveredProject,
+  LivePreviewActivity,
   LivePreviewStatus,
   HfPullState,
   ShellSuggestion,
@@ -190,8 +192,18 @@ import type {
   FeatureMapKind,
   FeatureMapSnapshot,
   FeatureMapTone,
+  FixAllActivity,
+  FixAllControlAction,
+  FixAllFinding,
+  FixAllGroup,
+  FixAllPhase,
+  FixAllPreview,
+  FixAllState,
+  FixAllStatus,
+  FixAllStep,
   GoalContextItem,
   GoalSummary,
+  RunProgress,
   RadioStation,
   TrophyTier,
   TrophyView as Trophy,
@@ -223,6 +235,7 @@ export type {
   BackgroundSession,
   BackgroundSessionEnd,
   DiscoveredProject,
+  LivePreviewActivity,
   LivePreviewStatus,
   HfPullState,
   ShellSuggestion,
@@ -238,8 +251,18 @@ export type {
   FeatureMapKind,
   FeatureMapSnapshot,
   FeatureMapTone,
+  FixAllActivity,
+  FixAllControlAction,
+  FixAllFinding,
+  FixAllGroup,
+  FixAllPhase,
+  FixAllPreview,
+  FixAllState,
+  FixAllStatus,
+  FixAllStep,
   GoalContextItem,
   GoalSummary,
+  RunProgress,
   RadioStation,
   TrophyTier,
   Trophy,
@@ -495,6 +518,8 @@ export interface AgentState extends DesktopContextSnapshot, DesktopSessionUXStat
   planMode?: boolean;
   /** Current git branch of the project cwd, or null when not a repo. */
   gitBranch?: string | null;
+  /** The project a GG-made worktree (`~/.gg/worktrees`) belongs to: the sidebar lists it under that project. */
+  ggWorktreeOf?: string | null;
   /** True when the project cwd is inside a git work tree. */
   isGitRepo?: boolean;
   /** Tracked, staged, and untracked files not yet committed. */
@@ -545,6 +570,9 @@ export interface AgentState extends DesktopContextSnapshot, DesktopSessionUXStat
   planProgress?: unknown;
   /** Messages waiting for the agent's next turn (validate like a `queued` event). */
   queued?: unknown;
+  /** The run in progress, so a reopened window's activity bar picks up where it is
+   *  (validate with `parseRunProgress`). Absent on older sidecars. */
+  runProgress?: unknown;
 }
 
 /** A project task from the ~/.gg-tasks store (the agent's `tasks` tool). */
@@ -670,6 +698,62 @@ export async function markFeatureMapAction(
     await logError(`agent_feature_map_act failed: ${String(e)}`);
     return false;
   }
+}
+
+function readFixAll(res: unknown, command: string): FixAllState {
+  const state = parseFixAllState((res as { state?: unknown } | null)?.state);
+  if (!state) {
+    // Logging is best effort: a failed write must not become an unhandled rejection.
+    void logError(`${command} returned an invalid state`).catch(() => {});
+    throw new Error("Fix all's state came back unreadable.");
+  }
+  return state;
+}
+
+const sidecarReason = (e: unknown): Error => new Error(e instanceof Error ? e.message : String(e));
+
+/** The Fix all run, or (idle) what one would do. Throws with the reason when it can't be read. */
+export async function getFixAll(paneId = "primary"): Promise<FixAllState> {
+  await waitForPaneReady(paneId);
+  let res: unknown;
+  try {
+    res = await invoke("agent_fix_all_state", { paneId });
+  } catch (e) {
+    throw sidecarReason(e);
+  }
+  return readFixAll(res, "agent_fix_all_state");
+}
+
+/** Start Fix all. A refused start throws with the sidecar's reason, in plain words. */
+export async function startFixAll(paneId = "primary"): Promise<FixAllState> {
+  await waitForPaneReady(paneId);
+  let res: unknown;
+  try {
+    res = await invoke("agent_fix_all_start", { paneId });
+  } catch (e) {
+    throw sidecarReason(e);
+  }
+  return readFixAll(res, "agent_fix_all_start");
+}
+
+/** Pause, resume (`confirmRestructure` to continue past the pause before restructuring) or stop. */
+export async function controlFixAll(
+  action: FixAllControlAction,
+  opts: { confirmRestructure?: boolean } = {},
+  paneId = "primary",
+): Promise<FixAllState> {
+  await waitForPaneReady(paneId);
+  let res: unknown;
+  try {
+    res = await invoke("agent_fix_all_control", {
+      paneId,
+      action,
+      confirmRestructure: opts.confirmRestructure ?? null,
+    });
+  } catch (e) {
+    throw sidecarReason(e);
+  }
+  return readFixAll(res, "agent_fix_all_control");
 }
 
 export async function listMemories(): Promise<MemorySnapshot> {
@@ -1624,6 +1708,8 @@ export async function revisePlan(
 export interface HistoryEntry {
   role: "user" | "assistant";
   text: string;
+  /** Epoch ms the message was recorded, when known. */
+  at?: number;
   /** Attached image data URLs, reconstructed so they re-render on resume. */
   images?: string[];
   /** Attached files and videos, by name. */
@@ -2072,6 +2158,7 @@ export interface QueuedMessage {
  */
 export async function cancelQueued(id: string): Promise<boolean | null> {
   try {
+    // Local Fork: a compatibility wrapper on the primary pane, called straight through.
     const res = await invoke<{ cancelled?: boolean; queued?: QueuedMessage[] }>(
       "agent_cancel_queued",
       { id },
@@ -2911,6 +2998,8 @@ export interface WindowSession {
   sessionPath: string | null;
   title: string | null;
   status: SessionStatus;
+  /** The project it belongs to when it works in a GG-made worktree of it (Fix all). */
+  ggWorktreeOf?: string | null;
   /** Its finished run left checks or a plan open (the activity bar's "unverified"). */
   unverified?: boolean;
 }
@@ -3240,8 +3329,22 @@ export interface LivePreviewPage {
   file: string;
 }
 
-/** How a project shows its UI: a web dev server, plain pages, or a desktop app's web windows. */
-export type PreviewStack = { kind: "web" } | { kind: "site" } | { kind: "desktop"; shell: string };
+/**
+ * How a project shows its UI: a web dev server, plain pages, a desktop app's
+ * web windows, a phone app, a native desktop app, or a command-line app.
+ */
+export type PreviewStack =
+  | { kind: "web" }
+  | { kind: "site" }
+  | { kind: "desktop"; shell: string }
+  | {
+      kind: "mobile";
+      framework: "Expo" | "React Native" | "Flutter" | "iOS" | "Android";
+      /** Which simulators can show here (absent from an older sidecar). */
+      tools?: { ios: boolean; android: boolean; idb: boolean };
+    }
+  | { kind: "native"; toolkit: string }
+  | { kind: "cli"; language: string };
 
 export interface LivePreviewPages {
   pages: LivePreviewPage[];

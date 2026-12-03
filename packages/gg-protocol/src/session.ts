@@ -13,6 +13,8 @@ export interface BackgroundSession {
   title: string | null;
   /** Working, or waiting on the user (a plan to review, a question). Absent from older sidecars: working. */
   status?: "run" | "ask";
+  /** The project it belongs to when it works in a GG-made worktree of it (a Fix all run). */
+  ggWorktreeOf?: string | null;
 }
 
 /** How a background session's run ended, sent once as it leaves the list (`ended` on background_sessions). */
@@ -51,6 +53,16 @@ export interface LivePreviewStatus {
   /** From the status check only: whether the dev server still answers. */
   up?: boolean;
   error?: string;
+  /** The latest automatic refresh: the page reloaded, an app is rebuilding, or it failed (with why). */
+  activity?: LivePreviewActivity;
+}
+
+export interface LivePreviewActivity {
+  state: "reloaded" | "rebuilding" | "failed";
+  /** For "failed": the page error, or the last lines of a failed build. */
+  message?: string;
+  /** Unix epoch ms. */
+  at: number;
 }
 
 /** A `!` picker entry: a command the user ran here, or one that fits the project. */
@@ -142,4 +154,21 @@ export interface SubscriptionUsageWindow {
   usedPercent: number;
   /** Unix epoch milliseconds. */
   resetsAt?: number;
+}
+
+/**
+ * The run in progress, as the activity bar shows it: sent with `/state` and the events stream's
+ * `ready` frame so a window that switches back to a working session picks up where it is.
+ */
+export interface RunProgress {
+  /** When the run started (ms since the epoch); a Ken review's follow-up keeps its run's start. */
+  startedAt: number;
+  /** Output tokens so far. */
+  outputTokens: number;
+  /** What it's doing now: a tool (with a bash command, for its wording), thinking, or writing. */
+  step:
+    | { kind: "tool"; name: string; command?: string }
+    | { kind: "thinking" }
+    | { kind: "writing" }
+    | null;
 }

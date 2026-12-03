@@ -2,10 +2,10 @@
   "version": 1,
   "pack": {
     "id": "clockwork",
-    "version": "0.5.0"
+    "version": "0.6.0"
   },
   "source": {
-    "commit": "4f7718d3d5339bf14f72305f8f54643acfdef3c2",
+    "commit": "7bc5322deee4348dd21f255c961cd81b70c8d0a9",
     "dirty": false
   },
   "light": {
@@ -18,8 +18,8 @@
   "files": [
     {
       "path": "README.md",
-      "sha256": "384b9e1eacbd197826773867bd3a384aa7abf432e738849fab0b22535986fb9d",
-      "bytes": 29847,
+      "sha256": "180c626946ae041304c346dccf0d19d9b6af346b40f11116d57c1f0d9091c4ec",
+      "bytes": 33480,
       "from": "pack"
     },
     {
@@ -51,6 +51,12 @@
       "sha256": "b87a90ce2f6e2d73f6eabaf55e08d0c1c123820d968e4218d2459abd6c611a5f",
       "bytes": 4749,
       "from": "core-css"
+    },
+    {
+      "path": "corner-guard.webp",
+      "sha256": "43ec5987755db4125e72cedff5297f850bb9303c072e54ee86a61db2b88457dd",
+      "bytes": 2278,
+      "from": "pack"
     },
     {
       "path": "cyan-gem.webp",
@@ -120,8 +126,8 @@
     },
     {
       "path": "pack.json",
-      "sha256": "d89bbc920d5f6d3f95344eff66831e9767bee27a68f0c4fddc103e3c18809e3e",
-      "bytes": 138914,
+      "sha256": "a12f5716ca861ed408edb5b6fbf72d2d59a63dc3b70334f39654147bd0337d9f",
+      "bytes": 141918,
       "from": "pack"
     },
     {
@@ -156,8 +162,8 @@
     },
     {
       "path": "tokens.css",
-      "sha256": "d9059a294e09ddeaae07172ace749c8a107e3e88ea6991dd20c30e209b4eb623",
-      "bytes": 17457,
+      "sha256": "e29dbb26ec5f34ea46b265ee63709388210640fafb5e74f461b4d2c5f00aa252",
+      "bytes": 18394,
       "from": "pack"
     }
   ]

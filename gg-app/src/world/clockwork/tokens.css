@@ -113,7 +113,8 @@
     .clk-gem,
     .clk-medal,
     .clk-code-tab,
-    .clk-clasp
+    .clk-clasp,
+    .clk-corner-guard
   ) {
   --world-bake-azimuth: 0;
 }
@@ -265,6 +266,24 @@
     linear-gradient(#623a21, #623a21) 50% 52% / 97% 78% no-repeat;
 }
 
+/* Logbook corner guard (0.6.0), 32 x 33: folded brass with a rolled edge,
+   drawn for the lower-left corner; add clk-corner-guard-end for the
+   lower-right (mirrored across x, where light from 12 o'clock is the same).
+   The curve is cut out, so the book's own leather shows through it. The
+   fallback is the guard less an ellipse from its inner corner, inset so it
+   stays inside the silhouette. */
+.world-clockwork .clk-corner-guard {
+  aspect-ratio: 32 / 33;
+  background:
+    url('corner-guard.webp') center / 100% 100% no-repeat,
+    radial-gradient(94% 91% at 100% 0, transparent 99.5%, #985f2c 100%) 60% 33.33% / 90% 91%
+      no-repeat;
+}
+
+.world-clockwork .clk-corner-guard.clk-corner-guard-end {
+  scale: -1 1;
+}
+
 /* Surface tiles (0.3.0 to 0.5.0): baked seamless tiles from the materials sheet,
    relit under the pack light (azimuth 0), so each declares
    --world-bake-azimuth: 0. They repeat at their own size (exempt from the
@@ -375,7 +394,7 @@
    keep a ButtonText ring, the selected stop turns Highlight, status marks
    stay a CanvasText dot, emblems drop out. */
 @media (forced-colors: active) {
-  .world-clockwork :is(.clk-gauge, .clk-escapement, .clk-medal, .clk-clasp) {
+  .world-clockwork :is(.clk-gauge, .clk-escapement, .clk-medal, .clk-clasp, .clk-corner-guard) {
     background: none;
   }
 
@@ -452,7 +471,8 @@
       .clk-lamp,
       .clk-gem,
       .clk-medal,
-      .clk-clasp
+      .clk-clasp,
+      .clk-corner-guard
     ) {
     background: none;
     box-shadow: none;
@@ -526,6 +546,10 @@
 
   .world-clockwork .clk-clasp {
     background-image: linear-gradient(#623a21, #623a21);
+  }
+
+  .world-clockwork .clk-corner-guard {
+    background-image: none, radial-gradient(94% 91% at 100% 0, transparent 99.5%, #985f2c 100%);
   }
 
   .world-clockwork

@@ -1,7 +1,7 @@
 {
   "id": "clockwork",
   "title": "Clockwork: a Victorian horologist's study",
-  "version": "0.5.0",
+  "version": "0.6.0",
   "materials": [
     {
       "id": "gunmetal",
@@ -129,6 +129,12 @@
     {
       "id": "clk-clasp",
       "description": "Logbook clasp: baked oxblood strap with a brass clasp plate, boss and rivets; 48 x 20 px.",
+      "depth": "raised",
+      "roles": ["emblem"]
+    },
+    {
+      "id": "clk-corner-guard",
+      "description": "Logbook corner guard: baked folded brass with a rolled edge for the lower-left corner, the curve cut to show the leather; clk-corner-guard-end mirrors it; 32 x 33 px.",
       "depth": "raised",
       "roles": ["emblem"]
     },
@@ -4508,6 +4514,103 @@
               [192.5, 17.5],
               [198.5, 18.5],
               [211.5, 4.5]
+            ]
+          },
+          "encode": {
+            "format": "webp",
+            "quality": 90
+          }
+        }
+      },
+      {
+        "id": "corner-guard",
+        "material": "brass",
+        "kind": "plate",
+        "file": "corner-guard.webp",
+        "width": 96,
+        "height": 99,
+        "display": {
+          "width": 32,
+          "height": 33
+        },
+        "provenance": {
+          "source": ".gg/references/world/clockwork/clockwork-parts-2.png",
+          "sourceSha256": "158836b020ffd9265efe12561d000d2ac4fb1dbedb5bfe044aba77706c6f01f7",
+          "estimator": "dacpp",
+          "blender": "5.2.2",
+          "scene": "tools/world/bake/scenes/clockwork.py",
+          "sceneSha256": "dd17d527a35ced91851f0f9c3e74ab579616e76dae2f3a38939cc1f532ec66df",
+          "seed": 0,
+          "samples": 16,
+          "light": {
+            "azimuth": 0,
+            "elevation": 62,
+            "intensity": 0.5,
+            "temperature": 3000
+          },
+          "maps": {
+            "rect": {
+              "x": 1834,
+              "y": 24,
+              "width": 194,
+              "height": 200
+            },
+            "scale": 0.4948,
+            "params": {
+              "flatten": {
+                "radius": 0,
+                "trend": false
+              },
+              "detail": {
+                "weight": 0.35,
+                "radius": 0.02
+              }
+            },
+            "relight": {
+              "normalStrength": 1,
+              "bumpStrength": 0.5,
+              "bumpDistance": 2,
+              "aoMix": 0.5,
+              "sunStrength": 2.84,
+              "fill": {
+                "strength": 0.58,
+                "rgb": [255, 255, 255]
+              },
+              "roughness": 0.6,
+              "metallic": 0,
+              "specular": 0,
+              "wrap": false,
+              "interpolation": "Linear",
+              "alpha": {
+                "threshold": -1,
+                "soft": 0.01
+              },
+              "slab": null
+            },
+            "mask": [
+              [11.5, 4.5],
+              [35.5, 4.5],
+              [41.5, 8.5],
+              [44.5, 39.5],
+              [46.5, 42.5],
+              [47.5, 51.5],
+              [54.5, 71.5],
+              [68.5, 95.5],
+              [86.5, 117.5],
+              [88.5, 117.5],
+              [105.5, 131.5],
+              [134.5, 146.5],
+              [163.5, 154.5],
+              [184.5, 155.5],
+              [189.5, 158.5],
+              [190.5, 188.5],
+              [187.5, 193.5],
+              [27.5, 194.5],
+              [15.5, 190.5],
+              [8.5, 183.5],
+              [3.5, 170.5],
+              [3.5, 10.5],
+              [6.5, 6.5]
             ]
           },
           "encode": {

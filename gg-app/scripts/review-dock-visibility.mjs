@@ -28,6 +28,8 @@ export const viewports = [
   { name: "desktop", width: 1280, height: 800 },
   { name: "narrow", width: 390, height: 844 },
   { name: "short", width: 1280, height: 560 },
+  // Sidebar hidden: the Studio "rail" layout, which offsets upstream's full-panel plan.
+  { name: "rail", width: 1280, height: 800, sidebarHidden: true },
 ];
 
 const pendingPlanReview = {
@@ -243,7 +245,8 @@ async function openWorkspace(context, url, scenario, viewport) {
     appVersion: "0.91.1",
   });
   await page.addInitScript(
-    ({ cwd, update }) => {
+    ({ cwd, update, sidebarHidden }) => {
+      if (sidebarHidden) localStorage.setItem("gg-sidebar-hidden", "1");
       localStorage.setItem(
         "gg-workspace-layout-recursive:main",
         JSON.stringify({
@@ -262,7 +265,11 @@ async function openWorkspace(context, url, scenario, viewport) {
           ? Promise.resolve(update)
           : invoke(command, args);
     },
-    { cwd: CWD, update: scenario.update ? updateMetadata : null },
+    {
+      cwd: CWD,
+      update: scenario.update ? updateMetadata : null,
+      sidebarHidden: viewport.sidebarHidden === true,
+    },
   );
   await page.goto(url, { waitUntil: "domcontentloaded" });
   await page.locator(".dock .deck").waitFor({ timeout: 15_000 });
@@ -372,6 +379,54 @@ async function verifyPendingReviews(page, prefix, evidence) {
     assertControlReachable(page.locator(".roadmap-draft-trigger"), `${prefix} header Review draft`),
   );
   await check(evidence, `${prefix} update banner`, () => assertUpdateBannerOnTop(page, prefix));
+  // A newly arrived plan opens with its decisions showing (an open Roadmap review keeps focus).
+  await check(evidence, `${prefix} review opens expanded`, async () => {
+    const opened = await Promise.all(
+      [planTrigger, roadmapTrigger].map((t) => t.getAttribute("aria-expanded")),
+    );
+    assert.ok(opened.includes("true"), `${prefix}: no review opened on arrival (${opened})`);
+  });
+  // Its decisions must be on screen as it arrives, not scrolled below the plan text.
+  if ((await planTrigger.getAttribute("aria-expanded")) === "true") {
+    await settleReviews(page);
+    for (const name of ["Approve", "Feedback"]) {
+      await check(evidence, `${prefix} plan ${name} visible on arrival`, async () => {
+        const button = dock.locator(".plan-review").getByRole("button", { name, exact: true });
+        const onScreen = await button.evaluate((el) => {
+          const box = el.getBoundingClientRect();
+          const x = box.left + box.width / 2;
+          const y = box.top + box.height / 2;
+          const hit = document.elementFromPoint(x, y);
+          return box.height > 0 && y >= 0 && y <= innerHeight && hit !== null && el.contains(hit);
+        });
+        const layout = onScreen
+          ? ""
+          : await page.evaluate(() =>
+              [
+                ".review-dock",
+                ".review-dock-header",
+                ".review-dock-panel:not([hidden])",
+                ".review-dock-panel:not([hidden]) > section",
+                ".review-dock-panel:not([hidden]) .plan-review-message",
+                ".review-dock-panel:not([hidden]) .plan-review-details",
+                ".review-dock-panel:not([hidden]) .plan-review-actions",
+              ]
+                .map((sel) => {
+                  const el = document.querySelector(sel);
+                  if (!el) return `${sel}=missing`;
+                  const r = el.getBoundingClientRect();
+                  return `${sel}=${Math.round(r.top)}+${Math.round(r.height)}/${el.scrollHeight}`;
+                })
+                .join(" "),
+            );
+        assert.ok(onScreen, `${prefix}: ${name} is hidden until the review is scrolled ${layout}`);
+      });
+    }
+  }
+  if ((await planTrigger.getAttribute("aria-expanded")) === "true") {
+    await planTrigger.click({ timeout: 3_000 }).catch(() => planTrigger.press("Enter"));
+    await settleReviews(page);
+  }
   await check(evidence, `${prefix} collapsed dock vs deck`, () =>
     assertNoOverlap(page, ".review-dock", ".dock .deck", `${prefix} collapsed`),
   );
@@ -516,6 +571,13 @@ export async function runReviewDockVisibilityFixture({
         try {
           const page = await openWorkspace(context, fixtureUrl, scenario, viewport);
           const prefix = `${scenario.name} ${viewport.width}×${viewport.height}`;
+          if (scenario.name === "pending-reviews" && screenshot) {
+            // The pane as a plan arrives: its decisions should already be showing.
+            await settleReviews(page);
+            const arrival = resolve(outputDir, `review-dock-arrival-${viewport.name}.png`);
+            await page.screenshot({ path: arrival });
+            screenshots.push(arrival);
+          }
           if (scenario.name === "pending-reviews")
             await verifyPendingReviews(page, prefix, evidence);
           else if (scenario.name === "pending-roadmap-edit")

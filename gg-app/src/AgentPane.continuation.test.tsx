@@ -21,6 +21,7 @@ import {
   renderKenPromptPane,
   kenNewSession,
   installAgentPaneHooks,
+  openPlanReview,
 } from "./test-support/agent-pane-harness";
 
 // Vitest hoists vi.mock only from the test file itself; the factories live in the harness.
@@ -246,11 +247,7 @@ describe("AgentPane lifecycle", () => {
       }),
     );
 
-    fireEvent.click(
-      within(await screen.findByRole("region", { name: "Pending reviews" })).getByRole("button", {
-        name: /^Plan approval required/,
-      }),
-    );
+    await openPlanReview();
     expect(await screen.findByRole("region", { name: "Plan approval required" })).toBeTruthy();
     const quickAction = screen.getByRole("button", { name: "Ken, next?" });
     expect((quickAction as HTMLButtonElement).disabled).toBe(true);

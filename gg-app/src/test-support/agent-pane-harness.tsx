@@ -326,6 +326,12 @@ export const roadmapDraft: RoadmapPhaseDraft = {
   ],
   status: "pending",
 };
+/** New plans open expanded; expand only when a test (or a user) folded it. */
+export async function openPlanReview(scope?: HTMLElement): Promise<void> {
+  const reviews = scope ?? (await screen.findByRole("region", { name: "Pending reviews" }));
+  const trigger = within(reviews).getByRole("button", { name: /^Plan approval required/ });
+  if (trigger.getAttribute("aria-expanded") !== "true") fireEvent.click(trigger);
+}
 export const agentState = (model: string): AgentState => ({
   accountId: null,
   openAICodexContextProfileEligibility: { canChange: true },

@@ -28,6 +28,7 @@ import {
   openStep,
   inStep,
   installAgentPaneHooks,
+  openPlanReview,
 } from "./test-support/agent-pane-harness";
 
 // Vitest hoists vi.mock only from the test file itself; the factories live in the harness.
@@ -3049,11 +3050,7 @@ describe("AgentPane lifecycle", () => {
     });
     render(<AgentPane client={pane} target={target} />);
 
-    fireEvent.click(
-      within(await screen.findByRole("region", { name: "Pending reviews" })).getByRole("button", {
-        name: /^Plan approval required/,
-      }),
-    );
+    await openPlanReview();
     expect(await screen.findByText(/Your approval is still required/i)).toBeTruthy();
     expect(
       screen.getByText("Corpus unavailable. Review this limitation before approval."),
@@ -3097,19 +3094,11 @@ describe("AgentPane lifecycle", () => {
     );
     render(<AgentPane client={pane} target={target} />);
 
-    fireEvent.click(
-      within(await screen.findByRole("region", { name: "Pending reviews" })).getByRole("button", {
-        name: /^Plan approval required/,
-      }),
-    );
+    await openPlanReview();
     fireEvent.click(await screen.findByRole("button", { name: "Approve" }));
 
     await screen.findByText("Latest backend plan");
-    fireEvent.click(
-      within(screen.getByRole("region", { name: "Pending reviews" })).getByRole("button", {
-        name: /^Plan approval required/,
-      }),
-    );
+    await openPlanReview();
     expect(screen.getByText("Latest backend plan")).toBeTruthy();
     expect(screen.getByRole("button", { name: "Approve" })).toBeTruthy();
     expect(nativeMocks.toast).toHaveBeenCalledWith(
@@ -3152,11 +3141,7 @@ describe("AgentPane lifecycle", () => {
     );
     render(<AgentPane client={pane} target={target} />);
 
-    fireEvent.click(
-      within(await screen.findByRole("region", { name: "Pending reviews" })).getByRole("button", {
-        name: /^Plan approval required/,
-      }),
-    );
+    await openPlanReview();
     fireEvent.click(await screen.findByRole("button", { name: "Feedback" }));
     fireEvent.change(screen.getByPlaceholderText("What should change about this plan?"), {
       target: { value: "Revise this plan" },
@@ -3164,11 +3149,7 @@ describe("AgentPane lifecycle", () => {
     fireEvent.click(screen.getByRole("button", { name: "Send feedback" }));
 
     await screen.findByText("Latest revision target");
-    fireEvent.click(
-      within(screen.getByRole("region", { name: "Pending reviews" })).getByRole("button", {
-        name: /^Plan approval required/,
-      }),
-    );
+    await openPlanReview();
     expect(screen.getByText("Latest revision target")).toBeTruthy();
     expect(screen.getByRole("button", { name: "Retry revision" })).toBeTruthy();
     expect(nativeMocks.toast).toHaveBeenCalledWith(
@@ -3209,11 +3190,7 @@ describe("AgentPane lifecycle", () => {
     );
     render(<AgentPane client={pane} target={target} />);
 
-    fireEvent.click(
-      within(await screen.findByRole("region", { name: "Pending reviews" })).getByRole("button", {
-        name: /^Plan approval required/,
-      }),
-    );
+    await openPlanReview();
     fireEvent.click(await screen.findByRole("button", { name: "Approve" }));
 
     await waitFor(() =>
@@ -3244,11 +3221,7 @@ describe("AgentPane lifecycle", () => {
     });
     render(<AgentPane client={pane} target={target} />);
 
-    fireEvent.click(
-      within(await screen.findByRole("region", { name: "Pending reviews" })).getByRole("button", {
-        name: /^Plan approval required/,
-      }),
-    );
+    await openPlanReview();
     expect(await screen.findByRole("button", { name: "Retry revision" })).toBeTruthy();
     expect((screen.getByRole("textbox") as HTMLTextAreaElement).disabled).toBe(true);
     fireEvent.click(screen.getByRole("button", { name: "Retry revision" }));
@@ -3286,11 +3259,7 @@ describe("AgentPane lifecycle", () => {
         },
       }),
     );
-    fireEvent.click(
-      within(await screen.findByRole("region", { name: "Pending reviews" })).getByRole("button", {
-        name: /^Plan approval required/,
-      }),
-    );
+    await openPlanReview();
     fireEvent.click(await screen.findByRole("button", { name: "Approve" }));
 
     await waitFor(() => expect(pane.acceptPlan).toHaveBeenCalledWith("checkpoint-ordinary", 4));
@@ -3325,11 +3294,7 @@ describe("AgentPane lifecycle", () => {
       }),
     );
 
-    fireEvent.click(
-      within(await screen.findByRole("region", { name: "Pending reviews" })).getByRole("button", {
-        name: /^Plan approval required/,
-      }),
-    );
+    await openPlanReview();
     expect(await screen.findByRole("region", { name: "Plan approval required" })).toBeTruthy();
     expect(screen.getByRole("button", { name: "Approve" })).toBeTruthy();
     expect(screen.queryByRole("button", { name: "Dismiss" })).toBeNull();
@@ -3386,11 +3351,7 @@ describe("AgentPane lifecycle", () => {
         },
       }),
     );
-    fireEvent.click(
-      within(await screen.findByRole("region", { name: "Pending reviews" })).getByRole("button", {
-        name: /^Plan approval required/,
-      }),
-    );
+    await openPlanReview();
     fireEvent.click(await screen.findByRole("button", { name: "Approve" }));
 
     await waitFor(() => expect(pane.acceptPlan).toHaveBeenCalledWith("checkpoint-active", 3));
@@ -3763,4 +3724,80 @@ describe("AgentPane lifecycle", () => {
       }
     },
   );
+});
+
+describe("plan review recovery", () => {
+  const pending = {
+    checkpointId: "checkpoint-saved",
+    generation: 1,
+    planPath: "/plans/phase.md",
+    content: "## Steps\n1. Saved plan",
+    contentHash: "hash",
+    state: "pending-review" as const,
+    reviewStatus: "unreviewed" as const,
+    feedback: null,
+  };
+
+  async function readyPane() {
+    nativeMocks.realMentor = true;
+    const pane = client("pane-plan", 3);
+    const emit = liveEvents(pane);
+    vi.mocked(pane.getState).mockResolvedValue(agentState("azure:gpt-test"));
+    render(<AgentPane client={pane} target={target} workspaceOwnsSessionLifecycle />);
+    await waitFor(() =>
+      expect((screen.getByRole("textbox") as HTMLTextAreaElement).disabled).toBe(false),
+    );
+    return { pane, emit };
+  }
+
+  it("opens a new plan with its decisions showing", async () => {
+    const { emit } = await readyPane();
+    act(() => emit("plan_exit", { ...pending, contentHash: "hash" }));
+    expect(await screen.findByRole("button", { name: "Approve" })).toBeTruthy();
+    expect(screen.getByRole("button", { name: "Feedback" })).toBeTruthy();
+  });
+
+  it("restores a saved plan when the planning run ends without its plan_exit", async () => {
+    const { pane, emit } = await readyPane();
+    act(() => emit("plan_enter", { reason: "Plan Roadmap phase" }));
+    act(() => emit("run_start", {}));
+    vi.mocked(pane.getState).mockResolvedValue({
+      ...agentState("azure:gpt-test"),
+      pendingPlanReview: pending,
+    });
+    act(() => emit("run_end", { outcome: "completed" }));
+    expect(await screen.findByText("Saved plan")).toBeTruthy();
+    expect(await screen.findByRole("button", { name: "Approve" })).toBeTruthy();
+  });
+
+  it("never lets a late recovery read replace a newer plan", async () => {
+    const { pane, emit } = await readyPane();
+    const late = deferred<AgentState>();
+    vi.mocked(pane.getState).mockReturnValueOnce(late.promise);
+    act(() => emit("plan_enter", { reason: "Plan" }));
+    act(() => emit("run_end", { outcome: "completed" }));
+    act(() =>
+      emit("plan_exit", {
+        checkpointId: "checkpoint-newer",
+        generation: 2,
+        planPath: "/plans/newer.md",
+        content: "## Steps\n1. Newer plan",
+      }),
+    );
+    expect(await screen.findByText("Newer plan")).toBeTruthy();
+    await act(async () =>
+      late.resolve({ ...agentState("azure:gpt-test"), pendingPlanReview: pending }),
+    );
+    expect(screen.getByText("Newer plan")).toBeTruthy();
+    expect(screen.queryByText("Saved plan")).toBeNull();
+  });
+
+  it("does not re-read state after runs with no planning", async () => {
+    const { pane, emit } = await readyPane();
+    const calls = vi.mocked(pane.getState).mock.calls.length;
+    act(() => emit("run_start", {}));
+    act(() => emit("run_end", { outcome: "completed" }));
+    await act(async () => {});
+    expect(vi.mocked(pane.getState).mock.calls.length).toBe(calls);
+  });
 });

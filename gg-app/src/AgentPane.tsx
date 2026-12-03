@@ -350,6 +350,7 @@ import "./Instrument.css";
 import "./Programmatic.css";
 // Liquid glass layer from upstream. Delete this line to revert.
 import "./glass.css";
+import { info as logInfo } from "@tauri-apps/plugin-log";
 
 const BUILD_IDENTITY = formatBuildIdentity();
 // Mentor-handle patterns, built from brand.ts so renames stay in sync.
@@ -1202,6 +1203,17 @@ export function AgentPane(props: AgentPaneProps): React.ReactElement {
   // Collapsing details never resolves the persisted approval gate.
   const [planReview, setPlanReview] = useState<PendingPlanReview | null>(null);
   const [expandedPlanIdentity, setExpandedPlanIdentity] = useState<string | null>(null);
+  // Bumped on every plan-gate replacement, so a late recovery read never overrides a newer decision.
+  const planReviewEpochRef = useRef(0);
+  const publishPlanReview = useCallback((update: SetStateAction<PendingPlanReview | null>) => {
+    planReviewEpochRef.current += 1;
+    setPlanReview(update);
+  }, []);
+  const planReviewNowRef = useRef<PendingPlanReview | null>(null);
+  planReviewNowRef.current = planReview;
+  // A plan event was seen since the last run end, so that run may have left a plan waiting.
+  const planActivityRef = useRef(false);
+  const autoExpandedPlanRef = useRef<string | null>(null);
   const [planGateBusy, setPlanGateBusy] = useState(false);
   // Exact operation that entered Plan Mode. Kept in webview memory only: approval
   // replays this prompt after the sidecar has accepted the plan.
@@ -2457,7 +2469,7 @@ export function AgentPane(props: AgentPaneProps): React.ReactElement {
       setThinkingAccumMs,
       setPlanTotal,
       setPlanDone,
-      setPlanReview,
+      setPlanReview: publishPlanReview,
       setQueuedCount,
       setQueuedMessages,
       setAttachments: () => {
@@ -2964,6 +2976,59 @@ export function AgentPane(props: AgentPaneProps): React.ReactElement {
       }),
     [subscribe, showChecklist, refreshChecklist],
   );
+  // Self-repair: the daemon's saved plan gate is authoritative. If a planning run ends and this
+  // pane shows no plan, read it back so a lost or wiped plan_exit can't strand the approval.
+  useEffect(
+    () =>
+      subscribe((event) => {
+        if (event.type === "plan_enter" || event.type === "plan_exit") {
+          planActivityRef.current = true;
+          if (event.type === "plan_exit") {
+            const d = event.data as Record<string, unknown>;
+            void logInfo(
+              `plan review received: pane=${paneId} checkpoint=${String(d.checkpointId ?? "")} generation=${String(d.generation ?? "")}`,
+            ).catch(() => {});
+          }
+          return;
+        }
+        if (event.type !== "run_end" || commandModeRef.current !== "code") return;
+        if (!planActivityRef.current && stateRef.current?.planMode !== true) return;
+        planActivityRef.current = false;
+        if (planReviewNowRef.current !== null) return;
+        const epoch = planReviewEpochRef.current;
+        const sessionId = stateRef.current?.sessionId;
+        void getState()
+          .then((st) => {
+            const pending = st?.pendingPlanReview;
+            if (
+              !pending ||
+              !mountedRef.current ||
+              planReviewEpochRef.current !== epoch ||
+              planReviewNowRef.current !== null ||
+              !readyRef.current ||
+              st.sessionId !== sessionId ||
+              stateRef.current?.sessionId !== sessionId
+            )
+              return;
+            replacePlanReview(pending);
+            void logInfo(
+              `plan review recovered from daemon: pane=${paneId} checkpoint=${pending.checkpointId} generation=${pending.generation}`,
+            ).catch(() => {});
+          })
+          .catch(() => {});
+      }),
+    [subscribe, getState, replacePlanReview, paneId],
+  );
+  // A new plan opens with its decisions showing; an open Roadmap draft review keeps focus.
+  const shownPlanIdentity = planReview
+    ? `${state?.sessionId}:${planReview.checkpointId}:${planReview.generation}`
+    : null;
+  useEffect(() => {
+    if (!shownPlanIdentity || autoExpandedPlanRef.current === shownPlanIdentity) return;
+    autoExpandedPlanRef.current = shownPlanIdentity;
+    void logInfo(`plan review shown: pane=${paneId} plan=${shownPlanIdentity}`).catch(() => {});
+    if (!roadmapDraftState.open) setExpandedPlanIdentity(shownPlanIdentity);
+  }, [shownPlanIdentity, roadmapDraftState.open, paneId]);
   // Re-read the verify-plan status after each run: the descriptor may have changed.
   const [verifyPlanRefresh, setVerifyPlanRefresh] = useState(0);
   useEffect(
@@ -5675,9 +5740,7 @@ export function AgentPane(props: AgentPaneProps): React.ReactElement {
     );
   }
 
-  const planIdentity = planReview
-    ? `${state?.sessionId}:${planReview.checkpointId}:${planReview.generation}`
-    : null;
+  const planIdentity = shownPlanIdentity;
   const expandedReview = roadmapDraftState.open
     ? "roadmap"
     : planIdentity && expandedPlanIdentity === planIdentity

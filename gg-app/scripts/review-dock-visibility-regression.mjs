@@ -55,7 +55,7 @@ try {
   await waitForServer();
   const result = await runReviewDockVisibilityFixture({ url });
   console.log(
-    `Review dock regression passed: ${result.checks} real-browser checks (plan approval, Roadmap draft, Roadmap refresh recovery, update banner; 1280×800, 390×844, 1280×560). Native Tauri WebView not exercised.`,
+    `Review dock regression passed: ${result.checks} real-browser checks (plan approval, Roadmap draft, Roadmap refresh recovery, update banner; 1280×800, 390×844, 1280×560, 1280×800 sidebar hidden). Native Tauri WebView not exercised.`,
   );
 } finally {
   await stopServer();

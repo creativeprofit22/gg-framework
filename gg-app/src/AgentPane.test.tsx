@@ -34,6 +34,7 @@ import {
   paneListenerObservers,
   setHydrationCleanupObserver,
   installAgentPaneHooks,
+  openPlanReview,
 } from "./test-support/agent-pane-harness";
 
 // Vitest hoists vi.mock only from the test file itself; the factories live in the harness.
@@ -843,7 +844,7 @@ describe("pane-local opening (mocked native transport)", () => {
       ),
     );
     for (const reviews of screen.getAllByRole("region", { name: "Pending reviews" })) {
-      fireEvent.click(within(reviews).getByRole("button", { name: /^Plan approval required/ }));
+      await openPlanReview(reviews);
     }
     await screen.findAllByRole("link", { name: "Plan file" });
     const slots = view.container.querySelectorAll<HTMLElement>(".agent-pane");

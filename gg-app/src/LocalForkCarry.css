@@ -1528,6 +1528,12 @@
   background: transparent;
   animation: none;
 }
+/* Upstream drops its full-panel plan below the title row when the sidebar is hidden or the
+   window is narrow (App.css, more specific than the rule above); in the dock that offset
+   pushed Approve and Feedback out of view. */
+.studio-win .review-dock .review-dock-panel > .plan-review {
+  inset: auto;
+}
 .review-dock-panel .plan-review-body {
   flex: none;
   min-height: auto;

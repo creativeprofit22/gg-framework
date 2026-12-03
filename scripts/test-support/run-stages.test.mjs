@@ -76,4 +76,32 @@ describe("run-stages CLI", () => {
     assert.equal(runCli(["one"], { withExecpath: false }).result.status, 2);
     assert.equal(runCli([]).result.status, 2);
   });
+
+  it("runs only vitest with the names after a trailing `--` marker", () => {
+    const { result, calls } = runCli([
+      "test:a",
+      "test:b",
+      "--",
+      "world-clockwork",
+      "--",
+      "-t",
+      "x",
+    ]);
+    assert.equal(result.status, 0, result.stderr);
+    assert.deepEqual(calls, [["exec", "vitest", "run", "world-clockwork", "-t", "x"]]);
+  });
+
+  it("runs every stage when the marker has no names after it", () => {
+    const { result, calls } = runCli(["one", "two", "--"]);
+    assert.equal(result.status, 0, result.stderr);
+    assert.deepEqual(calls, [["one"], ["two"]]);
+  });
+
+  it("exits non-zero when the filtered vitest run fails", () => {
+    assert.equal(runCli(["one", "--", "fail"]).result.status, 1);
+  });
+
+  it("refuses a marker with no stages before it", () => {
+    assert.equal(runCli(["--", "name"]).result.status, 2);
+  });
 });

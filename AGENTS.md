@@ -46,7 +46,7 @@ pnpm monorepo for GG Coder: a multi-provider coding agent shipped as the `ggcode
 ## Build and test
 
 - `pnpm check` and `pnpm test` read other workspace packages from `src/` (the `@kenkaiiii/source` export condition), so they need no build. `pnpm --filter gg-app tauri dev`, the sidecar bundle and the CI gates use `dist`: run `pnpm build` first, and after engine or Rust edits rebuild and restart the app.
-- One test file: `pnpm --filter <pkg> test <name>`. Adding `--` runs the whole suite, and the repo root has no vitest config.
+- One test file: `pnpm --filter <pkg> test <name>` (gg-app's staged `test` ends in `--`, so `run-stages.mjs` hands the names to `vitest run`). ggcoder and gg-engine `test` ignore names: use `pnpm --filter <pkg> exec vitest run <name>`. The repo root has no vitest config.
 - pnpm settings live in `pnpm-workspace.yaml`, not package.json. A new native dep must be added to `onlyBuiltDependencies` or its install script silently doesn't run.
 - `patches/ink@6.8.0.patch` is not applied; ggcoder uses the fork `@kenkaiiii/ink`.
 - After bumping `@anthropic-ai/claude-agent-sdk`, run `node .github/ci/claude-code-manifest.mjs`; CI fails on a stale manifest.

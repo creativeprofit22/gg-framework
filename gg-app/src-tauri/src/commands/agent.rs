@@ -456,12 +456,14 @@ pub(crate) fn parse_prompt_submission_response(
                         | (403, "programmatic_execution_plan_mode")
                         | (409, "session_mutation_in_progress")
                         | (409, "workflow_busy")
+                        | (409, "fix_all_running")
                 );
                 if known {
                     let fallback = match code {
                         "command_input_not_allowed" => "Command input rejected before execution. Check the command’s allowed text, references and attachments before sending again.",
                         "session_mutation_in_progress" => "Another change to this session was still finishing, so this message wasn't sent. Send it again.",
                         "workflow_busy" => "Wait for the current work to finish, then try again. This request was not added to a waiting list.",
+                        "fix_all_running" => "Fix all is working in this folder. Pause it first, then send again.",
                         _ => "Opportunity run rejected before execution. Refresh the report before retrying.",
                     };
                     let message = value
@@ -3539,6 +3541,37 @@ mod tests {
                 ));
             }
         }
+    }
+
+    #[test]
+    fn parse_prompt_submission_maps_fix_all_hold_to_rejected() {
+        let message = "Fix all is working in this folder, so a message or command now would get mixed into its fixes. Pause it first.";
+        let body = serde_json::json!({"error": "fix_all_running", "message": message}).to_string();
+        assert_eq!(
+            parse_prompt_submission_response(reqwest::StatusCode::CONFLICT, &body).unwrap_err(),
+            PromptSubmissionFailure::Rejected {
+                category: "rejected",
+                code: "fix_all_running".to_string(),
+                message: message.to_string(),
+            }
+        );
+        // An unusable sidecar message falls back to the proxy's own wording.
+        let body = r#"{"error":"fix_all_running","message":"private\nhistory"}"#;
+        assert_eq!(
+            parse_prompt_submission_response(reqwest::StatusCode::CONFLICT, body).unwrap_err(),
+            PromptSubmissionFailure::Rejected {
+                category: "rejected",
+                code: "fix_all_running".to_string(),
+                message: "Fix all is working in this folder. Pause it first, then send again."
+                    .to_string(),
+            }
+        );
+        // Only the 409 pairing is definitive.
+        let body = r#"{"error":"fix_all_running","message":"Pause it."}"#;
+        assert!(matches!(
+            parse_prompt_submission_response(reqwest::StatusCode::BAD_REQUEST, body),
+            Err(PromptSubmissionFailure::Unknown(_))
+        ));
     }
 
     #[test]

@@ -22,6 +22,7 @@ export const PROMPT_SUBMISSION_REJECTION_CODES = [
   "command_input_not_allowed",
   "session_mutation_in_progress",
   "workflow_busy",
+  "fix_all_running",
 ] as const;
 
 /** Definite pre-execution rejection; all other prompt failures remain unknown. */

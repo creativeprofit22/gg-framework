@@ -9,6 +9,7 @@ describe("isPromptSubmissionRejection", () => {
     "command_input_not_allowed",
     "session_mutation_in_progress",
     "workflow_busy",
+    "fix_all_running",
   ])("accepts the definite pre-execution code %s", (code) => {
     expect(isPromptSubmissionRejection({ category: "rejected", code, message: "Not sent." })).toBe(
       true,

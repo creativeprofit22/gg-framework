@@ -77,6 +77,13 @@ describe("Clockwork.css", () => {
     }
   });
 
+  it("keeps top padding on drawers that hide the rail, so Fix all's box clears the band", () => {
+    const rule = blocks(css).find(([prelude]) =>
+      selectorsOf(prelude).includes(`:where(${DARK}) .modal.fixes-confirm`),
+    );
+    expect(rule?.[1]).toMatch(/padding-top:\s*var\(--space-10\)/);
+  });
+
   it("never reaches the light theme", () => {
     expect(css).not.toMatch(/data-theme="light"|data-appearance-theme/);
   });

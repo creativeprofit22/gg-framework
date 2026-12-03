@@ -516,6 +516,11 @@
     var(--world-shadow-raised),
     0 24px 64px -16px rgb(0 0 0 / 0.6);
 }
+/* Fix all's confirm and Fixes hide the rail and draw their own titled box; keep Studio's top
+   padding so the box's top rule clears the band instead of butting against it. */
+:where(:root[data-theme="dark"]) .modal.fixes-confirm {
+  padding-top: var(--space-10);
+}
 
 /* `.modal >` only: What's New and the embedded Settings pages keep their heads. */
 :where(:root[data-theme="dark"]) :where(.modal) > .modal-head {

@@ -1,8 +1,10 @@
 /* Clockwork world pack: the study of a Victorian horologist, machined
    gunmetal and aged brass under one warm lamp at 12 o'clock. Load after
-   core.css. Version 0.2.0 ships the window case and the part faces from
+   core.css. Version 0.3.0 ships the window case and the part faces from
    the part sheet: gauge, escapement dial, lever key, rotary switch, layout
-   knob, selector stop, filament lamp, cyan gem, medal, code tab and clasp.
+   knob, selector stop, filament lamp, cyan gem, medal, code tab and clasp;
+   and two surface tiles from the materials sheet: ledger paper and oxblood
+   leather.
 
    The case is a baked raster (pack.json `bake`): a 9-slice gunmetal frame
    from the clockwork part sheet's frame corner, its lower corners from a
@@ -27,6 +29,11 @@
   --clk-case-band: 26px;
   --clk-case-border: 48px;
   --clk-case-layer: 30;
+  /* Surface tiles: each solid colour is its tile's mean (fallback under it). */
+  --clk-paper: #dbc1a8;
+  --clk-paper-ink: #2a1912;
+  --clk-leather: #411a0e;
+  --clk-leather-text: #e9dcc4;
 }
 
 .world-clockwork .clk-case {
@@ -248,12 +255,49 @@
     linear-gradient(#623a21, #623a21) 50% 52% / 97% 78% no-repeat;
 }
 
+/* Surface tiles (0.3.0): baked seamless tiles from the materials sheet,
+   relit under the pack light (azimuth 0), so each declares
+   --world-bake-azimuth: 0. They repeat at their own size (exempt from the
+   2x floor) and are rendered at 2x. The solid colour under each is the
+   tile's mean, drawn when the image is missing, blocked or slow. */
+.world-clockwork :is(.clk-paper, .clk-leather) {
+  --world-bake-azimuth: 0;
+}
+
+/* Ledger paper, ruled every 24px: one tile is four rules (96px). The page
+   reads in dark ink. The tile's rules sit 11.5px into each 24px band, so it
+   is shifted 13px down: a rule falls at the foot of every 24px line counted
+   from the box's padding edge. Text set at line-height 24px (or a multiple)
+   with vertical padding in 24px steps sits on the rules. */
+.world-clockwork .clk-paper {
+  color: var(--clk-paper-ink);
+  background-color: var(--clk-paper);
+  background-image: url('ledger-paper.avif');
+  background-size: 96px 96px;
+  background-position: 0 13px;
+  background-repeat: repeat;
+}
+
+/* Oxblood leather: one tile is 72px. */
+.world-clockwork .clk-leather {
+  color: var(--clk-leather-text);
+  background-color: var(--clk-leather);
+  background-image: url('oxblood-leather.avif');
+  background-size: 72px 72px;
+  background-repeat: repeat;
+}
+
 /* Forced colours: faces and glows give way to system colours. Controls
    keep a ButtonText ring, the selected stop turns Highlight, status marks
    stay a CanvasText dot, emblems drop out. */
 @media (forced-colors: active) {
   .world-clockwork :is(.clk-gauge, .clk-escapement, .clk-medal, .clk-clasp) {
     background: none;
+  }
+
+  .world-clockwork :is(.clk-paper, .clk-leather) {
+    background: Canvas;
+    color: CanvasText;
   }
 
   /* :is() takes its strongest branch, so these outrank the lit and
@@ -286,9 +330,15 @@
   }
 }
 
-/* Print: no faces or glows; stops and tabs keep a thin rule round their
-   text, and a selected stop is set in bold. */
+/* Print: no faces, tiles or glows; stops and tabs keep a thin rule round
+   their text, a selected stop is set in bold, and paper and leather print
+   white with black text. */
 @media print {
+  .world-clockwork :is(.clk-paper, .clk-leather) {
+    background: none;
+    color: #000;
+  }
+
   .world-clockwork
     :is(
       .clk-gauge,
@@ -322,8 +372,12 @@
 }
 
 /* Reduced transparency: the baked faces give way to their solid fallback
-   shapes and colours; glows go. */
+   shapes and colours, and the tiles to their solid colour; glows go. */
 @media (prefers-reduced-transparency: reduce) {
+  .world-clockwork :is(.clk-paper, .clk-leather) {
+    background-image: none;
+  }
+
   .world-clockwork .clk-gauge {
     background-image: radial-gradient(closest-side, #9f7b5b 97%, transparent 97.5%);
   }
@@ -375,9 +429,10 @@
   }
 }
 
-/* No part face animates: no raster moves under reduced motion. */
+/* No part face or tile animates: no raster moves under reduced motion. */
 @media (prefers-reduced-motion: reduce) {
-  .world-clockwork :is(.clk-selector, .clk-rotary, .clk-lever, .clk-knob) {
+  .world-clockwork
+    :is(.clk-selector, .clk-rotary, .clk-lever, .clk-knob, .clk-paper, .clk-leather) {
     transition: none;
   }
 }

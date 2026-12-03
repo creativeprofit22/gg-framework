@@ -1,6 +1,6 @@
 # Clockwork world pack
 
-The study of a Victorian inventor and horologist: machined gunmetal, aged brass with honest patina, rust-red jewel bearings and small amber filament lamps, lit by one warm lamp at 12 o'clock. Version 0.2.0 ships the window case and every other part on the clockwork part sheet as a baked face with its own recipe class; no project component uses the part faces yet. Built on the [world core](../../core/README.md).
+The study of a Victorian inventor and horologist: machined gunmetal, aged brass with honest patina, rust-red jewel bearings and small amber filament lamps, lit by one warm lamp at 12 o'clock. Version 0.3.0 ships the window case and every other part on the clockwork part sheet as a baked face with its own recipe class, plus two surface tiles from the materials sheet, ledger paper and oxblood leather; no project component uses the part faces or the tiles yet. Built on the [world core](../../core/README.md).
 
 ## Apply it
 
@@ -14,7 +14,7 @@ The study of a Victorian inventor and horologist: machined gunmetal, aged brass 
 </html>
 ```
 
-4. Put a part's class on the element that shows it (table below). Plates fill their box: give it the face's size (or one side and let the recipe's `aspect-ratio` set the other). The selector stop and code tab are 32 and 24 px tall and grow with their live label; their recipes set the label's inset so it clears the lamp and the lid.
+4. Put a part's or surface's class on the element that shows it (table below). Plates fill their box: give it the face's size (or one side and let the recipe's `aspect-ratio` set the other). The selector stop and code tab are 32 and 24 px tall and grow with their live label; their recipes set the label's inset so it clears the lamp and the lid.
 
 ```html
 <span class="clk-gauge" role="img" aria-label="Context 40% used" style="inline-size: 40px"></span>
@@ -23,6 +23,7 @@ The study of a Victorian inventor and horologist: machined gunmetal, aged brass 
   <button class="clk-selector" role="tab" aria-selected="false">Tasks</button>
 </div>
 <span class="clk-code-tab">index.ts</span>
+<section class="clk-leather"><article class="clk-paper">…</article></section>
 ```
 
 ## Recipes
@@ -42,6 +43,8 @@ The study of a Victorian inventor and horologist: machined gunmetal, aged brass 
 | `clk-medal`       | any box     | raised | Trophy medal on its oxblood ribbon, 40 × 54                                                                                                                                                                                                                                            |
 | `clk-code-tab`    | any box     | raised | Code block file tab, 24 px tall, 9-slice under its live file name in dark ink: lid and screw fixed 48px, the raised tab repeated, its end 8px                                                                                                                                          |
 | `clk-clasp`       | any box     | raised | Logbook clasp, 48 × 20: oxblood strap and brass plate                                                                                                                                                                                                                                  |
+| `clk-paper`       | any box     | flat   | Ledger paper: seamless cream paper tile ruled every 24px (one 96px tile is four rules), a rule at the foot of every 24px line from the padding edge (set text at `line-height: 24px`), dark ink (`--clk-paper-ink`); solid `--clk-paper` under it                                      |
+| `clk-leather`     | any box     | flat   | Oxblood leather: seamless cover-leather tile, 72px, cream text (`--clk-leather-text`); solid `--clk-leather` under it                                                                                                                                                                  |
 
 ## The case
 
@@ -65,28 +68,39 @@ The study of a Victorian inventor and horologist: machined gunmetal, aged brass 
 - **State pairs (`pack.json` `states`):** measured on the gallery at 1280 px, the selector's lamp scores structure 0.035 and luma 4.69 and the rotary's 0.021 and 0.50 (the lit lamp is a small part of its face); each pair's thresholds are about half its score (selector 0.017 / 2.3, rotary 0.01 / 0.25), and the structure term keeps a faint tint, which scores none, from passing.
 - **Fallback:** a solid shape in the face's sampled colour under each plate (a hard-stop gradient inside the silhouette, so it never shows round the edge); the content box behind the label for the stop and the tab.
 
+## The surfaces
+
+- **Source:** the `logbook` cell of `.gg/references/world/clockwork/clockwork-materials.png` (gg-framework-fork's sheet 03, x 39, y 765, 627 × 344). Both tiles render in `clockwork-tiles.py` (the parchment scene's wrapping plane) under the pack light, because `clockwork.py` renders frames and plates only. Numbers and method sit with each tile in `tools/world/bake/scenes/clockwork.mjs`.
+- **Light:** the sheet is lit by the pack light already, so neither tile is delit (on the paper, delight took the fibre for light and removed 60% of it). Relighting a warm-lit sheet under the 3000 K key warms it a second time, so each tile sets its own sun and white-fill strengths (same direction and temperature) and a chroma pull toward the lock, fitted on renders to land on logbook.png's paper and leather.
+- **Paper (`ledger-paper.avif`, 192 px):** rect (279, 785, 195 × 195), text-free paper between the ribbon bookmark and the rules' end. The rules sit 48.75 sheet px apart, so the square holds exactly four and the tile wraps with them in phase. Pulled to the lock's cream `#e9dcc4` hue at 0.4 of its chroma, then lit with the sun at 0.8 and the fill at 1.52 of the calibration. Shown at 24 CSS px per rule (the ruling of logbook.png's Handoff and Next lists), 96 CSS px a tile, 2 render px per CSS px.
+- **Leather (`oxblood-leather.avif`, 144 px):** the only bare leather in the cell is the 48 px strip of cover between the page and the first tooled groove. A 48 px tile of it repeated as a visible 24 CSS px grid, so the strip (560, 773, 48 × 228) is quilted (`quilt`, `tools/world/bake/scenes/_quilt.mjs`): 32 px blocks of the strip's own pixels joined along minimum-error cuts, laid on a torus so the tile wraps, rows levelled first (the strip darkens downward). The seamless stage only cuts it (`periodic`), since its half-offset blend repeats a tile's middle at its edges (luminance autocorrelation 0.61 at half the tile; 0.08 after). Pulled half way to the oxblood hue at 0.8 of its chroma and lit at 1.2: it matches logbook.png's cover and stays under its spine, never brightened toward `#a3461a`. Shown at 72 CSS px, 2 render px per CSS px.
+- **Encode:** AVIF. At the same bytes it keeps about twice the detail of WebP on these noisy surfaces (SSIM loss 0.031 against 0.061 on the leather), which is what lets both tiles render at 2× inside the pack budget: 1,990 and 2,743 bytes at quality 60.
+- **Fallback colours:** each tile's mean, `--clk-paper` `#dbc1a8` and `--clk-leather` `#411a0e`, under the image.
+- **Match (2026-12-03):** `world-match` on the gallery's bare swatches at 1280 × 720 against gg-framework-fork's `logbook.png`, with `logbook-tiles.regions.json` (logbook.regions.json's reference rects, targets moved to the swatches). Paper (rules aligned to 24px lines): overview ΔE 0.021 / SSIM 0.45, roadmap spread 0.007 / 0.51, phase detail 0.015 / 0.45, archive 0.010 / 0.49. Leather: cover 0.008 / 0.53; spine 0.035 / 0.36, scored but not judged (`diverge`): the spine region holds the app's brass stitching and more light than the cover, which the bare tile is matched to. Floors ΔE 0.04 and SSIM 0.4; nothing else flagged. `world-seam`: both tiles seamless (paper edge step 2.3 / 2.5 levels, leather 5.7 / 7.6 against interior steps of 4.3 / 7.1).
+
 ## Fallbacks
 
-- No raster (missing, blocked, slow): the solid gunmetal border (`--clk-gunmetal`); each part face its solid fallback shape or colour.
-- `forced-colors: active`: no raster; the band in the system text colour; controls a `ButtonText` ring, lamp and gem a `CanvasText` dot, the selected stop `Highlight`, emblems dropped.
-- Print: no case, faces or glows; stops and tabs keep a thin black rule, a selected stop in bold.
-- `prefers-reduced-transparency: reduce`: the solid gunmetal band and each face's solid fallback; no glows.
+- No raster (missing, blocked, slow): the solid gunmetal border (`--clk-gunmetal`); each part face its solid fallback shape or colour; paper and leather their solid colour.
+- `forced-colors: active`: no raster; the band in the system text colour; controls a `ButtonText` ring, lamp and gem a `CanvasText` dot, the selected stop `Highlight`, emblems dropped, paper and leather `Canvas` with `CanvasText`.
+- Print: no case, faces, tiles or glows; stops and tabs keep a thin black rule, a selected stop in bold; paper and leather print white with black text.
+- `prefers-reduced-transparency: reduce`: the solid gunmetal band, each face's solid fallback and each tile's solid colour; no glows.
 - `prefers-reduced-motion: reduce`: nothing in the pack moves.
 
 ## Sources
 
-- The three reference images (sheet 02, the workspace mock-up; sheet 04, the part sheet; and the bottom corner) were generated for gg-framework-fork by the owner's agent with GPT Image from text prompts (the bottom corner from sheet 04's own corner cell, flipped, as its only reference); nothing was traced from a third-party product. Prompts sit beside each source in gg-framework-fork's `.gg/briefs/workshop/`, except sheet 02's, which was retired (owner, 2026-12-02) and archived in `.gg/archive/retired-sheets/02-workspace-dark/`.
-- Bake method and ideas are credited in the [stone README](../stone/README.md#sources) and the [scenes README](../../bake/scenes/README.md#credits-ideas-only-link-only); no code was copied.
+- The four reference images (sheet 02, the workspace mock-up; sheet 03, the materials sheet; sheet 04, the part sheet; and the bottom corner) were generated for gg-framework-fork by the owner's agent with GPT Image from text prompts (the bottom corner from sheet 04's own corner cell, flipped, as its only reference); nothing was traced from a third-party product. Prompts sit beside each source in gg-framework-fork's `.gg/briefs/workshop/`, except sheet 02's, which was retired (owner, 2026-12-02) and archived in `.gg/archive/retired-sheets/02-workspace-dark/`.
+- Bake method and ideas are credited in the [stone README](../stone/README.md#sources) and the [scenes README](../../bake/scenes/README.md#credits-ideas-only-link-only); no code was copied. The leather quilt follows image quilting (Efros and Freeman, SIGGRAPH 2001) and the texturize remix idea already credited there; written from the paper's description.
 - Depth maps: [depth-anything.cpp](https://github.com/mudler/depth-anything.cpp/tree/14f7461) (MIT) with the Depth Anything 3 mono-large weights, run locally; only the baked raster ships.
 
 ## Elevated beyond the baseline
 
 - The mock-up paints the case around a fixed window; here it is a 9-slice overlay that fits any window size, its riveted arm repeating whole (`round`) instead of stretching.
-- Fourteen rasters, about 84 KB against an 88 KB budget (the case alone is 24 KB), relit under the app's one recorded light (12 o'clock, 62 degrees) and reproducible from their provenance.
+- Sixteen rasters, 89,767 bytes against the 90,112-byte budget (the case alone is 24 KB, the two tiles 4.7 KB), relit under the app's one recorded light (12 o'clock, 62 degrees) and reproducible from their provenance.
+- The leather tile is quilted from a 48 px strip into a 144 px tile that wraps without repeating inside itself, instead of shipping the strip's grid.
 - Text stays live: the selector stop and code tab ship their blank faces as 9-slice frames, so labels of any length sit on real metal.
 - Every corner is lit from above: the lower corners come from a corner drawn that way, not a flipped copy carrying its light upside down.
 - The overlay never takes a pointer, and it gives way to a solid band, the system colours or nothing under the fallbacks below.
 
 ## Reference
 
-`.gg/references/world/clockwork/` (local only, never shipped): `clockwork.png` (retired sheet 02: the case bake's technical input only, never a design reference; the look is set by sheets 03 and 04 and gg-framework-fork's `.gg/briefs/workshop/screens-style-lock.json`), `clockwork-parts.png` (sheet 04, the part sheet) and `clockwork-corner-bottom.png` (the bottom corner). Re-bake: `node tools/world/bake/scenes/clockwork.mjs`.
+`.gg/references/world/clockwork/` (local only, never shipped): `clockwork.png` (retired sheet 02: the case bake's technical input only, never a design reference; the look is set by sheets 03 and 04 and gg-framework-fork's `.gg/briefs/workshop/screens-style-lock.json`), `clockwork-parts.png` (sheet 04, the part sheet), `clockwork-materials.png` (sheet 03, the materials sheet) and `clockwork-corner-bottom.png` (the bottom corner). Re-bake: `node tools/world/bake/scenes/clockwork.mjs`; one part or tile: `--only <ids>`.

@@ -1,7 +1,7 @@
 {
   "id": "clockwork",
   "title": "Clockwork: a Victorian horologist's study",
-  "version": "0.2.0",
+  "version": "0.3.0",
   "materials": [
     {
       "id": "gunmetal",
@@ -21,7 +21,11 @@
     },
     {
       "id": "leather",
-      "label": "Oxblood leather clasp strap"
+      "label": "Oxblood leather: the clasp strap and the logbook cover tile"
+    },
+    {
+      "id": "paper",
+      "label": "Cream ledger paper with faint ruled lines"
     }
   ],
   "tokens": "tokens.css",
@@ -127,15 +131,27 @@
       "description": "Logbook clasp: baked oxblood strap with a brass clasp plate, boss and rivets; 48 x 20 px.",
       "depth": "raised",
       "roles": ["emblem"]
+    },
+    {
+      "id": "clk-paper",
+      "description": "Ledger paper: baked seamless cream paper tile ruled every 24px (96px tile) under the pack light; dark ink. Solid paper colour fallback.",
+      "depth": "flat",
+      "roles": ["surface"]
+    },
+    {
+      "id": "clk-leather",
+      "description": "Oxblood leather: baked seamless cover-leather tile (72px), quilted from the materials sheet, under the pack light. Solid leather colour fallback.",
+      "depth": "flat",
+      "roles": ["surface"]
     }
   ],
   "root": "world-clockwork",
   "sources": [],
   "licences": [],
   "fallbacks": {
-    "forcedColors": "Baked case and faces dropped: the band keeps its width in the system text colour, controls a ButtonText ring, lamp and gem a CanvasText dot, the selected stop Highlight.",
-    "print": "No case, faces or glows: stops and tabs keep a thin black rule round their text, a selected stop in bold.",
-    "reducedTransparency": "The baked case gives way to the solid gunmetal band and each face to its solid fallback shape; glows go.",
+    "forcedColors": "No rasters: the band in the system text colour, controls a ButtonText ring, lamp and gem a CanvasText dot, the selected stop Highlight, paper and leather Canvas.",
+    "print": "No case, faces, tiles or glows: stops and tabs keep a thin black rule, a selected stop bold; paper and leather print white with black text.",
+    "reducedTransparency": "The baked case gives way to the solid gunmetal band, each face to its solid fallback shape and each tile to its solid colour; glows go.",
     "reducedMotion": "core"
   },
   "intensity": {
@@ -2003,7 +2019,12 @@
           "repeat": "round"
         },
         "display": {
-          "border": { "top": 12, "right": 16, "bottom": 12, "left": 28 }
+          "border": {
+            "top": 12,
+            "right": 16,
+            "bottom": 12,
+            "left": 28
+          }
         },
         "provenance": {
           "source": ".gg/references/world/clockwork/clockwork-parts.png",
@@ -2134,7 +2155,12 @@
           "repeat": "round"
         },
         "display": {
-          "border": { "top": 12, "right": 16, "bottom": 12, "left": 28 }
+          "border": {
+            "top": 12,
+            "right": 16,
+            "bottom": 12,
+            "left": 28
+          }
         },
         "provenance": {
           "source": ".gg/references/world/clockwork/clockwork-parts.png",
@@ -2753,7 +2779,12 @@
           "repeat": "round"
         },
         "display": {
-          "border": { "top": 8, "right": 8, "bottom": 8, "left": 48 }
+          "border": {
+            "top": 8,
+            "right": 8,
+            "bottom": 8,
+            "left": 48
+          }
         },
         "provenance": {
           "source": ".gg/references/world/clockwork/clockwork-parts.png",
@@ -4452,6 +4483,208 @@
           "encode": {
             "format": "webp",
             "quality": 90
+          }
+        }
+      },
+      {
+        "id": "ledger-paper",
+        "material": "paper",
+        "kind": "tile",
+        "file": "ledger-paper.avif",
+        "width": 192,
+        "height": 192,
+        "provenance": {
+          "source": ".gg/references/world/clockwork/clockwork-materials.png",
+          "sourceSha256": "c1d391dbfcaf6c5e9ef161f1785abcedf01c480a3d5a5ae5bb83b33d784c9ebf",
+          "estimator": "dacpp",
+          "blender": "5.2.2",
+          "scene": "tools/world/bake/scenes/clockwork-tiles.py",
+          "sceneSha256": "5918f8377a540a2998fd163f644f0fd6eb61efd17e12f218a9cc7546b5581274",
+          "seed": 0,
+          "samples": 16,
+          "light": {
+            "azimuth": 0,
+            "elevation": 62,
+            "intensity": 0.5,
+            "temperature": 3000
+          },
+          "maps": {
+            "rect": {
+              "x": 279,
+              "y": 785,
+              "width": 195,
+              "height": 195
+            },
+            "recolour": [
+              {
+                "hue": [55, 100],
+                "to": "#e9dcc4",
+                "strength": 1,
+                "minChroma": 0.03,
+                "feather": 8,
+                "chroma": 0.4
+              }
+            ],
+            "scale": 0.9897,
+            "params": {
+              "seamless": {
+                "size": 194,
+                "keepGrain": 0.02,
+                "evenGrain": 0.5
+              },
+              "detail": {
+                "weight": 0.35,
+                "radius": 0.02
+              }
+            },
+            "tile": {
+              "rect": {
+                "x": 0,
+                "y": 0,
+                "width": 195,
+                "height": 195
+              },
+              "size": 194
+            },
+            "relight": {
+              "normalStrength": 1,
+              "bumpStrength": 0.5,
+              "bumpDistance": 2,
+              "aoMix": 0.5,
+              "sunStrength": 2.272,
+              "fill": {
+                "strength": 0.8815999999999999,
+                "rgb": [255, 255, 255]
+              },
+              "roughness": 0.6,
+              "metallic": 0,
+              "specular": 0,
+              "wrap": true,
+              "interpolation": "Linear",
+              "alpha": null,
+              "slab": null
+            }
+          },
+          "encode": {
+            "format": "avif",
+            "quality": 60
+          }
+        }
+      },
+      {
+        "id": "oxblood-leather",
+        "material": "leather",
+        "kind": "tile",
+        "file": "oxblood-leather.avif",
+        "width": 144,
+        "height": 144,
+        "provenance": {
+          "source": ".gg/references/world/clockwork/clockwork-materials.png",
+          "sourceSha256": "c1d391dbfcaf6c5e9ef161f1785abcedf01c480a3d5a5ae5bb83b33d784c9ebf",
+          "estimator": "dacpp",
+          "blender": "5.2.2",
+          "scene": "tools/world/bake/scenes/clockwork-tiles.py",
+          "sceneSha256": "5918f8377a540a2998fd163f644f0fd6eb61efd17e12f218a9cc7546b5581274",
+          "seed": 0,
+          "samples": 16,
+          "light": {
+            "azimuth": 0,
+            "elevation": 62,
+            "intensity": 0.5,
+            "temperature": 3000
+          },
+          "maps": {
+            "rect": {
+              "x": 560,
+              "y": 773,
+              "width": 48,
+              "height": 228
+            },
+            "recolour": [
+              {
+                "hue": [15, 60],
+                "to": "#a3461a",
+                "strength": 0.5,
+                "minChroma": 0.03,
+                "feather": 8,
+                "chroma": 0.6
+              }
+            ],
+            "quilt": {
+              "size": 144,
+              "block": 32,
+              "overlap": 8,
+              "seed": 1,
+              "tolerance": 0.1,
+              "level": 48,
+              "wrap": true
+            },
+            "scale": 1,
+            "params": {
+              "seamless": {
+                "size": 144,
+                "keepGrain": 0.02,
+                "evenGrain": 0.5,
+                "rect": {
+                  "x": 72,
+                  "y": 72,
+                  "width": 144,
+                  "height": 144
+                },
+                "periodic": true
+              },
+              "detail": {
+                "weight": 0.6,
+                "radius": 0.02
+              },
+              "macro": {
+                "fine": 0.03,
+                "coarse": 0.25,
+                "weight": 0.3,
+                "strength": 0.25
+              }
+            },
+            "tile": {
+              "rect": {
+                "x": 72,
+                "y": 72,
+                "width": 144,
+                "height": 144
+              },
+              "size": 144
+            },
+            "macro": {
+              "fine": 0.03,
+              "coarse": 0.25,
+              "weight": 0.3,
+              "strength": 0.25,
+              "patches": {
+                "min": 0.8808,
+                "max": 1.1395
+              }
+            },
+            "relight": {
+              "normalStrength": 1,
+              "bumpStrength": 0.5,
+              "bumpDistance": 2,
+              "aoMix": 0.5,
+              "sunStrength": 3.408,
+              "fill": {
+                "strength": 0.696,
+                "rgb": [255, 255, 255]
+              },
+              "roughness": 0.6,
+              "metallic": 0,
+              "specular": 0,
+              "wrap": true,
+              "interpolation": "Linear",
+              "alpha": null,
+              "slab": null
+            }
+          },
+          "encode": {
+            "format": "avif",
+            "quality": 60
           }
         }
       }

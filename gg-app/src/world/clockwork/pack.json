@@ -197,8 +197,8 @@
   "sources": [],
   "licences": [],
   "fallbacks": {
-    "forcedColors": "No rasters: the band in the system text colour, controls a ButtonText ring, lamp and gem a CanvasText dot, the selected stop Highlight, every tile Canvas.",
-    "print": "No case, faces, tiles or glows: stops and tabs keep a thin black rule, a selected stop bold; paper, leather, mahogany, brass plate, gunmetal plate and enamel print white with black text.",
+    "forcedColors": "No rasters: the band in the system text colour, controls a ButtonText ring, lamp and gem a CanvasText dot, the selected stop Highlight, emblems and the corner guard dropped, the name plate a CanvasText rule, every tile Canvas.",
+    "print": "No case, faces, tiles or glows: stops, tabs and the name plate keep a thin black rule, a selected stop bold; paper, leather, mahogany, brass plate, gunmetal plate and enamel print white with black text.",
     "reducedTransparency": "The baked case gives way to the solid gunmetal band, each face to its solid fallback shape and each tile to its solid colour; glows, the enamel face's lamp light among them, go.",
     "reducedMotion": "core"
   },

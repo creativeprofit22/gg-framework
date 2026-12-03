@@ -5,7 +5,7 @@
     "version": "0.7.0"
   },
   "source": {
-    "commit": "b3727a7ff2c80ea259eacc9bab2d64095ba9fbda",
+    "commit": "e9f875579459e414043d815e16ae5f43f7cbb81e",
     "dirty": false
   },
   "light": {
@@ -138,8 +138,8 @@
     },
     {
       "path": "pack.json",
-      "sha256": "529533468ab2b90fc5e8ad7172332911db33ba76b59570921bb7ec7856a17b71",
-      "bytes": 182759,
+      "sha256": "902e84c9cf2c11e3ba5eb55fcaa6b51d0e05e9411a9f885d06a2d3cbfb44a15f",
+      "bytes": 182847,
       "from": "pack"
     },
     {

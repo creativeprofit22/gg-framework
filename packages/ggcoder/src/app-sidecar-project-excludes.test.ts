@@ -5,9 +5,11 @@ import { describe, expect, it } from "vitest";
 import { projectExcludeRoots, tempRoots } from "./app-sidecar-project-excludes.js";
 
 describe("projectExcludeRoots", () => {
-  it("keeps Goals, Chat and Motion folders out of the project list", () => {
+  it("keeps Goals, GG worktrees, Chat and Motion folders out of the project list", () => {
     expect(projectExcludeRoots("/home/u/.gg", "/home/u/gg-projects")).toEqual([
       path.join("/home/u/.gg", "goals"),
+      // Regression: a Fix all run's worktree listed as a project of its own.
+      path.join("/home/u/.gg", "worktrees"),
       // Regression: GG Chat listed as a project.
       path.join("/home/u/gg-projects", "GG Chat"),
       path.join("/home/u/gg-projects", "GG Motion"),

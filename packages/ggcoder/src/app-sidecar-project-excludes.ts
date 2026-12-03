@@ -24,10 +24,14 @@ export function tempRoots(): string[] {
   return [...new Set(all.map((root) => path.resolve(root)))];
 }
 
-/** Folders the project list never shows: Goals, Chat and Motion have their own lists. */
+/**
+ * Folders the project list never shows: Goals, Chat and Motion have their own lists, and
+ * GG-made worktrees (Fix all runs) are listed under their project, not as projects.
+ */
 export function projectExcludeRoots(agentDir: string, projectsRoot: string | undefined): string[] {
   return [
     goalsRoot(agentDir),
+    path.join(agentDir, "worktrees"),
     ...(projectsRoot
       ? [path.join(projectsRoot, CHAT_FOLDER_NAME), path.join(projectsRoot, MOTION_FOLDER_NAME)]
       : []),

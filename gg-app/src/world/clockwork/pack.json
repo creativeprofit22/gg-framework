@@ -1,7 +1,7 @@
 {
   "id": "clockwork",
   "title": "Clockwork: a Victorian horologist's study",
-  "version": "0.3.0",
+  "version": "0.4.0",
   "materials": [
     {
       "id": "gunmetal",
@@ -9,15 +9,11 @@
     },
     {
       "id": "brass",
-      "label": "Aged brass with patina: keys, knobs, bezels, medal, tab"
+      "label": "Aged brass with patina: keys, knobs, bezels, medal, tab and the brass plate tile"
     },
     {
       "id": "enamel",
-      "label": "Cream and smoky vitreous enamel dials"
-    },
-    {
-      "id": "glass",
-      "label": "Filament lamp glass and the cyan gem"
+      "label": "Vitreous enamel and glass: cream and smoky dials, lamp glass, the cyan gem"
     },
     {
       "id": "leather",
@@ -26,6 +22,10 @@
     {
       "id": "paper",
       "label": "Cream ledger paper with faint ruled lines"
+    },
+    {
+      "id": "mahogany",
+      "label": "Oiled mahogany with a tight straight grain: drawer rails and headers"
     }
   ],
   "tokens": "tokens.css",
@@ -143,14 +143,26 @@
       "description": "Oxblood leather: baked seamless cover-leather tile (72px), quilted from the materials sheet, under the pack light. Solid leather colour fallback.",
       "depth": "flat",
       "roles": ["surface"]
+    },
+    {
+      "id": "clk-mahogany",
+      "description": "Mahogany: baked seamless oiled-mahogany tile (128px), grain running left to right, under the pack light, for drawer rails and headers; cream text. Solid mahogany colour fallback.",
+      "depth": "flat",
+      "roles": ["surface"]
+    },
+    {
+      "id": "clk-brass-plate",
+      "description": "Aged brass plate: baked seamless patinated brass tile (120px), no engraving or bevel, under the pack light, for plates; cream text. Solid brass colour fallback.",
+      "depth": "flat",
+      "roles": ["surface"]
     }
   ],
   "root": "world-clockwork",
   "sources": [],
   "licences": [],
   "fallbacks": {
-    "forcedColors": "No rasters: the band in the system text colour, controls a ButtonText ring, lamp and gem a CanvasText dot, the selected stop Highlight, paper and leather Canvas.",
-    "print": "No case, faces, tiles or glows: stops and tabs keep a thin black rule, a selected stop bold; paper and leather print white with black text.",
+    "forcedColors": "No rasters: the band in the system text colour, controls a ButtonText ring, lamp and gem a CanvasText dot, the selected stop Highlight, paper, leather, mahogany and brass plate Canvas.",
+    "print": "No case, faces, tiles or glows: stops and tabs keep a thin black rule, a selected stop bold; paper, leather, mahogany and brass plate print white with black text.",
     "reducedTransparency": "The baked case gives way to the solid gunmetal band, each face to its solid fallback shape and each tile to its solid colour; glows go.",
     "reducedMotion": "core"
   },
@@ -163,7 +175,7 @@
   },
   "controls": "native",
   "bake": {
-    "budgetBytes": 90112,
+    "budgetBytes": 98304,
     "rasters": [
       {
         "id": "case-frame",
@@ -2294,7 +2306,7 @@
       },
       {
         "id": "filament-lamp",
-        "material": "glass",
+        "material": "enamel",
         "kind": "plate",
         "file": "filament-lamp.webp",
         "width": 48,
@@ -2429,7 +2441,7 @@
       },
       {
         "id": "cyan-gem",
-        "material": "glass",
+        "material": "enamel",
         "kind": "plate",
         "file": "cyan-gem.webp",
         "width": 48,
@@ -4685,6 +4697,183 @@
           "encode": {
             "format": "avif",
             "quality": 60
+          }
+        }
+      },
+      {
+        "id": "mahogany-wood",
+        "material": "mahogany",
+        "kind": "tile",
+        "file": "mahogany-wood.avif",
+        "width": 256,
+        "height": 256,
+        "provenance": {
+          "source": ".gg/references/world/clockwork/clockwork-materials.png",
+          "sourceSha256": "c1d391dbfcaf6c5e9ef161f1785abcedf01c480a3d5a5ae5bb83b33d784c9ebf",
+          "estimator": "dacpp",
+          "blender": "5.2.2",
+          "scene": "tools/world/bake/scenes/clockwork-tiles.py",
+          "sceneSha256": "5918f8377a540a2998fd163f644f0fd6eb61efd17e12f218a9cc7546b5581274",
+          "seed": 0,
+          "samples": 16,
+          "light": {
+            "azimuth": 0,
+            "elevation": 62,
+            "intensity": 0.5,
+            "temperature": 3000
+          },
+          "maps": {
+            "rect": {
+              "x": 1550,
+              "y": 100,
+              "width": 132,
+              "height": 132
+            },
+            "recolour": [
+              {
+                "hue": [10, 60],
+                "to": "#2a1912",
+                "strength": 0.25,
+                "minChroma": 0.03,
+                "feather": 8,
+                "chroma": 0.9
+              }
+            ],
+            "scale": 1.9394,
+            "params": {
+              "seamless": {
+                "size": 132,
+                "keepGrain": 0.02,
+                "evenGrain": 1,
+                "feather": 0.45
+              },
+              "flatten": {
+                "radius": 0.02
+              },
+              "detail": {
+                "weight": 0.35,
+                "radius": 0.02
+              }
+            },
+            "tile": {
+              "rect": {
+                "x": 0,
+                "y": 0,
+                "width": 132,
+                "height": 132
+              },
+              "size": 132
+            },
+            "relight": {
+              "normalStrength": 1,
+              "bumpStrength": 0.5,
+              "bumpDistance": 2,
+              "aoMix": 0.5,
+              "sunStrength": 3.124,
+              "fill": {
+                "strength": 0.638,
+                "rgb": [255, 255, 255]
+              },
+              "roughness": 0.6,
+              "metallic": 0,
+              "specular": 0,
+              "wrap": true,
+              "interpolation": "Linear",
+              "alpha": null,
+              "slab": null
+            }
+          },
+          "encode": {
+            "format": "avif",
+            "quality": 60
+          }
+        }
+      },
+      {
+        "id": "brass-plate",
+        "material": "brass",
+        "kind": "tile",
+        "file": "brass-plate.avif",
+        "width": 240,
+        "height": 240,
+        "provenance": {
+          "source": ".gg/references/world/clockwork/clockwork-materials.png",
+          "sourceSha256": "c1d391dbfcaf6c5e9ef161f1785abcedf01c480a3d5a5ae5bb83b33d784c9ebf",
+          "estimator": "dacpp",
+          "blender": "5.2.2",
+          "scene": "tools/world/bake/scenes/clockwork-tiles.py",
+          "sceneSha256": "5918f8377a540a2998fd163f644f0fd6eb61efd17e12f218a9cc7546b5581274",
+          "seed": 0,
+          "samples": 16,
+          "light": {
+            "azimuth": 0,
+            "elevation": 62,
+            "intensity": 0.5,
+            "temperature": 3000
+          },
+          "maps": {
+            "rect": {
+              "x": 1090,
+              "y": 66,
+              "width": 216,
+              "height": 216
+            },
+            "recolour": [
+              {
+                "hue": [20, 140],
+                "to": "#c9953f",
+                "strength": 0.6,
+                "minChroma": 0.03,
+                "feather": 10
+              }
+            ],
+            "scale": 1.1111,
+            "params": {
+              "seamless": {
+                "size": 216,
+                "keepGrain": 0.02,
+                "evenGrain": 1,
+                "feather": 0.45
+              },
+              "flatten": {
+                "radius": 0.03
+              },
+              "detail": {
+                "weight": 0.35,
+                "radius": 0.02
+              }
+            },
+            "tile": {
+              "rect": {
+                "x": 0,
+                "y": 0,
+                "width": 216,
+                "height": 216
+              },
+              "size": 216
+            },
+            "relight": {
+              "normalStrength": 1,
+              "bumpStrength": 0.5,
+              "bumpDistance": 2,
+              "aoMix": 0.5,
+              "sunStrength": 3.6635999999999997,
+              "fill": {
+                "strength": 0.7482,
+                "rgb": [255, 255, 255]
+              },
+              "roughness": 0.6,
+              "metallic": 0,
+              "specular": 0,
+              "wrap": true,
+              "interpolation": "Linear",
+              "alpha": null,
+              "slab": null
+            }
+          },
+          "encode": {
+            "format": "avif",
+            "quality": 50
           }
         }
       }

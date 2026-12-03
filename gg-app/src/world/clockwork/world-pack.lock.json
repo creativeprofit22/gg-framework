@@ -2,10 +2,10 @@
   "version": 1,
   "pack": {
     "id": "clockwork",
-    "version": "0.3.0"
+    "version": "0.4.0"
   },
   "source": {
-    "commit": "c65887e8c943db032d4facfefa8b4cb5b80092f5",
+    "commit": "2830bf1f94bf5d39099bbe89c0cd8d3144f427d5",
     "dirty": false
   },
   "light": {
@@ -18,8 +18,14 @@
   "files": [
     {
       "path": "README.md",
-      "sha256": "0efa7e98d133315e19ac626eb09208c7d3408fb75f3e9aacc9221cd7b5012d81",
-      "bytes": 19922,
+      "sha256": "62710eb513d8ba5664365904dc19d87d4e3259be37c1722a3ddd11ab99c60bc3",
+      "bytes": 24559,
+      "from": "pack"
+    },
+    {
+      "path": "brass-plate.avif",
+      "sha256": "6a0e3ba357a9586c5f88a42521c235e0e35568402474d6dff943b24119b7a897",
+      "bytes": 3239,
       "from": "pack"
     },
     {
@@ -89,6 +95,12 @@
       "from": "pack"
     },
     {
+      "path": "mahogany-wood.avif",
+      "sha256": "0fd004caebcc171fabe0458634ebc9f9362689cd47c9dab7e3a916403b7f84c0",
+      "bytes": 3986,
+      "from": "pack"
+    },
+    {
       "path": "medal.webp",
       "sha256": "e3818acb05cc977be724386da4974b2778caed4698c255d43a413845266361b9",
       "bytes": 7624,
@@ -102,8 +114,8 @@
     },
     {
       "path": "pack.json",
-      "sha256": "484d8a30347c97a80097fbe97d2e195b0ae72804c7ad214a0f5cc2c867c52474",
-      "bytes": 126795,
+      "sha256": "76d9c67d1fdb80c13a111a579fcb62461fa417eb7e4dac20904c36e56346438b",
+      "bytes": 132513,
       "from": "pack"
     },
     {
@@ -132,8 +144,8 @@
     },
     {
       "path": "tokens.css",
-      "sha256": "4ed40d11aaa023ec271d1e91d341bd124504b89658334ec990507859a00454c1",
-      "bytes": 14000,
+      "sha256": "ca2f1367cfe997641210d82902d962dad5994135a38ff78295975b44f46f7010",
+      "bytes": 15108,
       "from": "pack"
     }
   ]

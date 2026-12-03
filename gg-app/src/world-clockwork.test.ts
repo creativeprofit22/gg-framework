@@ -41,6 +41,16 @@ describe("clockwork world pack", () => {
     }
   });
 
+  it("leaves the mahogany and brass plate tiles unused until a component adopts them", () => {
+    const tokens = read("world/clockwork/tokens.css");
+    for (const recipe of ["clk-mahogany", "clk-brass-plate"]) {
+      expect(tokens).toContain(`.world-clockwork .${recipe} {`);
+      for (const file of projectFiles()) {
+        expect(readFileSync(file, "utf8"), relative(SRC, file)).not.toContain(recipe);
+      }
+    }
+  });
+
   it("keeps the project's case band equal to the pack's", () => {
     const band = (text: string, name: string) =>
       text.match(new RegExp(`${name}:\\s*(\\d+px);`))?.[1];

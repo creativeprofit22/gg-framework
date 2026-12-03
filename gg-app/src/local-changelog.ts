@@ -53,10 +53,23 @@ export const CURRENT_LOCAL_RELEASE_NOTES = requireCurrentReleaseNotes(releaseNot
 /** Newest first. Maintained only by the Local Fork release flow. */
 export const LOCAL_CHANGELOG: LocalChangelogEntry[] = [
   {
-    id: "local-2026-12-02-upstream-01301-feature-map-ship",
+    id: "local-2026-12-03-upstream-01330-fix-all-panes",
     label: CURRENT_LOCAL_RELEASE_NOTES.label,
     date: CURRENT_LOCAL_RELEASE_NOTES.date,
     items: CURRENT_LOCAL_RELEASE_NOTES.sections.flatMap(({ items }) => items),
+  },
+  {
+    id: "local-2026-12-02-upstream-01301-feature-map-ship",
+    label:
+      "Upstream 0.130.1: the Feature map in every pane, pull request cards and one-click shipping",
+    date: "2026-12-02",
+    items: [
+      "Everything upstream added through `0.130.1` is here, except moving windows into their own worktrees: the `Feature map` that draws your project as a map of what needs fixing, a card in the chat for every pull request with `Ship it` and `Request changes`, `Pinned` items you can drag into any order (or move with `Alt+Up` and `Alt+Down`), and session lists you can page with `Show more` and search by title. The `Upstream` tab tells the full story.",
+      "Your pane keeps one `Commit` key, and it runs your own `/commit` (or `/setup-commit` if you have none yet), so your rules decide how changes are grouped, checked and pushed. While it shows, upstream's ship key beside it only appears when there is something to push or pull, or something blocking a push, so the two never offer the same thing. A project with no commit command at all gets the ship key's own `Commit` instead, with a commit message written for you.",
+      "Pull request cards and shipping work in every pane: each card checks GitHub through its own pane, `Request changes` puts the pull request's name in that pane's message box, `Ship it` tells that pane's agent to merge it, and the ship key pushes, pulls or commits in the project that pane is working in. It also waits while any other pane in the same project is still working.",
+      "Every chat pane now has its own `Map` key and its own Feature map, showing that pane's project. When the pane is wide enough the map opens beside its chat, and you can drag the divider to resize it; in a narrow pane it covers just that pane, so the panes next to it keep their room. `Esc` closes only the map in the pane you're using.",
+      "Updates stay on your Local Fork path. The sidebar's `Update ready` key and its link to the official download never appear here, so the reviewed local update on Home remains the only way to update.",
+    ],
   },
   {
     id: "local-2026-12-01-upstream-01240-studio-panes",

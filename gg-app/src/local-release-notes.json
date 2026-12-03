@@ -1,16 +1,16 @@
 {
   "schemaVersion": 1,
-  "date": "2026-12-02",
-  "label": "Upstream 0.130.1: the Feature map in every pane, pull request cards and one-click shipping",
+  "date": "2026-12-03",
+  "label": "Upstream 0.133.0: Fix all in every pane, times in your chats and a safety-net trash",
   "sections": [
     {
       "title": "New in your Local Fork",
       "items": [
-        "Everything upstream added through `0.130.1` is here, except moving windows into their own worktrees: the `Feature map` that draws your project as a map of what needs fixing, a card in the chat for every pull request with `Ship it` and `Request changes`, `Pinned` items you can drag into any order (or move with `Alt+Up` and `Alt+Down`), and session lists you can page with `Show more` and search by title. The `Upstream` tab tells the full story.",
-        "Your pane keeps one `Commit` key, and it runs your own `/commit` (or `/setup-commit` if you have none yet), so your rules decide how changes are grouped, checked and pushed. While it shows, upstream's ship key beside it only appears when there is something to push or pull, or something blocking a push, so the two never offer the same thing. A project with no commit command at all gets the ship key's own `Commit` instead, with a commit message written for you.",
-        "Pull request cards and shipping work in every pane: each card checks GitHub through its own pane, `Request changes` puts the pull request's name in that pane's message box, `Ship it` tells that pane's agent to merge it, and the ship key pushes, pulls or commits in the project that pane is working in. It also waits while any other pane in the same project is still working.",
-        "Every chat pane now has its own `Map` key and its own Feature map, showing that pane's project. When the pane is wide enough the map opens beside its chat, and you can drag the divider to resize it; in a narrow pane it covers just that pane, so the panes next to it keep their room. `Esc` closes only the map in the pane you're using.",
-        "Updates stay on your Local Fork path. The sidebar's `Update ready` key and its link to the official download never appear here, so the reviewed local update on Home remains the only way to update."
+        "Everything upstream added through `0.133.0` is here: `Fix all`, which works through the Feature map's findings on its own branch in its own folder while you keep coding; quiet time markers like `Started` and `3 hours later` in every chat; your subscription usage as a ring in the icon rail; an activity bar that remembers where a run was when you switch back; and a `Live preview` that refreshes itself. The `Upstream` tab tells the full story.",
+        "`Fix all` works pane by pane. Start it from any pane's `Map`, and every pane on that project shows the same `Fixes` badge, so you can pause, resume or stop the run from whichever pane you're in. `Open` switches only the pane you're using into the run's session. Your project folder, your branch and your other panes stay free the whole time.",
+        "The run's folder lives with the rest of your Local Fork data, never in the official app's, and it no longer shows up in the sidebar as a project of its own: an opened run is listed under the project it's fixing. `Fix all` also starts on Windows when your Feature map file only looks changed because of line endings, instead of stopping with \"nothing to commit\".",
+        "Cleanup now has a safety net. Code sessions past your keep-for setting and stale uploads go to a `7-day` trash instead of being deleted, so anything removed by mistake can still come back. Chat conversations untouched for 30 days are now tidied into that same trash too, which the Local Fork didn't do before. All of it stays inside the Local Fork's own data folder.",
+        "Your branch rules are unchanged: the branch switcher still won't switch while an agent in that folder is working, and windows still don't move into their own worktrees, so there's no worktree list on Home."
       ]
     }
   ]

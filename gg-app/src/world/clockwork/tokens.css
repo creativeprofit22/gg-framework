@@ -116,7 +116,15 @@
     .clk-clasp,
     .clk-corner-guard,
     .clk-new-lever,
-    .clk-name-plate
+    .clk-name-plate,
+    .clk-regulator,
+    .clk-switch,
+    .clk-clock-face,
+    .clk-clock-hand-minute,
+    .clk-clock-hand-hour,
+    .clk-clock-hub,
+    .clk-index-card,
+    .clk-medal-tray
   ) {
   --world-bake-azimuth: 0;
 }
@@ -338,6 +346,139 @@
   inline-size: 3px;
 }
 
+/* Motion regulator (0.8.0), 40 x 60: a knurled brass knob with its blued
+   pointer standing up from it. Turn it live with `rotate`: the transform
+   origin is the knob's centre. The fallback is the knob and the pointer in
+   their sampled colours, inside the silhouette. */
+.world-clockwork .clk-regulator {
+  aspect-ratio: 40 / 60;
+  transform-origin: 49.82% 66.14%;
+  background:
+    url('regulator.webp') center / 100% 100% no-repeat,
+    linear-gradient(#2c374b, #2c374b) 51.43% 12.06% / 2.75% 24.4% no-repeat,
+    radial-gradient(47% 31% at 49.82% 66.14%, #9b612d 99%, transparent 100%);
+}
+
+.world-clockwork .clk-regulator:focus-visible {
+  outline: 2px solid #e8a13c;
+  outline-offset: 2px;
+}
+
+/* Slide switch (0.8.0), a 62 x 20 control with its 62 x 17 face centred:
+   a gunmetal slot with a knurled brass slider. Off, the slider sits left
+   and the window is dark; aria-checked="true" or clk-switch-on slides it
+   right and lights the green window. The fallback is the slot, the slider
+   in its place and, when on, the window, inside the silhouette. */
+.world-clockwork .clk-switch {
+  --clk-switch-slot:
+    linear-gradient(#3e2c20, #3e2c20) 48.7% 50% / 70.2% 75% no-repeat,
+    radial-gradient(closest-side, #3e2c20 98%, transparent 100%) 0.9% 50% / 25.4% 79% no-repeat,
+    radial-gradient(closest-side, #3e2c20 98%, transparent 100%) 99.1% 50% / 25.4% 79% no-repeat;
+  aspect-ratio: 62 / 20;
+  background:
+    url('switch-off.webp') center / 100% auto no-repeat,
+    linear-gradient(#835227, #835227) 14.1% 46.8% / 16.1% 48.3% no-repeat,
+    var(--clk-switch-slot);
+}
+
+.world-clockwork .clk-switch:is([aria-checked='true'], .clk-switch-on) {
+  background:
+    url('switch-on.webp') center / 100% auto no-repeat,
+    linear-gradient(#855930, #855930) 85.2% 46.8% / 16.7% 48.3% no-repeat,
+    linear-gradient(#857f43, #857f43) 49.7% 50% / 10.2% 31.7% no-repeat,
+    var(--clk-switch-slot);
+}
+
+.world-clockwork .clk-switch:focus-visible {
+  outline: 2px solid #e8a13c;
+  outline-offset: 2px;
+}
+
+/* Home clock face (0.8.0), 250 x 250: engine-turned smoky enamel with
+   brass batons in a knurled brass bezel, no hands. The sheet draws it 3.7%
+   taller than wide; the face fills a square box, so it shows round as on
+   the home screen. --clk-clock-arbor-x and -y place the arbor hole (where
+   the hub and both hands' pivots go) in the box. The fallback is the dial
+   and bezel in their sampled colours. */
+.world-clockwork .clk-clock-face {
+  --clk-clock-arbor-x: 50.75%;
+  --clk-clock-arbor-y: 48.99%;
+  aspect-ratio: 1;
+  background:
+    url('clock-face.webp') center / 100% 100% no-repeat,
+    radial-gradient(closest-side, #2e170c 84%, #8a5527 84.5% 97%, transparent 97.5%);
+}
+
+/* Clock hands (0.8.0), 98 x 12 (minute) and 70 x 12 (hour): blued-steel
+   blades on a steel pivot ring, drawn pointing to 3 o'clock (rotate by the
+   angle less 90deg). The ring's hole is cut out; its centre is the transform
+   origin, so put that point on the face's arbor and turn the hand live with
+   `rotate`. The fallback is the ring and the blade's middle. */
+.world-clockwork .clk-clock-hand-minute {
+  aspect-ratio: 98 / 12;
+  transform-origin: 5.6% 48.44%;
+  background:
+    url('clock-hand-minute.webp') center / 100% 100% no-repeat,
+    linear-gradient(#2d4059, #2d4059) 17.6% 50% / 65% 8.33% no-repeat,
+    radial-gradient(closest-side, transparent 58%, #565459 60% 96%, transparent 98%) 0.74% 42% /
+      9.85% 80.4% no-repeat;
+}
+
+.world-clockwork .clk-clock-hand-hour {
+  aspect-ratio: 70 / 12;
+  transform-origin: 8.3% 47.58%;
+  background:
+    url('clock-hand-hour.webp') center / 100% 100% no-repeat,
+    linear-gradient(#2a3b53, #2a3b53) 31.1% 50% / 59% 8.33% no-repeat,
+    radial-gradient(closest-side, transparent 58%, #514a49 60% 96%, transparent 98%) 1.47% 36.5% /
+      14.1% 82.1% no-repeat;
+}
+
+/* Clock hub (0.8.0), 17 x 17: a turned brass cap over the hands' pivots. */
+.world-clockwork .clk-clock-hub {
+  aspect-ratio: 1;
+  background:
+    url('clock-hub.webp') center / 100% 100% no-repeat,
+    radial-gradient(closest-side, #8b5a2f 94.5%, transparent 95.5%);
+}
+
+/* Index card (0.8.0), about 218 x 136 and any size near it: a blank cream
+   card with a deckled edge, 9-slice with a 12 px border. Edges and face are
+   the sheet's whole card, stretched, so the deckle never repeats. Text sits
+   in dark ink inside the border; the solid fallback is the content box
+   behind it, inside the card. */
+.world-clockwork .clk-index-card {
+  box-sizing: border-box;
+  padding: 12px;
+  border-style: solid;
+  border-width: 0;
+  border-image-source: url('index-card.webp');
+  border-image-slice: 26 fill;
+  border-image-width: 12px;
+  border-image-repeat: stretch;
+  background-color: #e0c3a6;
+  background-clip: content-box;
+  color: #140d0a;
+}
+
+/* Medal tray (0.8.0), about 177 x 91 and any size near it: a rolled brass
+   lip round oxblood felt, 9-slice with a 12 px border, the felt stretched.
+   Medals sit on the felt inside the border; the solid fallback is the felt
+   colour in the content box. */
+.world-clockwork .clk-medal-tray {
+  box-sizing: border-box;
+  padding: 12px;
+  border-style: solid;
+  border-width: 0;
+  border-image-source: url('medal-tray.webp');
+  border-image-slice: 36 fill;
+  border-image-width: 12px;
+  border-image-repeat: stretch;
+  background-color: #530c07;
+  background-clip: content-box;
+  color: #e9dcc4;
+}
+
 /* Surface tiles (0.3.0 to 0.5.0): baked seamless tiles from the materials sheet,
    relit under the pack light (azimuth 0), so each declares
    --world-bake-azimuth: 0. They repeat at their own size (exempt from the
@@ -452,6 +593,23 @@
     background: none;
   }
 
+  /* The clock keeps its hands: a CanvasText taper on a Canvas dial. */
+  .world-clockwork .clk-clock-face {
+    background: Canvas;
+    border-radius: 50%;
+    outline: 1px solid CanvasText;
+  }
+
+  .world-clockwork :is(.clk-clock-hand-minute, .clk-clock-hand-hour) {
+    background: CanvasText;
+    clip-path: polygon(0 30%, 100% 50%, 0 70%);
+  }
+
+  .world-clockwork .clk-clock-hub {
+    background: CanvasText;
+    border-radius: 50%;
+  }
+
   .world-clockwork
     :is(
       .clk-paper,
@@ -469,10 +627,27 @@
   /* :is() takes its strongest branch, so these outrank the lit and
      selected faces. */
   .world-clockwork
-    :is(.clk-lever, .clk-new-lever, .clk-rotary, .clk-rotary.clk-rotary-lit, .clk-knob) {
+    :is(
+      .clk-lever,
+      .clk-new-lever,
+      .clk-rotary,
+      .clk-rotary.clk-rotary-lit,
+      .clk-knob,
+      .clk-regulator
+    ) {
     background: ButtonFace;
     border-radius: 50%;
     outline: 1px solid ButtonText;
+  }
+
+  .world-clockwork .clk-switch {
+    background: ButtonFace;
+    border-radius: 999px;
+    outline: 1px solid ButtonText;
+  }
+
+  .world-clockwork .clk-switch:is([aria-checked='true'], .clk-switch-on) {
+    background: Highlight;
   }
 
   .world-clockwork :is(.clk-lamp, .clk-gem) {
@@ -480,7 +655,8 @@
     box-shadow: none;
   }
 
-  .world-clockwork :is(.clk-selector, .clk-code-tab, .clk-name-plate) {
+  .world-clockwork
+    :is(.clk-selector, .clk-code-tab, .clk-name-plate, .clk-index-card, .clk-medal-tray) {
     border-image: none;
     border-width: 1px;
     border-color: CanvasText;
@@ -528,13 +704,22 @@
       .clk-medal,
       .clk-clasp,
       .clk-corner-guard,
-      .clk-new-lever
+      .clk-new-lever,
+      .clk-regulator,
+      .clk-switch,
+      .clk-switch.clk-switch-on,
+      .clk-switch[aria-checked='true'],
+      .clk-clock-face,
+      .clk-clock-hand-minute,
+      .clk-clock-hand-hour,
+      .clk-clock-hub
     ) {
     background: none;
     box-shadow: none;
   }
 
-  .world-clockwork :is(.clk-selector, .clk-code-tab, .clk-name-plate) {
+  .world-clockwork
+    :is(.clk-selector, .clk-code-tab, .clk-name-plate, .clk-index-card, .clk-medal-tray) {
     border-image: none;
     border-width: 1px;
     border-color: #000;
@@ -620,13 +805,56 @@
       radial-gradient(closest-side, #4e3626 98%, transparent 100%);
   }
 
+  .world-clockwork .clk-regulator {
+    background-image:
+      none, linear-gradient(#2c374b, #2c374b),
+      radial-gradient(47% 31% at 49.82% 66.14%, #9b612d 99%, transparent 100%);
+  }
+
+  /* The slot variable holds whole layers, so these restate the shorthand. */
+  .world-clockwork .clk-switch {
+    background:
+      linear-gradient(#835227, #835227) 14.1% 46.8% / 16.1% 48.3% no-repeat,
+      var(--clk-switch-slot);
+  }
+
+  .world-clockwork .clk-switch:is([aria-checked='true'], .clk-switch-on) {
+    background:
+      linear-gradient(#855930, #855930) 85.2% 46.8% / 16.7% 48.3% no-repeat,
+      linear-gradient(#857f43, #857f43) 49.7% 50% / 10.2% 31.7% no-repeat,
+      var(--clk-switch-slot);
+  }
+
+  .world-clockwork .clk-clock-face {
+    background-image:
+      none, radial-gradient(closest-side, #2e170c 84%, #8a5527 84.5% 97%, transparent 97.5%);
+  }
+
+  .world-clockwork .clk-clock-hand-minute {
+    background-image:
+      none, linear-gradient(#2d4059, #2d4059),
+      radial-gradient(closest-side, transparent 58%, #565459 60% 96%, transparent 98%);
+  }
+
+  .world-clockwork .clk-clock-hand-hour {
+    background-image:
+      none, linear-gradient(#2a3b53, #2a3b53),
+      radial-gradient(closest-side, transparent 58%, #514a49 60% 96%, transparent 98%);
+  }
+
+  .world-clockwork .clk-clock-hub {
+    background-image: none, radial-gradient(closest-side, #8b5a2f 94.5%, transparent 95.5%);
+  }
+
   .world-clockwork
     :is(
       .clk-selector,
       .clk-selector[aria-selected='true'],
       .clk-selector.clk-selector-selected,
       .clk-code-tab,
-      .clk-name-plate
+      .clk-name-plate,
+      .clk-index-card,
+      .clk-medal-tray
     ) {
     border-image: none;
     background-clip: border-box;
@@ -642,6 +870,10 @@
       .clk-lever,
       .clk-new-lever,
       .clk-knob,
+      .clk-regulator,
+      .clk-switch,
+      .clk-clock-hand-minute,
+      .clk-clock-hand-hour,
       .clk-paper,
       .clk-leather,
       .clk-mahogany,

@@ -2,10 +2,10 @@
   "version": 1,
   "pack": {
     "id": "clockwork",
-    "version": "0.7.0"
+    "version": "0.8.0"
   },
   "source": {
-    "commit": "e9f875579459e414043d815e16ae5f43f7cbb81e",
+    "commit": "bffd96ade6bd7e6a042c38e58a3cacf288f68e5f",
     "dirty": false
   },
   "light": {
@@ -18,8 +18,8 @@
   "files": [
     {
       "path": "README.md",
-      "sha256": "2c3c724dc521d64d81bd87b92388a2fab1d11a40259f106f9932b9b6c4ca12c0",
-      "bytes": 38065,
+      "sha256": "f9e807483d84b9d2e5726b98d50f4d31a6d5af57ed1d0ce2820df02a6b3e03b4",
+      "bytes": 46846,
       "from": "pack"
     },
     {
@@ -32,6 +32,30 @@
       "path": "case-frame.webp",
       "sha256": "4aaff9b4cec3537687dc00408d95135552803d275a242e2c95b1c128e90bb297",
       "bytes": 24020,
+      "from": "pack"
+    },
+    {
+      "path": "clock-face.webp",
+      "sha256": "9b07166d6f454f631504ef4aee589110d6c9963b3da487f8df1239652b86446e",
+      "bytes": 27732,
+      "from": "pack"
+    },
+    {
+      "path": "clock-hand-hour.webp",
+      "sha256": "abbee1615497df399688cc2e27d9487d34c425626a3a362b9e3352f955800100",
+      "bytes": 2778,
+      "from": "pack"
+    },
+    {
+      "path": "clock-hand-minute.webp",
+      "sha256": "97f3a0e3d17dde0eaef76f02d93ca5b60218167b43c60cb72a92c957aeb01538",
+      "bytes": 2778,
+      "from": "pack"
+    },
+    {
+      "path": "clock-hub.webp",
+      "sha256": "f4b05787bd2583c7b6b5f47f675670e8e1f98c0f3a44d013219dd8ef552bb7dc",
+      "bytes": 2040,
       "from": "pack"
     },
     {
@@ -83,6 +107,12 @@
       "from": "pack"
     },
     {
+      "path": "index-card.webp",
+      "sha256": "ff61ad3f5ea644b0a98fdd43fb0f5fa9af65e3cb07dd7d9b4534a5f962d62336",
+      "bytes": 10790,
+      "from": "pack"
+    },
+    {
       "path": "layout-knob.webp",
       "sha256": "d513d380aa7610257d77b5ec2772c27ccb24c4f3a98b14c3917c330eee99ee38",
       "bytes": 3336,
@@ -113,6 +143,12 @@
       "from": "pack"
     },
     {
+      "path": "medal-tray.webp",
+      "sha256": "f3678ad9dd0a01ecec8120f5267b881fd0c16c0e5651ec69dbaccf42fbdd6276",
+      "bytes": 7334,
+      "from": "pack"
+    },
+    {
       "path": "medal.webp",
       "sha256": "e3818acb05cc977be724386da4974b2778caed4698c255d43a413845266361b9",
       "bytes": 7624,
@@ -138,8 +174,14 @@
     },
     {
       "path": "pack.json",
-      "sha256": "902e84c9cf2c11e3ba5eb55fcaa6b51d0e05e9411a9f885d06a2d3cbfb44a15f",
-      "bytes": 182847,
+      "sha256": "cf4e6a5da10dbe2d7ccf33ee05fad98860763100bd42f0bf3cfa2fa43f4fcf50",
+      "bytes": 231850,
+      "from": "pack"
+    },
+    {
+      "path": "regulator.webp",
+      "sha256": "9709fbca71e263dafdaa4ae1f67bb423a18c8980840fa8168949682096729e50",
+      "bytes": 3668,
       "from": "pack"
     },
     {
@@ -173,9 +215,21 @@
       "from": "pack"
     },
     {
+      "path": "switch-off.webp",
+      "sha256": "b89dcec2f54129027c9e19a12fc0eb230c85798ddf8aeb953e72ec163579e000",
+      "bytes": 2804,
+      "from": "pack"
+    },
+    {
+      "path": "switch-on.webp",
+      "sha256": "7e06113f62d91b56637dca9781803d3fcdc65cf7aa8343b3c4f0547eed23fe2d",
+      "bytes": 3018,
+      "from": "pack"
+    },
+    {
       "path": "tokens.css",
-      "sha256": "45f5794ed59b0ab66f4f628e25af29d41f011f6b3606644211c04dcfa46e1260",
-      "bytes": 20826,
+      "sha256": "dc73c52efea0fa30aec632c3c0953825263d4fff133de00484357922abe5c19d",
+      "bytes": 28950,
       "from": "pack"
     }
   ]

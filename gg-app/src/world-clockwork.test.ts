@@ -41,7 +41,7 @@ describe("clockwork world pack", () => {
     }
   });
 
-  it("leaves the mahogany, brass, gunmetal and enamel tiles, the corner guard, New lever and name plate unused until a component adopts them", () => {
+  it("leaves the mahogany, brass, gunmetal and enamel tiles and the sheet-10 parts unused until a component adopts them", () => {
     const tokens = read("world/clockwork/tokens.css");
     for (const recipe of [
       "clk-mahogany",
@@ -52,6 +52,14 @@ describe("clockwork world pack", () => {
       "clk-corner-guard",
       "clk-new-lever",
       "clk-name-plate",
+      "clk-regulator",
+      "clk-switch",
+      "clk-clock-face",
+      "clk-clock-hand-minute",
+      "clk-clock-hand-hour",
+      "clk-clock-hub",
+      "clk-index-card",
+      "clk-medal-tray",
     ]) {
       expect(tokens).toContain(`.world-clockwork .${recipe} {`);
       for (const file of projectFiles()) {

@@ -438,6 +438,13 @@ export function targetedVitestArgs(packageName, paths) {
   return ["--filter", packageName, "exec", "vitest", "run", ...paths];
 }
 
+/** The bash timeout regression test, run in the package that holds it (the engine since 0.130). */
+export const TIMEOUT_REGRESSION_TEST = {
+  packageName: "@kenkaiiii/gg-engine",
+  packageDir: "packages/gg-engine",
+  path: "src/tools/bash-timeout.test.ts",
+};
+
 function runWorkspaceChecks(options) {
   for (const packageName of ["@kenkaiiii/gg-ai", "@kenkaiiii/gg-agent", "@kenkaiiii/gg-core"]) {
     requireSuccess(
@@ -455,15 +462,11 @@ function runWorkspaceChecks(options) {
     run(pnpm, targetedVitestArgs("gg-app", GG_APP_TARGETED_VITEST_PATHS), options),
     "gg-app targeted tests failed.",
   );
-  const timeoutTest = join(repoRoot, "packages/gg-engine/src/tools/bash-timeout.test.ts");
-  if (existsSync(timeoutTest)) {
+  const timeout = TIMEOUT_REGRESSION_TEST;
+  if (existsSync(join(repoRoot, timeout.packageDir, timeout.path))) {
     requireSuccess(
-      run(
-        pnpm,
-        targetedVitestArgs("@kenkaiiii/ggcoder", ["src/tools/bash-timeout.test.ts"]),
-        options,
-      ),
-      "ggcoder timeout regression test failed.",
+      run(pnpm, targetedVitestArgs(timeout.packageName, [timeout.path]), options),
+      "Bash timeout regression test failed.",
     );
   }
   requireSuccess(

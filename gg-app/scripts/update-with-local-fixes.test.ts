@@ -16,6 +16,7 @@ import { afterEach, describe, expect, it } from "vitest";
 import {
   GG_APP_TARGETED_VITEST_PATHS,
   normalPushArgs,
+  TIMEOUT_REGRESSION_TEST,
   targetedVitestArgs,
   verifyLocalForkIdentity,
 } from "./update-with-local-fixes.mjs";
@@ -858,6 +859,17 @@ describe("local-fixes updater", () => {
     expect(git(other, "rev-parse", "HEAD")).toBe(
       git(root, `--git-dir=${origin}`, "rev-parse", "refs/heads/custom/local-customizations"),
     );
+  });
+});
+
+describe("bash timeout regression check", () => {
+  // Regression: it was looked for in the engine but run in ggcoder, which has no such file.
+  it("runs the test in the package that holds it", () => {
+    const { packageName, packageDir, path } = TIMEOUT_REGRESSION_TEST;
+    expect(existsSync(join(repoRoot, packageDir, path))).toBe(true);
+    const manifest = JSON.parse(readFileSync(join(repoRoot, packageDir, "package.json"), "utf8"));
+    expect(manifest.name).toBe(packageName);
+    expect(targetedVitestArgs(packageName, [path])).toContain(path);
   });
 });
 

@@ -1,11 +1,11 @@
 {
   "id": "clockwork",
   "title": "Clockwork: a Victorian horologist's study",
-  "version": "0.4.0",
+  "version": "0.5.0",
   "materials": [
     {
       "id": "gunmetal",
-      "label": "Riveted gunmetal case with brass inlay"
+      "label": "Riveted gunmetal case with brass inlay; the brushed gunmetal plate tile"
     },
     {
       "id": "brass",
@@ -13,7 +13,7 @@
     },
     {
       "id": "enamel",
-      "label": "Vitreous enamel and glass: cream and smoky dials, lamp glass, the cyan gem"
+      "label": "Vitreous enamel and glass: dials, lamp glass, the cyan gem and the enamel tile"
     },
     {
       "id": "leather",
@@ -155,15 +155,33 @@
       "description": "Aged brass plate: baked seamless patinated brass tile (120px), no engraving or bevel, under the pack light, for plates; cream text. Solid brass colour fallback.",
       "depth": "flat",
       "roles": ["surface"]
+    },
+    {
+      "id": "clk-gunmetal-plate",
+      "description": "Gunmetal plate: baked seamless brushed gunmetal tile (56px), no rivets, screws or bevel, under the pack light, for rails and the dispatch bar; cream text. Solid gunmetal fallback.",
+      "depth": "flat",
+      "roles": ["surface"]
+    },
+    {
+      "id": "clk-enamel",
+      "description": "Smoky enamel: baked seamless calm enamel tile (60px) under the pack light, for the composer field, code plates and other text-bearing enamel; cream text. Solid enamel colour fallback.",
+      "depth": "flat",
+      "roles": ["surface"]
+    },
+    {
+      "id": "clk-enamel-face",
+      "description": "Conversation face: the smoky enamel tile under a CSS pool of the lamp's warm light from 12 o'clock (brightest under the top edge, gone 290px down); cream text. Solid enamel colour fallback.",
+      "depth": "flat",
+      "roles": ["surface"]
     }
   ],
   "root": "world-clockwork",
   "sources": [],
   "licences": [],
   "fallbacks": {
-    "forcedColors": "No rasters: the band in the system text colour, controls a ButtonText ring, lamp and gem a CanvasText dot, the selected stop Highlight, paper, leather, mahogany and brass plate Canvas.",
-    "print": "No case, faces, tiles or glows: stops and tabs keep a thin black rule, a selected stop bold; paper, leather, mahogany and brass plate print white with black text.",
-    "reducedTransparency": "The baked case gives way to the solid gunmetal band, each face to its solid fallback shape and each tile to its solid colour; glows go.",
+    "forcedColors": "No rasters: the band in the system text colour, controls a ButtonText ring, lamp and gem a CanvasText dot, the selected stop Highlight, every tile Canvas.",
+    "print": "No case, faces, tiles or glows: stops and tabs keep a thin black rule, a selected stop bold; paper, leather, mahogany, brass plate, gunmetal plate and enamel print white with black text.",
+    "reducedTransparency": "The baked case gives way to the solid gunmetal band, each face to its solid fallback shape and each tile to its solid colour; glows, the enamel face's lamp light among them, go.",
     "reducedMotion": "core"
   },
   "intensity": {
@@ -175,7 +193,7 @@
   },
   "controls": "native",
   "bake": {
-    "budgetBytes": 98304,
+    "budgetBytes": 106496,
     "rasters": [
       {
         "id": "case-frame",
@@ -4874,6 +4892,199 @@
           "encode": {
             "format": "avif",
             "quality": 50
+          }
+        }
+      },
+      {
+        "id": "gunmetal-plate",
+        "material": "gunmetal",
+        "kind": "tile",
+        "file": "gunmetal-plate.avif",
+        "width": 112,
+        "height": 112,
+        "provenance": {
+          "source": ".gg/references/world/clockwork/clockwork-materials.png",
+          "sourceSha256": "c1d391dbfcaf6c5e9ef161f1785abcedf01c480a3d5a5ae5bb83b33d784c9ebf",
+          "estimator": "dacpp",
+          "blender": "5.2.2",
+          "scene": "tools/world/bake/scenes/clockwork-tiles.py",
+          "sceneSha256": "5918f8377a540a2998fd163f644f0fd6eb61efd17e12f218a9cc7546b5581274",
+          "seed": 0,
+          "samples": 16,
+          "light": {
+            "azimuth": 0,
+            "elevation": 62,
+            "intensity": 0.5,
+            "temperature": 3000
+          },
+          "maps": {
+            "rect": {
+              "x": 430,
+              "y": 176,
+              "width": 100,
+              "height": 100
+            },
+            "recolour": [
+              {
+                "hue": [20, 100],
+                "to": "#44463e",
+                "strength": 1,
+                "minChroma": 0.001,
+                "feather": 10,
+                "chroma": 0.3
+              }
+            ],
+            "scale": 1.12,
+            "params": {
+              "seamless": {
+                "size": 100,
+                "keepGrain": 0.02,
+                "evenGrain": 1,
+                "feather": 0.45
+              },
+              "flatten": {
+                "radius": 0.05
+              },
+              "detail": {
+                "weight": 0.35,
+                "radius": 0.02
+              },
+              "macro": {
+                "fine": 0.03,
+                "coarse": 0.25,
+                "weight": 0.3,
+                "strength": 0.15
+              }
+            },
+            "tile": {
+              "rect": {
+                "x": 0,
+                "y": 0,
+                "width": 100,
+                "height": 100
+              },
+              "size": 100
+            },
+            "macro": {
+              "fine": 0.03,
+              "coarse": 0.25,
+              "weight": 0.3,
+              "strength": 0.15,
+              "patches": {
+                "min": 0.867,
+                "max": 1.1729
+              }
+            },
+            "relight": {
+              "normalStrength": 1,
+              "bumpStrength": 0.5,
+              "bumpDistance": 2,
+              "aoMix": 0.5,
+              "sunStrength": 1.6471999999999998,
+              "fill": {
+                "strength": 0.3364,
+                "rgb": [255, 255, 255]
+              },
+              "roughness": 0.6,
+              "metallic": 0,
+              "specular": 0,
+              "wrap": true,
+              "interpolation": "Linear",
+              "alpha": null,
+              "slab": null
+            }
+          },
+          "encode": {
+            "format": "avif",
+            "quality": 90
+          }
+        }
+      },
+      {
+        "id": "smoky-enamel",
+        "material": "enamel",
+        "kind": "tile",
+        "file": "smoky-enamel.avif",
+        "width": 120,
+        "height": 120,
+        "provenance": {
+          "source": ".gg/references/world/clockwork/clockwork-materials.png",
+          "sourceSha256": "c1d391dbfcaf6c5e9ef161f1785abcedf01c480a3d5a5ae5bb83b33d784c9ebf",
+          "estimator": "dacpp",
+          "blender": "5.2.2",
+          "scene": "tools/world/bake/scenes/clockwork-tiles.py",
+          "sceneSha256": "5918f8377a540a2998fd163f644f0fd6eb61efd17e12f218a9cc7546b5581274",
+          "seed": 0,
+          "samples": 16,
+          "light": {
+            "azimuth": 0,
+            "elevation": 62,
+            "intensity": 0.5,
+            "temperature": 3000
+          },
+          "maps": {
+            "rect": {
+              "x": 240,
+              "y": 566,
+              "width": 120,
+              "height": 120
+            },
+            "recolour": [
+              {
+                "hue": [20, 80],
+                "to": "#241007",
+                "strength": 0.5,
+                "minChroma": 0.03,
+                "feather": 10
+              }
+            ],
+            "scale": 1,
+            "params": {
+              "seamless": {
+                "size": 120,
+                "keepGrain": 0.02,
+                "evenGrain": 1,
+                "feather": 0.45
+              },
+              "flatten": {
+                "radius": 0.03
+              },
+              "detail": {
+                "weight": 0.2,
+                "radius": 0.02
+              }
+            },
+            "tile": {
+              "rect": {
+                "x": 0,
+                "y": 0,
+                "width": 120,
+                "height": 120
+              },
+              "size": 120
+            },
+            "relight": {
+              "normalStrength": 1,
+              "bumpStrength": 0.5,
+              "bumpDistance": 2,
+              "aoMix": 0.5,
+              "sunStrength": 2.84,
+              "fill": {
+                "strength": 0.58,
+                "rgb": [255, 255, 255]
+              },
+              "roughness": 0.6,
+              "metallic": 0,
+              "specular": 0,
+              "wrap": true,
+              "interpolation": "Linear",
+              "alpha": null,
+              "slab": null
+            }
+          },
+          "encode": {
+            "format": "avif",
+            "quality": 90
           }
         }
       }

@@ -2,10 +2,10 @@
   "version": 1,
   "pack": {
     "id": "clockwork",
-    "version": "0.4.0"
+    "version": "0.5.0"
   },
   "source": {
-    "commit": "2830bf1f94bf5d39099bbe89c0cd8d3144f427d5",
+    "commit": "4f7718d3d5339bf14f72305f8f54643acfdef3c2",
     "dirty": false
   },
   "light": {
@@ -18,8 +18,8 @@
   "files": [
     {
       "path": "README.md",
-      "sha256": "62710eb513d8ba5664365904dc19d87d4e3259be37c1722a3ddd11ab99c60bc3",
-      "bytes": 24559,
+      "sha256": "384b9e1eacbd197826773867bd3a384aa7abf432e738849fab0b22535986fb9d",
+      "bytes": 29847,
       "from": "pack"
     },
     {
@@ -71,6 +71,12 @@
       "from": "pack"
     },
     {
+      "path": "gunmetal-plate.avif",
+      "sha256": "a42e0377d73dc200e5dfd073911e499f7c157f9264e4b0d6ca0290aef6b511bf",
+      "bytes": 1750,
+      "from": "pack"
+    },
+    {
       "path": "layout-knob.webp",
       "sha256": "d513d380aa7610257d77b5ec2772c27ccb24c4f3a98b14c3917c330eee99ee38",
       "bytes": 3336,
@@ -114,8 +120,8 @@
     },
     {
       "path": "pack.json",
-      "sha256": "76d9c67d1fdb80c13a111a579fcb62461fa417eb7e4dac20904c36e56346438b",
-      "bytes": 132513,
+      "sha256": "d89bbc920d5f6d3f95344eff66831e9767bee27a68f0c4fddc103e3c18809e3e",
+      "bytes": 138914,
       "from": "pack"
     },
     {
@@ -143,9 +149,15 @@
       "from": "pack"
     },
     {
+      "path": "smoky-enamel.avif",
+      "sha256": "447e27bf57767970532a957587fc4084dcc8dcc2c5ab38b460fed0feeb39f421",
+      "bytes": 597,
+      "from": "pack"
+    },
+    {
       "path": "tokens.css",
-      "sha256": "ca2f1367cfe997641210d82902d962dad5994135a38ff78295975b44f46f7010",
-      "bytes": 15108,
+      "sha256": "d9059a294e09ddeaae07172ace749c8a107e3e88ea6991dd20c30e209b4eb623",
+      "bytes": 17457,
       "from": "pack"
     }
   ]

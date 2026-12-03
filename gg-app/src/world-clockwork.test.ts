@@ -41,9 +41,15 @@ describe("clockwork world pack", () => {
     }
   });
 
-  it("leaves the mahogany and brass plate tiles unused until a component adopts them", () => {
+  it("leaves the mahogany, brass, gunmetal and enamel tiles unused until a component adopts them", () => {
     const tokens = read("world/clockwork/tokens.css");
-    for (const recipe of ["clk-mahogany", "clk-brass-plate"]) {
+    for (const recipe of [
+      "clk-mahogany",
+      "clk-brass-plate",
+      "clk-gunmetal-plate",
+      "clk-enamel",
+      "clk-enamel-face",
+    ]) {
       expect(tokens).toContain(`.world-clockwork .${recipe} {`);
       for (const file of projectFiles()) {
         expect(readFileSync(file, "utf8"), relative(SRC, file)).not.toContain(recipe);

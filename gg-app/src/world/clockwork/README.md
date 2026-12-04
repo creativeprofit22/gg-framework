@@ -124,7 +124,7 @@ The study of a Victorian inventor and horologist: machined gunmetal, aged brass 
 
 ## The corner guard (0.6.0)
 
-- **Source:** the `corner-guard` cell of `.gg/references/world/clockwork/clockwork-parts-2.png` (gg-framework-fork's part sheet 10, sha256 `158836b0…`, copied in and checked against the original), the only logbook part on the approved CLOCKREF-6 list. The spine, ribbon bookmark and close pull stay CSS by design, so this pack bakes no spine or edge strip and has no repeated logbook part.
+- **Source:** the `corner-guard` cell of `.gg/references/world/clockwork/clockwork-parts-2.png` (gg-framework-fork's part sheet 10, sha256 `158836b0…`, copied in and checked against the original), the only logbook part on the approved CLOCKREF-6 list. The logbook spine, ribbon bookmark and close pull are not on sheet 10: they are parts still to bake, not CSS, so this pack has no spine or edge strip yet and no repeated logbook part.
 - **Measure (sheet px, numbers and method with the part in `tools/world/bake/scenes/clockwork.mjs`, scratch under `.gg/tmp/clockbake4/`):** inside the brief's box (1856, 40, 160 × 200) padded 24 px, the part is the largest component over luma 20 (the backdrop reads 11.3–12.1): x 1836–2024, y 28–218, the brass guard and the oxblood leather square it frames.
 - **Cut:** the leather square inside the curve (OKLab hue under 50°, L under 0.40) is left out, so the app's own leather shows through; the brass is traced (Moore neighbour, simplified to 1 px). Its concave edge is close to a circle of radius 157 sheet px from the rect's inner corner.
 - **Display:** 32 × 33 CSS px (194 × 200 sheet px, the brief's "shown at 32"), rendered at 3× (96 × 99), over the 2× floor; WebP, 2,278 bytes.
@@ -135,7 +135,7 @@ The study of a Victorian inventor and horologist: machined gunmetal, aged brass 
 
 ## Main-screen parts (0.7.0)
 
-- **Source:** the `new-lever` and `name-plate` cells of `.gg/references/world/clockwork/clockwork-parts-2.png` (part sheet 10, sha256 `158836b0…`), the two main-screen parts on the approved CLOCKREF-6 list. Ticker stamps and the order-slip pin are not on sheet 10 and stay CSS.
+- **Source:** the `new-lever` and `name-plate` cells of `.gg/references/world/clockwork/clockwork-parts-2.png` (part sheet 10, sha256 `158836b0…`), the two main-screen parts on the approved CLOCKREF-6 list. Ticker stamps and the order-slip pin are not on sheet 10: they are parts still to bake, not CSS.
 - **Measure (sheet px; numbers and method with the parts in `tools/world/bake/scenes/clockwork.mjs`, scratch under `.gg/tmp/clockbake5/`):** as for the corner guard, the largest component over luma 20 (backdrop 11.5–12.2), holes filled. Both run left of the brief's boxes, so each box was widened to x 1030. Lever: x 1064–1258, y 275–548. Its collar's shadowed lower-right rim dips under luma 20, so the mask is closed 7 × 7 and joined with the collar circle fitted to its lit edge ((1126.2, 486.2) r 61.6, residual under 0.9 px), then traced (Moore, simplified to 1 px). Plate: x 1048–2014, y 606–775, a stadium of radius 85 round x 1132.7 and 1929.35; each screw (x 1083–1121 and 1944–1981) and the inner rim's curve sit within the 96 px ends.
 - **Cut and display:** the lever is a plate, 201 × 280 sheet px. The brief shows it 47 × 44, but the sheet draws it at 0.72 wide to tall, so the face shows 32 × 44, centred at full height in the 47 × 44 button. It renders at 3× (95 × 132), 2,946 bytes. The name plate is a 9-slice frame, 976 × 180 sheet px at scale 0.5, slices 24 / 48 / 24 / 48 (8 / 16 / 8 / 16 CSS px, 3× each). The kept middle is 42 render px, the whole height between the rims, so both screws ship whole: 138 × 90, 4,088 bytes.
 - **The plate's face:** it darkens toward both ends (OKLab L 0.547 at the left slice line, 0.520 at the right), so column 1896, the one closest to both slice-line columns, is copied across the kept middle and 12 px either side. Slice joins measure ΔE 0.010–0.034 (the selector stops ship at up to 0.043). That middle is one even column, so it stretches along the title rather than repeating: repeated, its faint residue read as a 14 px stamp to `world-match`'s baked-text check (0.977); stretched, 0.128 against the 0.4 limit.
@@ -145,7 +145,7 @@ The study of a Victorian inventor and horologist: machined gunmetal, aged brass 
 
 ## Manual and home parts (0.8.0)
 
-- **Source:** nine cells of `.gg/references/world/clockwork/clockwork-parts-2.png` (part sheet 10, sha256 `158836b0…`): `regulator`, `switch-on`, `switch-off`, `clock-face`, `clock-hand-minute`, `clock-hand-hour`, `clock-hub`, `index-card` and `medal-tray`, the rest of the approved CLOCKREF-6 list. The card pin, logbook spine, ribbon and close pull stay CSS.
+- **Source:** nine cells of `.gg/references/world/clockwork/clockwork-parts-2.png` (part sheet 10, sha256 `158836b0…`): `regulator`, `switch-on`, `switch-off`, `clock-face`, `clock-hand-minute`, `clock-hand-hour`, `clock-hub`, `index-card` and `medal-tray`, the rest of the approved CLOCKREF-6 list. Still to bake (not on sheet 10, and never CSS stand-ins): the close pull, logbook spine, ribbon bookmark, ticker stamps, order-slip pin and card pin.
 - **Measure (sheet px; numbers and method with the parts in `tools/world/bake/scenes/clockwork.mjs`, scratch under `.gg/tmp/clockbake6/`):** each part is the largest component brighter than the backdrop (`#160906`) by more than 10 in any channel, holes filled; luma 20 dropped the minute hand's needle, and the brighter-only rule keeps drop shadows out. Every brief box ran left of its part and was widened. Clock face: an ellipse, (518.76, 551.06), rx 496.56, ry 515.6 (the sheet draws it 3.7% taller than wide), cut at the bead tips (×1.012); the arbor hole at (525.53, 544.95). Hub: a circle, r 74.03. Regulator: traced outline with every knurl tooth, knob circle (1433.61, 454.95) r 104.68. Hands: traced outlines; each pivot ring's hole is a fitted circle (r 14.86 and 15.15), cut out and used as the pivot. Switches: one 427 × 117 rect for both faces on the same plate x, one stadium (r 54.3), so the pair lines up pixel for pixel.
 - **Display and cut:** regulator 40 × 60 (3×), switch face 62 × 17 in a 62 × 20 control (3×), clock face 250 × 250 (0.5, 2.01× / 2.09×, the floor; 0.6 would have taken the pack past its budget), hands 98 × 12 and 70 × 12 (4×), hub 17 (4×). The index card is a 9-slice with 26 px insets, 2.17 render px per CSS px for its 12 px border: the sheet draws the card at 2.07 px per CSS px, so corners, deckle and face show at one scale. The tray is a 9-slice with 48 px insets (lip and the felt's corner) at scale 0.75, 3×. Both keep whole edges and face, stretched, so nothing repeats.
 - **Pivots:** the regulator's `transform-origin` is its knob's centre (49.82% / 66.14%); each hand's is its ring's centre (minute 5.6% / 48.44%, hour 8.3% / 47.58%). The clock face sets `--clk-clock-arbor-x: 50.75%` and `--clk-clock-arbor-y: 48.99%`, 1.7 px right of and 1.5 px above the face's centre at 250 px, where the sheet drew the hole. Put each hand's left/top on the arbor, `translate` it back by its pivot, and `rotate` it; the gallery's clock shows ten past ten.
@@ -182,3 +182,49 @@ The study of a Victorian inventor and horologist: machined gunmetal, aged brass 
 ## Reference
 
 `.gg/references/world/clockwork/` (local only, never shipped): `clockwork.png` (retired sheet 02: no bake reads it, never a design reference), `clockwork-workspace.png` (sheet 08, the case's source) and `clockwork-workspace-flop.png` (the same, mirrored), `clockwork-parts.png` (sheet 04, the part sheet), `clockwork-materials.png` (sheet 03, the materials sheet), `clockwork-parts-2.png` (sheet 10, the second part sheet) and `clockwork-corner-bottom.png` (the bottom corner, no longer used by the case). The look is set by sheets 03, 04 and 08 and gg-framework-fork's `.gg/briefs/workshop/screens-style-lock.json`. Re-bake: `node tools/world/bake/scenes/clockwork.mjs`; one part or tile: `--only <ids>`.
+
+## Component library readiness
+
+Written by the readiness check; do not edit between the markers. Steps: "Add a pack to the component library" in the packs README.
+
+<!-- component-readiness:start -->
+
+Pack `clockwork`, from `node tools/components/readiness/cli.mjs check --pack clockwork`:
+
+- 41 generic components: 8 ready, 8 composable, 11 need a small choice, 0 need a recipe, 14 need a reference image.
+- 17 showpieces are designed per project and not counted.
+- Untagged recipes: none.
+
+Engine-drawn states: all styled.
+
+Small choices (7), each with a suggested default; approve them in one pass in `tools/components/decisions/clockwork.json`:
+
+- `role-divider`: default `clk-case` (Use clk-case: A thin strip of the surface recipe, edge on.). Unlocks 5.
+- `role-inset-surface`: default `clk-case` (Use clk-case: The surface recipe sunk with the core carved depth.). Unlocks 3.
+- `state-busy`: default `static-text` (A static busy word, no motion). Unlocks 4.
+- `state-disabled`: default `dim` (Dim to the muted colour). Unlocks 11.
+- `state-hover`: default `brighten` (Brighten the face slightly). Unlocks 8.
+- `state-invalid`: default `danger-outline` (Outline in the danger colour, message below). Unlocks 3.
+- `state-press`: default `sink` (Sink with the core pressed depth). Unlocks 2.
+
+Reference images to make (2), briefs in `tools/components/briefs/clockwork/`:
+
+- `basics` (field): unlocks chat, checkbox, field, input, search-bar, select, settings-panel, switch.
+- `overlays` (overlay-surface): unlocks chart, confirmation-dialog, dialog, menu, sheet, toast.
+
+Status tones: not ready (1):
+
+- pack.json has no status block: no colours for success, warning, danger, info, neutral.
+
+Shape families: no recipe carries a family tag yet (`family` in pack.json; the list is `templates/shape-families.json`).
+
+Proposed anchors (6), the smallest set that shows every role and state still unshown:
+
+- `button`: roles control; states busy, disabled, focus, hover, press.
+- `empty-state`: roles control, emblem.
+- `field`: roles field; states disabled, focus, invalid; waits for basics.
+- `nav-item`: roles control, status-mark; states focus, hover, selection, transition.
+- `progress`: roles data-display, inset-surface; states status.
+- `chart`: roles data-display, divider, overlay-surface, surface; states hover; waits for overlays.
+
+<!-- component-readiness:end -->

@@ -601,6 +601,47 @@
   background-repeat: repeat;
 }
 
+/* Open select list, where the engine lets a page style it (Chromium 135+):
+   a select carrying clk-enamel opens its list on the same baked enamel tile,
+   rows split by gunmetal hairlines, the chosen row marked by its check, so it
+   never rests on colour alone. Other engines draw their own list. */
+@supports (appearance: base-select) {
+  .world-clockwork select.clk-enamel,
+  .world-clockwork .clk-enamel::picker(select) {
+    appearance: base-select;
+  }
+
+  .world-clockwork .clk-enamel::picker(select) {
+    --world-bake-azimuth: 0;
+    box-sizing: border-box;
+    margin-block: 4px;
+    padding: 0;
+    border: 1px solid var(--clk-gunmetal-plate);
+    color: var(--clk-enamel-text);
+    background-color: var(--clk-enamel);
+    background-image: url('smoky-enamel.avif');
+    background-size: 60px 60px;
+    background-repeat: repeat;
+  }
+
+  .world-clockwork .clk-enamel option {
+    min-block-size: 44px;
+    padding: 0.4rem 0.75rem;
+    border-block-end: 1px solid var(--clk-gunmetal-plate);
+    background-color: transparent;
+    color: var(--clk-enamel-text);
+  }
+
+  .world-clockwork .clk-enamel option:last-child {
+    border-block-end: 0;
+  }
+
+  .world-clockwork .clk-enamel option::checkmark {
+    order: 1;
+    margin-inline-start: auto;
+  }
+}
+
 /* The conversation face: the enamel tile under the lamp's warm pool of
    light from 12 o'clock, brightest under the top edge and gone 290px down
    and 270px either side (workspace-v2.png's conversation, 1.6 ref px per

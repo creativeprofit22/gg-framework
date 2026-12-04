@@ -2053,6 +2053,11 @@
 .world-clockwork .studio-win.workspace-studio > .peek-clip[data-rail] {
   left: calc(var(--ws-case-band) + var(--icon-rail));
 }
+/* The case's bottom corner plates climb about 75px up the side, over the
+   rail's foot: lift the last rail button (Settings) clear of the plate. */
+.world-clockwork .studio-win.workspace-studio .rail {
+  padding-bottom: calc(var(--space-6) + 20px);
+}
 
 /* Local Fork: each pane root also carries `.studio-main`, so upstream's
    `.studio-main > .dock / .transcript-frame / .picker` layout reaches the

@@ -95,4 +95,13 @@ describe("clockwork world pack", () => {
       }
     }
   });
+
+  it("lifts the rail's last button clear of the bottom corner plate in the dark theme only", () => {
+    const css = read("WorkspaceShell.css").replace(/\/\*[\s\S]*?\*\//g, "");
+    const rail = [...css.matchAll(/([^{}]+)\{([^{}]*)\}/g)].find(
+      ([, selector]) => selector.trim() === ".world-clockwork .studio-win.workspace-studio .rail",
+    );
+    // The plate climbs about 75px up the side; the rail's own foot is 12px.
+    expect(rail?.[2]).toMatch(/padding-bottom:\s*calc\(var\(--space-6\) \+ 20px\);/);
+  });
 });

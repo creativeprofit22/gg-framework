@@ -221,7 +221,7 @@ function ModalDialog({
         aria-describedby={hasDescription ? descriptionId : undefined}
         tabIndex={-1}
       >
-        <div className="modal-head cw-mahogany cw-raised">
+        <div className="modal-head clk-mahogany cw-raised">
           {hasDescription ? (
             <div className="modal-head-text">
               <h2 id={titleId} className="modal-title">
@@ -237,14 +237,17 @@ function ModalDialog({
             </h2>
           )}
           <button
-            className="modal-close cw-brass cw-raised"
+            className="modal-close cw-raised"
             type="button"
             aria-label="Close"
             title="Close"
             disabled={!canClose}
             onClick={dismiss}
           >
-            <XIcon size={14} weight="bold" aria-hidden="true" />
+            {/* The brass face is its own layer so a theme's hover background can't wipe it. */}
+            <span className="modal-close-face clk-brass-plate" aria-hidden="true">
+              <XIcon size={14} weight="bold" aria-hidden="true" />
+            </span>
           </button>
         </div>
         {/* A dialog's own contents are never embedded, even when a page

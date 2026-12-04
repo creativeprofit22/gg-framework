@@ -141,6 +141,42 @@ describe("Clockwork.css", () => {
     expect(reduced).toMatch(/::view-transition-old\(gg-modal\) \{\s*animation-name: fade-out;/);
   });
 
+  it("bakes the drawer: the × face fills its pull and the confirm page carries paper ink", () => {
+    const top = blocks(css);
+    const rule = (selector: string): string | undefined =>
+      top.find(([prelude]) => prelude.replace(/\s+/g, " ") === selector)?.[1];
+    // The procedural brass and mahogany no longer dress any dialog part.
+    expect(css).not.toMatch(/\.modal-close\.cw-brass|\.modal-head\.cw-mahogany/);
+    const modal = readFileSync(new URL("./Modal.tsx", import.meta.url), "utf8");
+    expect(modal).not.toMatch(/\bcw-(?:mahogany|brass)\b/);
+    const face = rule(`${DARK} .modal-close-face`);
+    expect(face).toMatch(/position: absolute;/);
+    expect(face).toMatch(/inset: 0;/);
+    expect(face).toMatch(/border-radius: inherit;/);
+    expect(rule(`${DARK} .modal-close-face::after`)).toMatch(/pointer-events: none;/);
+    expect(rule(`${DARK} .modal-close.cw-raised:focus-visible`)).toMatch(
+      /outline: 2px solid var\(--cw-warning\);/,
+    );
+    // AA on the baked wood: the lit brass, not --cw-brass.
+    expect(rule(`${DARK} .modal > .modal-head .modal-title`)).toMatch(
+      /color: var\(--cw-brass-lit\);/,
+    );
+    const page = rule(`${DARK} .modal > .confirm-drawer-page`) ?? "";
+    for (const token of ["--text", "--text-secondary", "--text-muted", "--text-dim"]) {
+      expect(page, token).toMatch(new RegExp(`${token}: var\\(--cw-ink(?:-2)?\\);`));
+    }
+    expect(page).toMatch(/--ink-rgb: var\(--cw-ink-rgb\);/);
+    expect(page).toMatch(/color-scheme: light;/);
+    // One owner for paper ink: the ledger recipe uses the same tokens.
+    expect(rule(`${DARK} .cw-ledger`)).toMatch(/--text: var\(--cw-ink\);/);
+    expect(css).toMatch(/--cw-ink: #2a1912;/);
+    const forced = top
+      .filter(([prelude]) => prelude === "@media (forced-colors: active)")
+      .map(([, body]) => body)
+      .join("\n");
+    expect(forced).toMatch(/\.confirm-drawer-page \{\s*color: CanvasText;\s*background: Canvas;/);
+  });
+
   it("moves code to Recursive Mono but leaves ASCII art on its measured Cascadia cell", () => {
     expect(css).toMatch(/--ascii:\s*"Recursive Mono", "Recursive Mono Box", "Cascadia Code"/);
     // Box drawing comes from Cascadia, scaled to Recursive Mono's 0.6em advance.

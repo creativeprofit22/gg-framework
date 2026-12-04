@@ -41,11 +41,24 @@ describe("clockwork world pack", () => {
     }
   });
 
-  it("leaves the mahogany, brass, gunmetal and enamel tiles and the sheet-10 parts unused until a component adopts them", () => {
+  it("puts the mahogany and brass tiles on the dialog drawer and the paper on the confirm page only", () => {
+    const tokens = read("world/clockwork/tokens.css");
+    const owners: Record<string, string> = {
+      "clk-mahogany": "Modal.tsx",
+      "clk-brass-plate": "Modal.tsx",
+      "clk-paper": "ConfirmModal.tsx",
+    };
+    const sources = projectFiles().map((file) => [file, readFileSync(file, "utf8")] as const);
+    for (const [recipe, owner] of Object.entries(owners)) {
+      expect(tokens).toContain(`.world-clockwork .${recipe} {`);
+      const users = sources.filter(([, text]) => text.includes(recipe));
+      expect(users.map(([file]) => relative(SRC, file).replace(/\\/g, "/"))).toEqual([owner]);
+    }
+  });
+
+  it("leaves the gunmetal and enamel tiles and the sheet-10 parts unused until a component adopts them", () => {
     const tokens = read("world/clockwork/tokens.css");
     for (const recipe of [
-      "clk-mahogany",
-      "clk-brass-plate",
       "clk-gunmetal-plate",
       "clk-enamel",
       "clk-enamel-face",

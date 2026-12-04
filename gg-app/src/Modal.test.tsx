@@ -90,7 +90,7 @@ describe("Modal", () => {
     expect(head?.lastElementChild?.getAttribute("aria-label")).toBe("Close");
   });
 
-  it("dresses the header and close with the dark-only clockwork recipes", () => {
+  it("dresses the header and close with the dark-only baked clockwork tiles", () => {
     render(
       <Modal title="Drawer" onClose={() => {}}>
         <span>Body</span>
@@ -98,10 +98,14 @@ describe("Modal", () => {
     );
     const dialog = screen.getByRole("dialog", { name: "Drawer" });
     const head = dialog.querySelector(":scope > .modal-head");
-    expect(head?.classList.contains("cw-mahogany")).toBe(true);
-    expect(head?.classList.contains("cw-raised")).toBe(true);
+    expect([...(head?.classList ?? [])]).toEqual(["modal-head", "clk-mahogany", "cw-raised"]);
     const close = screen.getByRole("button", { name: "Close" });
-    expect([...close.classList]).toEqual(["modal-close", "cw-brass", "cw-raised"]);
+    expect([...close.classList]).toEqual(["modal-close", "cw-raised"]);
+    // The brass face is a decorative layer; the button keeps its own name.
+    const face = close.querySelector(":scope > .modal-close-face");
+    expect([...(face?.classList ?? [])]).toEqual(["modal-close-face", "clk-brass-plate"]);
+    expect(face?.getAttribute("aria-hidden")).toBe("true");
+    expect(face?.querySelector("svg")).not.toBeNull();
   });
 
   it("exposes dialog semantics, closes on Escape, and returns focus", () => {

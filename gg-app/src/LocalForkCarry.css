@@ -548,6 +548,11 @@
   flex-shrink: 0;
 }
 
+/* The close button's brass face (Modal.tsx) is a layer only in the dark theme. */
+.modal-close-face {
+  display: contents;
+}
+
 .modal-description {
   margin: var(--space-2) 0 0;
   color: var(--text-muted);

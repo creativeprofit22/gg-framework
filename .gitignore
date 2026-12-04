@@ -23,6 +23,12 @@ coverage/
 !/.gg/references/
 !/.gg/style-pack.md
 !/.gg/world-gate.lock.json
+# WORLDGATE-5 audit table only; the style pack links it. Screenshots and JSON stay local.
+!/.gg/baselines/
+/.gg/baselines/*
+!/.gg/baselines/worldgate-audit/
+/.gg/baselines/worldgate-audit/*
+!/.gg/baselines/worldgate-audit/AUDIT.md
 /.claude/
 .claude/*.lock
 CLAUDE.md

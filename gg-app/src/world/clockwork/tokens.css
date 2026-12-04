@@ -164,7 +164,12 @@
     .clk-clock-hand-hour,
     .clk-clock-hub,
     .clk-index-card,
-    .clk-medal-tray
+    .clk-medal-tray,
+    .clk-drawer-rail,
+    .clk-drawer-page,
+    .clk-close-pull,
+    .clk-cancel-key,
+    .clk-new-session-plate
   ) {
   --world-bake-azimuth: 0;
 }
@@ -519,6 +524,108 @@
   color: #e9dcc4;
 }
 
+/* Drawer parts (0.9.0), baked from drawer part sheet 11 in sheet 07's look.
+   The rail, page and both keys are 9-slice frames (border-image fill): the
+   rail's top edge and brass lip, the page's deckle and rule, and each key's brass
+   rim and corner stay fixed while the blank middle stretches, so titles and
+   labels stay live text. The close pull and both keys swap to their baked
+   pressed faces on :active (when enabled) or the -pressed class; no CSS
+   paints over any face. Solid fallbacks sit in the content box (frames) or
+   inside the silhouette (the pull). */
+
+/* Drawer rail, about 50 px tall and as wide as the drawer: mahogany grain
+   under a light top edge (4 px) over a brass lip (8 px), its square ends
+   22 px of wood; the title sits on the wood in cream. */
+.world-clockwork .clk-drawer-rail {
+  box-sizing: border-box;
+  padding: 4px 22px 8px;
+  border-style: solid;
+  border-width: 0;
+  border-image-source: url('drawer-rail.avif');
+  border-image-slice: 9 47 17 47 fill;
+  border-image-width: 4px 22px 8px 22px;
+  border-image-repeat: stretch;
+  background-color: #3f1409;
+  background-clip: content-box;
+  color: #e9dcc4;
+}
+
+/* Drawer page, about 460 x 130 and any size near it: cream paper with a
+   straight top edge, one rule 24 px down and deckled sides and foot. Text
+   sits under the rule in dark ink. */
+.world-clockwork .clk-drawer-page {
+  box-sizing: border-box;
+  padding: 28px 16px 10px;
+  border-style: solid;
+  border-width: 0;
+  border-image-source: url('drawer-page.avif');
+  border-image-slice: 57 33 21 33 fill;
+  border-image-width: 28px 16px 10px 16px;
+  border-image-repeat: stretch;
+  background-color: #dbc1a5;
+  background-clip: content-box;
+  color: #140d0a;
+}
+
+/* Close pull, 28-32 px: a round satin-brass pull with an engraved x in a
+   rolled rim. Pressed, the face sits lower in its rim. */
+.world-clockwork .clk-close-pull {
+  --clk-close-pull-fallback: radial-gradient(closest-side, #aa7130 97%, transparent 97.5%);
+  aspect-ratio: 1;
+  background:
+    url('close-pull.webp') center / 100% 100% no-repeat,
+    var(--clk-close-pull-fallback);
+}
+
+.world-clockwork .clk-close-pull:is(:active:not(:disabled), .clk-close-pull-pressed) {
+  background-image:
+    url('close-pull-pressed.webp'), radial-gradient(closest-side, #945f27 97%, transparent 97.5%);
+}
+
+/* Cancel key and New Session plate, 30 px tall, as wide as their labels:
+   a brass rim with an 8 px corner round a blank face (cream on the Cancel
+   key, satin brass on the New Session plate). The label sits on the face
+   in dark ink; pressed, the face darkens under its top rim. */
+.world-clockwork :is(.clk-cancel-key, .clk-new-session-plate) {
+  box-sizing: border-box;
+  block-size: 30px;
+  padding-block: 4px;
+  padding-inline: 12px;
+  border-style: solid;
+  border-width: 0;
+  border-image-slice: 28 fill;
+  border-image-width: 8px;
+  border-image-repeat: stretch;
+  background-clip: content-box;
+  color: #140d0a;
+  line-height: 22px;
+}
+
+.world-clockwork .clk-cancel-key {
+  border-image-source: url('cancel-key.webp');
+  background-color: #e1b58f;
+}
+
+.world-clockwork .clk-cancel-key:is(:active:not(:disabled), .clk-cancel-key-pressed) {
+  border-image-source: url('cancel-key-pressed.webp');
+  background-color: #d5a981;
+}
+
+.world-clockwork .clk-new-session-plate {
+  border-image-source: url('new-session-plate.webp');
+  background-color: #e6a04f;
+}
+
+.world-clockwork .clk-new-session-plate:is(:active:not(:disabled), .clk-new-session-plate-pressed) {
+  border-image-source: url('new-session-plate-pressed.webp');
+  background-color: #d79147;
+}
+
+.world-clockwork :is(.clk-close-pull, .clk-cancel-key, .clk-new-session-plate):focus-visible {
+  outline: 2px solid #e8a13c;
+  outline-offset: 2px;
+}
+
 /* Surface tiles (0.3.0 to 0.5.0): baked seamless tiles from the materials sheet,
    relit under the pack light (azimuth 0), so each declares
    --world-bake-azimuth: 0. They repeat at their own size (exempt from the
@@ -745,6 +852,42 @@
     color: CanvasText;
   }
 
+  .world-clockwork :is(.clk-drawer-rail, .clk-drawer-page) {
+    border-image: none;
+    border-width: 1px;
+    border-color: CanvasText;
+    background: Canvas;
+    color: CanvasText;
+  }
+
+  /* Pressed branches listed so they outrank the pressed faces. */
+  .world-clockwork
+    :is(
+      .clk-cancel-key,
+      .clk-cancel-key:active:not(:disabled),
+      .clk-cancel-key.clk-cancel-key-pressed,
+      .clk-new-session-plate,
+      .clk-new-session-plate:active:not(:disabled),
+      .clk-new-session-plate.clk-new-session-plate-pressed
+    ) {
+    border-image: none;
+    border-width: 1px;
+    border-color: ButtonText;
+    background: ButtonFace;
+    color: ButtonText;
+  }
+
+  .world-clockwork
+    :is(
+      .clk-close-pull,
+      .clk-close-pull:active:not(:disabled),
+      .clk-close-pull.clk-close-pull-pressed
+    ) {
+    background: ButtonFace;
+    border-radius: 50%;
+    outline: 1px solid ButtonText;
+  }
+
   .world-clockwork .clk-selector:is([aria-selected='true'], .clk-selector-selected) {
     border-image: none;
     background: Highlight;
@@ -812,6 +955,35 @@
     border-image: none;
     background: none;
     font-weight: 700;
+  }
+
+  .world-clockwork
+    :is(
+      .clk-drawer-page,
+      .clk-cancel-key,
+      .clk-cancel-key:active:not(:disabled),
+      .clk-cancel-key.clk-cancel-key-pressed,
+      .clk-new-session-plate,
+      .clk-new-session-plate:active:not(:disabled),
+      .clk-new-session-plate.clk-new-session-plate-pressed
+    ) {
+    border-image: none;
+    border-width: 1px;
+    border-color: #000;
+    background: none;
+    color: #000;
+  }
+
+  .world-clockwork
+    :is(
+      .clk-drawer-rail,
+      .clk-close-pull,
+      .clk-close-pull:active:not(:disabled),
+      .clk-close-pull.clk-close-pull-pressed
+    ) {
+    border-image: none;
+    background: none;
+    color: #000;
   }
 }
 
@@ -935,10 +1107,26 @@
       .clk-code-tab,
       .clk-name-plate,
       .clk-index-card,
-      .clk-medal-tray
+      .clk-medal-tray,
+      .clk-drawer-rail,
+      .clk-drawer-page,
+      .clk-cancel-key,
+      .clk-cancel-key:active:not(:disabled),
+      .clk-cancel-key.clk-cancel-key-pressed,
+      .clk-new-session-plate,
+      .clk-new-session-plate:active:not(:disabled),
+      .clk-new-session-plate.clk-new-session-plate-pressed
     ) {
     border-image: none;
     background-clip: border-box;
+  }
+
+  .world-clockwork .clk-close-pull {
+    background-image: none, var(--clk-close-pull-fallback);
+  }
+
+  .world-clockwork .clk-close-pull:is(:active:not(:disabled), .clk-close-pull-pressed) {
+    background-image: none, radial-gradient(closest-side, #945f27 97%, transparent 97.5%);
   }
 }
 
@@ -955,6 +1143,11 @@
       .clk-switch,
       .clk-clock-hand-minute,
       .clk-clock-hand-hour,
+      .clk-close-pull,
+      .clk-cancel-key,
+      .clk-new-session-plate,
+      .clk-drawer-rail,
+      .clk-drawer-page,
       .clk-paper,
       .clk-leather,
       .clk-mahogany,

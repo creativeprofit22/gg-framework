@@ -52,8 +52,8 @@
       "recorded": "2026-12-04"
     },
     ".gg/references/world/clockwork/manual.regions.json": {
-      "sha256": "a33ecfaae13370d690662090308ff3752342d83cef1f9db6c8e0baba56bde028",
-      "bytes": 4015,
+      "sha256": "4c033345e2728f31a81731ea44ab697455a1f72f9ee2609c8c6da9cde8fc4993",
+      "bytes": 5070,
       "recorded": "2026-12-04"
     },
     ".gg/references/world/clockwork/workspace-parts.regions.json": {
@@ -69,6 +69,11 @@
     ".gg/references/world/clockwork/workspace-v2.regions.json": {
       "sha256": "109e9b851884987f0b25ec466767dff110552b60248e63358094787752e5ec9e",
       "bytes": 15615,
+      "recorded": "2026-12-04"
+    },
+    ".gg/references/world/clockwork/drawer-parts.regions.json": {
+      "sha256": "55569cc6dbe0d229e05103b1e8d37eb5536a300e3d0ff05584bb15a1436cc040",
+      "bytes": 6276,
       "recorded": "2026-12-04"
     }
   }

@@ -32,7 +32,7 @@
   "recipes": [
     {
       "id": "clk-case",
-      "description": "Window case: the baked gunmetal 9-slice frame as an overlay on the host's ::after, a gear cluster in every corner; the host keeps its content 26px in. Solid gunmetal band as fallback.",
+      "description": "Window case: the baked gunmetal 9-slice frame on the host's ::after and the top lamplight on its ::before, a gear cluster in every corner; content sits 26px in. Solid gunmetal band as fallback.",
       "depth": "raised",
       "roles": ["surface"]
     },
@@ -152,13 +152,13 @@
     },
     {
       "id": "clk-regulator",
-      "description": "Motion regulator: baked knurled brass knob with its blued pointer standing up from it, 40 x 60 px; transform-origin at the knob's centre so it turns live with rotate. Solid knob and pointer fallback; amber focus ring.",
+      "description": "Motion regulator: baked knurled brass knob with its blued pointer, 40 x 60 px; transform-origin at the knob's centre, so it turns live with rotate. Solid knob and pointer fallback; amber focus ring.",
       "depth": "raised",
       "roles": ["control"]
     },
     {
       "id": "clk-switch",
-      "description": "Slide switch: baked gunmetal slot with a knurled brass slider, its 62 x 17 face centred in a 62 x 20 control; off the slider sits left and the window is dark, aria-checked='true' or clk-switch-on slides it right and lights the green window. Solid slot and slider fallback; amber focus ring.",
+      "description": "Slide switch: baked gunmetal slot and brass slider, 62 x 17 in a 62 x 20 control; aria-checked='true' or clk-switch-on slides it right and lights the green window. Solid fallback; amber focus ring.",
       "depth": "raised",
       "roles": ["control"],
       "states": [
@@ -184,19 +184,19 @@
     },
     {
       "id": "clk-clock-face",
-      "description": "Home clock face without hands: baked engine-turned smoky enamel with brass batons in a knurled brass bezel, 250 x 250 px, shown round; --clk-clock-arbor-x and -y place the arbor hole. Solid dial and bezel fallback.",
+      "description": "Home clock face without hands: baked engine-turned smoky enamel and brass batons in a knurled bezel, 250 x 250 px, round; --clk-clock-arbor-x and -y place the arbor hole. Solid dial fallback.",
       "depth": "raised",
       "roles": ["data-display"]
     },
     {
       "id": "clk-clock-hand-minute",
-      "description": "Clock minute hand: baked blued-steel blade on a steel pivot ring, 98 x 12 px, drawn pointing to 3 o'clock; transform-origin at the ring's centre so it turns live with rotate. Solid ring and blade fallback.",
+      "description": "Clock minute hand: baked blued-steel blade on a steel pivot ring, 98 x 12 px, pointing to 3 o'clock; transform-origin at the ring's centre, so it turns live with rotate. Solid fallback.",
       "depth": "raised",
       "roles": ["data-display"]
     },
     {
       "id": "clk-clock-hand-hour",
-      "description": "Clock hour hand: baked blued-steel blade on a steel pivot ring, 70 x 12 px, drawn pointing to 3 o'clock; transform-origin at the ring's centre so it turns live with rotate. Solid ring and blade fallback.",
+      "description": "Clock hour hand: baked blued-steel blade on a steel pivot ring, 70 x 12 px, pointing to 3 o'clock; transform-origin at the ring's centre, so it turns live with rotate. Solid fallback.",
       "depth": "raised",
       "roles": ["data-display"]
     },
@@ -208,7 +208,7 @@
     },
     {
       "id": "clk-index-card",
-      "description": "Index card: baked blank cream card with a deckled edge, 9-slice (border-image fill) with a 12px border, edges and face stretched so the deckle never repeats; dark ink. Solid paper colour fallback behind the content.",
+      "description": "Index card: baked blank cream card with a deckled edge, 9-slice (border-image fill), 12px border, stretched so the deckle never repeats; dark ink. Solid paper colour behind the content.",
       "depth": "raised",
       "roles": ["surface"]
     },
@@ -265,9 +265,9 @@
   "sources": [],
   "licences": [],
   "fallbacks": {
-    "forcedColors": "No rasters: the band in the system text colour, controls (the regulator among them) a ButtonText ring, the switch a ButtonText ring that turns Highlight when on, lamp, gem and clock hub a CanvasText dot, the clock face a Canvas dial with a CanvasText rim and CanvasText tapered hands, the selected stop Highlight, emblems and the corner guard dropped, the name plate, index card and medal tray a CanvasText rule, every tile Canvas.",
-    "print": "No case, faces, tiles or glows (the regulator, switch and clock parts among them): stops, tabs, the name plate, index card and medal tray keep a thin black rule, a selected stop bold; paper, leather, mahogany, brass plate, gunmetal plate and enamel print white with black text.",
-    "reducedTransparency": "The baked case gives way to the solid gunmetal band, each face (the regulator, switch, clock face, hands and hub among them) to its solid fallback shape, each frame (stops, tabs, the name plate, index card and medal tray) to its solid colour and each tile to its solid colour; glows, the enamel face's lamp light among them, go.",
+    "forcedColors": "No rasters: the band in CanvasText; controls a ButtonText ring (the switch turns Highlight when on); lamps, gems and hub CanvasText dots; clock face Canvas; emblems dropped; tiles Canvas.",
+    "print": "No case, faces, tiles or glows: stops, tabs, the name plate, index card and medal tray keep a thin black rule, a selected stop bold; every tile prints white with black text.",
+    "reducedTransparency": "The case gives way to the solid band, each face to its solid fallback shape, each frame and tile to its solid colour; glows, the enamel face's lamp light among them, go.",
     "reducedMotion": "core"
   },
   "intensity": {
@@ -286,21 +286,26 @@
         "material": "gunmetal",
         "kind": "frame",
         "file": "case-frame.webp",
-        "width": 297,
-        "height": 297,
+        "width": 840,
+        "height": 876,
         "slice": {
-          "top": 127,
-          "right": 127,
-          "bottom": 127,
-          "left": 127,
+          "top": 294,
+          "right": 294,
+          "bottom": 328,
+          "left": 294,
           "repeat": "round"
         },
         "display": {
-          "border": 48
+          "border": {
+            "top": 147,
+            "right": 147,
+            "bottom": 164,
+            "left": 147
+          }
         },
         "provenance": {
-          "source": ".gg/references/world/clockwork/clockwork-parts.png",
-          "sourceSha256": "2be0423028ee4b92e94da00a6acb56613983c60c77fc2e741496e80dee6dc808",
+          "source": ".gg/references/world/clockwork/clockwork-workspace-flop.png",
+          "sourceSha256": "b98247ad751d55c46a75075a9437dbb86bfe248a75c86dc2a0bff395efd3ea0c",
           "estimator": "dacpp",
           "blender": "5.2.2",
           "scene": "tools/world/bake/scenes/clockwork.py",
@@ -315,10 +320,10 @@
           },
           "maps": {
             "rect": {
-              "x": 83,
-              "y": 425,
-              "width": 297,
-              "height": 297
+              "x": 2,
+              "y": 2,
+              "width": 420,
+              "height": 438
             },
             "recolour": [
               {
@@ -332,67 +337,156 @@
             "compose": {
               "mirror": "quad",
               "arms": {
-                "x": 297,
-                "y": 297
+                "x": 420,
+                "y": 438
               },
               "size": {
-                "width": 594,
-                "height": 594
+                "width": 840,
+                "height": 876
               },
               "bottom": {
-                "source": ".gg/references/world/clockwork/clockwork-corner-bottom.png",
+                "source": ".gg/references/world/clockwork/clockwork-workspace.png",
                 "rect": {
-                  "x": 59,
-                  "y": 18,
-                  "width": 297,
-                  "height": 297
+                  "x": 2,
+                  "y": 703,
+                  "width": 420,
+                  "height": 438
                 },
                 "match": {
-                  "band": 24,
-                  "fade": [40, 85]
+                  "band": 16,
+                  "fade": [24, 64]
                 },
-                "sourceSha256": "2980aafb35a5287fdd84144f71be39bbc9fa7c0c999df9ad341d18f349b7c44c"
-              }
+                "sourceSha256": "1f1eb93d0cb05f6f6da63f95b7cb9361a67af7281f39781bb6d30672199919b2"
+              },
+              "bottomRight": {
+                "source": ".gg/references/world/clockwork/clockwork-workspace.png",
+                "rect": {
+                  "x": 1626,
+                  "y": 703,
+                  "width": 420,
+                  "height": 438
+                },
+                "match": {
+                  "band": 16,
+                  "fade": [24, 64]
+                },
+                "sourceSha256": "1f1eb93d0cb05f6f6da63f95b7cb9361a67af7281f39781bb6d30672199919b2"
+              },
+              "loop": {
+                "sides": ["left", "right", "bottom"],
+                "periods": 2,
+                "fade": 24,
+                "blend": 48,
+                "from": {
+                  "bottom": "end"
+                }
+              },
+              "resample": [
+                {
+                  "from": {
+                    "x": 172,
+                    "y": 33,
+                    "width": 8,
+                    "height": 12
+                  },
+                  "to": {
+                    "x": 182,
+                    "y": 33,
+                    "width": 8,
+                    "height": 12
+                  }
+                },
+                {
+                  "from": {
+                    "x": 660,
+                    "y": 33,
+                    "width": 8,
+                    "height": 12
+                  },
+                  "to": {
+                    "x": 650,
+                    "y": 33,
+                    "width": 8,
+                    "height": 12
+                  }
+                },
+                {
+                  "from": {
+                    "x": 158,
+                    "y": 12,
+                    "width": 28,
+                    "height": 32
+                  },
+                  "to": {
+                    "x": 158,
+                    "y": 6,
+                    "width": 31,
+                    "height": 43
+                  }
+                },
+                {
+                  "from": {
+                    "x": 654,
+                    "y": 12,
+                    "width": 28,
+                    "height": 32
+                  },
+                  "to": {
+                    "x": 651,
+                    "y": 6,
+                    "width": 31,
+                    "height": 43
+                  }
+                },
+                {
+                  "from": {
+                    "x": 158,
+                    "y": 836,
+                    "width": 29,
+                    "height": 26
+                  },
+                  "to": {
+                    "x": 158,
+                    "y": 833,
+                    "width": 32,
+                    "height": 35
+                  }
+                },
+                {
+                  "from": {
+                    "x": 654,
+                    "y": 836,
+                    "width": 29,
+                    "height": 26
+                  },
+                  "to": {
+                    "x": 651,
+                    "y": 833,
+                    "width": 32,
+                    "height": 35
+                  }
+                }
+              ]
             },
-            "scale": 0.5,
+            "scale": 1,
             "params": {
               "flatten": {
-                "radius": 0
+                "radius": 0,
+                "trend": false
               },
               "detail": {
                 "weight": 0.35,
                 "radius": 0.02
-              },
-              "delight": {
-                "aoWeight": 0.5,
-                "light": {
-                  "azimuth": 0,
-                  "elevation": 62
-                }
               }
-            },
-            "delight": {
-              "applied": true,
-              "light": {
-                "azimuth": 0,
-                "elevation": 62,
-                "ambient": 0,
-                "fitted": false
-              },
-              "fit": {
-                "explained": 0.0262,
-                "rms": 1.627
-              },
-              "residual": 0.0025
             },
             "relight": {
               "normalStrength": 1,
               "bumpStrength": 0.5,
               "bumpDistance": 2,
               "aoMix": 0.5,
-              "sunStrength": 2.84,
+              "sunStrength": 3.1808,
               "fill": {
-                "strength": 0.58,
+                "strength": 0.6496000000000001,
                 "rgb": [255, 255, 255]
               },
               "roughness": 0.6,
@@ -413,87 +507,118 @@
               }
             },
             "mask": [
-              [7, 297],
-              [7, 226],
-              [2, 216],
-              [2, 22],
-              [7, 11],
-              [9, 8],
-              [17, 4],
-              [25, 3],
-              [209, 3],
-              [217, 13.5],
-              [297, 13.5],
-              [377, 13.5],
-              [385, 3],
-              [569, 3],
-              [577, 4],
-              [585, 8],
-              [587, 11],
-              [592, 22],
-              [592, 216],
-              [587, 226],
-              [587, 297],
-              [587, 368],
-              [592, 378],
-              [592, 572],
-              [587, 583],
-              [585, 586],
-              [577, 590],
-              [569, 591],
-              [385, 591],
-              [377, 580.5],
-              [297, 580.5],
-              [217, 580.5],
-              [209, 591],
-              [25, 591],
-              [17, 590],
-              [9, 586],
-              [7, 583],
-              [2, 572],
-              [2, 378],
-              [7, 368],
-              [7, 297],
-              [7, 297],
-              [136, 297],
-              [136, 196],
-              [141, 194],
-              [142, 160],
-              [144, 156],
-              [148, 149],
-              [152, 142],
-              [157, 137],
-              [297, 137],
-              [437, 137],
-              [442, 142],
-              [446, 149],
-              [450, 156],
-              [452, 160],
-              [453, 194],
-              [458, 196],
-              [458, 297],
-              [458, 398],
-              [453, 400],
-              [452, 434],
-              [450, 438],
-              [446, 445],
-              [442, 452],
-              [437, 457],
-              [297, 457],
-              [157, 457],
-              [152, 452],
-              [148, 445],
-              [144, 438],
-              [142, 434],
-              [141, 400],
-              [136, 398],
-              [136, 297],
-              [136, 297]
+              [1, 438],
+              [1, 20],
+              [2, 16],
+              [3, 14],
+              [5, 12],
+              [6, 10],
+              [8, 8],
+              [10, 6],
+              [13, 4],
+              [15, 2],
+              [19, 0],
+              [420, 0],
+              [821, 0],
+              [825, 2],
+              [827, 4],
+              [830, 6],
+              [832, 8],
+              [834, 10],
+              [835, 12],
+              [837, 14],
+              [838, 16],
+              [839, 20],
+              [839, 438],
+              [840, 438],
+              [840, 841],
+              [838, 849],
+              [838, 855],
+              [836, 857],
+              [834, 859],
+              [830, 861],
+              [826, 865],
+              [822, 869],
+              [816, 871],
+              [812, 874],
+              [808, 875],
+              [420, 875],
+              [32, 875],
+              [28, 874],
+              [24, 871],
+              [18, 869],
+              [14, 865],
+              [10, 861],
+              [6, 859],
+              [4, 857],
+              [2, 855],
+              [2, 849],
+              [0, 841],
+              [0, 438],
+              [1, 438],
+              [50, 438],
+              [50, 148],
+              [53, 138],
+              [54, 118],
+              [57, 102],
+              [62, 90],
+              [69, 80],
+              [78, 72],
+              [88, 68],
+              [106, 66],
+              [138, 66],
+              [148, 63],
+              [154, 59],
+              [158, 54],
+              [420, 54],
+              [682, 54],
+              [686, 59],
+              [692, 63],
+              [702, 66],
+              [734, 66],
+              [752, 68],
+              [762, 72],
+              [771, 80],
+              [778, 90],
+              [783, 102],
+              [786, 118],
+              [787, 138],
+              [790, 148],
+              [790, 438],
+              [790, 727],
+              [784, 731],
+              [772, 742],
+              [760, 755],
+              [748, 769],
+              [736, 780],
+              [724, 791],
+              [712, 798],
+              [700, 804],
+              [692, 807],
+              [686, 813],
+              [683, 821],
+              [682, 824],
+              [420, 824],
+              [158, 824],
+              [157, 821],
+              [154, 813],
+              [148, 807],
+              [140, 804],
+              [128, 798],
+              [116, 791],
+              [104, 780],
+              [92, 769],
+              [80, 755],
+              [68, 742],
+              [56, 731],
+              [50, 727],
+              [50, 438],
+              [50, 438]
             ]
           },
           "encode": {
             "format": "webp",
-            "quality": 90
+            "quality": 70
           }
         }
       },

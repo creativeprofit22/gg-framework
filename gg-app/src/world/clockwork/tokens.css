@@ -7,28 +7,39 @@
    leather, mahogany, aged brass plate, gunmetal plate and smoky enamel.
 
    The case is a baked raster (pack.json `bake`): a 9-slice gunmetal frame
-   from the clockwork part sheet's frame corner, its lower corners from a
-   bottom corner drawn lit from above, relit under the pack light (azimuth
-   0), so the element painting it declares --world-bake-azimuth: 0. It is
-   an overlay on the host's ::after, laid over the host's edge: the host
-   must be positioned and keep its own content 26px in (--clk-case-band),
-   since the metal covers that band. The corner plates reach 48px along
-   each edge but only the band's depth inward (plus a 4px fillet). The arm
-   between the corners repeats (`round`), never stretches. Its alpha is the
-   traced case outline, so the outer corners stay open. The layer sits
-   above the host's children and below menus and dialogs
-   (--clk-case-layer). It never takes a pointer. */
+   cut from the workspace mock-up's case (sheet 08), its top corners from
+   the top-right (lit from above) mirrored to the other side and its
+   bottom corners each from its own corner there, relit
+   under the pack light (azimuth 0), so the element painting it declares
+   --world-bake-azimuth: 0. It is an overlay on the host's ::after, laid
+   over the host's edge: the host must be positioned and keep its own
+   content 26px in (--clk-case-band), since the metal covers that band.
+   The corner plates are larger than the band: each is a curved plate
+   round a gear pocket, the top ones from 80px along the top to 75px down
+   the side, the bottom ones from 79px along the bottom to 75px up the
+   side; keep controls clear of them. The
+   arm between the corners repeats (`round`), never stretches. Its alpha
+   is the traced case outline, so the outer corners stay open. The layer
+   sits above the host's children and below menus and dialogs
+   (--clk-case-layer). It never takes a pointer. Over the top band's middle
+   the host's ::before lays the lamp's light (--clk-case-lamp): sheet 08
+   draws that stretch about 1.4 times as bright as beside the corners, a
+   repeated slice cannot, so a colour-dodge band brightens it in place. */
 
 .world-clockwork {
   /* The pack ships no face: body text stays the system face. */
   font-family: system-ui, sans-serif;
   /* Sampled on the baked band (mean of its opaque px). */
-  --clk-gunmetal: #4a443d;
-  /* The arm's inner edge sits 25.6px in at a 48px border-image-width
-     (135.5 of 254 sheet px); the band rounds it up to whole px. */
+  --clk-gunmetal: #503420;
+  /* The band's inner edge sits 25-27px in (50-54 of the 294-328 px
+     slices at twice their border-image-width); the band rounds it to
+     whole px. The border widths are top, sides, bottom. */
   --clk-case-band: 26px;
-  --clk-case-border: 48px;
+  --clk-case-border: 147px 147px 164px;
   --clk-case-layer: 30;
+  /* Colour-dodge by this near-grey tint brightens about 1.5 times without
+     warming: sheet 08's lit stretch reads paler, not more orange. */
+  --clk-case-lamp: 100 100 106;
   /* Surface tiles: each solid colour is its tile's mean (fallback under it). */
   --clk-paper: #dbc1a8;
   --clk-paper-ink: #2a1912;
@@ -60,9 +71,31 @@
      blocked or slow, so the case still reads as a band. */
   border: var(--clk-case-band) solid var(--clk-gunmetal);
   border-image-source: url('case-frame.webp');
-  border-image-slice: 127;
+  border-image-slice: 294 294 328;
   border-image-width: var(--clk-case-border);
   border-image-repeat: round;
+}
+
+/* Lamplight on the top band, brightest at the middle and gone 460px out
+   either side (sheet 08: 1.26 times at 240px, 1.12 at 320px). */
+.world-clockwork .clk-case::before {
+  content: '';
+  position: absolute;
+  inset: 0 0 auto;
+  height: var(--clk-case-band);
+  z-index: calc(var(--clk-case-layer) + 1);
+  pointer-events: none;
+  background: linear-gradient(
+    to right,
+    rgb(var(--clk-case-lamp) / 0) calc(50% - 460px),
+    rgb(var(--clk-case-lamp) / 0.3) calc(50% - 320px),
+    rgb(var(--clk-case-lamp) / 0.65) calc(50% - 240px),
+    rgb(var(--clk-case-lamp)) 50%,
+    rgb(var(--clk-case-lamp) / 0.65) calc(50% + 240px),
+    rgb(var(--clk-case-lamp) / 0.3) calc(50% + 320px),
+    rgb(var(--clk-case-lamp) / 0) calc(50% + 460px)
+  );
+  mix-blend-mode: color-dodge;
 }
 
 @media (forced-colors: active) {
@@ -70,10 +103,14 @@
     border-image: none;
     border-color: CanvasText;
   }
+  .world-clockwork .clk-case::before {
+    display: none;
+  }
 }
 
 @media print {
-  .world-clockwork .clk-case::after {
+  .world-clockwork .clk-case::after,
+  .world-clockwork .clk-case::before {
     display: none;
   }
 }
@@ -81,6 +118,9 @@
 @media (prefers-reduced-transparency: reduce) {
   .world-clockwork .clk-case::after {
     border-image: none;
+  }
+  .world-clockwork .clk-case::before {
+    display: none;
   }
 }
 

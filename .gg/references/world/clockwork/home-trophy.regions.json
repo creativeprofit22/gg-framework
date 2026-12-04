@@ -1,0 +1,88 @@
+{
+  "version": 2,
+  "reference": {
+    "width": 2048,
+    "height": 1152
+  },
+  "viewport": {
+    "width": 1280,
+    "height": 720
+  },
+  "regions": [
+    {
+      "id": "clock-face",
+      "note": "Sheet 09: plain smoky enamel of the clock dial between the Today’s focus plate and the focus line. Planned: the clock does not exist in gg-app yet; .home2 .hero is today's hero area it replaces. WORLDGATE-4 (2026-12-04): reference widened to the whole component (was 1110,469,140,16).",
+      "reference": {
+        "x": 932,
+        "y": 140,
+        "width": 492,
+        "height": 480
+      },
+      "target": {
+        "selector": ".home2 .hero"
+      },
+      "source": [
+        "clock-face",
+        "clock-hand-hour",
+        "clock-hand-minute",
+        "clock-hub"
+      ]
+    },
+    {
+      "id": "focus-line",
+      "note": "Sheet 09: cream stroke of the focus line under the plate. Planned: today's focus shows only in Notes today; the home clock line is unbuilt. Three pixels tall, so read its change as a direction, not a size. WORLDGATE-4 (2026-12-04): reference widened to the whole component (was 1130,491,100,3); source focus-plate is not baked yet (planned raster id).",
+      "reference": {
+        "x": 1076,
+        "y": 424,
+        "width": 156,
+        "height": 68
+      },
+      "target": {
+        "selector": ".notes-current-focus textarea"
+      },
+      "source": "focus-plate"
+    },
+    {
+      "id": "index-card",
+      "note": "Sheet 09: blank cream ledger paper of the first index card below its text, holding one faint ruled line, clear of the deckled edge. WORLDGATE-4 (2026-12-04): reference widened to the whole component (was 600,808,300,32).",
+      "reference": {
+        "x": 574,
+        "y": 640,
+        "width": 350,
+        "height": 220
+      },
+      "target": {
+        "selector": ".sugg-item"
+      },
+      "source": "index-card"
+    },
+    {
+      "id": "medal",
+      "note": "Sheet 09: smooth plain brass centre of the medal inside its laurel wreath. Planned: the clk-medal pack face is not used in gg-app yet. Small region. WORLDGATE-4 (2026-12-04): reference widened to the whole component (was 1830,796,34,36).",
+      "reference": {
+        "x": 1784,
+        "y": 644,
+        "width": 124,
+        "height": 232
+      },
+      "target": {
+        "selector": ".clk-medal"
+      },
+      "source": "medal"
+    },
+    {
+      "id": "tray",
+      "note": "Sheet 09: dark oxblood felt lining inside the brass tray, clear of the rim. Planned: the tray does not exist in gg-app yet; .tu-card is today's trophy card it replaces. WORLDGATE-4 (2026-12-04): reference widened to the whole component (was 1736,930,220,26).",
+      "reference": {
+        "x": 1704,
+        "y": 904,
+        "width": 284,
+        "height": 148
+      },
+      "target": {
+        "selector": ".tu-card"
+      },
+      "source": "medal-tray"
+    }
+  ]
+}

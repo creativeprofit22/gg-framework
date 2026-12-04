@@ -1,0 +1,41 @@
+{
+  "version": 2,
+  "reference": {
+    "width": 2048,
+    "height": 1152
+  },
+  "viewport": {
+    "width": 1280,
+    "height": 720
+  },
+  "regions": [
+    {
+      "id": "frame-corner-cell",
+      "note": "Sheet 04 (04-parts-dark.png, sha256 2be04230...) frame-corner cell 86,430,385,294 against the fixture top-left corner. Target derived, not drawn: the case-frame bake rect starts at sheet 83,425 and its 254-sheet-px corner slice draws at 48 CSS px (5.29 sheet px per CSS px), so target = (cell - origin) / 5.29. Past 48 CSS px the target is the repeated arm, the cell the drawn arm. WORLDGATE-4 (2026-12-04): target was rect 0.57,0.94,72.76,55.56, now the whole component's selector.",
+      "reference": {
+        "x": 86,
+        "y": 430,
+        "width": 385,
+        "height": 294
+      },
+      "target": {
+        "selector": ".clk-case"
+      },
+      "source": "case-frame"
+    },
+    {
+      "id": "frame-corner-slice",
+      "note": "Sheet 04 frame-corner cell clipped to the 254-sheet-px corner slice (sheet 86..337, 430..679), against the fixture top-left 48 CSS px corner plate. Derived as above. WORLDGATE-4 (2026-12-04): target was rect 0.57,0.94,47.43,47.06, now the whole component's selector.",
+      "reference": {
+        "x": 86,
+        "y": 430,
+        "width": 251,
+        "height": 249
+      },
+      "target": {
+        "selector": ".clk-case"
+      },
+      "source": "case-frame"
+    }
+  ]
+}

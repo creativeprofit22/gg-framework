@@ -19,6 +19,10 @@ coverage/
 /.gg/commands/*
 !/.gg/commands/release.md
 !/.gg/commands/cleanup.md
+# World gate (WORLDGATE-4): world-gate.mjs reads regions files, the lock and the style pack from git HEAD.
+!/.gg/references/
+!/.gg/style-pack.md
+!/.gg/world-gate.lock.json
 /.claude/
 .claude/*.lock
 CLAUDE.md

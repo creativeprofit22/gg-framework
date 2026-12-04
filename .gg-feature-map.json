@@ -36,11 +36,7 @@
         "packages/gg-agent/src/",
         "packages/gg-ai/src/"
       ],
-      "links": [
-        "composer",
-        "session-history",
-        "plan-mode"
-      ],
+      "links": ["composer", "session-history", "plan-mode"],
       "commands": [
         "agent_state",
         "agent_cancel",
@@ -91,10 +87,7 @@
         "packages/gg-engine/src/core/prompt-commands.ts",
         "packages/gg-engine/src/core/prompt-command-expansion.ts"
       ],
-      "links": [
-        "coding-session",
-        "prompt-enhance"
-      ],
+      "links": ["coding-session", "prompt-enhance"],
       "commands": [
         "agent_prompt",
         "agent_commands",
@@ -104,10 +97,7 @@
         "read_chat_image",
         "save_chat_image"
       ],
-      "logs": [
-        "input",
-        "command"
-      ]
+      "logs": ["input", "command"]
     },
     {
       "id": "prompt-enhance",
@@ -120,12 +110,8 @@
         "gg-app/src/EnhanceDissolve.tsx",
         "packages/gg-engine/src/utils/prompt-enhancer.ts"
       ],
-      "links": [
-        "composer"
-      ],
-      "commands": [
-        "agent_enhance_prompt"
-      ]
+      "links": ["composer"],
+      "commands": ["agent_enhance_prompt"]
     },
     {
       "id": "plan-mode",
@@ -146,15 +132,9 @@
         "packages/gg-engine/src/core/plan-submission-gate.ts",
         "packages/gg-engine/src/utils/plan-steps.ts"
       ],
-      "links": [
-        "coding-session"
-      ],
-      "commands": [
-        "agent_accept_plan"
-      ],
-      "logs": [
-        "plan-gate"
-      ]
+      "links": ["coding-session"],
+      "commands": ["agent_accept_plan"],
+      "logs": ["plan-gate"]
     },
     {
       "id": "ask-user",
@@ -168,14 +148,8 @@
         "packages/gg-engine/src/tools/ask-user.ts",
         "packages/gg-engine/src/core/ask-user.ts"
       ],
-      "links": [
-        "coding-session",
-        "mcp-servers"
-      ],
-      "commands": [
-        "agent_ask_user",
-        "agent_mcp_elicit"
-      ]
+      "links": ["coding-session", "mcp-servers"],
+      "commands": ["agent_ask_user", "agent_mcp_elicit"]
     },
     {
       "id": "shell-commands",
@@ -195,9 +169,7 @@
         "packages/ggcoder/src/app-sidecar/shell-suggestions.ts",
         "packages/gg-engine/src/core/user-shell-context.ts"
       ],
-      "links": [
-        "coding-session"
-      ],
+      "links": ["coding-session"],
       "commands": [
         "agent_shell_run",
         "agent_shell_cancel",
@@ -230,10 +202,7 @@
         "packages/gg-protocol/src/git.ts",
         "packages/gg-protocol/src/pr.ts"
       ],
-      "links": [
-        "branches",
-        "coding-session"
-      ],
+      "links": ["branches", "coding-session"],
       "commands": [
         "agent_git_overview",
         "agent_git_ship_state",
@@ -257,19 +226,14 @@
         "packages/gg-engine/src/core/checkout-record.ts",
         "packages/gg-engine/src/core/destructive-git-guard.ts"
       ],
-      "links": [
-        "git-ship",
-        "projects"
-      ],
+      "links": ["git-ship", "projects"],
       "commands": [
         "agent_git_branches",
         "agent_git_switch_branch",
         "agent_git_worktrees",
         "agent_git_remove_worktree"
       ],
-      "logs": [
-        "git-guard"
-      ]
+      "logs": ["git-guard"]
     },
     {
       "id": "checklist",
@@ -298,19 +262,9 @@
         "packages/gg-engine/src/tools/verification-review.ts",
         "packages/gg-protocol/src/checklist.ts"
       ],
-      "links": [
-        "coding-session",
-        "feature-map"
-      ],
-      "commands": [
-        "agent_checklist"
-      ],
-      "logs": [
-        "checklist",
-        "verification",
-        "verification-review",
-        "test-impact"
-      ]
+      "links": ["coding-session", "feature-map"],
+      "commands": ["agent_checklist"],
+      "logs": ["checklist", "verification", "verification-review", "test-impact"]
     },
     {
       "id": "feature-map",
@@ -332,17 +286,9 @@
         "packages/gg-engine/src/core/feature-map-scan.ts",
         "packages/gg-protocol/src/feature-map.ts"
       ],
-      "links": [
-        "live-preview",
-        "checklist"
-      ],
-      "commands": [
-        "agent_feature_map",
-        "agent_feature_map_act"
-      ],
-      "logs": [
-        "feature-map"
-      ]
+      "links": ["live-preview", "checklist"],
+      "commands": ["agent_feature_map", "agent_feature_map_act"],
+      "logs": ["feature-map"]
     },
     {
       "id": "live-preview",
@@ -365,19 +311,14 @@
         "packages/gg-engine/src/core/live-preview.ts",
         "packages/gg-engine/src/tools/live-preview.ts"
       ],
-      "links": [
-        "coding-session",
-        "feature-map"
-      ],
+      "links": ["coding-session", "feature-map"],
       "commands": [
         "live_preview_start",
         "live_preview_stop",
         "live_preview_status",
         "live_preview_pages"
       ],
-      "logs": [
-        "live-preview"
-      ]
+      "logs": ["live-preview"]
     },
     {
       "id": "tasks-schedules",
@@ -397,17 +338,9 @@
         "packages/gg-engine/src/core/tasks-store.ts",
         "packages/gg-engine/src/tools/tasks.ts"
       ],
-      "links": [
-        "coding-session"
-      ],
-      "commands": [
-        "agent_tasks",
-        "agent_run_tasks",
-        "agent_delete_task"
-      ],
-      "logs": [
-        "tasks"
-      ]
+      "links": ["coding-session"],
+      "commands": ["agent_tasks", "agent_run_tasks", "agent_delete_task"],
+      "logs": ["tasks"]
     },
     {
       "id": "projects",
@@ -427,10 +360,7 @@
         "packages/gg-engine/src/core/project-files.ts",
         "packages/gg-protocol/src/projects.ts"
       ],
-      "links": [
-        "branches",
-        "session-history"
-      ],
+      "links": ["branches", "session-history"],
       "commands": [
         "agent_projects",
         "agent_set_project_hidden",
@@ -471,10 +401,7 @@
         "packages/gg-engine/src/core/foreign-transcript-blocks.ts",
         "packages/gg-protocol/src/session.ts"
       ],
-      "links": [
-        "coding-session",
-        "projects"
-      ],
+      "links": ["coding-session", "projects"],
       "commands": [
         "agent_sessions",
         "agent_history",
@@ -483,10 +410,7 @@
         "agent_export_transcript",
         "agent_import_transcript"
       ],
-      "logs": [
-        "import",
-        "scrollback"
-      ]
+      "logs": ["import", "scrollback"]
     },
     {
       "id": "home",
@@ -505,12 +429,7 @@
         "gg-app/src/CritterParade.tsx",
         "gg-app/src/floor-agents.ts"
       ],
-      "links": [
-        "coding-session",
-        "chat-mode",
-        "goals",
-        "motion"
-      ]
+      "links": ["coding-session", "chat-mode", "goals", "motion"]
     },
     {
       "id": "chat-mode",
@@ -523,15 +442,8 @@
         "gg-app/src/motion-workspace.ts",
         "packages/ggcoder/src/chat-agents/"
       ],
-      "links": [
-        "home"
-      ],
-      "commands": [
-        "agent_memories",
-        "agent_delete_memory",
-        "agent_jiwa",
-        "agent_delete_jiwa"
-      ]
+      "links": ["home"],
+      "commands": ["agent_memories", "agent_delete_memory", "agent_jiwa", "agent_delete_jiwa"]
     },
     {
       "id": "goals",
@@ -554,10 +466,7 @@
         "packages/gg-engine/src/core/goal-run-marker.ts",
         "packages/gg-protocol/src/goals.ts"
       ],
-      "links": [
-        "coding-session",
-        "ken-mentor"
-      ],
+      "links": ["coding-session", "ken-mentor"],
       "commands": [
         "agent_goals",
         "agent_create_goal",
@@ -581,10 +490,7 @@
         "packages/ggcoder/src/motion-agent/",
         "packages/ggcoder/assets/motion/"
       ],
-      "links": [
-        "home",
-        "image-gen"
-      ]
+      "links": ["home", "image-gen"]
     },
     {
       "id": "image-gen",
@@ -598,10 +504,7 @@
         "packages/gg-engine/src/tools/generate-image.ts",
         "packages/ggcoder/src/modes/acp-images.ts"
       ],
-      "links": [
-        "coding-session",
-        "motion"
-      ]
+      "links": ["coding-session", "motion"]
     },
     {
       "id": "ken-mentor",
@@ -625,10 +528,7 @@
         "packages/gg-engine/src/core/autopilot-verdict.ts",
         "packages/gg-engine/src/core/idle-wake.ts"
       ],
-      "links": [
-        "coding-session",
-        "goals"
-      ],
+      "links": ["coding-session", "goals"],
       "commands": [
         "agent_ken_prompt",
         "agent_ken_cancel",
@@ -672,10 +572,7 @@
         "packages/gg-core/src/minimax-region.ts",
         "packages/gg-core/src/xiaomi-region.ts"
       ],
-      "links": [
-        "local-models",
-        "coding-session"
-      ],
+      "links": ["local-models", "coding-session"],
       "commands": [
         "agent_models",
         "agent_switch_model",
@@ -689,12 +586,7 @@
         "app_auth_baseurl",
         "app_auth_logout"
       ],
-      "logs": [
-        "auth",
-        "claude-code",
-        "model",
-        "provider"
-      ]
+      "logs": ["auth", "claude-code", "model", "provider"]
     },
     {
       "id": "local-models",
@@ -710,9 +602,7 @@
         "packages/gg-engine/src/core/local-endpoint-store.ts",
         "packages/gg-agent/src/local-backend.ts"
       ],
-      "links": [
-        "models-providers"
-      ],
+      "links": ["models-providers"],
       "commands": [
         "agent_local",
         "agent_local_scan",
@@ -723,9 +613,7 @@
         "agent_hf_pull_status",
         "agent_hf_pull_cancel"
       ],
-      "logs": [
-        "local-models"
-      ]
+      "logs": ["local-models"]
     },
     {
       "id": "mcp-servers",
@@ -741,18 +629,9 @@
         "packages/gg-engine/src/core/mcp/",
         "packages/ggcoder/src/cli/mcp.ts"
       ],
-      "links": [
-        "ask-user"
-      ],
-      "commands": [
-        "agent_mcp_list",
-        "agent_mcp_add",
-        "agent_mcp_remove",
-        "agent_mcp_login"
-      ],
-      "logs": [
-        "mcp"
-      ]
+      "links": ["ask-user"],
+      "commands": ["agent_mcp_list", "agent_mcp_add", "agent_mcp_remove", "agent_mcp_login"],
+      "logs": ["mcp"]
     },
     {
       "id": "remote",
@@ -767,9 +646,7 @@
         "packages/gg-engine/src/core/telegram.ts",
         "packages/gg-engine/src/core/telegram-config.ts"
       ],
-      "links": [
-        "coding-session"
-      ],
+      "links": ["coding-session"],
       "commands": [
         "agent_telegram_get",
         "agent_telegram_save",
@@ -778,11 +655,7 @@
         "agent_serve_stop",
         "set_remote_active"
       ],
-      "logs": [
-        "telegram",
-        "serve",
-        "agent-home"
-      ]
+      "logs": ["telegram", "serve", "agent-home"]
     },
     {
       "id": "steroids",
@@ -795,16 +668,9 @@
         "packages/gg-engine/src/tools/steroids.ts",
         "packages/gg-engine/src/tools/source-path.ts"
       ],
-      "links": [
-        "coding-session"
-      ],
-      "commands": [
-        "agent_steroids_status",
-        "agent_steroids_install"
-      ],
-      "logs": [
-        "source_path"
-      ]
+      "links": ["coding-session"],
+      "commands": ["agent_steroids_status", "agent_steroids_install"],
+      "logs": ["source_path"]
     },
     {
       "id": "app-settings",
@@ -833,9 +699,7 @@
         "packages/gg-engine/src/core/radio-players.ts",
         "packages/gg-engine/src/core/agent-notifications.ts"
       ],
-      "links": [
-        "models-providers"
-      ],
+      "links": ["models-providers"],
       "commands": [
         "app_settings_get",
         "app_settings_save",
@@ -847,10 +711,7 @@
         "permissions_status",
         "open_permissions_settings"
       ],
-      "logs": [
-        "radio",
-        "notifications"
-      ]
+      "logs": ["radio", "notifications"]
     },
     {
       "id": "updates",
@@ -877,9 +738,7 @@
         "gg-app/src-tauri/src/tray.rs",
         "packages/gg-engine/src/core/auto-update.ts"
       ],
-      "links": [
-        "app-settings"
-      ],
+      "links": ["app-settings"],
       "commands": [
         "update_installs_rpm",
         "install_rpm_update",
@@ -908,13 +767,8 @@
         "packages/gg-protocol/src/progress.ts",
         "packages/gg-protocol/src/trophies.ts"
       ],
-      "links": [
-        "git-ship"
-      ],
-      "commands": [
-        "agent_progress",
-        "agent_trophies"
-      ]
+      "links": ["git-ship"],
+      "commands": ["agent_progress", "agent_trophies"]
     },
     {
       "id": "windows",
@@ -933,9 +787,7 @@
         "gg-app/src-tauri/src/window_drag.rs",
         "gg-app/src-tauri/src/daemon.rs"
       ],
-      "links": [
-        "session-history"
-      ],
+      "links": ["session-history"],
       "commands": [
         "setup_windows",
         "new_window",
@@ -969,14 +821,8 @@
         "packages/ggcoder/src/modes/rpc-mode.ts",
         "packages/ggcoder/src/index.ts"
       ],
-      "links": [
-        "coding-session"
-      ],
-      "logs": [
-        "ui",
-        "ui-error",
-        "startup"
-      ]
+      "links": ["coding-session"],
+      "logs": ["ui", "ui-error", "startup"]
     }
   ],
   "hubs": [

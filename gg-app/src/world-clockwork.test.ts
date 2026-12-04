@@ -1,21 +1,13 @@
-import { readdirSync, readFileSync, statSync } from "node:fs";
-import { join, relative, sep } from "node:path";
+import { readFileSync } from "node:fs";
+import { join, relative } from "node:path";
 import { fileURLToPath } from "node:url";
 import { describe, expect, it } from "vitest";
+import { projectFiles as listProjectFiles } from "./test-support/css-blocks";
 
 const SRC = fileURLToPath(new URL(".", import.meta.url));
 const read = (name: string) => readFileSync(join(SRC, name), "utf8");
 
-/** Every project source file outside the installed world packs and tests. */
-function projectFiles(dir = SRC): string[] {
-  return readdirSync(dir).flatMap((name) => {
-    const path = join(dir, name);
-    if (statSync(path).isDirectory()) {
-      return relative(SRC, path).split(sep)[0] === "world" ? [] : projectFiles(path);
-    }
-    return /\.(css|tsx?)$/.test(name) && !/\.test\.tsx?$/.test(name) ? [path] : [];
-  });
-}
+const projectFiles = () => listProjectFiles(SRC);
 
 describe("clockwork world pack", () => {
   it("loads the installed pack sheets before App.css", () => {

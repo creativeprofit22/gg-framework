@@ -1,5 +1,6 @@
 import { existsSync, readdirSync, readFileSync } from "node:fs";
 import { describe, expect, it } from "vitest";
+import { blocks, selectorsOf } from "./test-support/css-blocks";
 
 const css = readFileSync(new URL("./Clockwork.css", import.meta.url), "utf8");
 const main = readFileSync(new URL("./main.tsx", import.meta.url), "utf8");
@@ -16,38 +17,6 @@ const MATERIALS = [
   "gem",
 ];
 const DEPTHS = ["raised", "carved", "pressed"];
-
-/** Top-level blocks as [prelude, body], comments removed. */
-function blocks(source: string): Array<[string, string]> {
-  const text = source.replace(/\/\*[\s\S]*?\*\//g, "");
-  const out: Array<[string, string]> = [];
-  let depth = 0;
-  let start = 0;
-  let prelude = "";
-  for (let i = 0; i < text.length; i++) {
-    if (text[i] === "{") {
-      if (depth === 0) {
-        prelude = text.slice(start, i).trim();
-        start = i + 1;
-      }
-      depth++;
-    } else if (text[i] === "}") {
-      depth--;
-      if (depth === 0) {
-        out.push([prelude, text.slice(start, i)]);
-        start = i + 1;
-      }
-    }
-  }
-  return out;
-}
-
-function selectorsOf(prelude: string): string[] {
-  return prelude
-    .split(/,(?![^(]*\))/)
-    .map((s) => s.replace(/\s+/g, " ").trim())
-    .filter(Boolean);
-}
 
 describe("Clockwork.css", () => {
   it("is the last stylesheet main.tsx imports", () => {

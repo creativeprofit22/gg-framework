@@ -613,12 +613,12 @@
 
 .world-clockwork .clk-new-session-plate {
   border-image-source: url('new-session-plate.webp');
-  background-color: #e6a04f;
+  background-color: #ea9e46;
 }
 
 .world-clockwork .clk-new-session-plate:is(:active:not(:disabled), .clk-new-session-plate-pressed) {
   border-image-source: url('new-session-plate-pressed.webp');
-  background-color: #d79147;
+  background-color: #f5a44a;
 }
 
 .world-clockwork :is(.clk-close-pull, .clk-cancel-key, .clk-new-session-plate):focus-visible {

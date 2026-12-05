@@ -71,12 +71,12 @@
     },
     {
       "id": "selector",
-      "note": "Sheet 07 cell 03: satin brass face of the raised Light stop of the Theme selector, above its engraved word and inside its edges. WORLDGATE-4 (2026-12-04): reference widened to the whole component (was 760,955,135,17); source theme-selector-stop is not baked yet (planned raster id).",
+      "note": "Sheet 07 cell 03: the raised Light stop of the Theme selector, with its groove. WORLDGATE-4 (2026-12-04): reference widened to the whole component (was 760,955,135,17). CLOCKBAKE-8 (2026-12-05): theme-selector-stop baked from part sheet 12; the whole-component box (527,890,431,158) failed world-fidelity on structure (SSIM 0.135) because it holds the wall, lamp, screws and two keys and the raster is one stop. Owner decision 2026-12-05: \"Narrow the selector region to the Light stop\" (740,950,170,84: SSIM 0.40, \u0394E 0.015).",
       "reference": {
-        "x": 527,
-        "y": 890,
-        "width": 431,
-        "height": 158
+        "x": 740,
+        "y": 950,
+        "width": 170,
+        "height": 84
       },
       "target": {
         "selector": ".cs-choice"

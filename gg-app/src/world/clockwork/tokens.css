@@ -169,7 +169,8 @@
     .clk-drawer-page,
     .clk-close-pull,
     .clk-cancel-key,
-    .clk-new-session-plate
+    .clk-new-session-plate,
+    .clk-theme-selector-stop
   ) {
   --world-bake-azimuth: 0;
 }
@@ -621,7 +622,40 @@
   background-color: #f5a44a;
 }
 
-.world-clockwork :is(.clk-close-pull, .clk-cancel-key, .clk-new-session-plate):focus-visible {
+/* Theme selector stop, 30 px tall, as wide as its label: a blank satin-brass
+   key raised in a brass bezel (sheet 12, 0.10.0). aria-checked="true" or
+   clk-theme-selector-stop-lowered presses it into its pocket. The label sits
+   on the face in dark ink. */
+.world-clockwork .clk-theme-selector-stop {
+  box-sizing: border-box;
+  block-size: 30px;
+  padding-block: 4px;
+  padding-inline: 12px;
+  border-style: solid;
+  border-width: 0;
+  border-image-source: url('theme-selector-stop.webp');
+  border-image-slice: 28 fill;
+  border-image-width: 8px;
+  border-image-repeat: stretch;
+  background-color: #ce8c47;
+  background-clip: content-box;
+  color: #140d0a;
+  line-height: 22px;
+}
+
+.world-clockwork
+  .clk-theme-selector-stop:is([aria-checked='true'], .clk-theme-selector-stop-lowered) {
+  border-image-source: url('theme-selector-stop-lowered.webp');
+  background-color: #d9924a;
+}
+
+.world-clockwork
+  :is(
+    .clk-close-pull,
+    .clk-cancel-key,
+    .clk-new-session-plate,
+    .clk-theme-selector-stop
+  ):focus-visible {
   outline: 2px solid #e8a13c;
   outline-offset: 2px;
 }
@@ -868,13 +902,23 @@
       .clk-cancel-key.clk-cancel-key-pressed,
       .clk-new-session-plate,
       .clk-new-session-plate:active:not(:disabled),
-      .clk-new-session-plate.clk-new-session-plate-pressed
+      .clk-new-session-plate.clk-new-session-plate-pressed,
+      .clk-theme-selector-stop
     ) {
     border-image: none;
     border-width: 1px;
     border-color: ButtonText;
     background: ButtonFace;
     color: ButtonText;
+  }
+
+  .world-clockwork
+    .clk-theme-selector-stop:is([aria-checked='true'], .clk-theme-selector-stop-lowered) {
+    border-image: none;
+    background: Highlight;
+    color: HighlightText;
+    /* System colours only; no backplate behind the label. */
+    forced-color-adjust: none;
   }
 
   .world-clockwork
@@ -965,13 +1009,21 @@
       .clk-cancel-key.clk-cancel-key-pressed,
       .clk-new-session-plate,
       .clk-new-session-plate:active:not(:disabled),
-      .clk-new-session-plate.clk-new-session-plate-pressed
+      .clk-new-session-plate.clk-new-session-plate-pressed,
+      .clk-theme-selector-stop
     ) {
     border-image: none;
     border-width: 1px;
     border-color: #000;
     background: none;
     color: #000;
+  }
+
+  .world-clockwork
+    .clk-theme-selector-stop:is([aria-checked='true'], .clk-theme-selector-stop-lowered) {
+    border-image: none;
+    background: none;
+    font-weight: 700;
   }
 
   .world-clockwork
@@ -1115,7 +1167,10 @@
       .clk-cancel-key.clk-cancel-key-pressed,
       .clk-new-session-plate,
       .clk-new-session-plate:active:not(:disabled),
-      .clk-new-session-plate.clk-new-session-plate-pressed
+      .clk-new-session-plate.clk-new-session-plate-pressed,
+      .clk-theme-selector-stop,
+      .clk-theme-selector-stop[aria-checked='true'],
+      .clk-theme-selector-stop.clk-theme-selector-stop-lowered
     ) {
     border-image: none;
     background-clip: border-box;
@@ -1146,6 +1201,7 @@
       .clk-close-pull,
       .clk-cancel-key,
       .clk-new-session-plate,
+      .clk-theme-selector-stop,
       .clk-drawer-rail,
       .clk-drawer-page,
       .clk-paper,

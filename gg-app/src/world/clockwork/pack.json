@@ -1,7 +1,7 @@
 {
   "id": "clockwork",
   "title": "Clockwork: a Victorian horologist's study",
-  "version": "0.9.1",
+  "version": "0.10.0",
   "materials": [
     {
       "id": "gunmetal",
@@ -279,6 +279,32 @@
       ]
     },
     {
+      "id": "clk-theme-selector-stop",
+      "description": "Theme selector stop: baked blank satin-brass key in a brass bezel, 9-slice, 30 px tall, live label in dark ink; aria-checked='true' or clk-theme-selector-stop-lowered sets it in its pocket.",
+      "depth": "raised",
+      "roles": ["control"],
+      "states": [
+        {
+          "id": "selected",
+          "on": {
+            "attribute": "aria-checked",
+            "value": "true"
+          },
+          "offValue": "false",
+          "minStructure": 0.091,
+          "minLuma": 8.5
+        },
+        {
+          "id": "selected-class",
+          "on": {
+            "class": "clk-theme-selector-stop-lowered"
+          },
+          "minStructure": 0.091,
+          "minLuma": 8.5
+        }
+      ]
+    },
+    {
       "id": "clk-paper",
       "description": "Ledger paper: baked seamless cream paper tile ruled every 24px (96px tile) under the pack light; dark ink. Solid paper colour fallback.",
       "depth": "flat",
@@ -366,6 +392,7 @@
         "provenance": {
           "source": ".gg/references/world/clockwork/clockwork-workspace-flop.png",
           "sourceSha256": "b98247ad751d55c46a75075a9437dbb86bfe248a75c86dc2a0bff395efd3ea0c",
+          "ownerDecision": "CLOCKUP-1, owner decision 2026-12-03: \"match sheet 08\"",
           "estimator": "dacpp",
           "blender": "5.2.2",
           "scene": "tools/world/bake/scenes/clockwork.py",
@@ -9391,6 +9418,292 @@
               [51.02, 15.84],
               [57.95, 14.46],
               [65, 14]
+            ],
+            "fill": true
+          },
+          "encode": {
+            "format": "webp",
+            "quality": 70
+          }
+        }
+      },
+      {
+        "id": "theme-selector-stop",
+        "material": "brass",
+        "kind": "frame",
+        "file": "theme-selector-stop.webp",
+        "width": 229,
+        "height": 79,
+        "slice": {
+          "top": 28,
+          "right": 28,
+          "bottom": 28,
+          "left": 28,
+          "repeat": "stretch"
+        },
+        "display": {
+          "border": 8
+        },
+        "provenance": {
+          "source": ".gg/references/world/clockwork/clockwork-parts-3.png",
+          "sourceSha256": "6efb390f317335df9285b36663596f95ee1b4ccbe44470138895c54879ffcab5",
+          "estimator": "dacpp",
+          "blender": "5.2.2",
+          "scene": "tools/world/bake/scenes/clockwork.py",
+          "sceneSha256": "dd17d527a35ced91851f0f9c3e74ab579616e76dae2f3a38939cc1f532ec66df",
+          "seed": 0,
+          "samples": 16,
+          "light": {
+            "azimuth": 0,
+            "elevation": 62,
+            "intensity": 0.5,
+            "temperature": 3000
+          },
+          "maps": {
+            "rect": {
+              "x": 1469,
+              "y": 424,
+              "width": 458,
+              "height": 158
+            },
+            "recolour": [
+              {
+                "hue": [30, 100],
+                "to": "#c9953f",
+                "strength": 0.5,
+                "minChroma": 0.03,
+                "feather": 8,
+                "chroma": 0.78
+              }
+            ],
+            "scale": 0.5,
+            "params": {
+              "flatten": {
+                "radius": 0,
+                "trend": false
+              },
+              "detail": {
+                "weight": 0.35,
+                "radius": 0.02
+              }
+            },
+            "relight": {
+              "normalStrength": 1,
+              "bumpStrength": 0.5,
+              "bumpDistance": 2,
+              "aoMix": 0.5,
+              "sunStrength": 5.112,
+              "fill": {
+                "strength": 1.044,
+                "rgb": [255, 255, 255]
+              },
+              "roughness": 0.6,
+              "metallic": 0,
+              "specular": 0,
+              "wrap": false,
+              "interpolation": "Linear",
+              "alpha": {
+                "threshold": -1,
+                "soft": 0.01
+              },
+              "slab": null
+            },
+            "mask": [
+              [420.5, 8.5],
+              [424.81, 8.78],
+              [429.04, 9.62],
+              [433.13, 11.01],
+              [437, 12.92],
+              [440.59, 15.32],
+              [443.83, 18.17],
+              [446.68, 21.41],
+              [449.08, 25],
+              [450.99, 28.87],
+              [452.38, 32.96],
+              [453.22, 37.19],
+              [453.5, 41.5],
+              [453.5, 117.5],
+              [453.22, 121.81],
+              [452.38, 126.04],
+              [450.99, 130.13],
+              [449.08, 134],
+              [446.68, 137.59],
+              [443.83, 140.83],
+              [440.59, 143.68],
+              [437, 146.08],
+              [433.13, 147.99],
+              [429.04, 149.38],
+              [424.81, 150.22],
+              [420.5, 150.5],
+              [37.5, 150.5],
+              [33.19, 150.22],
+              [28.96, 149.38],
+              [24.87, 147.99],
+              [21, 146.08],
+              [17.41, 143.68],
+              [14.17, 140.83],
+              [11.32, 137.59],
+              [8.92, 134],
+              [7.01, 130.13],
+              [5.62, 126.04],
+              [4.78, 121.81],
+              [4.5, 117.5],
+              [4.5, 41.5],
+              [4.78, 37.19],
+              [5.62, 32.96],
+              [7.01, 28.87],
+              [8.92, 25],
+              [11.32, 21.41],
+              [14.17, 18.17],
+              [17.41, 15.32],
+              [21, 12.92],
+              [24.87, 11.01],
+              [28.96, 9.62],
+              [33.19, 8.78],
+              [37.5, 8.5]
+            ],
+            "fill": true
+          },
+          "encode": {
+            "format": "webp",
+            "quality": 70
+          }
+        }
+      },
+      {
+        "id": "theme-selector-stop-lowered",
+        "material": "brass",
+        "kind": "frame",
+        "file": "theme-selector-stop-lowered.webp",
+        "width": 229,
+        "height": 79,
+        "slice": {
+          "top": 28,
+          "right": 28,
+          "bottom": 28,
+          "left": 28,
+          "repeat": "stretch"
+        },
+        "display": {
+          "border": 8
+        },
+        "provenance": {
+          "source": ".gg/references/world/clockwork/clockwork-parts-3.png",
+          "sourceSha256": "6efb390f317335df9285b36663596f95ee1b4ccbe44470138895c54879ffcab5",
+          "estimator": "dacpp",
+          "blender": "5.2.2",
+          "scene": "tools/world/bake/scenes/clockwork.py",
+          "sceneSha256": "dd17d527a35ced91851f0f9c3e74ab579616e76dae2f3a38939cc1f532ec66df",
+          "seed": 0,
+          "samples": 16,
+          "light": {
+            "azimuth": 0,
+            "elevation": 62,
+            "intensity": 0.5,
+            "temperature": 3000
+          },
+          "maps": {
+            "rect": {
+              "x": 1470,
+              "y": 600,
+              "width": 458,
+              "height": 158
+            },
+            "recolour": [
+              {
+                "hue": [30, 100],
+                "to": "#c9953f",
+                "strength": 0.5,
+                "minChroma": 0.03,
+                "feather": 8,
+                "chroma": 0.78
+              }
+            ],
+            "scale": 0.5,
+            "params": {
+              "flatten": {
+                "radius": 0,
+                "trend": false
+              },
+              "detail": {
+                "weight": 0.35,
+                "radius": 0.02
+              }
+            },
+            "relight": {
+              "normalStrength": 1,
+              "bumpStrength": 0.5,
+              "bumpDistance": 2,
+              "aoMix": 0.5,
+              "sunStrength": 8.235999999999999,
+              "fill": {
+                "strength": 1.682,
+                "rgb": [255, 255, 255]
+              },
+              "roughness": 0.6,
+              "metallic": 0,
+              "specular": 0,
+              "wrap": false,
+              "interpolation": "Linear",
+              "alpha": {
+                "threshold": -1,
+                "soft": 0.01
+              },
+              "slab": null
+            },
+            "mask": [
+              [421.5, 3.5],
+              [425.81, 3.78],
+              [430.04, 4.62],
+              [434.13, 6.01],
+              [438, 7.92],
+              [441.59, 10.32],
+              [444.83, 13.17],
+              [447.68, 16.41],
+              [450.08, 20],
+              [451.99, 23.87],
+              [453.38, 27.96],
+              [454.22, 32.19],
+              [454.5, 36.5],
+              [454.5, 120.5],
+              [454.22, 124.81],
+              [453.38, 129.04],
+              [451.99, 133.13],
+              [450.08, 137],
+              [447.68, 140.59],
+              [444.83, 143.83],
+              [441.59, 146.68],
+              [438, 149.08],
+              [434.13, 150.99],
+              [430.04, 152.38],
+              [425.81, 153.22],
+              [421.5, 153.5],
+              [36.5, 153.5],
+              [32.19, 153.22],
+              [27.96, 152.38],
+              [23.87, 150.99],
+              [20, 149.08],
+              [16.41, 146.68],
+              [13.17, 143.83],
+              [10.32, 140.59],
+              [7.92, 137],
+              [6.01, 133.13],
+              [4.62, 129.04],
+              [3.78, 124.81],
+              [3.5, 120.5],
+              [3.5, 36.5],
+              [3.78, 32.19],
+              [4.62, 27.96],
+              [6.01, 23.87],
+              [7.92, 20],
+              [10.32, 16.41],
+              [13.17, 13.17],
+              [16.41, 10.32],
+              [20, 7.92],
+              [23.87, 6.01],
+              [27.96, 4.62],
+              [32.19, 3.78],
+              [36.5, 3.5]
             ],
             "fill": true
           },

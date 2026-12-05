@@ -62,13 +62,13 @@
       "recorded": "2026-12-04"
     },
     ".gg/references/world/clockwork/workspace-tiles.regions.json": {
-      "sha256": "adc81265e8716361721f2abdfbc71e48089b5b874a5a8ca007840e78a9ad6fd0",
-      "bytes": 3555,
+      "sha256": "16d21ca640b5f0391e38ce99690d4b885cfa6d8b75c4fe481dadcedb6dd2e884",
+      "bytes": 3790,
       "recorded": "2026-12-05"
     },
     ".gg/references/world/clockwork/workspace-v2.regions.json": {
-      "sha256": "8fd1db65b508e4e8e8c472cf8321d093d45ee5a82f1dc1393f541010b05d20f7",
-      "bytes": 16926,
+      "sha256": "ad53d1eeaa06a52350ff134afb84be9a4d1da207b55a1ef3a736e2ab68d3d752",
+      "bytes": 17309,
       "recorded": "2026-12-05"
     },
     ".gg/references/world/clockwork/drawer-parts.regions.json": {

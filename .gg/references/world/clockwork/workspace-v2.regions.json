@@ -123,12 +123,12 @@
     },
     {
       "id": "rail",
-      "note": "Sheet 08: plain gunmetal of the left rail between the search key and the settings key. WORLDGATE-4 (2026-12-04): reference widened to the whole component (was 75,600,70,200).",
+      "note": "Sheet 08: plain gunmetal of the left rail between the search key and the settings key. WORLDGATE-4 (2026-12-04): reference widened to the whole component (was 75,600,70,200). CLOCKBAKE-11 (2026-12-05): narrowed to plain rail gunmetal between the search and settings keys, owner decision 2026-12-05 \"do 1\" (narrow the failing gunmetal regions to plain metal).",
       "reference": {
-        "x": 44,
-        "y": 60,
-        "width": 132,
-        "height": 1030
+        "x": 75,
+        "y": 600,
+        "width": 70,
+        "height": 200
       },
       "target": {
         "selector": ".rail"
@@ -389,12 +389,12 @@
     },
     {
       "id": "dispatch-bar",
-      "note": "Sheet 08: gunmetal of the dispatch bar under the message field. WORLDGATE-4 (2026-12-04): reference widened to the whole component (was 820,1070,600,12).",
+      "note": "Sheet 08: gunmetal of the dispatch bar under the message field. WORLDGATE-4 (2026-12-04): reference widened to the whole component (was 820,1070,600,12). CLOCKBAKE-11 (2026-12-05): narrowed to plain dispatch-bar gunmetal between the 24% readout and the send lever, owner decision 2026-12-05 \"do 1\" (narrow the failing gunmetal regions to plain metal).",
       "reference": {
-        "x": 540,
-        "y": 968,
-        "width": 1460,
-        "height": 112
+        "x": 1735,
+        "y": 990,
+        "width": 30,
+        "height": 60
       },
       "target": {
         "selector": ".inputwrap"

@@ -53,12 +53,12 @@
     },
     {
       "id": "dispatch-bar",
-      "note": "CLOCKBAKE-3: workspace-v2.regions.json 'dispatch-bar' (gunmetal of the dispatch bar under the message field) against the bare gunmetal swatch.",
+      "note": "CLOCKBAKE-3: workspace-v2.regions.json 'dispatch-bar' (gunmetal of the dispatch bar under the message field) against the bare gunmetal swatch. CLOCKBAKE-11 (2026-12-05): narrowed to plain dispatch-bar gunmetal between the 24% readout and the send lever (the old strip was a shaded groove), owner decision 2026-12-05 \"do 1\" (narrow the failing gunmetal regions to plain metal).",
       "reference": {
-        "x": 820,
-        "y": 1070,
-        "width": 600,
-        "height": 12
+        "x": 1735,
+        "y": 990,
+        "width": 30,
+        "height": 60
       },
       "target": {
         "selector": ".gunmetal-swatch"

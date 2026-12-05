@@ -84,14 +84,14 @@
   "tiles": [
     {
       "id": "gunmetal-repeat",
-      "note": "The gallery's .gunmetal-swatch (550, 799, 224 x 112 at 1280 x 1100): four 56 px tiles across, two deep. Reference: the left rail's plain gunmetal.",
+      "note": "The gallery's .gunmetal-swatch (550, 849, 232 x 116 at 1280 x 1100): four 58 px tiles across, two deep. Reference: the left rail's plain gunmetal.",
       "target": {
         "x": 550,
-        "y": 799,
-        "width": 224,
-        "height": 112
+        "y": 849,
+        "width": 232,
+        "height": 116
       },
-      "period": 56,
+      "period": 58,
       "reference": {
         "x": 75,
         "y": 600,
@@ -101,10 +101,10 @@
     },
     {
       "id": "enamel-repeat",
-      "note": "The gallery's .enamel-swatch (794, 799, 240 x 120 at 1280 x 1100): four 60 px tiles across, two deep. Reference: the conversation's plain enamel.",
+      "note": "The gallery's .enamel-swatch (802, 849, 240 x 120 at 1280 x 1100): four 60 px tiles across, two deep. Reference: the conversation's plain enamel.",
       "target": {
-        "x": 794,
-        "y": 799,
+        "x": 802,
+        "y": 849,
         "width": 240,
         "height": 120
       },

@@ -17,14 +17,14 @@
       "recorded": "2026-12-04"
     },
     ".gg/references/world/clockwork/home-parts.regions.json": {
-      "sha256": "6b2dd1cf1269242e86f5389fc7df7871499d78f2c10bfa71091a06e1a94429ee",
-      "bytes": 8096,
-      "recorded": "2026-12-04"
+      "sha256": "3dffe72d638dfe67634a58a64baec8d8ed001382cac88cec50b8e5176402d086",
+      "bytes": 9480,
+      "recorded": "2026-12-05"
     },
     ".gg/references/world/clockwork/home-trophy.regions.json": {
-      "sha256": "1244dda9fe2f979e1a51472421bf8a45d92e19c7afef4106e685ed04d7808cae",
-      "bytes": 2889,
-      "recorded": "2026-12-04"
+      "sha256": "f30541f3703cb1d30937c3c23b88ce039c6c0ed7b49efc4852339a30755bf5a4",
+      "bytes": 3063,
+      "recorded": "2026-12-05"
     },
     ".gg/references/world/clockwork/logbook-parts.regions.json": {
       "sha256": "acb5a8da2c50524255710e235037516ab758bc7d783f367570d77a437f7b656e",

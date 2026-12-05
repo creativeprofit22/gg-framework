@@ -77,7 +77,7 @@ describe("Clockwork.css", () => {
     }
   });
 
-  it("is applied only by the Modal dialog shell and the Notes logbook", () => {
+  it("is applied only by the Notes logbook (the dialog shell wears baked parts)", () => {
     const src = new URL("./", import.meta.url);
     const files = readdirSync(src, { recursive: true, encoding: "utf8" }).filter((f) =>
       /\.tsx?$/.test(f),
@@ -86,7 +86,7 @@ describe("Clockwork.css", () => {
     const users = files.filter(
       (f) => !/\.test\.tsx?$/.test(f) && recipe.test(readFileSync(new URL(f, src), "utf8")),
     );
-    expect(users.map((f) => f.replace(/\\/g, "/")).sort()).toEqual(["Modal.tsx", "NotesModal.tsx"]);
+    expect(users.map((f) => f.replace(/\\/g, "/")).sort()).toEqual(["NotesModal.tsx"]);
   });
 
   it("dresses dialogs as drawers without outranking each dialog's own sizing", () => {
@@ -110,22 +110,55 @@ describe("Clockwork.css", () => {
     expect(reduced).toMatch(/::view-transition-old\(gg-modal\) \{\s*animation-name: fade-out;/);
   });
 
-  it("bakes the drawer: the × face fills its pull and the confirm page carries paper ink", () => {
+  it("dresses the drawer with the baked parts only: no paint over or instead of them", () => {
     const top = blocks(css);
     const rule = (selector: string): string | undefined =>
       top.find(([prelude]) => prelude.replace(/\s+/g, " ") === selector)?.[1];
-    // The procedural brass and mahogany no longer dress any dialog part.
-    expect(css).not.toMatch(/\.modal-close\.cw-brass|\.modal-head\.cw-mahogany/);
     const modal = readFileSync(new URL("./Modal.tsx", import.meta.url), "utf8");
-    expect(modal).not.toMatch(/\bcw-(?:mahogany|brass)\b/);
-    const face = rule(`${DARK} .modal-close-face`);
+    const confirm = readFileSync(new URL("./ConfirmModal.tsx", import.meta.url), "utf8");
+    // Neither the procedural recipes nor the tiles of the first attempt dress a dialog part.
+    expect(css).not.toMatch(/\.modal-close\.cw-brass|\.modal-head\.cw-mahogany/);
+    expect(`${modal}\n${confirm}`).not.toMatch(
+      /\b(?:cw-(?:mahogany|brass|raised)|clk-(?:mahogany|brass-plate|paper))\b/,
+    );
+    // The drawer section lays out and inks; it paints nothing.
+    const section = css.slice(
+      css.indexOf("/* ── Dialogs: drawers"),
+      css.indexOf("@keyframes cw-drawer-out"),
+    );
+    expect(section).not.toMatch(/gradient\(|mix-blend-mode|(?:^|[\s;{])filter:|::after|::before/);
+    const face = rule(`${DARK} .modal-close-face`) ?? "";
+    expect(face).toMatch(/display: block;/);
     expect(face).toMatch(/position: absolute;/);
-    expect(face).toMatch(/inset: 0;/);
-    expect(face).toMatch(/border-radius: inherit;/);
-    expect(rule(`${DARK} .modal-close-face::after`)).toMatch(/pointer-events: none;/);
-    expect(rule(`${DARK} .modal-close.cw-raised:focus-visible`)).toMatch(
+    expect(face).toMatch(/pointer-events: none;/);
+    // The × is baked into the pull; the icon shows only where forced colours drop the raster.
+    expect(rule(`${DARK} .modal-close-face > svg`)).toMatch(/display: none;/);
+    const forced = top
+      .filter(([prelude]) => prelude === "@media (forced-colors: active)")
+      .map(([, body]) => body)
+      .join("\n");
+    expect(forced).toMatch(/\.modal-close-face > svg \{\s*display: block;/);
+    // The pack's reduced-transparency disc has no ×, and its solid key fills must cover the key.
+    const reduced = top
+      .filter(([prelude]) => prelude === "@media (prefers-reduced-transparency: reduce)")
+      .map(([, body]) => body)
+      .join("\n");
+    expect(reduced).toMatch(/\.modal-close-face > svg \{\s*display: block;/);
+    const keysAtRest = `${DARK} .confirm-drawer-page :is(.clk-cancel-key, .clk-new-session-plate)`;
+    expect(rule(keysAtRest) ?? "").not.toMatch(/background-clip/);
+    const opaque = top
+      .filter(([prelude]) => prelude === "@media not (prefers-reduced-transparency: reduce)")
+      .map(([, body]) => body)
+      .join("\n");
+    expect(opaque).toMatch(/background-clip: content-box;/);
+    // Studio's hover fill would sit round the round pull.
+    expect(rule(`${DARK} .modal-close:hover`)).toMatch(/background: transparent;/);
+    expect(rule(`${DARK} .modal-close:focus-visible`)).toMatch(
       /outline: 2px solid var\(--cw-warning\);/,
     );
+    const keys = `${DARK} .confirm-drawer-page :is(.clk-cancel-key, .clk-new-session-plate)`;
+    expect(rule(keys)).toMatch(/box-shadow: none;/);
+    expect(rule(`${keys}:focus-visible`)).toMatch(/outline: 2px solid var\(--cw-warning\);/);
     // AA on the baked wood: the lit brass, not --cw-brass.
     expect(rule(`${DARK} .modal > .modal-head .modal-title`)).toMatch(
       /color: var\(--cw-brass-lit\);/,
@@ -139,11 +172,6 @@ describe("Clockwork.css", () => {
     // One owner for paper ink: the ledger recipe uses the same tokens.
     expect(rule(`${DARK} .cw-ledger`)).toMatch(/--text: var\(--cw-ink\);/);
     expect(css).toMatch(/--cw-ink: #2a1912;/);
-    const forced = top
-      .filter(([prelude]) => prelude === "@media (forced-colors: active)")
-      .map(([, body]) => body)
-      .join("\n");
-    expect(forced).toMatch(/\.confirm-drawer-page \{\s*color: CanvasText;\s*background: Canvas;/);
   });
 
   it("moves code to Recursive Mono but leaves ASCII art on its measured Cascadia cell", () => {

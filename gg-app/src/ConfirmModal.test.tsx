@@ -29,13 +29,16 @@ describe("ConfirmModal", () => {
     );
     const dialog = screen.getByRole("dialog", { name: "New Session" });
     const page = dialog.querySelector(":scope > .confirm-drawer-page");
-    expect([...(page?.classList ?? [])]).toEqual(["confirm-drawer-page", "clk-paper"]);
+    expect([...(page?.classList ?? [])]).toEqual(["confirm-drawer-page", "clk-drawer-page"]);
     expect(page?.textContent).toContain("Start a fresh session?");
     expect(page?.textContent).toContain("Extra");
     const confirm = screen.getByRole("button", { name: "New Session" });
     const cancel = screen.getByRole("button", { name: "Cancel" });
     expect(page?.contains(confirm)).toBe(true);
     expect(page?.contains(cancel)).toBe(true);
+    // The keys are the pack's baked faces (dark only), on Studio's pills.
+    expect([...confirm.classList]).toEqual(["cs-pill", "clk-new-session-plate"]);
+    expect([...cancel.classList]).toEqual(["cs-pill", "clk-cancel-key"]);
     fireEvent.click(confirm);
     expect(onConfirm).toHaveBeenCalledTimes(1);
     fireEvent.click(cancel);

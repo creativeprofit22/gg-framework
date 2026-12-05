@@ -33,22 +33,24 @@ describe("clockwork world pack", () => {
     }
   });
 
-  it("puts the mahogany and brass tiles on the dialog drawer and the paper on the confirm page only", () => {
+  it("puts the drawer parts on the dialog drawer and the confirm page only", () => {
     const tokens = read("world/clockwork/tokens.css");
-    const owners: Record<string, string> = {
-      "clk-mahogany": "Modal.tsx",
-      "clk-brass-plate": "Modal.tsx",
-      "clk-paper": "ConfirmModal.tsx",
+    const owners: Record<string, string[]> = {
+      "clk-drawer-rail": ["Clockwork.css", "Modal.tsx"],
+      "clk-close-pull": ["Clockwork.css", "Modal.tsx"],
+      "clk-drawer-page": ["Clockwork.css", "ConfirmModal.tsx"],
+      "clk-cancel-key": ["Clockwork.css", "ConfirmModal.tsx"],
+      "clk-new-session-plate": ["Clockwork.css", "ConfirmModal.tsx"],
     };
     const sources = projectFiles().map((file) => [file, readFileSync(file, "utf8")] as const);
     for (const [recipe, owner] of Object.entries(owners)) {
       expect(tokens).toContain(`.world-clockwork .${recipe} {`);
       const users = sources.filter(([, text]) => text.includes(recipe));
-      expect(users.map(([file]) => relative(SRC, file).replace(/\\/g, "/"))).toEqual([owner]);
+      expect(users.map(([file]) => relative(SRC, file).replace(/\\/g, "/")).sort()).toEqual(owner);
     }
   });
 
-  it("leaves the gunmetal and enamel tiles, the sheet-10 parts and the drawer parts unused until a component adopts them", () => {
+  it("leaves the gunmetal, enamel, mahogany, brass plate and paper tiles and the sheet-10 parts unused until a component adopts them", () => {
     const tokens = read("world/clockwork/tokens.css");
     for (const recipe of [
       "clk-gunmetal-plate",
@@ -65,11 +67,9 @@ describe("clockwork world pack", () => {
       "clk-clock-hub",
       "clk-index-card",
       "clk-medal-tray",
-      "clk-drawer-rail",
-      "clk-drawer-page",
-      "clk-close-pull",
-      "clk-cancel-key",
-      "clk-new-session-plate",
+      "clk-mahogany",
+      "clk-brass-plate",
+      "clk-paper",
     ]) {
       expect(tokens).toContain(`.world-clockwork .${recipe} {`);
       for (const file of projectFiles()) {

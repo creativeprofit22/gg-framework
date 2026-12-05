@@ -33,13 +33,15 @@ export function ConfirmModal({
 }: Props): React.ReactElement {
   return (
     <Modal title={title} onClose={onClose} className={className}>
-      {/* A plain block in light; the ledger page in the dark theme (Clockwork.css). */}
-      <div className="confirm-drawer-page clk-paper">
+      {/* A plain block in light; the baked drawer page and keys in the dark theme. */}
+      <div className="confirm-drawer-page clk-drawer-page">
         <SetNote>{message}</SetNote>
         {content}
         <FormActions>
-          <ModalDismissButton onClick={onClose}>{cancelLabel}</ModalDismissButton>
-          <Pill primary disabled={busy} onClick={onConfirm}>
+          <ModalDismissButton className="clk-cancel-key" onClick={onClose}>
+            {cancelLabel}
+          </ModalDismissButton>
+          <Pill className="clk-new-session-plate" primary disabled={busy} onClick={onConfirm}>
             {busy ? "\u2026" : confirmLabel}
           </Pill>
         </FormActions>

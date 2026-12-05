@@ -90,7 +90,7 @@ describe("Modal", () => {
     expect(head?.lastElementChild?.getAttribute("aria-label")).toBe("Close");
   });
 
-  it("dresses the header and close with the dark-only baked clockwork tiles", () => {
+  it("dresses the header and close with the dark-only baked drawer parts", () => {
     render(
       <Modal title="Drawer" onClose={() => {}}>
         <span>Body</span>
@@ -98,14 +98,59 @@ describe("Modal", () => {
     );
     const dialog = screen.getByRole("dialog", { name: "Drawer" });
     const head = dialog.querySelector(":scope > .modal-head");
-    expect([...(head?.classList ?? [])]).toEqual(["modal-head", "clk-mahogany", "cw-raised"]);
+    expect([...(head?.classList ?? [])]).toEqual(["modal-head", "clk-drawer-rail"]);
     const close = screen.getByRole("button", { name: "Close" });
-    expect([...close.classList]).toEqual(["modal-close", "cw-raised"]);
-    // The brass face is a decorative layer; the button keeps its own name.
+    expect([...close.classList]).toEqual(["modal-close"]);
+    // The baked pull is a decorative layer; the button keeps its own name.
     const face = close.querySelector(":scope > .modal-close-face");
-    expect([...(face?.classList ?? [])]).toEqual(["modal-close-face", "clk-brass-plate"]);
+    expect([...(face?.classList ?? [])]).toEqual(["modal-close-face", "clk-close-pull"]);
     expect(face?.getAttribute("aria-hidden")).toBe("true");
+    // Light theme's × (and the forced-colours one in dark).
     expect(face?.querySelector("svg")).not.toBeNull();
+  });
+
+  it("shows the pull's pressed face while the close button is held, by pointer or Space", () => {
+    render(
+      <Modal title="Drawer" onClose={() => {}}>
+        <span>Body</span>
+      </Modal>,
+    );
+    const close = screen.getByRole("button", { name: "Close" });
+    const face = close.querySelector(".modal-close-face")!;
+    const pressed = () => face.classList.contains("clk-close-pull-pressed");
+    fireEvent.pointerDown(close, { button: 0 });
+    expect(pressed()).toBe(true);
+    fireEvent.pointerUp(close, { button: 0 });
+    expect(pressed()).toBe(false);
+    fireEvent.pointerDown(close, { button: 2 });
+    expect(pressed()).toBe(false);
+    fireEvent.keyDown(close, { key: " " });
+    expect(pressed()).toBe(true);
+    fireEvent.keyUp(close, { key: " " });
+    expect(pressed()).toBe(false);
+    fireEvent.pointerDown(close, { button: 0 });
+    fireEvent.pointerLeave(close);
+    expect(pressed()).toBe(false);
+  });
+
+  it("never shows the pull pressed while closing is blocked", () => {
+    const { rerender } = render(
+      <Modal title="Drawer" onClose={() => {}}>
+        <span>Body</span>
+      </Modal>,
+    );
+    const close = screen.getByRole("button", { name: "Close" });
+    const face = close.querySelector(".modal-close-face")!;
+    fireEvent.pointerDown(close, { button: 0 });
+    expect(face.classList.contains("clk-close-pull-pressed")).toBe(true);
+    rerender(
+      <Modal title="Drawer" onClose={() => {}} canClose={false}>
+        <span>Body</span>
+      </Modal>,
+    );
+    expect(face.classList.contains("clk-close-pull-pressed")).toBe(false);
+    fireEvent.keyDown(close, { key: " " });
+    expect(face.classList.contains("clk-close-pull-pressed")).toBe(false);
   });
 
   it("exposes dialog semantics, closes on Escape, and returns focus", () => {

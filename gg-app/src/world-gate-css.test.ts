@@ -18,14 +18,6 @@ const NESTING = /^@(media|container|supports|layer)\b/;
 
 /** `<file>: <selector>` → the Roadmap phase that removes the paint. The list only shrinks. */
 const KNOWN_OFFENDERS: Readonly<Record<string, string>> = {
-  'Clockwork.css: :root[data-theme="dark"] .modal-close-face::after':
-    "CLOCKUP-2 (close pull from CLOCKBAKE-7's baked part)",
-  'Clockwork.css: :root[data-theme="dark"] .modal-close:hover:not(:disabled) .modal-close-face':
-    "CLOCKUP-2 (close pull from CLOCKBAKE-7's baked part)",
-  'Clockwork.css: :root[data-theme="dark"] .modal-close:active:not(:disabled) .modal-close-face::after':
-    "CLOCKUP-2 (close pull from CLOCKBAKE-7's baked part)",
-  'Clockwork.css: :root[data-theme="dark"] .modal-close.cw-raised:disabled':
-    "CLOCKUP-2 (close pull from CLOCKBAKE-7's baked part)",
   'Clockwork.css: :root[data-theme="dark"] .notes-logbook .notes-logbook-spine':
     "CLOCKUP-3 (logbook spine as a baked part)",
 };

@@ -499,16 +499,17 @@
   }
 }
 
-/* ── Dialogs: drawers (CLOCK-5, baked in CLOCKUP-2) ──
+/* ── Dialogs: drawers (CLOCK-5, baked parts in CLOCKUP-2) ──
    Every Modal hangs from the case's top band like a drawer pulled from the
-   cabinet. Its front is a rail of the pack's baked mahogany (Modal.tsx:
-   .modal-head) with the title inlaid in lit brass and a pull for × whose face
-   is the pack's baked brass plate under a lit dome. The rail is sticky, so
-   title and × stay in view while the drawer scrolls. Confirm drawers
-   (ConfirmModal) open onto a page of the pack's ledger paper in dark ink, as
-   sheet 07 draws them. Dialogs that change their own padding declare
-   --modal-pad-inline/--modal-pad-top/--modal-pad-bottom beside it so the rail
-   and the page still reach the drawer's edges; the default is Studio's. */
+   cabinet. Its front rail (Modal.tsx .modal-head), its × pull and the confirm
+   drawer's page and keys are CLOCKBAKE-7's baked parts by pack class
+   (clk-drawer-rail, clk-close-pull, clk-drawer-page, clk-cancel-key,
+   clk-new-session-plate), pressed faces included. This section only lays
+   them out and sets ink: it paints nothing over or instead of a part. The
+   rail is sticky, so title and × stay in view while the drawer scrolls.
+   Dialogs that change their own padding declare --modal-pad-inline/
+   --modal-pad-top/--modal-pad-bottom beside it so the rail and the page still
+   reach the drawer's edges; the default is Studio's. */
 :where(:root[data-theme="dark"]) .modal-backdrop {
   align-items: flex-start;
   padding-block: var(--cw-case-band);
@@ -542,16 +543,17 @@
   margin-top: calc(-1 * var(--modal-pad-top, 0px));
   margin-inline: calc(-1 * var(--modal-pad-inline, var(--space-11)));
   margin-bottom: var(--space-8);
-  padding: var(--space-8) var(--modal-pad-inline, var(--space-11)) var(--space-7);
 }
-/* Notes zeroes its head margin; keep its first card off the brass lip. */
+/* The rail keeps CLOCK-5's 58px with the 32px pull, clear of the baked edges
+   (4 / 22 / 8 / 22px); beats the recipe's own padding. Notes sets its own. */
+:where(:root[data-theme="dark"]) :where(.modal:not(.notes-modal)) > .modal-head.clk-drawer-rail {
+  padding: 12px max(22px, var(--modal-pad-inline, var(--space-11))) 14px;
+}
+/* Notes zeroes its head margin; keep its first card off the rail's lip. */
 :where(:root[data-theme="dark"]) .notes-modal > .modal-head {
   margin-bottom: var(--space-4);
 }
-:root[data-theme="dark"] .modal > .modal-head {
-  border-bottom: 1px solid color-mix(in srgb, var(--cw-brass) 55%, transparent);
-}
-/* Lit brass: --cw-brass measures about 4.4:1 on the baked wood, under AA at 15px. */
+/* Lit brass on the baked wood, cut into it. */
 :root[data-theme="dark"] .modal > .modal-head .modal-title {
   color: var(--cw-brass-lit);
   font-weight: 650;
@@ -562,77 +564,49 @@
   color: var(--text-secondary);
 }
 
-/* The brass pull. Size stays with Studio (28px) and Notes (32px); the face
-   (.modal-close-face, the pack's brass plate) fills it, and its ::after is a
-   satin dome lit from 12 o'clock that carries the pull's relief. */
-:root[data-theme="dark"] .modal-close.cw-raised {
+/* The pull: 32px as the pack draws it (Notes keeps 32px, 44px on touch) with
+   its ring; the baked face (.modal-close-face.clk-close-pull, its × engraved)
+   sits centred in it at most 32px, under no other paint. Modal.tsx sets the
+   pack's pressed class while the button is held. */
+:where(:root[data-theme="dark"]) .modal-close {
+  width: 32px;
+  height: 32px;
+}
+:root[data-theme="dark"] .modal-close {
   position: relative;
-  overflow: hidden;
   border: 0;
-  transition: box-shadow var(--t-fast);
+  border-radius: 50%;
+}
+:root[data-theme="dark"] .modal-close:hover {
+  background: transparent;
 }
 :root[data-theme="dark"] .modal-close-face {
+  display: block;
   position: absolute;
   inset: 0;
-  display: grid;
-  place-items: center;
-  border-radius: inherit;
-  color: var(--cw-bg);
-  transition: filter var(--t-fast);
-}
-:root[data-theme="dark"] .modal-close-face::after {
-  content: "";
-  position: absolute;
-  inset: 0;
-  border-radius: inherit;
+  inline-size: min(100%, 32px);
+  margin: auto;
+  border-radius: 50%;
   pointer-events: none;
-  /* Screen at these strengths brings the patina to sheet 07's satin (world-match ΔL ≈ 0). */
-  background: radial-gradient(
-    120% 100% at 50% 0%,
-    color-mix(in srgb, var(--cw-brass-lit) 75%, transparent) 0%,
-    color-mix(in srgb, var(--cw-brass) 50%, transparent) 55%,
-    transparent 100%
-  );
-  mix-blend-mode: screen;
-  box-shadow: var(--world-shadow-raised);
 }
-/* The × sits above the dome. */
+/* The pull's × is baked in; the icon is the × only where the raster drops. */
 :root[data-theme="dark"] .modal-close-face > svg {
-  position: relative;
-  z-index: 1;
+  display: none;
 }
-:root[data-theme="dark"] .modal-close:hover:not(:disabled) .modal-close-face {
-  filter: brightness(1.1);
-}
-:root[data-theme="dark"] .modal-close.cw-raised:active:not(:disabled) {
-  box-shadow: var(--world-shadow-pressed);
-}
-:root[data-theme="dark"] .modal-close:active:not(:disabled) .modal-close-face::after {
-  box-shadow: var(--world-shadow-pressed);
-}
-/* Beats the depth recipe's `outline: var(--world-edge)`, which would hide the ring. */
-:root[data-theme="dark"] .modal-close.cw-raised:focus-visible {
+/* Beats Studio's focus outline: the amber ring of the world. */
+:root[data-theme="dark"] .modal-close:focus-visible {
   outline: 2px solid var(--cw-warning);
   outline-offset: 2px;
 }
-:root[data-theme="dark"] .modal-close.cw-raised:disabled {
+:root[data-theme="dark"] .modal-close:disabled {
   cursor: default;
   opacity: 0.45;
-  filter: saturate(0.5);
-}
-/* Without the dome the patina face is dark, so the × turns cream. */
-@media (prefers-reduced-transparency: reduce) {
-  :root[data-theme="dark"] .modal-close-face {
-    color: var(--cw-text);
-  }
-  :root[data-theme="dark"] .modal-close-face::after {
-    content: none;
-  }
 }
 
-/* The confirm drawer's page: ledger paper reaching the drawer's sides and
-   foot, set on the pack's 24px rules (padding and lines in 24px steps). Its
-   ink re-points the shared text tokens so pills, rings and fields read on it. */
+/* The confirm drawer's page reaches the drawer's sides and foot; its padding
+   clears the baked page's edges (28 / 16 / 10 / 16px) and puts the message
+   under the page's rule. Its ink re-points the shared text tokens so fields
+   and content read on the paper; the keys keep the pack's ink. */
 :root[data-theme="dark"] .modal > .confirm-drawer-page {
   --text: var(--cw-ink);
   --text-secondary: var(--cw-ink-2);
@@ -640,67 +614,60 @@
   --text-dim: var(--cw-ink-2);
   --ink-rgb: var(--cw-ink-rgb);
   color-scheme: light;
-  color: var(--text);
   margin: calc(-1 * var(--space-8)) calc(-1 * var(--modal-pad-inline, var(--space-11)))
     calc(-1 * var(--modal-pad-bottom, var(--space-11)));
-  padding: 24px var(--modal-pad-inline, var(--space-11));
-  border-radius: 0 0 var(--radius-card) var(--radius-card);
+  padding: 30px max(16px, var(--modal-pad-inline, var(--space-11))) 14px;
 }
 :root[data-theme="dark"] .modal > .confirm-drawer-page > .cs-note {
   padding: 0;
   line-height: 24px;
-  color: var(--text);
+  color: inherit;
 }
 :root[data-theme="dark"] .modal > .confirm-drawer-page > .cs-form-actions {
-  margin-top: 24px;
+  margin-top: var(--space-8);
 }
-/* The buttons as sheet 07 draws them: a paper key in a brass rim and a brass plate. */
-:root[data-theme="dark"] .confirm-drawer-page .cs-form-actions .cs-pill {
-  border-radius: var(--radius-button);
-  background: color-mix(in srgb, var(--cw-text) 55%, transparent);
-  box-shadow:
-    inset 0 0 0 1px var(--cw-brass-deep),
-    var(--world-shadow-raised);
+/* The keys are the pack's faces: drop Studio's ring and pill shape, keep the
+   pack's ink, and draw the amber ring round the baked 8px corner. */
+:root[data-theme="dark"] .confirm-drawer-page :is(.clk-cancel-key, .clk-new-session-plate) {
+  padding-inline: 18px;
+  border-radius: 8px;
+  box-shadow: none;
+  color: inherit;
   font-weight: 600;
 }
-:root[data-theme="dark"] .confirm-drawer-page .cs-form-actions .cs-pill[data-primary="true"] {
-  background-color: var(--cw-brass);
-  background-image: linear-gradient(
-    180deg,
-    var(--cw-brass-lit) 0%,
-    var(--cw-brass) 55%,
-    var(--cw-brass-deep) 100%
-  );
-  color: var(--cw-ink);
+:root[data-theme="dark"]
+  .confirm-drawer-page
+  :is(.clk-cancel-key, .clk-new-session-plate):focus-visible {
+  outline: 2px solid var(--cw-warning);
+  outline-offset: 2px;
 }
-:root[data-theme="dark"] .confirm-drawer-page .cs-form-actions .cs-pill:hover:not(:disabled) {
-  filter: brightness(1.06);
+
+/* Studio's pill background shorthand outranks the keys' own clip (same weight, later sheet)
+   and its primary fill hides under the plate's baked face: restore the clip and clear the
+   fill. Reduced transparency drops the faces, so the pack's solid fills keep the whole key. */
+@media not (prefers-reduced-transparency: reduce) {
+  :root[data-theme="dark"] .confirm-drawer-page :is(.clk-cancel-key, .clk-new-session-plate) {
+    background-clip: content-box;
+  }
+  :root[data-theme="dark"] .confirm-drawer-page .clk-new-session-plate {
+    background-color: transparent;
+  }
 }
-:root[data-theme="dark"] .confirm-drawer-page .cs-form-actions .cs-pill:active:not(:disabled) {
-  box-shadow:
-    inset 0 0 0 1px var(--cw-brass-deep),
-    var(--world-shadow-pressed);
-}
-:root[data-theme="dark"] .confirm-drawer-page .cs-form-actions .cs-pill:disabled {
-  background: transparent;
-  background-image: none;
-  color: var(--text);
+/* Reduced transparency swaps the pull for a plain brass disc without its ×: show the icon. */
+@media (prefers-reduced-transparency: reduce) {
+  :root[data-theme="dark"] .modal-close-face > svg {
+    display: block;
+    margin: auto;
+    block-size: 100%;
+    color: var(--cw-bg);
+  }
 }
 
 @media (forced-colors: active) {
-  :root[data-theme="dark"] .modal > .modal-head {
-    border-bottom-color: CanvasText;
-  }
-  :root[data-theme="dark"] .modal-close-face {
-    color: ButtonText;
-    background: ButtonFace;
-  }
-  :root[data-theme="dark"] .modal-close-face::after {
-    content: none;
-  }
-  :root[data-theme="dark"] .modal > .confirm-drawer-page {
-    color: CanvasText;
-    background: Canvas;
+  :root[data-theme="dark"] .modal-close-face > svg {
+    display: block;
+    margin: auto;
+    block-size: 100%;
   }
 }
 

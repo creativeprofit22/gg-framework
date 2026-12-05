@@ -122,6 +122,16 @@ function ModalDialog({
   const titleId = useId();
   const descriptionId = useId();
   const hasDescription = description !== undefined && description !== null && description !== false;
+  // The baked pull's pressed face is the pack's state class, set for pointer and Space alike;
+  // toggled on the node so the face keeps one literal className.
+  const pullRef = useRef<HTMLSpanElement>(null);
+  const pressPull = (pressed: boolean): void => {
+    pullRef.current?.classList.toggle("clk-close-pull-pressed", pressed);
+  };
+  const releasePull = (): void => pressPull(false);
+  useEffect(() => {
+    if (!canClose) pullRef.current?.classList.remove("clk-close-pull-pressed");
+  }, [canClose]);
   // Escape, backdrop, × and ModalDismissButton share dismissal motion.
   // Save/Confirm/navigation remain separate actions owned by the parent.
   const dismiss = (): void => {
@@ -221,7 +231,7 @@ function ModalDialog({
         aria-describedby={hasDescription ? descriptionId : undefined}
         tabIndex={-1}
       >
-        <div className="modal-head clk-mahogany cw-raised">
+        <div className="modal-head clk-drawer-rail">
           {hasDescription ? (
             <div className="modal-head-text">
               <h2 id={titleId} className="modal-title">
@@ -237,15 +247,26 @@ function ModalDialog({
             </h2>
           )}
           <button
-            className="modal-close cw-raised"
+            className="modal-close"
             type="button"
             aria-label="Close"
             title="Close"
             disabled={!canClose}
             onClick={dismiss}
+            onPointerDown={(event) => {
+              if (canClose && event.button === 0) pressPull(true);
+            }}
+            onPointerUp={releasePull}
+            onPointerLeave={releasePull}
+            onPointerCancel={releasePull}
+            onKeyDown={(event) => {
+              if (canClose && event.key === " ") pressPull(true);
+            }}
+            onKeyUp={releasePull}
+            onBlur={releasePull}
           >
-            {/* The brass face is its own layer so a theme's hover background can't wipe it. */}
-            <span className="modal-close-face clk-brass-plate" aria-hidden="true">
+            {/* The baked pull is its own layer so a theme's hover background can't wipe it. */}
+            <span ref={pullRef} className="modal-close-face clk-close-pull" aria-hidden="true">
               <XIcon size={14} weight="bold" aria-hidden="true" />
             </span>
           </button>

@@ -72,16 +72,20 @@ export function ModalDismissButton({
   children,
   disabled = false,
   animateDismiss = true,
+  className,
 }: {
   onClick: () => void;
   children: React.ReactNode;
   disabled?: boolean;
+  /** Extra class on the button, e.g. a world pack's key recipe. */
+  className?: string;
   /** Async dismissals animate their eventual state update instead. */
   animateDismiss?: boolean;
 }): React.ReactElement | null {
   if (useModalEmbedState() === "panel") return null;
   return (
     <Pill
+      className={className}
       disabled={disabled}
       onClick={() => {
         if (animateDismiss) withViewTransition(onClick);

@@ -8123,9 +8123,9 @@
               "bumpStrength": 0.5,
               "bumpDistance": 2,
               "aoMix": 0.5,
-              "sunStrength": 2.84,
+              "sunStrength": 4.26,
               "fill": {
-                "strength": 0.58,
+                "strength": 0.8699999999999999,
                 "rgb": [255, 255, 255]
               },
               "roughness": 0.6,
@@ -8271,9 +8271,9 @@
               "bumpStrength": 0.5,
               "bumpDistance": 2,
               "aoMix": 0.5,
-              "sunStrength": 2.272,
+              "sunStrength": 1.7608,
               "fill": {
-                "strength": 0.754,
+                "strength": 0.58,
                 "rgb": [255, 255, 255]
               },
               "roughness": 0.6,
@@ -8486,7 +8486,7 @@
           },
           "encode": {
             "format": "avif",
-            "quality": 50
+            "quality": 60
           }
         }
       },

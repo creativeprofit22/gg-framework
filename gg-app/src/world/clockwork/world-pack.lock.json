@@ -5,7 +5,7 @@
     "version": "0.9.0"
   },
   "source": {
-    "commit": "76e68accfdead3d3bb647640928e5ad6d0814151",
+    "commit": "c866fae1a137032b7737b83656f416d3cadf4c66",
     "dirty": false
   },
   "light": {
@@ -18,8 +18,8 @@
   "files": [
     {
       "path": "README.md",
-      "sha256": "0aa876420c2033fe3f029fc012e72a489a2f28f5a9b21250ed7cefad5b3ee205",
-      "bytes": 62544,
+      "sha256": "01c7616ede58bb53349ff97fd62ea25b6f075a0d526ff06eeb49f46f4eeb08be",
+      "bytes": 63745,
       "from": "pack"
     },
     {
@@ -114,14 +114,14 @@
     },
     {
       "path": "drawer-page.avif",
-      "sha256": "c9fcceceb49d06ed65e533a4bde200995208da10cf1d9e76eab232918da86e10",
-      "bytes": 11062,
+      "sha256": "ebe693e8ce7965eb2d4afe96853c0d39b65460364b8db655aad89226a41695b2",
+      "bytes": 14999,
       "from": "pack"
     },
     {
       "path": "drawer-rail.avif",
-      "sha256": "59efbd0cd01929a6e7bb316a12fa24d6b85833181cfaaafd50485061e42a6604",
-      "bytes": 7256,
+      "sha256": "ccd54efa529b3005e6b91bca4a80557b87cb6f8cf6c2cca64ee86ba396a9b96e",
+      "bytes": 8226,
       "from": "pack"
     },
     {
@@ -222,8 +222,8 @@
     },
     {
       "path": "pack.json",
-      "sha256": "1db829d5eeb874de6a8b166fbc3da6782dbb3946d5d45bd8ee5eeb75c0decc78",
-      "bytes": 274717,
+      "sha256": "8cf03497e0b5f33f84ee524fc17957c7e2e77fc3d6d1443946bbac1c833f89ee",
+      "bytes": 274731,
       "from": "pack"
     },
     {

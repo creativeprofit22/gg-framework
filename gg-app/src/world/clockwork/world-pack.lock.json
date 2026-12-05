@@ -2,10 +2,10 @@
   "version": 1,
   "pack": {
     "id": "clockwork",
-    "version": "0.12.0"
+    "version": "0.13.0"
   },
   "source": {
-    "commit": "105b95dc788af4cabdcaacaee801d0039c21062f",
+    "commit": "dd7b151e2cd906fc0bea9cddaeed8dbddc3b5f5c",
     "dirty": false
   },
   "light": {
@@ -18,8 +18,8 @@
   "files": [
     {
       "path": "README.md",
-      "sha256": "a214b9dd89b3d1c5ad529cfb90a645d6825316e6546011c97a9788307296ee2d",
-      "bytes": 81067,
+      "sha256": "81b0859138808170aa6f82d1cd389abf030495afeb863ea51ab3197a5c93779d",
+      "bytes": 88355,
       "from": "pack"
     },
     {
@@ -150,8 +150,8 @@
     },
     {
       "path": "gunmetal-plate.avif",
-      "sha256": "a42e0377d73dc200e5dfd073911e499f7c157f9264e4b0d6ca0290aef6b511bf",
-      "bytes": 1750,
+      "sha256": "e280a8c03062dec0cce78179d7ecd90cc8225932ede5190b05ee338cfb4dbb6f",
+      "bytes": 3395,
       "from": "pack"
     },
     {
@@ -246,14 +246,20 @@
     },
     {
       "path": "pack.json",
-      "sha256": "383cc2faa88d30cf64975221cd3a16713bd08c8d38d92eff34b89635bf1bed45",
-      "bytes": 316072,
+      "sha256": "d0d55c812f23edb423bd009f495fbfbf4f2fced8d50fefdf13af48e37ec02d34",
+      "bytes": 318708,
       "from": "pack"
     },
     {
       "path": "regulator.webp",
       "sha256": "9709fbca71e263dafdaa4ae1f67bb423a18c8980840fa8168949682096729e50",
       "bytes": 3668,
+      "from": "pack"
+    },
+    {
+      "path": "ribbon-bookmark.webp",
+      "sha256": "3ef51f3179eba7da2f14a616c6ff5ec12de2ec30db65abdde393891f6004ae5a",
+      "bytes": 2090,
       "from": "pack"
     },
     {
@@ -324,8 +330,8 @@
     },
     {
       "path": "tokens.css",
-      "sha256": "3ed5e90b94cd0b68de9dd035823d4b206acb980125edd9589f1eb6809a83ed4a",
-      "bytes": 45089,
+      "sha256": "617c228867a307e66815ed970f98da70bb750ccfcf86686740c15ff2d4c8bef3",
+      "bytes": 46448,
       "from": "pack"
     }
   ]

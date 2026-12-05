@@ -49,7 +49,7 @@
   --clk-mahogany-text: #e9dcc4;
   --clk-brass-plate: #5c3c1a;
   --clk-brass-plate-text: #e9dcc4;
-  --clk-gunmetal-plate: #332e28;
+  --clk-gunmetal-plate: #342b24;
   --clk-gunmetal-plate-text: #e9dcc4;
   --clk-enamel: #281004;
   --clk-enamel-text: #e9dcc4;
@@ -175,7 +175,8 @@
     .clk-order-slip-pin,
     .clk-ticker-stamp,
     .clk-diff-mark,
-    .clk-ticker-tape
+    .clk-ticker-tape,
+    .clk-ribbon-bookmark
   ) {
   --world-bake-azimuth: 0;
 }
@@ -774,6 +775,33 @@
   color: #140d0a;
 }
 
+/* Ribbon bookmark (0.13.0), 26 px wide and any height: woven oxblood satin
+   with a flat top and a swallowtail foot, cut from part sheet 12 in sheet
+   08's look. It marks the current session; the row carries the state
+   (aria-current), the ribbon is decoration. The two halves are the left and
+   right borders, the top 3 px and the swallowtail's 12 px the caps, and the
+   weave between repeats whole (round, about every 28 px); sheet 08 draws it
+   46 px long. Under it, a solid ribbon in the same swallowtail shape. */
+.world-clockwork .clk-ribbon-bookmark {
+  box-sizing: border-box;
+  inline-size: 26px;
+  min-block-size: 16px;
+  border-style: solid;
+  border-width: 0;
+  border-image-source: url('ribbon-bookmark.webp');
+  border-image-slice: 7 31 30 31 fill;
+  border-image-width: 3px 13px 12px 13px;
+  border-image-repeat: round;
+  background-color: #811f13;
+  clip-path: polygon(
+    0.8px 0,
+    calc(100% - 0.8px) 0,
+    calc(100% - 0.8px) calc(100% - 0.9px),
+    50% calc(100% - 10px),
+    0.8px calc(100% - 0.9px)
+  );
+}
+
 /* Surface tiles (0.3.0 to 0.5.0): baked seamless tiles from the materials sheet,
    relit under the pack light (azimuth 0), so each declares
    --world-bake-azimuth: 0. They repeat at their own size (exempt from the
@@ -836,14 +864,14 @@
   background-repeat: repeat;
 }
 
-/* Gunmetal plate, plain brushed gunmetal, the brush lines running left to
-   right, no rivets, screws or bevel: one tile is 56px. Rails and the
+/* Gunmetal plate, plain speckled cast gunmetal cut from sheet 08's rail
+   (0.13.0), no rivets, screws or bevel: one tile is 58px. Rails and the
    dispatch bar; edges and fixings stay the project's. */
 .world-clockwork .clk-gunmetal-plate {
   color: var(--clk-gunmetal-plate-text);
   background-color: var(--clk-gunmetal-plate);
   background-image: url('gunmetal-plate.avif');
-  background-size: 56px 56px;
+  background-size: 58px 58px;
   background-repeat: repeat;
 }
 
@@ -938,6 +966,11 @@
   /* Diff marks keep their shape (the clip) in CanvasText. */
   .world-clockwork :is(.clk-diff-mark, .clk-diff-mark.clk-diff-mark-minus) {
     background: CanvasText;
+  }
+
+  .world-clockwork .clk-ribbon-bookmark {
+    border-image: none;
+    background: Highlight;
   }
 
   .world-clockwork .clk-ticker-stamp {
@@ -1093,6 +1126,12 @@
     ) {
     border-image: none;
     background: none;
+  }
+
+  .world-clockwork .clk-ribbon-bookmark {
+    border-image: none;
+    background: #000;
+    print-color-adjust: exact;
   }
 
   .world-clockwork .clk-ticker-stamp {
@@ -1273,6 +1312,10 @@
   .world-clockwork .clk-ticker-tape {
     border-image: none;
     background-clip: border-box;
+  }
+
+  .world-clockwork .clk-ribbon-bookmark {
+    border-image: none;
   }
 
   .world-clockwork .clk-corner-guard {

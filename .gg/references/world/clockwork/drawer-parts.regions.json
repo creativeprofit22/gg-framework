@@ -97,6 +97,7 @@
       "accents": [
         "#c9953f"
       ],
+      "diverge": "Owner 2026-12-04: \"Adjust rail, pull and page lightness, re-check, and accept only the lettering difference\" and \"Keep the committed pull, accept its tone gap until a redraw on a new sheet cell\". Sheet 07 paints a bold x: structure 0.50 of 0.6, density 0.26 of 0.5. Tone dE 0.071, dL +0.068.",
       "note": "Sheet 07 round brass pull with its x on the Settings rail (manual.regions.json close-pull rect). Accent is the locked palette brass."
     },
     {
@@ -115,6 +116,7 @@
       "accents": [
         "#c9953f"
       ],
+      "diverge": "Owner 2026-12-04: \"Adjust rail, pull and page lightness, re-check, and accept only the lettering difference\". Lettering only: sheet 07 paints the word Cancel into the face; the pack keeps it live. Structure 0.44 of 0.75; region dE 0.037.",
       "note": "Sheet 07 Cancel key: brass rim round a cream face. Accent is the locked palette brass of the rim."
     },
     {

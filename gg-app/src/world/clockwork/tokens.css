@@ -41,7 +41,7 @@
      warming: sheet 08's lit stretch reads paler, not more orange. */
   --clk-case-lamp: 100 100 106;
   /* Surface tiles: each solid colour is its tile's mean (fallback under it). */
-  --clk-paper: #dbc1a8;
+  --clk-paper: #dac0a2;
   --clk-paper-ink: #2a1912;
   --clk-leather: #411a0e;
   --clk-leather-text: #e9dcc4;
@@ -170,7 +170,8 @@
     .clk-close-pull,
     .clk-cancel-key,
     .clk-new-session-plate,
-    .clk-theme-selector-stop
+    .clk-theme-selector-stop,
+    .clk-logbook-spine
   ) {
   --world-bake-azimuth: 0;
 }
@@ -660,6 +661,26 @@
   outline-offset: 2px;
 }
 
+/* Logbook spine (0.11.0), 16 px wide and any height: creased oxblood leather
+   with one row of brass stitches near its right edge and rounded ends, cut
+   from part sheet 12. The two halves are the left and right borders, so the
+   middle repeats whole (round, about every 25 px); the caps are the top 5 px
+   and the bottom 13 px. Under it, a solid leather strip with the same
+   rounded ends. */
+.world-clockwork .clk-logbook-spine {
+  box-sizing: border-box;
+  inline-size: 16px;
+  min-block-size: 18px;
+  border-style: solid;
+  border-width: 0;
+  border-image-source: url('logbook-spine.webp');
+  border-image-slice: 12 18 30 18 fill;
+  border-image-width: 5px 8px 13px 8px;
+  border-image-repeat: round;
+  border-radius: 50% / 1.5px 1.5px 1.25px 1.25px;
+  background-color: #562213;
+}
+
 /* Surface tiles (0.3.0 to 0.5.0): baked seamless tiles from the materials sheet,
    relit under the pack light (azimuth 0), so each declares
    --world-bake-azimuth: 0. They repeat at their own size (exempt from the
@@ -678,17 +699,18 @@
   --world-bake-azimuth: 0;
 }
 
-/* Ledger paper, ruled every 24px: one tile is four rules (96px). The page
-   reads in dark ink. The tile's rules sit 11.5px into each 24px band, so it
-   is shifted 13px down: a rule falls at the foot of every 24px line counted
-   from the box's padding edge. Text set at line-height 24px (or a multiple)
-   with vertical padding in 24px steps sits on the rules. */
+/* Ledger paper, ruled every 24px: one tile is two rules (48px), cut from
+   the logbook sheet (0.11.0). The page reads in dark ink. The tile's rules
+   sit 12px and 37px into it, so it is shifted 12px down: a rule falls at the
+   foot of every 24px line counted from the box's padding edge (within 1px).
+   Text set at line-height 24px (or a multiple) with vertical padding in 24px
+   steps sits on the rules. */
 .world-clockwork .clk-paper {
   color: var(--clk-paper-ink);
   background-color: var(--clk-paper);
   background-image: url('ledger-paper.avif');
-  background-size: 96px 96px;
-  background-position: 0 13px;
+  background-size: 48px 48px;
+  background-position: 0 12px;
   background-repeat: repeat;
 }
 
@@ -812,6 +834,11 @@
    stay a CanvasText dot, emblems drop out. */
 @media (forced-colors: active) {
   .world-clockwork :is(.clk-gauge, .clk-escapement, .clk-medal, .clk-clasp, .clk-corner-guard) {
+    background: none;
+  }
+
+  .world-clockwork .clk-logbook-spine {
+    border-image: none;
     background: none;
   }
 
@@ -945,6 +972,11 @@
    their text, a selected stop is set in bold, and every tile prints white
    with black text. */
 @media print {
+  .world-clockwork .clk-logbook-spine {
+    border-image: none;
+    background: none;
+  }
+
   .world-clockwork
     :is(
       .clk-paper,
@@ -1094,6 +1126,10 @@
     background-image: linear-gradient(#623a21, #623a21);
   }
 
+  .world-clockwork .clk-logbook-spine {
+    border-image: none;
+  }
+
   .world-clockwork .clk-corner-guard {
     background-image: none, radial-gradient(94% 91% at 100% 0, transparent 99.5%, #985f2c 100%);
   }
@@ -1202,6 +1238,7 @@
       .clk-cancel-key,
       .clk-new-session-plate,
       .clk-theme-selector-stop,
+      .clk-logbook-spine,
       .clk-drawer-rail,
       .clk-drawer-page,
       .clk-paper,

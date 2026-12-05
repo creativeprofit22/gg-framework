@@ -1,0 +1,102 @@
+{
+  "version": 2,
+  "reference": {
+    "width": 2048,
+    "height": 1152
+  },
+  "viewport": {
+    "width": 1280,
+    "height": 2060
+  },
+  "regions": [
+    {
+      "id": "switch",
+      "note": "CLOCKBAKE-6: sheet 07 recessed gunmetal slot of the Sound switch left of its green window (manual.regions.json switch). Against the slot left of the window on the uimaxxxing clockwork gallery's checked clk-switch (62 x 20 button at 110,1521, its 62 x 17 face from y 1522.5): the switch-on raster's dark recess x 22-80, y 12-36 (luma 9-34 on row 25 and column 50), at a third of a CSS px each. Small region: read its change as a direction. WORLDGATE-4 (2026-12-04): reference widened to the whole component (was 125,955,110,55); target was rect 118,1527,18,7, now the whole component's selector.",
+      "reference": {
+        "x": 90,
+        "y": 929,
+        "width": 342,
+        "height": 112
+      },
+      "target": {
+        "selector": ".manual-parts button.clk-switch[aria-checked='true']"
+      },
+      "source": "switch-on",
+      "diverge": "Owner exception 2026-12-03 (CLOCKBAKE-6, style-pack rule exceptions): part sheet 10 draws the switch slot in dark gunmetal; sheet 07 draws a lit blue-grey slot. Scored, not judged."
+    },
+    {
+      "id": "regulator",
+      "note": "CLOCKBAKE-6: sheet 07 shaded brass of the motion regulator plate left of its knob (manual.regions.json regulator). Part sheet 10 bakes the knob alone (no plate), so the target is the knob's own brass left of its centre on the uimaxxxing clockwork gallery's clk-regulator (40 x 60 at 50,1501; knob centre 49.82% / 66.14%, root radius 18.9 CSS px). WORLDGATE-4 (2026-12-04): reference widened to the whole component (was 1164,430,40,40); target was rect 56,1537,8,8, now the whole component's selector.",
+      "reference": {
+        "x": 1233,
+        "y": 375,
+        "width": 70,
+        "height": 105
+      },
+      "target": {
+        "selector": ".manual-parts .clk-regulator"
+      },
+      "source": "regulator",
+      "diverge": "Owner exception 2026-12-03 (CLOCKBAKE-6, style-pack rule exceptions): part sheet 10 bakes the regulator knob alone, so the target is its own knurled brass; sheet 07's region is the plate beside the knob. Scored, not judged."
+    }
+  ],
+  "parts": [
+    {
+      "id": "switch-on",
+      "region": "switch",
+      "kind": "emblem",
+      "reference": {
+        "x": 90,
+        "y": 929,
+        "width": 342,
+        "height": 112
+      },
+      "target": {
+        "selector": ".manual-parts button.clk-switch[aria-checked='true']"
+      },
+      "accents": [
+        "#c9953f"
+      ],
+      "note": "Sheet 07 Sound switch, on (brief: switch 92,930,340,110): slot, lit green window and knurled brass slider at the right; its bounds read where luma drops under 130 on the paper (x 90-431, y 929-1049, the shadow below included). Accent is the locked palette brass of the slider.",
+      "diverge": "Owner exception 2026-12-03 (CLOCKBAKE-6, style-pack rule exceptions): part sheet 10 draws a slim gunmetal slot with a small knurled slider; sheet 07 draws a deep lit slot with a large knurled barrel. Scored, not judged."
+    },
+    {
+      "id": "switch-off",
+      "region": "switch",
+      "kind": "emblem",
+      "reference": {
+        "x": 820,
+        "y": 435,
+        "width": 112,
+        "height": 42
+      },
+      "target": {
+        "selector": ".manual-parts button.clk-switch[aria-checked='false']"
+      },
+      "accents": [
+        "#c9953f"
+      ],
+      "note": "Sheet 07 Home animation switch, off: slider at the left, window dark; bounds where luma drops under 120 on the paper (x 821-930, y 436-479). Accent is the locked palette brass of the slider.",
+      "diverge": "Owner exception 2026-12-03 (CLOCKBAKE-6, style-pack rule exceptions): part sheet 10 draws a slim gunmetal slot with a small knurled slider; sheet 07 draws a deep slot with a large knurled barrel. Scored, not judged."
+    },
+    {
+      "id": "regulator",
+      "region": "regulator",
+      "kind": "emblem",
+      "reference": {
+        "x": 1233,
+        "y": 375,
+        "width": 70,
+        "height": 105
+      },
+      "target": {
+        "selector": ".manual-parts .clk-regulator"
+      },
+      "accents": [
+        "#c9953f"
+      ],
+      "note": "Sheet 07 regulator knob and its blued pointer (brief: sheet 07 cell 02 knob 1233,375,70,105), without the plate, scale and lamp. Accent is the locked palette brass.",
+      "diverge": "Owner exception 2026-12-03 (CLOCKBAKE-6, style-pack rule exceptions): part sheet 10 draws a knurled brass knob with a pointer standing above it; sheet 07 draws a plain turned knob with a raised collar on a plate. Scored, not judged."
+    }
+  ]
+}

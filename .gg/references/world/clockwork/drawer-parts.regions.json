@@ -1,0 +1,241 @@
+{
+  "version": 2,
+  "reference": {
+    "width": 2048,
+    "height": 1152
+  },
+  "viewport": {
+    "width": 1280,
+    "height": 2418
+  },
+  "regions": [
+    {
+      "id": "drawer-rail",
+      "note": "CLOCKBAKE-7: sheet 07 Settings drawer rail (manual.regions.json drawer-rail) against the uimaxxxing clockwork gallery's drawer rail under its live title.",
+      "reference": {
+        "x": 30,
+        "y": 76,
+        "width": 958,
+        "height": 76
+      },
+      "target": {
+        "selector": ".drawer-parts .clk-drawer-rail"
+      },
+      "source": "drawer-rail"
+    },
+    {
+      "id": "close-pull",
+      "note": "CLOCKBAKE-7: sheet 07 round x pull on the Settings rail (manual.regions.json close-pull) against the gallery's 28 px pull on the rail. Small region: read its change as a direction.",
+      "reference": {
+        "x": 902,
+        "y": 83,
+        "width": 58,
+        "height": 57
+      },
+      "target": {
+        "selector": ".drawer-parts .clk-drawer-rail .clk-close-pull"
+      },
+      "source": "close-pull"
+    },
+    {
+      "id": "confirm-page",
+      "note": "CLOCKBAKE-7: sheet 07 confirm drawer page (manual.regions.json confirm-page) against the gallery's drawer page with its live message and keys.",
+      "reference": {
+        "x": 1152,
+        "y": 882,
+        "width": 768,
+        "height": 192
+      },
+      "target": {
+        "selector": ".drawer-parts .clk-drawer-page"
+      },
+      "source": "drawer-page"
+    },
+    {
+      "id": "confirm-cancel",
+      "note": "CLOCKBAKE-7: sheet 07 Cancel key (manual.regions.json confirm-cancel) against the gallery's resting Cancel key.",
+      "reference": {
+        "x": 1518,
+        "y": 983,
+        "width": 155,
+        "height": 56
+      },
+      "target": {
+        "selector": ".drawer-parts .keys:nth-of-type(1) .clk-cancel-key"
+      },
+      "source": "cancel-key"
+    },
+    {
+      "id": "confirm-new",
+      "note": "CLOCKBAKE-7: sheet 07 New Session key (manual.regions.json confirm-new) against the gallery's resting New Session plate.",
+      "reference": {
+        "x": 1685,
+        "y": 982,
+        "width": 213,
+        "height": 59
+      },
+      "target": {
+        "selector": ".drawer-parts .keys:nth-of-type(1) .clk-new-session-plate"
+      },
+      "source": "new-session-plate"
+    }
+  ],
+  "parts": [
+    {
+      "id": "close-pull",
+      "region": "close-pull",
+      "kind": "emblem",
+      "reference": {
+        "x": 902,
+        "y": 83,
+        "width": 58,
+        "height": 57
+      },
+      "target": {
+        "selector": ".drawer-parts .clk-drawer-rail .clk-close-pull"
+      },
+      "accents": [
+        "#c9953f"
+      ],
+      "note": "Sheet 07 round brass pull with its x on the Settings rail (manual.regions.json close-pull rect). Accent is the locked palette brass."
+    },
+    {
+      "id": "cancel-key",
+      "region": "confirm-cancel",
+      "kind": "ornament",
+      "reference": {
+        "x": 1518,
+        "y": 983,
+        "width": 155,
+        "height": 56
+      },
+      "target": {
+        "selector": ".drawer-parts .keys:nth-of-type(1) .clk-cancel-key"
+      },
+      "accents": [
+        "#c9953f"
+      ],
+      "note": "Sheet 07 Cancel key: brass rim round a cream face. Accent is the locked palette brass of the rim."
+    },
+    {
+      "id": "new-session-plate",
+      "region": "confirm-new",
+      "kind": "ornament",
+      "reference": {
+        "x": 1685,
+        "y": 982,
+        "width": 213,
+        "height": 59
+      },
+      "target": {
+        "selector": ".drawer-parts .keys:nth-of-type(1) .clk-new-session-plate"
+      },
+      "accents": [
+        "#c9953f"
+      ],
+      "note": "Sheet 07 New Session key: brass rim round a satin-brass face. Accent is the locked palette brass."
+    }
+  ],
+  "bakedText": [
+    {
+      "id": "drawer-rail-face",
+      "face": {
+        "x": 40,
+        "y": 88,
+        "width": 860,
+        "height": 50
+      },
+      "text": {
+        "x": 70,
+        "y": 92,
+        "width": 180,
+        "height": 40
+      },
+      "target": {
+        "selector": ".drawer-parts .clk-drawer-rail",
+        "inset": {
+          "top": 4,
+          "right": 22,
+          "bottom": 8,
+          "left": 22
+        }
+      },
+      "note": "Sheet 07 rail wood between its top edge and the brass lip, left of the pull; the engraved title Settings at x 70-250, y 92-132 (luma over 120). The gallery's face is the rail less its caps, top edge and lip."
+    },
+    {
+      "id": "cancel-key-face",
+      "face": {
+        "x": 1526,
+        "y": 991,
+        "width": 139,
+        "height": 42
+      },
+      "text": {
+        "x": 1560,
+        "y": 1002,
+        "width": 78,
+        "height": 19
+      },
+      "target": {
+        "selector": ".drawer-parts .keys:nth-of-type(1) .clk-cancel-key",
+        "inset": {
+          "top": 4,
+          "right": 8,
+          "bottom": 4,
+          "left": 8
+        }
+      },
+      "note": "Sheet 07 Cancel face inside its rim (row and column luma profiles: rim to y 990 and x 1525); dark strokes x 1560-1637, y 1002-1020 (luma under 70)."
+    },
+    {
+      "id": "new-session-face",
+      "face": {
+        "x": 1692,
+        "y": 990,
+        "width": 194,
+        "height": 43
+      },
+      "text": {
+        "x": 1715,
+        "y": 1001,
+        "width": 169,
+        "height": 20
+      },
+      "target": {
+        "selector": ".drawer-parts .keys:nth-of-type(1) .clk-new-session-plate",
+        "inset": {
+          "top": 4,
+          "right": 8,
+          "bottom": 4,
+          "left": 8
+        }
+      },
+      "note": "Sheet 07 New Session face inside its rim; dark strokes x 1715-1883, y 1001-1020 (luma under 70)."
+    },
+    {
+      "id": "drawer-page-face",
+      "face": {
+        "x": 1170,
+        "y": 898,
+        "width": 720,
+        "height": 50
+      },
+      "text": {
+        "x": 1187,
+        "y": 916,
+        "width": 698,
+        "height": 18
+      },
+      "target": {
+        "selector": ".drawer-parts .clk-drawer-page",
+        "inset": {
+          "top": 28,
+          "right": 16,
+          "bottom": 10,
+          "left": 16
+        }
+      },
+      "note": "Sheet 07 page between its two rules (rows 895 and 951); the message strokes x 1187-1884, y 916-933 (luma under 90)."
+    }
+  ]
+}

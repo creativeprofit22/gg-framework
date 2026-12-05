@@ -1,5 +1,6 @@
 import { useEffect, useRef, useState } from "react";
 import { Skeleton } from "./Skeleton";
+import { randomGlyph as randGlyph } from "./AsciiDecode";
 
 /**
  * Prompt-enhancer animation that plays over the chat input while enhancing.
@@ -12,7 +13,7 @@ import { Skeleton } from "./Skeleton";
  *                  Deliberately no `filter: blur()`: an animated blur on a
  *                  promoted layer crashes WKWebView's compositor on Intel Macs
  *                  (whole window goes black). See .enh-diss-fade in App.css.
- *   2. SKELETON  — a shimmer placeholder holds the (now default-height) box while
+ *   2. SKELETON  — an ASCII placeholder line holds the (now default-height) box while
  *                  the model thinks; covers the API call's variable latency.
  *   3. DECODE    — the enhanced text types in left-to-right behind a bright glyph
  *                  lead; the box expands line-by-line as the text wraps.
@@ -22,12 +23,7 @@ import { Skeleton } from "./Skeleton";
  * React render). React only re-renders on phase change.
  */
 
-// Same katakana/digit alphabet as WakeScreen's Matrix rain — keeps it on-brand.
-const GLYPHS =
-  "\u30A2\u30AB\u30B5\u30BF\u30CA\u30CF\u30DE\u30E4\u30E9\u30EF\u30F30123456789<>[]{}=+*";
-const randGlyph = (): string => GLYPHS[(Math.random() * GLYPHS.length) | 0];
-
-// Dissolve transition duration — must match the CSS `.enh-diss-fade` transition.
+// The `.enh-diss-fade` transition: equal to `--dur-enhance-dissolve` in App.css; scripts/motion-tokens.test.mjs enforces it.
 const DISSOLVE_MS = 460;
 const GLYPH_SWAP_MS = 40; // how often the decode lead glyph re-rolls
 // Decode duration scales with length so short prompts snap and long ones still
@@ -70,7 +66,11 @@ export function EnhanceDissolve({
       return;
     }
     // Lock the current (multi-line) height so it can transition down to one line.
-    const lineH = parseFloat(getComputedStyle(el).lineHeight) || 21;
+    // The box is border-box with the composer's block padding, so the one-line
+    // target includes that padding (matching an empty input's height).
+    const cs = getComputedStyle(el);
+    const pad = (parseFloat(cs.paddingTop) || 0) + (parseFloat(cs.paddingBottom) || 0);
+    const lineH = (parseFloat(cs.lineHeight) || 22.5) + pad;
     el.style.height = `${el.offsetHeight}px`;
     // Force a reflow so the start height is committed before the change below,
     // otherwise the browser collapses both into a single non-animated step.

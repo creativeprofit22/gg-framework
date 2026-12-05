@@ -1,11 +1,16 @@
 import { useCallback, type MutableRefObject } from "react";
 import type { Message, Provider } from "@kenkaiiii/gg-ai";
+import type { OpenAICodexContextProfile } from "@kenkaiiii/gg-core/models";
 import {
   appendMessagesToSession as appendSessionMessages,
   createCompactedSessionCheckpoint,
-} from "../../core/session-compaction.js";
-import type { SessionManager } from "../../core/session-manager.js";
-import { log } from "../../core/logger.js";
+} from "@kenkaiiii/gg-engine/internal/core/session-compaction.js";
+import type {
+  SessionManager,
+  TurnMetricPayload,
+} from "@kenkaiiii/gg-engine/internal/core/session-manager.js";
+import { log } from "@kenkaiiii/gg-core";
+import { findUserSessionPrompt } from "@kenkaiiii/gg-engine/internal/core/session-preview.js";
 import type { SessionStats } from "../session-summary.js";
 
 /** Minimal session-store surface the persistence layer mirrors into. */
@@ -21,10 +26,13 @@ interface UseSessionPersistenceOptions {
   sessionStatsRef: MutableRefObject<SessionStats>;
   persistedIndexRef: MutableRefObject<number>;
   messagesRef: MutableRefObject<Message[]>;
+  turnMetricsRef: MutableRefObject<TurnMetricPayload[]>;
   cwdRef: MutableRefObject<string>;
   currentProvider: Provider;
   currentModel: string;
+  openAICodexContextProfile: OpenAICodexContextProfile;
   sessionStore?: PersistenceSessionStore;
+  onCompactedSession?: (sessionId: string) => Promise<void>;
 }
 
 export interface SessionPersistence {
@@ -48,10 +56,13 @@ export function useSessionPersistence({
   sessionStatsRef,
   persistedIndexRef,
   messagesRef,
+  turnMetricsRef,
   cwdRef,
   currentProvider,
   currentModel,
+  openAICodexContextProfile,
   sessionStore,
+  onCompactedSession,
 }: UseSessionPersistenceOptions): SessionPersistence {
   const appendMessagesToSession = useCallback(
     async (sessionPath: string, messages: readonly Message[], startIndex: number) => {
@@ -71,9 +82,15 @@ export function useSessionPersistence({
         provider: currentProvider,
         model: currentModel,
         messages: compactedMessages,
+        openAICodexContextProfile,
+        preview: findUserSessionPrompt(messagesRef.current),
       });
       sessionPathRef.current = session.path;
       sessionStatsRef.current.sessionId = session.id;
+      for (const metric of turnMetricsRef.current) {
+        await sm.appendTurnMetric(session.path, metric);
+      }
+      await onCompactedSession?.(session.id);
       persistedIndexRef.current = compactedMessages.length;
       if (sessionStore) {
         sessionStore.sessionPath = session.path;
@@ -85,12 +102,16 @@ export function useSessionPersistence({
     [
       currentModel,
       currentProvider,
+      openAICodexContextProfile,
       sessionStore,
+      onCompactedSession,
       sessionManagerRef,
       sessionPathRef,
       sessionStatsRef,
+      messagesRef,
       persistedIndexRef,
       cwdRef,
+      turnMetricsRef,
     ],
   );
 

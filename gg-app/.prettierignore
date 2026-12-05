@@ -1,0 +1,4 @@
+# Installed world packs: byte-exact copies from UImaxxxing, checked against
+# world-pack.lock.json (sha256 per file) by pack-update's lock check.
+# Reformatting them would fail that check; update them with the pack instead.
+src/world/

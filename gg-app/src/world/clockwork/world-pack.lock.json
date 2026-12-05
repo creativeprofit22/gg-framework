@@ -1,0 +1,284 @@
+{
+  "version": 1,
+  "pack": {
+    "id": "clockwork",
+    "version": "0.9.0"
+  },
+  "source": {
+    "commit": "76e68accfdead3d3bb647640928e5ad6d0814151",
+    "dirty": false
+  },
+  "light": {
+    "azimuth": 0,
+    "elevation": 62,
+    "intensity": 0.5,
+    "temperature": 3000
+  },
+  "relight": false,
+  "files": [
+    {
+      "path": "README.md",
+      "sha256": "0aa876420c2033fe3f029fc012e72a489a2f28f5a9b21250ed7cefad5b3ee205",
+      "bytes": 62544,
+      "from": "pack"
+    },
+    {
+      "path": "brass-plate.avif",
+      "sha256": "6a0e3ba357a9586c5f88a42521c235e0e35568402474d6dff943b24119b7a897",
+      "bytes": 3239,
+      "from": "pack"
+    },
+    {
+      "path": "cancel-key-pressed.webp",
+      "sha256": "782c1af348ccb6062c4ea469a94612a4220e9337a4815d45c25bc8c6f99420b9",
+      "bytes": 1734,
+      "from": "pack"
+    },
+    {
+      "path": "cancel-key.webp",
+      "sha256": "5e90f5bab30d72b032275704c7c1d4f760f6e018dbd2eb41f8f5f40ecb730b9b",
+      "bytes": 1754,
+      "from": "pack"
+    },
+    {
+      "path": "case-frame.webp",
+      "sha256": "5d20aabf1b48efa1a6affdfa33e31de324ad341711a9c81c2fd9a3f36bb70b65",
+      "bytes": 30058,
+      "from": "pack"
+    },
+    {
+      "path": "clock-face.webp",
+      "sha256": "9b07166d6f454f631504ef4aee589110d6c9963b3da487f8df1239652b86446e",
+      "bytes": 27732,
+      "from": "pack"
+    },
+    {
+      "path": "clock-hand-hour.webp",
+      "sha256": "abbee1615497df399688cc2e27d9487d34c425626a3a362b9e3352f955800100",
+      "bytes": 2778,
+      "from": "pack"
+    },
+    {
+      "path": "clock-hand-minute.webp",
+      "sha256": "97f3a0e3d17dde0eaef76f02d93ca5b60218167b43c60cb72a92c957aeb01538",
+      "bytes": 2778,
+      "from": "pack"
+    },
+    {
+      "path": "clock-hub.webp",
+      "sha256": "f4b05787bd2583c7b6b5f47f675670e8e1f98c0f3a44d013219dd8ef552bb7dc",
+      "bytes": 2040,
+      "from": "pack"
+    },
+    {
+      "path": "close-pull-pressed.webp",
+      "sha256": "80c89746527abf0c6d738e1ab67a5e1e2dccd74a951b5ed7049cd86d0727ff55",
+      "bytes": 2712,
+      "from": "pack"
+    },
+    {
+      "path": "close-pull.webp",
+      "sha256": "ac76494288e22763fa5e488ffbbe24f1527c0280afcc137258024f0dc64cb286",
+      "bytes": 2782,
+      "from": "pack"
+    },
+    {
+      "path": "code-tab.webp",
+      "sha256": "2a298c0e6887a1fc6229acbf9444f98900ee0cae6d0cd84711ada81fca5fa9d2",
+      "bytes": 4608,
+      "from": "pack"
+    },
+    {
+      "path": "context-gauge.webp",
+      "sha256": "ba5d1c79e9660b6aa430e8e177bb194e69fdd2373a4cc7cd7991dcbc08084401",
+      "bytes": 4890,
+      "from": "pack"
+    },
+    {
+      "path": "core.css",
+      "sha256": "b87a90ce2f6e2d73f6eabaf55e08d0c1c123820d968e4218d2459abd6c611a5f",
+      "bytes": 4749,
+      "from": "core-css"
+    },
+    {
+      "path": "corner-guard.webp",
+      "sha256": "43ec5987755db4125e72cedff5297f850bb9303c072e54ee86a61db2b88457dd",
+      "bytes": 2278,
+      "from": "pack"
+    },
+    {
+      "path": "cyan-gem.webp",
+      "sha256": "90aa7f1d8b87b14fed001caf1334d1ad122d41c05f3a09df67b5e75c9444ebf3",
+      "bytes": 1554,
+      "from": "pack"
+    },
+    {
+      "path": "drawer-page.avif",
+      "sha256": "c9fcceceb49d06ed65e533a4bde200995208da10cf1d9e76eab232918da86e10",
+      "bytes": 11062,
+      "from": "pack"
+    },
+    {
+      "path": "drawer-rail.avif",
+      "sha256": "59efbd0cd01929a6e7bb316a12fa24d6b85833181cfaaafd50485061e42a6604",
+      "bytes": 7256,
+      "from": "pack"
+    },
+    {
+      "path": "escapement-dial.webp",
+      "sha256": "699249b3869972ebb1f04a89dc5e74c1bdd169454d8549102b2a17a050534d77",
+      "bytes": 5256,
+      "from": "pack"
+    },
+    {
+      "path": "filament-lamp.webp",
+      "sha256": "d78480e8176de44532e7ac375824d41705417cf34387c556040705ef70b280b9",
+      "bytes": 1844,
+      "from": "pack"
+    },
+    {
+      "path": "gunmetal-plate.avif",
+      "sha256": "a42e0377d73dc200e5dfd073911e499f7c157f9264e4b0d6ca0290aef6b511bf",
+      "bytes": 1750,
+      "from": "pack"
+    },
+    {
+      "path": "index-card.webp",
+      "sha256": "ff61ad3f5ea644b0a98fdd43fb0f5fa9af65e3cb07dd7d9b4534a5f962d62336",
+      "bytes": 10790,
+      "from": "pack"
+    },
+    {
+      "path": "layout-knob.webp",
+      "sha256": "d513d380aa7610257d77b5ec2772c27ccb24c4f3a98b14c3917c330eee99ee38",
+      "bytes": 3336,
+      "from": "pack"
+    },
+    {
+      "path": "ledger-clasp.webp",
+      "sha256": "3047e1a1ae40c7bc9620e1157a4b40d736c6d97c403f8b4bc59fa67657f1bcf6",
+      "bytes": 3516,
+      "from": "pack"
+    },
+    {
+      "path": "ledger-paper.avif",
+      "sha256": "ef60a2e1c6e3c53f0cbf91fecdf98c5fe4d0ed44f0ba1aac368fa025171c07e5",
+      "bytes": 1990,
+      "from": "pack"
+    },
+    {
+      "path": "lever-key.webp",
+      "sha256": "eb98061923f22caa900c7e5b594136ba3b2cb7eb69ad2e74a1d99e25c0678a8f",
+      "bytes": 4122,
+      "from": "pack"
+    },
+    {
+      "path": "mahogany-wood.avif",
+      "sha256": "0fd004caebcc171fabe0458634ebc9f9362689cd47c9dab7e3a916403b7f84c0",
+      "bytes": 3986,
+      "from": "pack"
+    },
+    {
+      "path": "medal-tray.webp",
+      "sha256": "f3678ad9dd0a01ecec8120f5267b881fd0c16c0e5651ec69dbaccf42fbdd6276",
+      "bytes": 7334,
+      "from": "pack"
+    },
+    {
+      "path": "medal.webp",
+      "sha256": "e3818acb05cc977be724386da4974b2778caed4698c255d43a413845266361b9",
+      "bytes": 7624,
+      "from": "pack"
+    },
+    {
+      "path": "name-plate.webp",
+      "sha256": "c8d3922fab7211e4f50492485fafc832213d91d9668cfb22d6c1c8a6fdc9d809",
+      "bytes": 4088,
+      "from": "pack"
+    },
+    {
+      "path": "new-lever.webp",
+      "sha256": "51771ccba15d8befced55b45eb368678253d3b986e8310f536adab6ade5369d2",
+      "bytes": 2946,
+      "from": "pack"
+    },
+    {
+      "path": "new-session-plate-pressed.webp",
+      "sha256": "32b9a06a3e9a75b322292a86cce6e44fbc10d453be4ccead41c1b4d323b681f4",
+      "bytes": 2398,
+      "from": "pack"
+    },
+    {
+      "path": "new-session-plate.webp",
+      "sha256": "5404b78937f536cd5f2ae4588a3a8c234d5b51732f790ffa9a42f1e175076217",
+      "bytes": 2396,
+      "from": "pack"
+    },
+    {
+      "path": "oxblood-leather.avif",
+      "sha256": "516aef4ab1f651910b689f63f7e74d593f95fe786e0d5a4698bcd734fe93a67a",
+      "bytes": 2743,
+      "from": "pack"
+    },
+    {
+      "path": "pack.json",
+      "sha256": "1db829d5eeb874de6a8b166fbc3da6782dbb3946d5d45bd8ee5eeb75c0decc78",
+      "bytes": 274717,
+      "from": "pack"
+    },
+    {
+      "path": "regulator.webp",
+      "sha256": "9709fbca71e263dafdaa4ae1f67bb423a18c8980840fa8168949682096729e50",
+      "bytes": 3668,
+      "from": "pack"
+    },
+    {
+      "path": "rotary-lit.webp",
+      "sha256": "01a392d8b0573bdd81e09ef4da6b720198f15f2afff9113b2ac2a20cec7dde0e",
+      "bytes": 8352,
+      "from": "pack"
+    },
+    {
+      "path": "rotary-unlit.webp",
+      "sha256": "7ce9847fe107c791b47eba5f0a6b9b4584d6002f2f3922c61cbf8eac49c7b70b",
+      "bytes": 8258,
+      "from": "pack"
+    },
+    {
+      "path": "selector-off.webp",
+      "sha256": "615c5d2ee639b04092395816a5ca5efc49f337254542e5855390e0f155c64126",
+      "bytes": 3456,
+      "from": "pack"
+    },
+    {
+      "path": "selector-on.webp",
+      "sha256": "032838229d4a89720066776c2ae62ae940841eaa8e26fffbb68049201f631d93",
+      "bytes": 4198,
+      "from": "pack"
+    },
+    {
+      "path": "smoky-enamel.avif",
+      "sha256": "447e27bf57767970532a957587fc4084dcc8dcc2c5ab38b460fed0feeb39f421",
+      "bytes": 597,
+      "from": "pack"
+    },
+    {
+      "path": "switch-off.webp",
+      "sha256": "b89dcec2f54129027c9e19a12fc0eb230c85798ddf8aeb953e72ec163579e000",
+      "bytes": 2804,
+      "from": "pack"
+    },
+    {
+      "path": "switch-on.webp",
+      "sha256": "7e06113f62d91b56637dca9781803d3fcdc65cf7aa8343b3c4f0547eed23fe2d",
+      "bytes": 3018,
+      "from": "pack"
+    },
+    {
+      "path": "tokens.css",
+      "sha256": "ea16654f1585c5da7b76a3980cf334e80d0258ad15f2579b03c9d1fcae4dd9dd",
+      "bytes": 38035,
+      "from": "pack"
+    }
+  ]
+}

@@ -1,0 +1,97 @@
+{
+  "version": 2,
+  "reference": {
+    "width": 2048,
+    "height": 1152
+  },
+  "viewport": {
+    "width": 1280,
+    "height": 720
+  },
+  "regions": [
+    {
+      "id": "overview",
+      "note": "Sheet 06 cell 01 (today's page): blank cream ledger paper in the Handoff margin column under its placeholder lines, ruled lines only, no text or rule edge. Hand-measured on the reference. WORLDGATE-4 (2026-12-04): reference widened to the whole component (was 700,385,185,85).",
+      "reference": {
+        "x": 152,
+        "y": 168,
+        "width": 768,
+        "height": 336
+      },
+      "target": {
+        "selector": ".notes-today-page"
+      },
+      "source": "ledger-paper"
+    },
+    {
+      "id": "roadmap-spread",
+      "note": "Sheet 06 cell 02 (Roadmap chapters): blank ruled paper between the chapter-title strokes and the status tags across rows 2 to 4; ruled lines only, no numerals, tags or ribbon. WORLDGATE-4 (2026-12-04): reference widened to the whole component (was 1630,244,180,206).",
+      "reference": {
+        "x": 1120,
+        "y": 124,
+        "width": 876,
+        "height": 400
+      },
+      "target": {
+        "selector": ".notes-roadmap"
+      },
+      "source": "ledger-paper"
+    },
+    {
+      "id": "phase-detail",
+      "note": "Sheet 06 cell 03 (one chapter opened): blank ruled paper in the Goal column under its placeholder lines, above the brass progress line. WORLDGATE-4 (2026-12-04): reference widened to the whole component (was 140,992,330,40).",
+      "reference": {
+        "x": 96,
+        "y": 696,
+        "width": 876,
+        "height": 400
+      },
+      "target": {
+        "selector": ".notes-phase-content"
+      },
+      "source": "ledger-paper"
+    },
+    {
+      "id": "archive",
+      "note": "Sheet 06 cell 04 (back of the book): blank ruled paper below the last completed row, above the deckled bottom edge. WORLDGATE-4 (2026-12-04): reference widened to the whole component (was 1170,1032,760,46).",
+      "reference": {
+        "x": 1120,
+        "y": 696,
+        "width": 876,
+        "height": 400
+      },
+      "target": {
+        "selector": ".notes-phase-archive"
+      },
+      "source": "ledger-paper"
+    },
+    {
+      "id": "cover",
+      "note": "Sheet 06 cell 02: oxblood leather of the cover to the right of the page, with its stitched border; no paper edge, clasp or corner piece. WORLDGATE-4 (2026-12-04): reference widened to the whole component (was 1994,140,16,330).",
+      "reference": {
+        "x": 1056,
+        "y": 28,
+        "width": 964,
+        "height": 520
+      },
+      "target": {
+        "selector": ".notes-logbook-cover"
+      },
+      "source": "oxblood-leather"
+    },
+    {
+      "id": "spine",
+      "note": "Sheet 06 cell 02: the stitched leather spine down the left edge, between the corner pieces. WORLDGATE-4 (2026-12-04): reference widened to the whole component (was 1068,130,40,350); source logbook-spine is not baked yet (planned raster id).",
+      "reference": {
+        "x": 1056,
+        "y": 80,
+        "width": 60,
+        "height": 464
+      },
+      "target": {
+        "selector": ".notes-logbook-spine"
+      },
+      "source": "logbook-spine"
+    }
+  ]
+}

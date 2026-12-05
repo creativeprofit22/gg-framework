@@ -1,71 +1,23 @@
-// Tools
-export {
-  createTools,
-  createReadTool,
-  createWriteTool,
-  createEditTool,
-  createBashTool,
-  createFindTool,
-  createGrepTool,
-  createLsTool,
-  createSourcePathTool,
-} from "./tools/index.js";
-
-// System prompt
-export { buildSystemPrompt } from "./system-prompt.js";
-
-// Session (legacy — still usable)
-export {
-  createSession,
-  loadSession,
-  listSessions,
-  getMostRecentSession,
-  persistMessage,
-} from "./session.js";
-
-// Core
-export {
-  EventBus,
-  AgentSession,
-  SessionManager,
-  SettingsManager,
-  AuthStorage,
-  SlashCommandRegistry,
-  ExtensionLoader,
-  MODELS,
-  getModel,
-  getModelsForProvider,
-  getDefaultModel,
-  getContextWindow,
-  usesOpenAICodexTransport,
-  getMaxThinkingLevel,
-  getNextThinkingLevel,
-  getSupportedThinkingLevels,
-  isThinkingLevelSupported,
-  shouldCompact,
-  compact,
-  discoverSkills,
-  estimateTokens,
-  estimateConversationTokens,
-} from "./core/index.js";
-
-// Modes
+// The CLI's own entry points. The engine API lives in @kenkaiiii/gg-engine.
 export { runPrintMode } from "./modes/index.js";
-
-// UI entry
 export { renderApp } from "./ui/render.js";
 
 // Config
-export { APP_NAME, VERSION, getAppPaths, ensureAppDirs } from "./config.js";
+export {
+  APP_NAME,
+  VERSION,
+  getAppPaths,
+  ensureAppDirs,
+} from "@kenkaiiii/gg-engine/internal/config.js";
 
-// Project discovery (shared with gg-boss + gg-app sidecar)
+// Project discovery (shared with the gg-app sidecar)
 export {
   discoverProjects,
   listRecentSessions,
   type DiscoveredProject,
   type ProjectSource,
   type RecentSession,
-} from "./core/project-discovery.js";
+} from "@kenkaiiii/gg-engine/internal/core/project-discovery.js";
 
 // Types
 export type {
@@ -74,11 +26,12 @@ export type {
   SessionMessageEntry,
   SessionEntry as LegacySessionEntry,
   SessionInfo as LegacySessionInfo,
-} from "./types.js";
+} from "@kenkaiiii/gg-engine/internal/types.js";
 
 export type {
   AgentSessionOptions,
   AgentSessionState,
+  BackgroundTaskSnapshot,
   BusEventMap,
   ContextWindowOptions,
   ModelInfo,
@@ -92,4 +45,4 @@ export type {
   SessionEntry,
   SessionInfo,
   SessionHeader,
-} from "./core/index.js";
+} from "@kenkaiiii/gg-engine/internal/core/index.js";

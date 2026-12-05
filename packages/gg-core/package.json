@@ -1,36 +1,170 @@
 {
   "name": "@kenkaiiii/gg-core",
-  "version": "5.9.0",
+  "version": "7.6.0",
   "type": "module",
-  "description": "Provider-agnostic, UI-free shared foundation: model registry, auth, paths, telegram, voice",
-  "license": "MIT",
+  "description": "Model registry, sign-in and stored credentials, and local model discovery for apps built on gg-ai. No UI, no agent loop.",
+  "author": "Ken Kai",
+  "keywords": [
+    "llm",
+    "ai",
+    "model-registry",
+    "oauth",
+    "ollama",
+    "local-models"
+  ],
+  "license": "AGPL-3.0-only",
+  "engines": {
+    "node": ">=24"
+  },
   "repository": {
     "type": "git",
-    "url": "git+https://github.com/kenkaiiii/gg-framework.git",
+    "url": "git+https://github.com/KenKaiii/gg-framework.git",
     "directory": "packages/gg-core"
   },
+  "homepage": "https://github.com/KenKaiii/gg-framework/tree/main/packages/gg-core#readme",
+  "bugs": {
+    "url": "https://github.com/KenKaiii/gg-framework/issues"
+  },
   "exports": {
+    "./qwen-cloud-token-plan": {
+      "@kenkaiiii/source": "./src/qwen-cloud-token-plan.ts",
+      "types": "./dist/qwen-cloud-token-plan.d.ts",
+      "import": "./dist/qwen-cloud-token-plan.js",
+      "require": "./dist/qwen-cloud-token-plan.cjs"
+    },
     ".": {
+      "@kenkaiiii/source": "./src/index.ts",
       "types": "./dist/index.d.ts",
       "import": "./dist/index.js",
       "require": "./dist/index.cjs"
     },
+    "./media": {
+      "@kenkaiiii/source": "./src/media-contract.ts",
+      "types": "./dist/media-contract.d.ts",
+      "import": "./dist/media-contract.js",
+      "require": "./dist/media-contract.cjs"
+    },
+    "./progress-contract": {
+      "@kenkaiiii/source": "./src/progress-contract.ts",
+      "types": "./dist/progress-contract.d.ts",
+      "import": "./dist/progress-contract.js",
+      "require": "./dist/progress-contract.cjs"
+    },
+    "./referenced-files": {
+      "@kenkaiiii/source": "./src/referenced-files.ts",
+      "types": "./dist/referenced-files.d.ts",
+      "import": "./dist/referenced-files.js",
+      "require": "./dist/referenced-files.cjs"
+    },
+    "./desktop-session-ux": {
+      "@kenkaiiii/source": "./src/desktop-session-ux.ts",
+      "types": "./dist/desktop-session-ux.d.ts",
+      "import": "./dist/desktop-session-ux.js",
+      "require": "./dist/desktop-session-ux.cjs"
+    },
     "./models": {
+      "@kenkaiiii/source": "./src/model-registry.ts",
       "types": "./dist/model-registry.d.ts",
       "import": "./dist/model-registry.js",
       "require": "./dist/model-registry.cjs"
     },
     "./paths": {
+      "@kenkaiiii/source": "./src/paths.ts",
       "types": "./dist/paths.d.ts",
       "import": "./dist/paths.js",
       "require": "./dist/paths.cjs"
+    },
+    "./project-notes": {
+      "@kenkaiiii/source": "./src/project-notes.ts",
+      "types": "./dist/project-notes.d.ts",
+      "import": "./dist/project-notes.js",
+      "require": "./dist/project-notes.cjs"
+    },
+    "./programmatic-recommendation-contract": {
+      "@kenkaiiii/source": "./src/programmatic-recommendation-contract.ts",
+      "types": "./dist/programmatic-recommendation-contract.d.ts",
+      "import": "./dist/programmatic-recommendation-contract.js",
+      "require": "./dist/programmatic-recommendation-contract.cjs"
+    },
+    "./programmatic-assessment-contract": {
+      "@kenkaiiii/source": "./src/programmatic-assessment-contract.ts",
+      "types": "./dist/programmatic-assessment-contract.d.ts",
+      "import": "./dist/programmatic-assessment-contract.js",
+      "require": "./dist/programmatic-assessment-contract.cjs"
+    },
+    "./programmatic-chat-contract": {
+      "@kenkaiiii/source": "./src/programmatic-chat-contract.ts",
+      "types": "./dist/programmatic-chat-contract.d.ts",
+      "import": "./dist/programmatic-chat-contract.js",
+      "require": "./dist/programmatic-chat-contract.cjs"
+    },
+    "./project-task-contract": {
+      "@kenkaiiii/source": "./src/project-task-contract.ts",
+      "types": "./dist/project-task-contract.d.ts",
+      "import": "./dist/project-task-contract.js",
+      "require": "./dist/project-task-contract.cjs"
+    },
+    "./project-notes-diagnostics": {
+      "@kenkaiiii/source": "./src/project-notes-diagnostics.ts",
+      "types": "./dist/project-notes-diagnostics.d.ts",
+      "import": "./dist/project-notes-diagnostics.js",
+      "require": "./dist/project-notes-diagnostics.cjs"
+    },
+    "./phase-binding-protocol": {
+      "@kenkaiiii/source": "./src/phase-binding-protocol.ts",
+      "types": "./dist/phase-binding-protocol.d.ts",
+      "import": "./dist/phase-binding-protocol.js",
+      "require": "./dist/phase-binding-protocol.cjs"
+    },
+    "./phase-start-protocol": {
+      "@kenkaiiii/source": "./src/phase-start-protocol.ts",
+      "types": "./dist/phase-start-protocol.d.ts",
+      "import": "./dist/phase-start-protocol.js",
+      "require": "./dist/phase-start-protocol.cjs"
+    },
+    "./plan-review": {
+      "@kenkaiiii/source": "./src/plan-review.ts",
+      "types": "./dist/plan-review.d.ts",
+      "import": "./dist/plan-review.js",
+      "require": "./dist/plan-review.cjs"
+    },
+    "./roadmap-phase-dependencies": {
+      "@kenkaiiii/source": "./src/roadmap-phase-dependencies.ts",
+      "types": "./dist/roadmap-phase-dependencies.d.ts",
+      "import": "./dist/roadmap-phase-dependencies.js",
+      "require": "./dist/roadmap-phase-dependencies.cjs"
+    },
+    "./roadmap-workflow": {
+      "@kenkaiiii/source": "./src/roadmap-workflow.ts",
+      "types": "./dist/roadmap-workflow.d.ts",
+      "import": "./dist/roadmap-workflow.js",
+      "require": "./dist/roadmap-workflow.cjs"
+    },
+    "./slash-command-contract": {
+      "@kenkaiiii/source": "./src/slash-command-contract.ts",
+      "types": "./dist/slash-command-contract.d.ts",
+      "import": "./dist/slash-command-contract.js",
+      "require": "./dist/slash-command-contract.cjs"
+    },
+    "./git-branch-contract": {
+      "@kenkaiiii/source": "./src/git-branch-contract.ts",
+      "types": "./dist/git-branch-contract.d.ts",
+      "import": "./dist/git-branch-contract.js",
+      "require": "./dist/git-branch-contract.cjs"
+    },
+    "./verify-plan": {
+      "@kenkaiiii/source": "./src/verify-plan.ts",
+      "types": "./dist/verify-plan.d.ts",
+      "import": "./dist/verify-plan.js",
+      "require": "./dist/verify-plan.cjs"
     }
   },
   "main": "./dist/index.cjs",
   "module": "./dist/index.js",
   "types": "./dist/index.d.ts",
   "files": [
-    "dist"
+    "dist",
+    "NOTICE"
   ],
   "scripts": {
     "build": "tsup",
@@ -40,12 +174,8 @@
   "dependencies": {
     "@kenkaiiii/gg-ai": "workspace:*"
   },
-  "optionalDependencies": {
-    "@huggingface/transformers": "^3.6.0",
-    "ogg-opus-decoder": "^1.6.13"
-  },
   "devDependencies": {
-    "@types/node": "^25.6.0",
+    "@types/node": "^26.6.6",
     "typescript": "^6.0.3",
     "vitest": "^4.1.4"
   },

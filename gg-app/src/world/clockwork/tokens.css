@@ -1,0 +1,1161 @@
+/* Clockwork world pack: the study of a Victorian horologist, machined
+   gunmetal and aged brass under one warm lamp at 12 o'clock. Load after
+   core.css. Version 0.5.0 ships the window case and the part faces from
+   the part sheet: gauge, escapement dial, lever key, rotary switch, layout
+   knob, selector stop, filament lamp, cyan gem, medal, code tab and clasp;
+   and six surface tiles from the materials sheet: ledger paper, oxblood
+   leather, mahogany, aged brass plate, gunmetal plate and smoky enamel.
+
+   The case is a baked raster (pack.json `bake`): a 9-slice gunmetal frame
+   cut from the workspace mock-up's case (sheet 08), its top corners from
+   the top-right (lit from above) mirrored to the other side and its
+   bottom corners each from its own corner there, relit
+   under the pack light (azimuth 0), so the element painting it declares
+   --world-bake-azimuth: 0. It is an overlay on the host's ::after, laid
+   over the host's edge: the host must be positioned and keep its own
+   content 26px in (--clk-case-band), since the metal covers that band.
+   The corner plates are larger than the band: each is a curved plate
+   round a gear pocket, the top ones from 80px along the top to 75px down
+   the side, the bottom ones from 79px along the bottom to 75px up the
+   side; keep controls clear of them. The
+   arm between the corners repeats (`round`), never stretches. Its alpha
+   is the traced case outline, so the outer corners stay open. The layer
+   sits above the host's children and below menus and dialogs
+   (--clk-case-layer). It never takes a pointer. Over the top band's middle
+   the host's ::before lays the lamp's light (--clk-case-lamp): sheet 08
+   draws that stretch about 1.4 times as bright as beside the corners, a
+   repeated slice cannot, so a colour-dodge band brightens it in place. */
+
+.world-clockwork {
+  /* The pack ships no face: body text stays the system face. */
+  font-family: system-ui, sans-serif;
+  /* Sampled on the baked band (mean of its opaque px). */
+  --clk-gunmetal: #503420;
+  /* The band's inner edge sits 25-27px in (50-54 of the 294-328 px
+     slices at twice their border-image-width); the band rounds it to
+     whole px. The border widths are top, sides, bottom. */
+  --clk-case-band: 26px;
+  --clk-case-border: 147px 147px 164px;
+  --clk-case-layer: 30;
+  /* Colour-dodge by this near-grey tint brightens about 1.5 times without
+     warming: sheet 08's lit stretch reads paler, not more orange. */
+  --clk-case-lamp: 100 100 106;
+  /* Surface tiles: each solid colour is its tile's mean (fallback under it). */
+  --clk-paper: #dbc1a8;
+  --clk-paper-ink: #2a1912;
+  --clk-leather: #411a0e;
+  --clk-leather-text: #e9dcc4;
+  --clk-mahogany: #65210d;
+  --clk-mahogany-text: #e9dcc4;
+  --clk-brass-plate: #5c3c1a;
+  --clk-brass-plate-text: #e9dcc4;
+  --clk-gunmetal-plate: #332e28;
+  --clk-gunmetal-plate-text: #e9dcc4;
+  --clk-enamel: #281004;
+  --clk-enamel-text: #e9dcc4;
+  /* The lamp's warm light on the conversation face (clk-enamel-face). */
+  --clk-enamel-glow: 130 72 38;
+}
+
+.world-clockwork .clk-case {
+  --world-bake-azimuth: 0;
+}
+
+.world-clockwork .clk-case::after {
+  content: '';
+  position: absolute;
+  inset: 0;
+  z-index: var(--clk-case-layer);
+  pointer-events: none;
+  /* Solid gunmetal band under the raster: drawn when the image is missing,
+     blocked or slow, so the case still reads as a band. */
+  border: var(--clk-case-band) solid var(--clk-gunmetal);
+  border-image-source: url('case-frame.webp');
+  border-image-slice: 294 294 328;
+  border-image-width: var(--clk-case-border);
+  border-image-repeat: round;
+}
+
+/* Lamplight on the top band, brightest at the middle and gone 460px out
+   either side (sheet 08: 1.26 times at 240px, 1.12 at 320px). */
+.world-clockwork .clk-case::before {
+  content: '';
+  position: absolute;
+  inset: 0 0 auto;
+  height: var(--clk-case-band);
+  z-index: calc(var(--clk-case-layer) + 1);
+  pointer-events: none;
+  background: linear-gradient(
+    to right,
+    rgb(var(--clk-case-lamp) / 0) calc(50% - 460px),
+    rgb(var(--clk-case-lamp) / 0.3) calc(50% - 320px),
+    rgb(var(--clk-case-lamp) / 0.65) calc(50% - 240px),
+    rgb(var(--clk-case-lamp)) 50%,
+    rgb(var(--clk-case-lamp) / 0.65) calc(50% + 240px),
+    rgb(var(--clk-case-lamp) / 0.3) calc(50% + 320px),
+    rgb(var(--clk-case-lamp) / 0) calc(50% + 460px)
+  );
+  mix-blend-mode: color-dodge;
+}
+
+@media (forced-colors: active) {
+  .world-clockwork .clk-case::after {
+    border-image: none;
+    border-color: CanvasText;
+  }
+  .world-clockwork .clk-case::before {
+    display: none;
+  }
+}
+
+@media print {
+  .world-clockwork .clk-case::after,
+  .world-clockwork .clk-case::before {
+    display: none;
+  }
+}
+
+@media (prefers-reduced-transparency: reduce) {
+  .world-clockwork .clk-case::after {
+    border-image: none;
+  }
+  .world-clockwork .clk-case::before {
+    display: none;
+  }
+}
+
+/* Nothing in the pack animates: no raster moves under reduced motion. */
+@media (prefers-reduced-motion: reduce) {
+  .world-clockwork .clk-case::after {
+    transition: none;
+  }
+}
+
+/* Part faces (0.2.0). Every face is a baked raster from the part sheet,
+   relit under the pack light (azimuth 0), so each recipe declares
+   --world-bake-azimuth: 0. Size, spacing and layout are the project's;
+   each face is baked for the size in its comment and stays sharp at 2x.
+   Plates fill their box (100% 100%); keep the box at the face's aspect.
+   Under each plate a solid fallback shape in the face's sampled colour
+   (a hard-stop gradient sitting inside the silhouette, so it never shows
+   round the edge) stands in when the raster is missing. The selector stop,
+   code tab and name plate are 9-slice frames (border-image fill) under live
+   text: their solid fallback is the background colour behind the text. */
+.world-clockwork
+  :is(
+    .clk-gauge,
+    .clk-escapement,
+    .clk-lever,
+    .clk-rotary,
+    .clk-knob,
+    .clk-selector,
+    .clk-lamp,
+    .clk-gem,
+    .clk-medal,
+    .clk-code-tab,
+    .clk-clasp,
+    .clk-corner-guard,
+    .clk-new-lever,
+    .clk-name-plate,
+    .clk-regulator,
+    .clk-switch,
+    .clk-clock-face,
+    .clk-clock-hand-minute,
+    .clk-clock-hand-hour,
+    .clk-clock-hub,
+    .clk-index-card,
+    .clk-medal-tray,
+    .clk-drawer-rail,
+    .clk-drawer-page,
+    .clk-close-pull,
+    .clk-cancel-key,
+    .clk-new-session-plate
+  ) {
+  --world-bake-azimuth: 0;
+}
+
+/* Context gauge, 40 x 40. */
+.world-clockwork .clk-gauge {
+  aspect-ratio: 1;
+  background:
+    url('context-gauge.webp') center / 100% 100% no-repeat,
+    radial-gradient(closest-side, #9f7b5b 97%, transparent 97.5%);
+}
+
+/* Escapement status dial, 44 x 44. */
+.world-clockwork .clk-escapement {
+  aspect-ratio: 1;
+  background:
+    url('escapement-dial.webp') center / 100% 100% no-repeat,
+    radial-gradient(closest-side, #3c2315 97%, transparent 97.5%);
+}
+
+/* Send lever key, 40 x 34: brass dome, gunmetal collar, two screw ears. */
+.world-clockwork .clk-lever {
+  aspect-ratio: 40 / 34;
+  background:
+    url('lever-key.webp') center / 100% 100% no-repeat,
+    radial-gradient(41% 48% at 50% 50%, #684628 99%, transparent 100%);
+}
+
+/* Mode rotary switch, 56 x 56: every lamp dark, or the top lamp lit with
+   clk-rotary-lit. */
+.world-clockwork .clk-rotary {
+  --clk-rotary-fallback: radial-gradient(closest-side, #543c29 97%, transparent 97.5%);
+  aspect-ratio: 1;
+  background:
+    url('rotary-unlit.webp') center / 100% 100% no-repeat,
+    var(--clk-rotary-fallback);
+}
+
+.world-clockwork .clk-rotary.clk-rotary-lit {
+  background-image: url('rotary-lit.webp'), var(--clk-rotary-fallback);
+}
+
+/* Layout knob, 28 x 28. */
+.world-clockwork .clk-knob {
+  aspect-ratio: 1;
+  background:
+    url('layout-knob.webp') center / 100% 100% no-repeat,
+    radial-gradient(closest-side, #5a422e 96.5%, transparent 97%);
+}
+
+/* Rail selector stop, 32 px tall, as wide as its label: a gunmetal plate
+   with round ends, its lamp in the fixed left end (28 px), the right end
+   16 px, the blank face between repeating along the label. Unselected the
+   lamp is dark glass; aria-selected="true" or clk-selector-selected lights
+   it. The label stays live text, clear of the lamp; the solid fallback is
+   the content box behind it, inside the plate. */
+.world-clockwork .clk-selector {
+  box-sizing: border-box;
+  block-size: 32px;
+  padding-block: 2px;
+  padding-inline: 32px 18px;
+  border-style: solid;
+  border-width: 0;
+  border-image-source: url('selector-off.webp');
+  border-image-slice: 27 36 27 63 fill;
+  border-image-width: 12px 16px 12px 28px;
+  border-image-repeat: round;
+  background-color: #4f3d2f;
+  background-clip: content-box;
+  color: #e9dcc4;
+  line-height: 28px;
+}
+
+.world-clockwork .clk-selector:is([aria-selected='true'], .clk-selector-selected) {
+  border-image-source: url('selector-on.webp');
+  background-color: #4c3c31;
+}
+
+.world-clockwork .clk-selector:focus-visible {
+  outline: 2px solid #e8a13c;
+  outline-offset: 2px;
+}
+
+/* Amber filament lamp, 12 x 16; the glow is CSS so it can follow state. */
+.world-clockwork .clk-lamp {
+  aspect-ratio: 12 / 16;
+  border-radius: 50% 50% 12% 12% / 40% 40% 8% 8%;
+  background:
+    url('filament-lamp.webp') center / 100% 100% no-repeat,
+    radial-gradient(40% 28% at 50% 33%, #744724 99%, transparent 100%),
+    linear-gradient(#744724, #744724) 50% 92% / 84% 30% no-repeat;
+  box-shadow: 0 0 6px 1px rgb(232 161 60 / 0.45);
+}
+
+/* Cyan working gem, 12 x 12; cool glow in CSS. */
+.world-clockwork .clk-gem {
+  aspect-ratio: 1;
+  border-radius: 50%;
+  background:
+    url('cyan-gem.webp') center / 100% 100% no-repeat,
+    radial-gradient(closest-side, #3d6658 95.5%, transparent 96%);
+  box-shadow: 0 0 6px 1px rgb(79 209 217 / 0.4);
+}
+
+/* Trophy medal, 40 x 54: brass disc on an oxblood ribbon. */
+.world-clockwork .clk-medal {
+  aspect-ratio: 40 / 54;
+  background:
+    url('medal.webp') center / 100% 100% no-repeat,
+    radial-gradient(47% 35% at 50% 63.5%, #764926 99%, transparent 100%),
+    linear-gradient(#6d251c, #6d251c) 50% 2% / 52% 13% no-repeat;
+}
+
+/* Code block file tab, 24 px tall, as wide as its file name: a low brass
+   lid with its screw (fixed, 48 px), a step up, then the raised tab that
+   repeats along the name and its rounded end (8 px). The name sits on the
+   raised tab in dark ink; the solid fallback is the content box behind it,
+   inside the tab. */
+.world-clockwork .clk-code-tab {
+  box-sizing: border-box;
+  block-size: 24px;
+  padding-block: 1px 0;
+  padding-inline: 47px 7px;
+  border-style: solid;
+  border-width: 0;
+  border-image-source: url('code-tab.webp');
+  border-image-slice: 24 24 24 144 fill;
+  border-image-width: 8px 8px 8px 48px;
+  border-image-repeat: round;
+  background-color: #cb8745;
+  background-clip: content-box;
+  color: #140d0a;
+  line-height: 23px;
+  /* 3 px of the fallback colour either side of the name. */
+  text-indent: 3px;
+}
+
+.world-clockwork .clk-code-tab::after {
+  content: '';
+  display: inline-block;
+  inline-size: 3px;
+}
+
+/* Logbook clasp, 48 x 20: oxblood strap and brass clasp plate. */
+.world-clockwork .clk-clasp {
+  aspect-ratio: 48 / 20;
+  background:
+    url('ledger-clasp.webp') center / 100% 100% no-repeat,
+    linear-gradient(#623a21, #623a21) 50% 52% / 97% 78% no-repeat;
+}
+
+/* Logbook corner guard (0.6.0), 32 x 33: folded brass with a rolled edge,
+   drawn for the lower-left corner; add clk-corner-guard-end for the
+   lower-right (mirrored across x, where light from 12 o'clock is the same).
+   The curve is cut out, so the book's own leather shows through it. The
+   fallback is the guard less an ellipse from its inner corner, inset so it
+   stays inside the silhouette. */
+.world-clockwork .clk-corner-guard {
+  aspect-ratio: 32 / 33;
+  background:
+    url('corner-guard.webp') center / 100% 100% no-repeat,
+    radial-gradient(94% 91% at 100% 0, transparent 99.5%, #985f2c 100%) 60% 33.33% / 90% 91%
+      no-repeat;
+}
+
+.world-clockwork .clk-corner-guard.clk-corner-guard-end {
+  scale: -1 1;
+}
+
+/* New lever (0.7.0), a 47 x 44 button: a domed brass knob on an angled arm
+   over a gunmetal pivot collar. The sheet draws it 32 x 44, so the face is
+   centred at full height and the box keeps the brief's 47 x 44. The
+   fallback is the knob, arm and collar in their sampled colours, inside the
+   silhouette. */
+.world-clockwork .clk-new-lever {
+  aspect-ratio: 47 / 44;
+  background:
+    url('new-lever.webp') center / auto 100% no-repeat,
+    radial-gradient(closest-side, #845328 98%, transparent 100%) 75.4% 3.07% / 22.79% 24.29%
+      no-repeat,
+    linear-gradient(to bottom right, transparent 41.52%, #845328 41.52% 58.48%, transparent 58.48%)
+      55.67% 38.1% / 31.44% 62.04% no-repeat,
+    radial-gradient(closest-side, #4e3626 98%, transparent 100%) 30.64% 95.24% / 38.88% 41.43%
+      no-repeat;
+}
+
+.world-clockwork .clk-new-lever:focus-visible {
+  outline: 2px solid #e8a13c;
+  outline-offset: 2px;
+}
+
+/* Session title plate (0.7.0), 30 px tall, as wide as its title: a blank
+   brass plate with round ends, a domed screw in each fixed 16 px end, the
+   face between (one even column) stretching along the title. The title sits on the face in
+   dark ink, inside the inner rim (4 px top and bottom); the solid fallback
+   is the content box behind it, inside the plate. */
+.world-clockwork .clk-name-plate {
+  box-sizing: border-box;
+  block-size: 30px;
+  padding-block: 4px;
+  padding-inline: 16px;
+  border-style: solid;
+  border-width: 0;
+  border-image-source: url('name-plate.webp');
+  border-image-slice: 24 48 24 48 fill;
+  border-image-width: 8px 16px 8px 16px;
+  border-image-repeat: stretch;
+  background-color: #c07531;
+  background-clip: content-box;
+  color: #140d0a;
+  line-height: 22px;
+  /* 3 px of the fallback colour either side of the title. */
+  text-indent: 3px;
+}
+
+.world-clockwork .clk-name-plate::after {
+  content: '';
+  display: inline-block;
+  inline-size: 3px;
+}
+
+/* Motion regulator (0.8.0), 40 x 60: a knurled brass knob with its blued
+   pointer standing up from it. Turn it live with `rotate`: the transform
+   origin is the knob's centre. The fallback is the knob and the pointer in
+   their sampled colours, inside the silhouette. */
+.world-clockwork .clk-regulator {
+  aspect-ratio: 40 / 60;
+  transform-origin: 49.82% 66.14%;
+  background:
+    url('regulator.webp') center / 100% 100% no-repeat,
+    linear-gradient(#2c374b, #2c374b) 51.43% 12.06% / 2.75% 24.4% no-repeat,
+    radial-gradient(47% 31% at 49.82% 66.14%, #9b612d 99%, transparent 100%);
+}
+
+.world-clockwork .clk-regulator:focus-visible {
+  outline: 2px solid #e8a13c;
+  outline-offset: 2px;
+}
+
+/* Slide switch (0.8.0), a 62 x 20 control with its 62 x 17 face centred:
+   a gunmetal slot with a knurled brass slider. Off, the slider sits left
+   and the window is dark; aria-checked="true" or clk-switch-on slides it
+   right and lights the green window. The fallback is the slot, the slider
+   in its place and, when on, the window, inside the silhouette. */
+.world-clockwork .clk-switch {
+  --clk-switch-slot:
+    linear-gradient(#3e2c20, #3e2c20) 48.7% 50% / 70.2% 75% no-repeat,
+    radial-gradient(closest-side, #3e2c20 98%, transparent 100%) 0.9% 50% / 25.4% 79% no-repeat,
+    radial-gradient(closest-side, #3e2c20 98%, transparent 100%) 99.1% 50% / 25.4% 79% no-repeat;
+  aspect-ratio: 62 / 20;
+  background:
+    url('switch-off.webp') center / 100% auto no-repeat,
+    linear-gradient(#835227, #835227) 14.1% 46.8% / 16.1% 48.3% no-repeat,
+    var(--clk-switch-slot);
+}
+
+.world-clockwork .clk-switch:is([aria-checked='true'], .clk-switch-on) {
+  background:
+    url('switch-on.webp') center / 100% auto no-repeat,
+    linear-gradient(#855930, #855930) 85.2% 46.8% / 16.7% 48.3% no-repeat,
+    linear-gradient(#857f43, #857f43) 49.7% 50% / 10.2% 31.7% no-repeat,
+    var(--clk-switch-slot);
+}
+
+.world-clockwork .clk-switch:focus-visible {
+  outline: 2px solid #e8a13c;
+  outline-offset: 2px;
+}
+
+/* Home clock face (0.8.0), 250 x 250: engine-turned smoky enamel with
+   brass batons in a knurled brass bezel, no hands. The sheet draws it 3.7%
+   taller than wide; the face fills a square box, so it shows round as on
+   the home screen. --clk-clock-arbor-x and -y place the arbor hole (where
+   the hub and both hands' pivots go) in the box. The fallback is the dial
+   and bezel in their sampled colours. */
+.world-clockwork .clk-clock-face {
+  --clk-clock-arbor-x: 50.75%;
+  --clk-clock-arbor-y: 48.99%;
+  aspect-ratio: 1;
+  background:
+    url('clock-face.webp') center / 100% 100% no-repeat,
+    radial-gradient(closest-side, #2e170c 84%, #8a5527 84.5% 97%, transparent 97.5%);
+}
+
+/* Clock hands (0.8.0), 98 x 12 (minute) and 70 x 12 (hour): blued-steel
+   blades on a steel pivot ring, drawn pointing to 3 o'clock (rotate by the
+   angle less 90deg). The ring's hole is cut out; its centre is the transform
+   origin, so put that point on the face's arbor and turn the hand live with
+   `rotate`. The fallback is the ring and the blade's middle. */
+.world-clockwork .clk-clock-hand-minute {
+  aspect-ratio: 98 / 12;
+  transform-origin: 5.6% 48.44%;
+  background:
+    url('clock-hand-minute.webp') center / 100% 100% no-repeat,
+    linear-gradient(#2d4059, #2d4059) 17.6% 50% / 65% 8.33% no-repeat,
+    radial-gradient(closest-side, transparent 58%, #565459 60% 96%, transparent 98%) 0.74% 42% /
+      9.85% 80.4% no-repeat;
+}
+
+.world-clockwork .clk-clock-hand-hour {
+  aspect-ratio: 70 / 12;
+  transform-origin: 8.3% 47.58%;
+  background:
+    url('clock-hand-hour.webp') center / 100% 100% no-repeat,
+    linear-gradient(#2a3b53, #2a3b53) 31.1% 50% / 59% 8.33% no-repeat,
+    radial-gradient(closest-side, transparent 58%, #514a49 60% 96%, transparent 98%) 1.47% 36.5% /
+      14.1% 82.1% no-repeat;
+}
+
+/* Clock hub (0.8.0), 17 x 17: a turned brass cap over the hands' pivots. */
+.world-clockwork .clk-clock-hub {
+  aspect-ratio: 1;
+  background:
+    url('clock-hub.webp') center / 100% 100% no-repeat,
+    radial-gradient(closest-side, #8b5a2f 94.5%, transparent 95.5%);
+}
+
+/* Index card (0.8.0), about 218 x 136 and any size near it: a blank cream
+   card with a deckled edge, 9-slice with a 12 px border. Edges and face are
+   the sheet's whole card, stretched, so the deckle never repeats. Text sits
+   in dark ink inside the border; the solid fallback is the content box
+   behind it, inside the card. */
+.world-clockwork .clk-index-card {
+  box-sizing: border-box;
+  padding: 12px;
+  border-style: solid;
+  border-width: 0;
+  border-image-source: url('index-card.webp');
+  border-image-slice: 26 fill;
+  border-image-width: 12px;
+  border-image-repeat: stretch;
+  background-color: #e0c3a6;
+  background-clip: content-box;
+  color: #140d0a;
+}
+
+/* Medal tray (0.8.0), about 177 x 91 and any size near it: a rolled brass
+   lip round oxblood felt, 9-slice with a 12 px border, the felt stretched.
+   Medals sit on the felt inside the border; the solid fallback is the felt
+   colour in the content box. */
+.world-clockwork .clk-medal-tray {
+  box-sizing: border-box;
+  padding: 12px;
+  border-style: solid;
+  border-width: 0;
+  border-image-source: url('medal-tray.webp');
+  border-image-slice: 36 fill;
+  border-image-width: 12px;
+  border-image-repeat: stretch;
+  background-color: #530c07;
+  background-clip: content-box;
+  color: #e9dcc4;
+}
+
+/* Drawer parts (0.9.0), baked from drawer part sheet 11 in sheet 07's look.
+   The rail, page and both keys are 9-slice frames (border-image fill): the
+   rail's top edge and brass lip, the page's deckle and rule, and each key's brass
+   rim and corner stay fixed while the blank middle stretches, so titles and
+   labels stay live text. The close pull and both keys swap to their baked
+   pressed faces on :active (when enabled) or the -pressed class; no CSS
+   paints over any face. Solid fallbacks sit in the content box (frames) or
+   inside the silhouette (the pull). */
+
+/* Drawer rail, about 50 px tall and as wide as the drawer: mahogany grain
+   under a light top edge (4 px) over a brass lip (8 px), its square ends
+   22 px of wood; the title sits on the wood in cream. */
+.world-clockwork .clk-drawer-rail {
+  box-sizing: border-box;
+  padding: 4px 22px 8px;
+  border-style: solid;
+  border-width: 0;
+  border-image-source: url('drawer-rail.avif');
+  border-image-slice: 9 47 17 47 fill;
+  border-image-width: 4px 22px 8px 22px;
+  border-image-repeat: stretch;
+  background-color: #3f1409;
+  background-clip: content-box;
+  color: #e9dcc4;
+}
+
+/* Drawer page, about 460 x 130 and any size near it: cream paper with a
+   straight top edge, one rule 24 px down and deckled sides and foot. Text
+   sits under the rule in dark ink. */
+.world-clockwork .clk-drawer-page {
+  box-sizing: border-box;
+  padding: 28px 16px 10px;
+  border-style: solid;
+  border-width: 0;
+  border-image-source: url('drawer-page.avif');
+  border-image-slice: 57 33 21 33 fill;
+  border-image-width: 28px 16px 10px 16px;
+  border-image-repeat: stretch;
+  background-color: #dbc1a5;
+  background-clip: content-box;
+  color: #140d0a;
+}
+
+/* Close pull, 28-32 px: a round satin-brass pull with an engraved x in a
+   rolled rim. Pressed, the face sits lower in its rim. */
+.world-clockwork .clk-close-pull {
+  --clk-close-pull-fallback: radial-gradient(closest-side, #aa7130 97%, transparent 97.5%);
+  aspect-ratio: 1;
+  background:
+    url('close-pull.webp') center / 100% 100% no-repeat,
+    var(--clk-close-pull-fallback);
+}
+
+.world-clockwork .clk-close-pull:is(:active:not(:disabled), .clk-close-pull-pressed) {
+  background-image:
+    url('close-pull-pressed.webp'), radial-gradient(closest-side, #945f27 97%, transparent 97.5%);
+}
+
+/* Cancel key and New Session plate, 30 px tall, as wide as their labels:
+   a brass rim with an 8 px corner round a blank face (cream on the Cancel
+   key, satin brass on the New Session plate). The label sits on the face
+   in dark ink; pressed, the face darkens under its top rim. */
+.world-clockwork :is(.clk-cancel-key, .clk-new-session-plate) {
+  box-sizing: border-box;
+  block-size: 30px;
+  padding-block: 4px;
+  padding-inline: 12px;
+  border-style: solid;
+  border-width: 0;
+  border-image-slice: 28 fill;
+  border-image-width: 8px;
+  border-image-repeat: stretch;
+  background-clip: content-box;
+  color: #140d0a;
+  line-height: 22px;
+}
+
+.world-clockwork .clk-cancel-key {
+  border-image-source: url('cancel-key.webp');
+  background-color: #e1b58f;
+}
+
+.world-clockwork .clk-cancel-key:is(:active:not(:disabled), .clk-cancel-key-pressed) {
+  border-image-source: url('cancel-key-pressed.webp');
+  background-color: #d5a981;
+}
+
+.world-clockwork .clk-new-session-plate {
+  border-image-source: url('new-session-plate.webp');
+  background-color: #e6a04f;
+}
+
+.world-clockwork .clk-new-session-plate:is(:active:not(:disabled), .clk-new-session-plate-pressed) {
+  border-image-source: url('new-session-plate-pressed.webp');
+  background-color: #d79147;
+}
+
+.world-clockwork :is(.clk-close-pull, .clk-cancel-key, .clk-new-session-plate):focus-visible {
+  outline: 2px solid #e8a13c;
+  outline-offset: 2px;
+}
+
+/* Surface tiles (0.3.0 to 0.5.0): baked seamless tiles from the materials sheet,
+   relit under the pack light (azimuth 0), so each declares
+   --world-bake-azimuth: 0. They repeat at their own size (exempt from the
+   2x floor) and are rendered at 2x. The solid colour under each is the
+   tile's mean, drawn when the image is missing, blocked or slow. */
+.world-clockwork
+  :is(
+    .clk-paper,
+    .clk-leather,
+    .clk-mahogany,
+    .clk-brass-plate,
+    .clk-gunmetal-plate,
+    .clk-enamel,
+    .clk-enamel-face
+  ) {
+  --world-bake-azimuth: 0;
+}
+
+/* Ledger paper, ruled every 24px: one tile is four rules (96px). The page
+   reads in dark ink. The tile's rules sit 11.5px into each 24px band, so it
+   is shifted 13px down: a rule falls at the foot of every 24px line counted
+   from the box's padding edge. Text set at line-height 24px (or a multiple)
+   with vertical padding in 24px steps sits on the rules. */
+.world-clockwork .clk-paper {
+  color: var(--clk-paper-ink);
+  background-color: var(--clk-paper);
+  background-image: url('ledger-paper.avif');
+  background-size: 96px 96px;
+  background-position: 0 13px;
+  background-repeat: repeat;
+}
+
+/* Oxblood leather: one tile is 72px. */
+.world-clockwork .clk-leather {
+  color: var(--clk-leather-text);
+  background-color: var(--clk-leather);
+  background-image: url('oxblood-leather.avif');
+  background-size: 72px 72px;
+  background-repeat: repeat;
+}
+
+/* Mahogany, the grain running left to right: one tile is 128px. Drawer
+   rails and headers; cream text holds 4.5:1 on its brightest grain. */
+.world-clockwork .clk-mahogany {
+  color: var(--clk-mahogany-text);
+  background-color: var(--clk-mahogany);
+  background-image: url('mahogany-wood.avif');
+  background-size: 128px 128px;
+  background-repeat: repeat;
+}
+
+/* Aged brass plate, plain patinated brass with no engraving or bevel: one
+   tile is 120px. Edges, screws and engraving stay the project's. */
+.world-clockwork .clk-brass-plate {
+  color: var(--clk-brass-plate-text);
+  background-color: var(--clk-brass-plate);
+  background-image: url('brass-plate.avif');
+  background-size: 120px 120px;
+  background-repeat: repeat;
+}
+
+/* Gunmetal plate, plain brushed gunmetal, the brush lines running left to
+   right, no rivets, screws or bevel: one tile is 56px. Rails and the
+   dispatch bar; edges and fixings stay the project's. */
+.world-clockwork .clk-gunmetal-plate {
+  color: var(--clk-gunmetal-plate-text);
+  background-color: var(--clk-gunmetal-plate);
+  background-image: url('gunmetal-plate.avif');
+  background-size: 56px 56px;
+  background-repeat: repeat;
+}
+
+/* Smoky enamel, calm and even: one tile is 60px. Composer field, code
+   plates and any enamel that carries text. */
+.world-clockwork .clk-enamel {
+  color: var(--clk-enamel-text);
+  background-color: var(--clk-enamel);
+  background-image: url('smoky-enamel.avif');
+  background-size: 60px 60px;
+  background-repeat: repeat;
+}
+
+/* Open select list, where the engine lets a page style it (Chromium 135+):
+   a select carrying clk-enamel opens its list on the same baked enamel tile,
+   rows split by gunmetal hairlines, the chosen row marked by its check, so it
+   never rests on colour alone. Other engines draw their own list. */
+@supports (appearance: base-select) {
+  .world-clockwork select.clk-enamel,
+  .world-clockwork .clk-enamel::picker(select) {
+    appearance: base-select;
+  }
+
+  .world-clockwork .clk-enamel::picker(select) {
+    --world-bake-azimuth: 0;
+    box-sizing: border-box;
+    margin-block: 4px;
+    padding: 0;
+    border: 1px solid var(--clk-gunmetal-plate);
+    color: var(--clk-enamel-text);
+    background-color: var(--clk-enamel);
+    background-image: url('smoky-enamel.avif');
+    background-size: 60px 60px;
+    background-repeat: repeat;
+  }
+
+  .world-clockwork .clk-enamel option {
+    min-block-size: 44px;
+    padding: 0.4rem 0.75rem;
+    border-block-end: 1px solid var(--clk-gunmetal-plate);
+    background-color: transparent;
+    color: var(--clk-enamel-text);
+  }
+
+  .world-clockwork .clk-enamel option:last-child {
+    border-block-end: 0;
+  }
+
+  .world-clockwork .clk-enamel option::checkmark {
+    order: 1;
+    margin-inline-start: auto;
+  }
+}
+
+/* The conversation face: the enamel tile under the lamp's warm pool of
+   light from 12 o'clock, brightest under the top edge and gone 290px down
+   and 270px either side (workspace-v2.png's conversation, 1.6 ref px per
+   CSS px). The glow is CSS light, not texture, so the tile repeats
+   unseen. Cream text holds 7.8:1 at the glow's brightest. */
+.world-clockwork .clk-enamel-face {
+  color: var(--clk-enamel-text);
+  background-color: var(--clk-enamel);
+  background-image:
+    radial-gradient(
+      270px 290px at 50% 0,
+      rgb(var(--clk-enamel-glow) / 0.64),
+      rgb(var(--clk-enamel-glow) / 0.48) 30%,
+      rgb(var(--clk-enamel-glow) / 0.29) 62%,
+      rgb(var(--clk-enamel-glow) / 0.1) 80%,
+      transparent
+    ),
+    url('smoky-enamel.avif');
+  background-size:
+    auto,
+    60px 60px;
+  background-repeat: no-repeat, repeat;
+}
+
+/* Forced colours: faces and glows give way to system colours. Controls
+   keep a ButtonText ring, the selected stop turns Highlight, status marks
+   stay a CanvasText dot, emblems drop out. */
+@media (forced-colors: active) {
+  .world-clockwork :is(.clk-gauge, .clk-escapement, .clk-medal, .clk-clasp, .clk-corner-guard) {
+    background: none;
+  }
+
+  /* The clock keeps its hands: a CanvasText taper on a Canvas dial. */
+  .world-clockwork .clk-clock-face {
+    background: Canvas;
+    border-radius: 50%;
+    outline: 1px solid CanvasText;
+  }
+
+  .world-clockwork :is(.clk-clock-hand-minute, .clk-clock-hand-hour) {
+    background: CanvasText;
+    clip-path: polygon(0 30%, 100% 50%, 0 70%);
+  }
+
+  .world-clockwork .clk-clock-hub {
+    background: CanvasText;
+    border-radius: 50%;
+  }
+
+  .world-clockwork
+    :is(
+      .clk-paper,
+      .clk-leather,
+      .clk-mahogany,
+      .clk-brass-plate,
+      .clk-gunmetal-plate,
+      .clk-enamel,
+      .clk-enamel-face
+    ) {
+    background: Canvas;
+    color: CanvasText;
+  }
+
+  /* :is() takes its strongest branch, so these outrank the lit and
+     selected faces. */
+  .world-clockwork
+    :is(
+      .clk-lever,
+      .clk-new-lever,
+      .clk-rotary,
+      .clk-rotary.clk-rotary-lit,
+      .clk-knob,
+      .clk-regulator
+    ) {
+    background: ButtonFace;
+    border-radius: 50%;
+    outline: 1px solid ButtonText;
+  }
+
+  .world-clockwork .clk-switch {
+    background: ButtonFace;
+    border-radius: 999px;
+    outline: 1px solid ButtonText;
+  }
+
+  .world-clockwork .clk-switch:is([aria-checked='true'], .clk-switch-on) {
+    background: Highlight;
+  }
+
+  .world-clockwork :is(.clk-lamp, .clk-gem) {
+    background: CanvasText;
+    box-shadow: none;
+  }
+
+  .world-clockwork
+    :is(.clk-selector, .clk-code-tab, .clk-name-plate, .clk-index-card, .clk-medal-tray) {
+    border-image: none;
+    border-width: 1px;
+    border-color: CanvasText;
+    background: Canvas;
+    color: CanvasText;
+  }
+
+  .world-clockwork :is(.clk-drawer-rail, .clk-drawer-page) {
+    border-image: none;
+    border-width: 1px;
+    border-color: CanvasText;
+    background: Canvas;
+    color: CanvasText;
+  }
+
+  /* Pressed branches listed so they outrank the pressed faces. */
+  .world-clockwork
+    :is(
+      .clk-cancel-key,
+      .clk-cancel-key:active:not(:disabled),
+      .clk-cancel-key.clk-cancel-key-pressed,
+      .clk-new-session-plate,
+      .clk-new-session-plate:active:not(:disabled),
+      .clk-new-session-plate.clk-new-session-plate-pressed
+    ) {
+    border-image: none;
+    border-width: 1px;
+    border-color: ButtonText;
+    background: ButtonFace;
+    color: ButtonText;
+  }
+
+  .world-clockwork
+    :is(
+      .clk-close-pull,
+      .clk-close-pull:active:not(:disabled),
+      .clk-close-pull.clk-close-pull-pressed
+    ) {
+    background: ButtonFace;
+    border-radius: 50%;
+    outline: 1px solid ButtonText;
+  }
+
+  .world-clockwork .clk-selector:is([aria-selected='true'], .clk-selector-selected) {
+    border-image: none;
+    background: Highlight;
+    color: HighlightText;
+    /* System colours only; no backplate behind the label. */
+    forced-color-adjust: none;
+  }
+}
+
+/* Print: no faces, tiles or glows; stops and tabs keep a thin rule round
+   their text, a selected stop is set in bold, and every tile prints white
+   with black text. */
+@media print {
+  .world-clockwork
+    :is(
+      .clk-paper,
+      .clk-leather,
+      .clk-mahogany,
+      .clk-brass-plate,
+      .clk-gunmetal-plate,
+      .clk-enamel,
+      .clk-enamel-face
+    ) {
+    background: none;
+    color: #000;
+  }
+
+  .world-clockwork
+    :is(
+      .clk-gauge,
+      .clk-escapement,
+      .clk-lever,
+      .clk-rotary,
+      .clk-rotary.clk-rotary-lit,
+      .clk-knob,
+      .clk-lamp,
+      .clk-gem,
+      .clk-medal,
+      .clk-clasp,
+      .clk-corner-guard,
+      .clk-new-lever,
+      .clk-regulator,
+      .clk-switch,
+      .clk-switch.clk-switch-on,
+      .clk-switch[aria-checked='true'],
+      .clk-clock-face,
+      .clk-clock-hand-minute,
+      .clk-clock-hand-hour,
+      .clk-clock-hub
+    ) {
+    background: none;
+    box-shadow: none;
+  }
+
+  .world-clockwork
+    :is(.clk-selector, .clk-code-tab, .clk-name-plate, .clk-index-card, .clk-medal-tray) {
+    border-image: none;
+    border-width: 1px;
+    border-color: #000;
+    background: none;
+    color: #000;
+  }
+
+  .world-clockwork .clk-selector:is([aria-selected='true'], .clk-selector-selected) {
+    border-image: none;
+    background: none;
+    font-weight: 700;
+  }
+
+  .world-clockwork
+    :is(
+      .clk-drawer-page,
+      .clk-cancel-key,
+      .clk-cancel-key:active:not(:disabled),
+      .clk-cancel-key.clk-cancel-key-pressed,
+      .clk-new-session-plate,
+      .clk-new-session-plate:active:not(:disabled),
+      .clk-new-session-plate.clk-new-session-plate-pressed
+    ) {
+    border-image: none;
+    border-width: 1px;
+    border-color: #000;
+    background: none;
+    color: #000;
+  }
+
+  .world-clockwork
+    :is(
+      .clk-drawer-rail,
+      .clk-close-pull,
+      .clk-close-pull:active:not(:disabled),
+      .clk-close-pull.clk-close-pull-pressed
+    ) {
+    border-image: none;
+    background: none;
+    color: #000;
+  }
+}
+
+/* Reduced transparency: the baked faces give way to their solid fallback
+   shapes and colours, and the tiles to their solid colour; glows go. */
+@media (prefers-reduced-transparency: reduce) {
+  .world-clockwork
+    :is(
+      .clk-paper,
+      .clk-leather,
+      .clk-mahogany,
+      .clk-brass-plate,
+      .clk-gunmetal-plate,
+      .clk-enamel,
+      .clk-enamel-face
+    ) {
+    background-image: none;
+  }
+
+  .world-clockwork .clk-gauge {
+    background-image: radial-gradient(closest-side, #9f7b5b 97%, transparent 97.5%);
+  }
+
+  .world-clockwork .clk-escapement {
+    background-image: radial-gradient(closest-side, #3c2315 97%, transparent 97.5%);
+  }
+
+  .world-clockwork .clk-lever {
+    background-image: radial-gradient(41% 48% at 50% 50%, #684628 99%, transparent 100%);
+  }
+
+  .world-clockwork .clk-rotary,
+  .world-clockwork .clk-rotary.clk-rotary-lit {
+    background-image: var(--clk-rotary-fallback);
+  }
+
+  .world-clockwork .clk-knob {
+    background-image: radial-gradient(closest-side, #5a422e 96.5%, transparent 97%);
+  }
+
+  .world-clockwork .clk-lamp {
+    background: #744724;
+    box-shadow: none;
+  }
+
+  .world-clockwork .clk-gem {
+    background: #3d6658;
+    box-shadow: none;
+  }
+
+  .world-clockwork .clk-medal {
+    background-image: radial-gradient(47% 35% at 50% 63.5%, #764926 99%, transparent 100%);
+  }
+
+  .world-clockwork .clk-clasp {
+    background-image: linear-gradient(#623a21, #623a21);
+  }
+
+  .world-clockwork .clk-corner-guard {
+    background-image: none, radial-gradient(94% 91% at 100% 0, transparent 99.5%, #985f2c 100%);
+  }
+
+  .world-clockwork .clk-new-lever {
+    background-image:
+      none, radial-gradient(closest-side, #845328 98%, transparent 100%),
+      linear-gradient(
+        to bottom right,
+        transparent 41.52%,
+        #845328 41.52% 58.48%,
+        transparent 58.48%
+      ),
+      radial-gradient(closest-side, #4e3626 98%, transparent 100%);
+  }
+
+  .world-clockwork .clk-regulator {
+    background-image:
+      none, linear-gradient(#2c374b, #2c374b),
+      radial-gradient(47% 31% at 49.82% 66.14%, #9b612d 99%, transparent 100%);
+  }
+
+  /* The slot variable holds whole layers, so these restate the shorthand. */
+  .world-clockwork .clk-switch {
+    background:
+      linear-gradient(#835227, #835227) 14.1% 46.8% / 16.1% 48.3% no-repeat,
+      var(--clk-switch-slot);
+  }
+
+  .world-clockwork .clk-switch:is([aria-checked='true'], .clk-switch-on) {
+    background:
+      linear-gradient(#855930, #855930) 85.2% 46.8% / 16.7% 48.3% no-repeat,
+      linear-gradient(#857f43, #857f43) 49.7% 50% / 10.2% 31.7% no-repeat,
+      var(--clk-switch-slot);
+  }
+
+  .world-clockwork .clk-clock-face {
+    background-image:
+      none, radial-gradient(closest-side, #2e170c 84%, #8a5527 84.5% 97%, transparent 97.5%);
+  }
+
+  .world-clockwork .clk-clock-hand-minute {
+    background-image:
+      none, linear-gradient(#2d4059, #2d4059),
+      radial-gradient(closest-side, transparent 58%, #565459 60% 96%, transparent 98%);
+  }
+
+  .world-clockwork .clk-clock-hand-hour {
+    background-image:
+      none, linear-gradient(#2a3b53, #2a3b53),
+      radial-gradient(closest-side, transparent 58%, #514a49 60% 96%, transparent 98%);
+  }
+
+  .world-clockwork .clk-clock-hub {
+    background-image: none, radial-gradient(closest-side, #8b5a2f 94.5%, transparent 95.5%);
+  }
+
+  .world-clockwork
+    :is(
+      .clk-selector,
+      .clk-selector[aria-selected='true'],
+      .clk-selector.clk-selector-selected,
+      .clk-code-tab,
+      .clk-name-plate,
+      .clk-index-card,
+      .clk-medal-tray,
+      .clk-drawer-rail,
+      .clk-drawer-page,
+      .clk-cancel-key,
+      .clk-cancel-key:active:not(:disabled),
+      .clk-cancel-key.clk-cancel-key-pressed,
+      .clk-new-session-plate,
+      .clk-new-session-plate:active:not(:disabled),
+      .clk-new-session-plate.clk-new-session-plate-pressed
+    ) {
+    border-image: none;
+    background-clip: border-box;
+  }
+
+  .world-clockwork .clk-close-pull {
+    background-image: none, var(--clk-close-pull-fallback);
+  }
+
+  .world-clockwork .clk-close-pull:is(:active:not(:disabled), .clk-close-pull-pressed) {
+    background-image: none, radial-gradient(closest-side, #945f27 97%, transparent 97.5%);
+  }
+}
+
+/* No part face or tile animates: no raster moves under reduced motion. */
+@media (prefers-reduced-motion: reduce) {
+  .world-clockwork
+    :is(
+      .clk-selector,
+      .clk-rotary,
+      .clk-lever,
+      .clk-new-lever,
+      .clk-knob,
+      .clk-regulator,
+      .clk-switch,
+      .clk-clock-hand-minute,
+      .clk-clock-hand-hour,
+      .clk-close-pull,
+      .clk-cancel-key,
+      .clk-new-session-plate,
+      .clk-drawer-rail,
+      .clk-drawer-page,
+      .clk-paper,
+      .clk-leather,
+      .clk-mahogany,
+      .clk-brass-plate,
+      .clk-gunmetal-plate,
+      .clk-enamel,
+      .clk-enamel-face
+    ) {
+    transition: none;
+  }
+}

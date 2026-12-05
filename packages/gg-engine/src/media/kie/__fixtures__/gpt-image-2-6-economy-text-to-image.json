@@ -1,0 +1,131 @@
+{
+  "model": "gpt-image-2-6/economy-text-to-image",
+  "openapi": {
+    "openapi": "3.0.1",
+    "info": {
+      "title": "",
+      "description": "",
+      "version": "1.0.0"
+    },
+    "paths": {
+      "/api/v1/jobs/createTask": {
+        "post": {
+          "summary": "GPT Image 2.6 Economy - Text to Image",
+          "tags": ["docs/en/Market/Image    Models/GPT Image"],
+          "requestBody": {
+            "content": {
+              "application/json": {
+                "schema": {
+                  "type": "object",
+                  "additionalProperties": false,
+                  "required": ["model", "input"],
+                  "x-apidog-orders": ["model", "callBackUrl", "input"],
+                  "properties": {
+                    "model": {
+                      "type": "string",
+                      "enum": ["gpt-image-2-6/economy-text-to-image"],
+                      "default": "gpt-image-2-6/economy-text-to-image",
+                      "description": "The model name used for generation. This endpoint must use `gpt-image-2-6/economy-text-to-image`."
+                    },
+                    "callBackUrl": {
+                      "type": "string",
+                      "format": "uri",
+                      "description": "Callback URL for task completion notifications. Optional parameter. If provided, the system will send a POST request to this URL when the task completes, whether it succeeds or fails. If omitted, no callback notification will be sent. To ensure callback security, see [Webhook Verification Guide](/common-api/webhook-verification).",
+                      "examples": ["https://your-domain.com/api/callback"]
+                    },
+                    "input": {
+                      "type": "object",
+                      "additionalProperties": false,
+                      "description": "Input parameters for the text-to-image task.",
+                      "required": ["prompt"],
+                      "x-apidog-orders": [
+                        "prompt",
+                        "aspect_ratio",
+                        "background",
+                        "output_format",
+                        "frame_count",
+                        "frame_duration_ms"
+                      ],
+                      "properties": {
+                        "prompt": {
+                          "type": "string",
+                          "minLength": 1,
+                          "maxLength": 20000,
+                          "description": "Text description of the image to generate. Describe the subject, setting, composition, lighting and style. Put any text that should appear in the image in quotes. Required, 1 to 20,000 characters.",
+                          "examples": [
+                            "A sunlit ceramic studio shelf lined with hand-thrown mugs in muted terracotta and sage glazes, soft morning light through a side window, shallow depth of field, clean editorial product photography, with a small paper tag on the middle shelf that reads \"BATCH 07\"."
+                          ]
+                        },
+                        "aspect_ratio": {
+                          "type": "string",
+                          "enum": ["auto", "1:1", "16:9", "9:16", "3:2", "2:3", "21:9", "4:3"],
+                          "default": "auto",
+                          "description": "Aspect ratio of the output image. `auto` (default) lets the model choose the frame that best fits the prompt. Economy supports `auto`, `1:1`, `16:9`, `9:16`, `3:2`, `2:3`, `21:9`, `4:3` only.",
+                          "examples": ["auto"]
+                        },
+                        "background": {
+                          "type": "string",
+                          "enum": ["transparent", "opaque", "auto"],
+                          "default": "auto",
+                          "description": "Background handling.\n- `transparent`: transparent background, useful for product cut-outs, icons and stickers\n- `opaque`: always a solid background\n- `auto` (default): the model decides",
+                          "examples": ["auto"]
+                        },
+                        "output_format": {
+                          "type": "string",
+                          "enum": ["png", "gif"],
+                          "default": "png",
+                          "description": "Output image format. Default `png`. Economy supports `png` and `gif` only.",
+                          "examples": ["png"]
+                        },
+                        "frame_count": {
+                          "type": "string",
+                          "enum": ["auto", "4", "9", "16", "25", "36", "64"],
+                          "default": "auto",
+                          "description": "Number of frames. `auto` (default) lets the model choose. Allowed values: `auto`, `4`, `9`, `16`, `25`, `36`, `64`. This parameter is supported only when the output format is GIF.",
+                          "examples": ["auto"]
+                        },
+                        "frame_duration_ms": {
+                          "description": "Duration of each frame in milliseconds. `auto` (default) lets the model choose. You can also pass any integer from 20 to 2000; values are rounded to a multiple of 10 ms. This parameter is supported only when the output format is GIF.",
+                          "type": "number"
+                        }
+                      }
+                    }
+                  }
+                },
+                "example": {
+                  "model": "gpt-image-2-6/economy-text-to-image",
+                  "callBackUrl": "https://your-domain.com/api/callback",
+                  "input": {
+                    "prompt": "A sunlit ceramic studio shelf lined with hand-thrown mugs in muted terracotta and sage glazes, soft morning light through a side window, shallow depth of field, clean editorial product photography, with a small paper tag on the middle shelf that reads \"BATCH 07\".",
+                    "aspect_ratio": "auto",
+                    "background": "auto",
+                    "output_format": "png",
+                    "frame_count": "auto",
+                    "frame_duration_ms": "auto"
+                  }
+                }
+              }
+            }
+          }
+        }
+      }
+    },
+    "components": {
+      "schemas": {},
+      "securitySchemes": {
+        "BearerAuth": {
+          "type": "bearer",
+          "scheme": "bearer",
+          "bearerFormat": "API Key",
+          "description": "All API requests require a Bearer Token. Add the header `Authorization: Bearer YOUR_API_KEY` to authenticate requests."
+        },
+        "BearerAuth1": {
+          "type": "bearer",
+          "scheme": "bearer",
+          "bearerFormat": "API Key",
+          "description": "所有 API 请求都需要 Bearer Token。请在请求头中添加 `Authorization: Bearer YOUR_API_KEY` 进行身份验证。"
+        }
+      }
+    }
+  }
+}

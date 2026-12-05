@@ -1,0 +1,143 @@
+{
+  "version": 2,
+  "reference": {
+    "width": 2048,
+    "height": 1152
+  },
+  "viewport": {
+    "width": 1280,
+    "height": 720
+  },
+  "regions": [
+    {
+      "id": "drawer-rail",
+      "note": "Sheet 07 cell 01: lit mahogany on the Settings drawer's front rail between the engraved title and the × pull; wood grain only, above the brass lip. Hand-measured on the reference. WORLDGATE-4 (2026-12-04): reference widened to the whole component (was 300,90,560,40). CLOCKBAKE-7 (2026-12-04): source is the baked drawer-rail frame from drawer part sheet 11 (was the mahogany-wood tile).",
+      "reference": {
+        "x": 30,
+        "y": 76,
+        "width": 958,
+        "height": 76
+      },
+      "target": {
+        "selector": ".modal-head"
+      },
+      "source": "drawer-rail"
+    },
+    {
+      "id": "close-pull",
+      "note": "Sheet 07 cell 01: satin brass face of the round × pull above the engraved ×, inside its rim. Small region: read its change as a direction, not a size. WORLDGATE-4 (2026-12-04): reference widened to the whole component (was 922,90,18,8). CLOCKBAKE-7 (2026-12-04): close-pull baked from drawer part sheet 11.",
+      "reference": {
+        "x": 902,
+        "y": 83,
+        "width": 58,
+        "height": 57
+      },
+      "target": {
+        "selector": ".modal-close"
+      },
+      "source": "close-pull"
+    },
+    {
+      "id": "manual-page",
+      "note": "Sheet 07 cell 01: blank cream manual paper in the Effects column below the Home animation row, between the ruled line and the column foot; no text or rule. WORLDGATE-4 (2026-12-04): reference widened to the whole component (was 570,505,350,50).",
+      "reference": {
+        "x": 535,
+        "y": 222,
+        "width": 430,
+        "height": 276
+      },
+      "target": {
+        "selector": ".cs-sec"
+      },
+      "source": [
+        "ledger-paper",
+        "switch-on",
+        "switch-off"
+      ]
+    },
+    {
+      "id": "switch",
+      "note": "Sheet 07 cell 03: the recessed gunmetal slot of the Sound slide switch, left of the green window and the brass slider, inside the polished rim. WORLDGATE-4 (2026-12-04): reference widened to the whole component (was 125,955,110,55).",
+      "reference": {
+        "x": 92,
+        "y": 928,
+        "width": 340,
+        "height": 112
+      },
+      "target": {
+        "selector": ".toggle"
+      },
+      "source": "switch-on"
+    },
+    {
+      "id": "selector",
+      "note": "Sheet 07 cell 03: satin brass face of the raised Light stop of the Theme selector, above its engraved word and inside its edges. WORLDGATE-4 (2026-12-04): reference widened to the whole component (was 760,955,135,17); source theme-selector-stop is not baked yet (planned raster id).",
+      "reference": {
+        "x": 527,
+        "y": 890,
+        "width": 431,
+        "height": 158
+      },
+      "target": {
+        "selector": ".cs-choice"
+      },
+      "source": "theme-selector-stop"
+    },
+    {
+      "id": "regulator",
+      "note": "Sheet 07 cell 02: shaded brass of the motion regulator plate left of the selector knob, clear of screws, ticks and the lamp. Planned control: .motion-regulator does not exist in gg-app yet (redesign map line 17). WORLDGATE-4 (2026-12-04): reference widened to the whole component (was 1164,430,40,40).",
+      "reference": {
+        "x": 1233,
+        "y": 375,
+        "width": 70,
+        "height": 105
+      },
+      "target": {
+        "selector": ".motion-regulator"
+      },
+      "source": "regulator"
+    },
+    {
+      "id": "confirm-page",
+      "note": "Sheet 07 cell 04: the New Session confirm drawer's cream paper page, its rule and deckled edges, the message and keys on it (CLOCKBAKE-7, 2026-12-04: split from confirm-drawer, rect as measured on sheet 07). Source is the baked drawer-page frame from drawer part sheet 11.",
+      "reference": {
+        "x": 1152,
+        "y": 882,
+        "width": 768,
+        "height": 192
+      },
+      "target": {
+        "selector": ".confirm-drawer-page"
+      },
+      "source": "drawer-page"
+    },
+    {
+      "id": "confirm-cancel",
+      "note": "Sheet 07 cell 04: the Cancel key, a cream face in a brass rim under the label (CLOCKBAKE-7, 2026-12-04: split from confirm-drawer). Source is the baked cancel-key frame from drawer part sheet 11.",
+      "reference": {
+        "x": 1518,
+        "y": 983,
+        "width": 155,
+        "height": 56
+      },
+      "target": {
+        "selector": ".confirm-drawer-page .cs-pill:not([data-primary='true'])"
+      },
+      "source": "cancel-key"
+    },
+    {
+      "id": "confirm-new",
+      "note": "Sheet 07 cell 04: the New Session key, a satin-brass face in a brass rim under the label (CLOCKBAKE-7, 2026-12-04: split from confirm-drawer). Source is the baked new-session-plate frame from drawer part sheet 11.",
+      "reference": {
+        "x": 1685,
+        "y": 982,
+        "width": 213,
+        "height": 59
+      },
+      "target": {
+        "selector": ".confirm-drawer-page .cs-pill[data-primary='true']"
+      },
+      "source": "new-session-plate"
+    }
+  ]
+}

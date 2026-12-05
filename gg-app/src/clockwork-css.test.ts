@@ -1,0 +1,177 @@
+import { existsSync, readdirSync, readFileSync } from "node:fs";
+import { describe, expect, it } from "vitest";
+import { blocks, selectorsOf } from "./test-support/css-blocks";
+
+const css = readFileSync(new URL("./Clockwork.css", import.meta.url), "utf8");
+const main = readFileSync(new URL("./main.tsx", import.meta.url), "utf8");
+const DARK = ':root[data-theme="dark"]';
+const MATERIALS = [
+  "gunmetal",
+  "brass",
+  "mahogany",
+  "enamel",
+  "ledger",
+  "leather",
+  "blued-steel",
+  "lamp",
+  "gem",
+];
+const DEPTHS = ["raised", "carved", "pressed"];
+
+describe("Clockwork.css", () => {
+  it("is the last stylesheet main.tsx imports", () => {
+    const sheets = [...main.matchAll(/^import\s+"(\.\/[^"]+\.css)";/gm)].map((m) => m[1]);
+    expect(sheets.at(-1)).toBe("./Clockwork.css");
+    expect(sheets.indexOf("./appearance.css")).toBe(sheets.length - 2);
+  });
+
+  it("scopes every rule to the dark theme; only @font-face and cw- keyframes are unscoped", () => {
+    const top = blocks(css);
+    expect(top.length).toBeGreaterThan(0);
+    for (const [prelude, body] of top) {
+      if (prelude === "@font-face") continue;
+      if (prelude.startsWith("@keyframes")) {
+        expect(prelude).toMatch(/^@keyframes cw-[\w-]+$/);
+        continue;
+      }
+      const rules = /^@(media|container)\b/.test(prelude)
+        ? blocks(body)
+        : [[prelude, body] as const];
+      expect(rules.length, prelude).toBeGreaterThan(0);
+      for (const [selector] of rules) {
+        for (const s of selectorsOf(selector)) {
+          expect(s.startsWith(DARK) || s.startsWith(`:where(${DARK})`), s).toBe(true);
+        }
+      }
+    }
+  });
+
+  it("keeps top padding on drawers that hide the rail, so Fix all's box clears the band", () => {
+    const rule = blocks(css).find(([prelude]) =>
+      selectorsOf(prelude).includes(`:where(${DARK}) .modal.fixes-confirm`),
+    );
+    expect(rule?.[1]).toMatch(/padding-top:\s*var\(--space-10\)/);
+  });
+
+  it("never reaches the light theme", () => {
+    expect(css).not.toMatch(/data-theme="light"|data-appearance-theme/);
+  });
+
+  it("carries the generated world-core light block at 3000K from 12 o'clock", () => {
+    const begin = css.indexOf("/* GENERATED: uimaxxxing world core 1.1.0 — begin */");
+    const end = css.indexOf("/* GENERATED: uimaxxxing world core 1.1.0 — end */");
+    expect(begin).toBeGreaterThan(-1);
+    expect(end).toBeGreaterThan(begin);
+    const generated = css.slice(begin, end);
+    expect(generated).toContain(`${DARK} {`);
+    expect(generated).toMatch(/--world-light-azimuth: 0deg;/);
+    expect(generated).toMatch(/--world-light-elevation: 62deg;/);
+    expect(generated).toMatch(/--world-light-intensity: 0\.5;/);
+    expect(generated).toMatch(/--world-light-temperature: 3000;/);
+    expect(generated).toMatch(/@media \(forced-colors: active\)/);
+  });
+
+  it("defines every material and depth recipe", () => {
+    for (const name of [...MATERIALS, ...DEPTHS]) {
+      expect(css, name).toContain(`${DARK} .cw-${name} {`);
+    }
+  });
+
+  it("is applied only by the Modal dialog shell and the Notes logbook", () => {
+    const src = new URL("./", import.meta.url);
+    const files = readdirSync(src, { recursive: true, encoding: "utf8" }).filter((f) =>
+      /\.tsx?$/.test(f),
+    );
+    const recipe = new RegExp(`\\bcw-(?:${[...MATERIALS, ...DEPTHS].join("|")})\\b`);
+    const users = files.filter(
+      (f) => !/\.test\.tsx?$/.test(f) && recipe.test(readFileSync(new URL(f, src), "utf8")),
+    );
+    expect(users.map((f) => f.replace(/\\/g, "/")).sort()).toEqual(["Modal.tsx", "NotesModal.tsx"]);
+  });
+
+  it("dresses dialogs as drawers without outranking each dialog's own sizing", () => {
+    const top = blocks(css);
+    const rule = (selector: string): string | undefined =>
+      top.find(([prelude]) => prelude.replace(/\s+/g, " ") === selector)?.[1];
+    const backdrop = rule(`:where(${DARK}) .modal-backdrop`);
+    expect(backdrop).toMatch(/align-items: flex-start;/);
+    expect(backdrop).toMatch(/padding-block: var\(--cw-case-band\);/);
+    expect(rule(`:where(${DARK}) .modal`)).toMatch(
+      /animation: cw-drawer-out var\(--dur-strip-in\) var\(--ease-out\) backwards;/,
+    );
+    const head = rule(`:where(${DARK}) :where(.modal) > .modal-head`);
+    expect(head).toMatch(/position: sticky;/);
+    expect(head).toMatch(/top: calc\(-1 \* var\(--modal-pad-top, 0px\)\);/);
+    expect(rule(`${DARK}::view-transition-old(gg-modal)`)).toMatch(
+      /cw-drawer-in var\(--dur-exit\)/,
+    );
+    const reduced = top.find(([p]) => p === "@media (prefers-reduced-motion: reduce)")?.[1] ?? "";
+    expect(reduced).toMatch(/\.modal \{\s*animation-name: fade-in;/);
+    expect(reduced).toMatch(/::view-transition-old\(gg-modal\) \{\s*animation-name: fade-out;/);
+  });
+
+  it("bakes the drawer: the × face fills its pull and the confirm page carries paper ink", () => {
+    const top = blocks(css);
+    const rule = (selector: string): string | undefined =>
+      top.find(([prelude]) => prelude.replace(/\s+/g, " ") === selector)?.[1];
+    // The procedural brass and mahogany no longer dress any dialog part.
+    expect(css).not.toMatch(/\.modal-close\.cw-brass|\.modal-head\.cw-mahogany/);
+    const modal = readFileSync(new URL("./Modal.tsx", import.meta.url), "utf8");
+    expect(modal).not.toMatch(/\bcw-(?:mahogany|brass)\b/);
+    const face = rule(`${DARK} .modal-close-face`);
+    expect(face).toMatch(/position: absolute;/);
+    expect(face).toMatch(/inset: 0;/);
+    expect(face).toMatch(/border-radius: inherit;/);
+    expect(rule(`${DARK} .modal-close-face::after`)).toMatch(/pointer-events: none;/);
+    expect(rule(`${DARK} .modal-close.cw-raised:focus-visible`)).toMatch(
+      /outline: 2px solid var\(--cw-warning\);/,
+    );
+    // AA on the baked wood: the lit brass, not --cw-brass.
+    expect(rule(`${DARK} .modal > .modal-head .modal-title`)).toMatch(
+      /color: var\(--cw-brass-lit\);/,
+    );
+    const page = rule(`${DARK} .modal > .confirm-drawer-page`) ?? "";
+    for (const token of ["--text", "--text-secondary", "--text-muted", "--text-dim"]) {
+      expect(page, token).toMatch(new RegExp(`${token}: var\\(--cw-ink(?:-2)?\\);`));
+    }
+    expect(page).toMatch(/--ink-rgb: var\(--cw-ink-rgb\);/);
+    expect(page).toMatch(/color-scheme: light;/);
+    // One owner for paper ink: the ledger recipe uses the same tokens.
+    expect(rule(`${DARK} .cw-ledger`)).toMatch(/--text: var\(--cw-ink\);/);
+    expect(css).toMatch(/--cw-ink: #2a1912;/);
+    const forced = top
+      .filter(([prelude]) => prelude === "@media (forced-colors: active)")
+      .map(([, body]) => body)
+      .join("\n");
+    expect(forced).toMatch(/\.confirm-drawer-page \{\s*color: CanvasText;\s*background: Canvas;/);
+  });
+
+  it("moves code to Recursive Mono but leaves ASCII art on its measured Cascadia cell", () => {
+    expect(css).toMatch(/--ascii:\s*"Recursive Mono", "Recursive Mono Box", "Cascadia Code"/);
+    // Box drawing comes from Cascadia, scaled to Recursive Mono's 0.6em advance.
+    expect(css).toMatch(
+      /unicode-range: U\+2300-23FF, U\+2500-25FF, U\+2700-27BF;\s*size-adjust: 102\.4%;/,
+    );
+    const metrics = readFileSync(new URL("./ascii-metrics.ts", import.meta.url), "utf8");
+    expect(metrics).toMatch(/ASCII_FAMILY = '"Cascadia Code"/);
+  });
+
+  it("keeps the Done when list styling off the Depends on list", () => {
+    const selectors = blocks(css)
+      .flatMap(([prelude, body]) => (/^@(media|container)\b/.test(prelude) ? blocks(body) : []))
+      .concat(blocks(css))
+      .map(([selector]) => selector);
+    const listRules = selectors.filter((s) => /\.notes-phase-content\b[^{]*\b(ul|li)\b/.test(s));
+    expect(listRules.length).toBeGreaterThan(0);
+    for (const selector of listRules) {
+      expect(selector, selector).toMatch(/\.notes-phase-content > div > /);
+    }
+  });
+
+  it("points every font url at a shipped file", () => {
+    const urls = [...css.matchAll(/url\("(\.\/assets\/fonts\/[^"]+)"\)/g)].map((m) => m[1]);
+    expect(urls.length).toBeGreaterThanOrEqual(5);
+    for (const url of urls) expect(existsSync(new URL(url, import.meta.url)), url).toBe(true);
+    expect(existsSync(new URL("./assets/fonts/recursive/LICENSE.txt", import.meta.url))).toBe(true);
+  });
+});

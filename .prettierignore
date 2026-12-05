@@ -4,3 +4,68 @@ release
 coverage
 node_modules
 pnpm-lock.yaml
+
+# Byte-exact fixtures: config.test.ts asserts their SHA-256 to detect drift in
+# the seeded agent files. Formatting them would change the hash and break that
+# test — the fixture's whole job is to preserve the shipped bytes verbatim.
+packages/gg-engine/src/__fixtures__/
+
+# Bundled motion assets: third-party licensed templates, skills and helpers
+# (see THIRD-PARTY.md) shipped to the motion agent as-is. Keeping upstream bytes
+# keeps them diffable against their source.
+packages/ggcoder/assets/motion/
+
+# GG World: upstream's game package, kept byte-identical to upstream (it is not
+# Prettier-formatted there). Reformatting it here would conflict on every sync.
+packages/gg-world/
+
+# Prompt-bench experiments: comparison-bench records a SHA-256 of these sources
+# with every result. Reformatting would change the hashes and detach recorded
+# runs from the code that produced them.
+experiments/prompt-bench/
+
+# Source-text audits: the bloat guards and sidecar wiring tests read these files
+# verbatim and assert exact substrings, single-line call shapes and character
+# budgets. Prettier's line wrapping breaks those assertions with no behaviour
+# change.
+packages/ggcoder/src/app-sidecar.ts
+packages/ggcoder/src/app-sidecar-programmatic-chat.ts
+packages/ggcoder/src/app-sidecar-programmatic-execution.ts
+packages/ggcoder/src/app-sidecar-programmatic-projection.ts
+packages/gg-engine/src/core/custom-commands.ts
+packages/gg-engine/src/core/programmatic/advisory-tools.ts
+packages/gg-engine/src/core/programmatic/assessment-history.ts
+packages/gg-engine/src/core/programmatic/assessment.ts
+packages/gg-engine/src/core/programmatic/command-verification.ts
+packages/gg-engine/src/core/programmatic/discovery-projection.ts
+packages/gg-engine/src/core/programmatic/discovery-review.ts
+packages/gg-engine/src/core/programmatic/execution.ts
+packages/gg-engine/src/core/programmatic/inventory.ts
+packages/gg-engine/src/core/programmatic/lifecycle.ts
+packages/gg-engine/src/core/programmatic/profile.ts
+packages/gg-engine/src/core/programmatic/recommendation-contracts.ts
+packages/gg-engine/src/core/programmatic/recommendation-history.ts
+packages/gg-engine/src/core/programmatic/recommendations.ts
+packages/gg-engine/src/core/programmatic/storage.ts
+packages/gg-engine/src/tools/programmatic-profile.ts
+packages/ggcoder/src/ui/hooks/useAgentLoop.ts
+
+# CI-guarded config and smoke scripts: verify-release-ci.test.mjs and the smoke
+# check tests match exact lines in these files (env blocks, gate steps, cleanup
+# code) to prove the release gates are wired. Reformatting breaks the match.
+.github/workflows/ci.yml
+gg-app/scripts/appearance-dev-smoke.mjs
+gg-app/scripts/cross-pane-project-isolation-dev-smoke.mjs
+gg-app/scripts/pane-swaps-dev-smoke.mjs
+gg-app/scripts/programmatic-execution-dev-smoke.mjs
+gg-app/scripts/programmatic-smoke-lifecycle.mjs
+
+# Installed world packs: byte-exact copies from UImaxxxing, checked against
+# world-pack.lock.json (sha256 per file) by pack-update's lock check.
+# Reformatting them would fail that check; update them with the pack instead.
+gg-app/src/world/
+
+# World-gate regions files: byte-exact, checked against .gg/world-gate.lock.json
+# (sha256 per file, read from git HEAD) by world-gate.mjs. Reformatting them
+# would unlock every region; only the owner re-records the lock.
+.gg/references/world/

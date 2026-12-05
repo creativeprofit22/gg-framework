@@ -1,0 +1,110 @@
+{
+  "version": 2,
+  "reference": {
+    "width": 2048,
+    "height": 1152
+  },
+  "viewport": {
+    "width": 1280,
+    "height": 720
+  },
+  "regions": [
+    {
+      "id": "new-lever",
+      "note": "CLOCKBAKE-5: sheet 08 brass ball of the New lever (workspace-v2.regions.json new-lever). Against the knob of the uimaxxxing clockwork gallery's clk-new-lever (47 x 44 button at 730,262): knob centre (762.7, 268.4) r 5.9 CSS px from the bake's measured knob (159, 40.5) r 37.5 sheet px, inner 9 x 9 box. Small region: read its change as a direction. WORLDGATE-4 (2026-12-04): reference widened to the whole component (was 1110,55,22,20); target was rect 758,264,9,9, now the whole component's selector.",
+      "reference": {
+        "x": 1066,
+        "y": 45,
+        "width": 80,
+        "height": 76
+      },
+      "target": {
+        "selector": ".parts .clk-new-lever"
+      },
+      "source": "new-lever",
+      "diverge": "Owner exception 2026-12-03 (CLOCKBAKE-5, style-pack rule exceptions): part sheet 10 draws the New lever with a small ball, a long arm and a gunmetal pivot collar; sheet 08 draws a large bright ball on a short arm over a 'New' plate. Scored, not judged."
+    },
+    {
+      "id": "title-plate",
+      "note": "CLOCKBAKE-5: sheet 08 gunmetal face of the session-title plate above its engraved strokes (workspace-v2.regions.json title-plate). Against the face above the live title on the gallery's long clk-name-plate (273 x 30 at 150,428): the inner face from the top rim (4 px) to the cap height, x 175-395. WORLDGATE-4 (2026-12-04): reference widened to the whole component (was 650,84,220,9); target was rect 175,432,220,5, now the whole component's selector.",
+      "reference": {
+        "x": 593,
+        "y": 79,
+        "width": 345,
+        "height": 50
+      },
+      "target": {
+        "selector": ".plates .clk-name-plate:nth-child(2)"
+      },
+      "source": "name-plate",
+      "diverge": "Owner exception 2026-12-03 (CLOCKBAKE-5, style-pack rule exceptions): part sheet 10 draws the session-title plate in brushed brass for dark ink; sheet 08 draws a gunmetal face with cream strokes in a brass rim. Scored, not judged."
+    }
+  ],
+  "parts": [
+    {
+      "id": "new-lever",
+      "region": "new-lever",
+      "kind": "emblem",
+      "reference": {
+        "x": 1066,
+        "y": 45,
+        "width": 80,
+        "height": 76
+      },
+      "target": {
+        "selector": ".parts .clk-new-lever"
+      },
+      "accents": [
+        "#c9953f"
+      ],
+      "note": "Sheet 08 New lever without its 'New' plate: ball x 1101-1144, y 46-89, the arm down to the pivot collar (to y 120), read at 4x on a 10 px grid (2026-12-03). Accent is the locked palette brass.",
+      "diverge": "Owner exception 2026-12-03 (CLOCKBAKE-5, style-pack rule exceptions): part sheet 10 draws the New lever with a small ball, a long arm and a gunmetal pivot collar; sheet 08 draws a large bright ball on a short arm over a 'New' plate. Scored, not judged."
+    },
+    {
+      "id": "name-plate",
+      "region": "title-plate",
+      "kind": "ornament",
+      "reference": {
+        "x": 593,
+        "y": 79,
+        "width": 345,
+        "height": 50
+      },
+      "target": {
+        "selector": ".plates .clk-name-plate:nth-child(2)"
+      },
+      "accents": [
+        "#c9953f"
+      ],
+      "note": "Sheet 08 session-title plate (brief: title-plate 594,80,338,48), its bounds read from luma profiles: brass rim x 593-937, y 80-127, screws at x 608 and 918. Accent is the locked palette brass of its rim and screws.",
+      "diverge": "Owner exception 2026-12-03 (CLOCKBAKE-5, style-pack rule exceptions): part sheet 10 draws the session-title plate in brushed brass for dark ink; sheet 08 draws a gunmetal face with cream strokes in a brass rim. Scored, not judged."
+    }
+  ],
+  "bakedText": [
+    {
+      "id": "name-plate-face",
+      "face": {
+        "x": 625,
+        "y": 83,
+        "width": 280,
+        "height": 42
+      },
+      "text": {
+        "x": 642,
+        "y": 101,
+        "width": 241,
+        "height": 7
+      },
+      "target": {
+        "selector": ".plates .clk-name-plate:nth-child(2)",
+        "inset": {
+          "top": 4,
+          "right": 16,
+          "bottom": 4,
+          "left": 16
+        }
+      },
+      "note": "Sheet 08 plate face between the screws (column 700 luma: dark groove y 82, face 83-124, bright rim 125); its cream strokes x 644-880, y 103-105 (luma over 170). The gallery's face is the plate less its 16 px ends and 4 px rims."
+    }
+  ]
+}

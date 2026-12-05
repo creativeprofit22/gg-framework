@@ -1,5 +1,7 @@
-import { theme } from "./theme";
+import type { ReactNode } from "react";
 import { Modal } from "./Modal";
+import { ModalDismissButton } from "./modal-embed";
+import { FormActions, Pill, SetNote } from "./settings-ui";
 
 interface Props {
   title: string;
@@ -7,6 +9,8 @@ interface Props {
   confirmLabel?: string;
   cancelLabel?: string;
   busy?: boolean;
+  content?: ReactNode;
+  className?: string;
   onConfirm: () => void;
   onClose: () => void;
 }
@@ -22,21 +26,23 @@ export function ConfirmModal({
   confirmLabel = "Confirm",
   cancelLabel = "Cancel",
   busy = false,
+  content,
+  className,
   onConfirm,
   onClose,
 }: Props): React.ReactElement {
   return (
-    <Modal title={title} onClose={onClose}>
-      <div className="modal-hint" style={{ color: theme.textSecondary }}>
-        {message}
-      </div>
-      <div className="modal-actions">
-        <button className="modal-btn" onClick={onClose}>
-          {cancelLabel}
-        </button>
-        <button className="modal-btn primary" disabled={busy} onClick={onConfirm}>
-          {busy ? "\u2026" : confirmLabel}
-        </button>
+    <Modal title={title} onClose={onClose} className={className}>
+      {/* A plain block in light; the ledger page in the dark theme (Clockwork.css). */}
+      <div className="confirm-drawer-page clk-paper">
+        <SetNote>{message}</SetNote>
+        {content}
+        <FormActions>
+          <ModalDismissButton onClick={onClose}>{cancelLabel}</ModalDismissButton>
+          <Pill primary disabled={busy} onClick={onConfirm}>
+            {busy ? "\u2026" : confirmLabel}
+          </Pill>
+        </FormActions>
       </div>
     </Modal>
   );

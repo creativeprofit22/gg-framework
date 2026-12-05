@@ -1,7 +1,8 @@
 import { useEffect, useRef, useState } from "react";
 
 // Per-app UI zoom. Cmd/Ctrl + "+" / "-" scales the whole webview text up/down
-// in 5% steps; Cmd/Ctrl + "0" resets to 100%. A centered overlay flashes the
+// in 5% steps; Cmd/Ctrl + "0" resets to the screen's default (100%, or a little
+// larger on big monitors, see screenZoom). A centered overlay flashes the
 // current level on each change, then fades out.
 //
 // Cmd is used on macOS, Ctrl on Windows/Linux (we accept either modifier).
@@ -15,7 +16,14 @@ import { useEffect, useRef, useState } from "react";
 // one window persists and new windows inherit it. A `storage` listener also
 // live-syncs the change into already-open windows.
 
-const STORAGE_KEY = "gg-app:zoom";
+// Only a level the user picked is saved. The old key was rewritten with 1 on
+// every launch, so there a 1 means "never picked" and only other levels carry over.
+const STORAGE_KEY = "gg-app:zoom-choice";
+const LEGACY_KEY = "gg-app:zoom";
+// Screens this wide (in CSS px, so after Windows scaling) render the app's
+// sizes physically small: 2560x1440 at 100% scaling starts at 115%.
+const BIG_SCREEN_WIDTH = 2400;
+const BIG_SCREEN_ZOOM = 1.15;
 const STEP = 0.05; // 5% increments
 const MIN = 0.5; // 50%
 const MAX = 2.0; // 200%
@@ -25,9 +33,26 @@ function clamp(z: number): number {
   return Math.min(MAX, Math.max(MIN, Math.round(z / STEP) * STEP));
 }
 
-function loadZoom(): number {
-  const raw = Number(localStorage.getItem(STORAGE_KEY));
-  return Number.isFinite(raw) && raw > 0 ? clamp(raw) : 1;
+export function screenZoom(screenWidth: number): number {
+  return screenWidth >= BIG_SCREEN_WIDTH ? BIG_SCREEN_ZOOM : 1;
+}
+
+function defaultZoom(): number {
+  return screenZoom(window.screen?.width ?? 0);
+}
+
+function savedZoom(key: string): number | null {
+  const raw = localStorage.getItem(key);
+  if (raw == null) return null;
+  const z = Number(raw);
+  return Number.isFinite(z) && z > 0 ? clamp(z) : null;
+}
+
+export function loadZoom(): number {
+  const choice = savedZoom(STORAGE_KEY);
+  if (choice != null) return choice;
+  const legacy = savedZoom(LEGACY_KEY);
+  return legacy != null && legacy !== 1 ? legacy : defaultZoom();
 }
 
 function applyZoom(z: number): void {
@@ -41,18 +66,15 @@ export function ZoomController(): React.ReactElement | null {
   const [flash, setFlash] = useState<number | null>(null);
   const hideTimer = useRef<ReturnType<typeof setTimeout> | null>(null);
 
-  // Apply + persist whenever the level changes.
   useEffect(() => {
     applyZoom(zoom);
-    localStorage.setItem(STORAGE_KEY, String(zoom));
   }, [zoom]);
 
   // Keep other open windows in sync when one of them changes the shared level.
   useEffect(() => {
     const onStorage = (e: StorageEvent): void => {
-      if (e.key !== STORAGE_KEY || e.newValue == null) return;
-      const next = clamp(Number(e.newValue));
-      if (Number.isFinite(next)) setZoom(next);
+      if (e.key !== STORAGE_KEY) return;
+      setZoom(loadZoom());
     };
     window.addEventListener("storage", onStorage);
     return () => window.removeEventListener("storage", onStorage);
@@ -66,9 +88,12 @@ export function ZoomController(): React.ReactElement | null {
       let next: number;
       if (k === "=" || k === "+") next = clamp(zoom + STEP);
       else if (k === "-" || k === "_") next = clamp(zoom - STEP);
-      else if (k === "0") next = 1;
+      else if (k === "0") next = defaultZoom();
       else return;
       e.preventDefault();
+      if (k === "0") localStorage.removeItem(STORAGE_KEY);
+      else localStorage.setItem(STORAGE_KEY, String(next));
+      localStorage.removeItem(LEGACY_KEY);
       setZoom(next);
       setFlash((n) => (n ?? 0) + 1);
     };

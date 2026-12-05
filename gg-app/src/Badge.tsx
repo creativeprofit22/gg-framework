@@ -1,40 +1,24 @@
-import { theme } from "./theme";
-
 /**
- * Small pill badge with a consistent shape/size across the app. Defaults to a
- * neutral surface pill (Resend scarcity: color is reserved as a data signal).
- * Pass an explicit `color` to tint the background/border/text — used for source
- * badges where the hue *is* the indicator.
+ * Small badge with a consistent shape across the app: a well with neutral
+ * words. No coloured dot: the words say the state.
  */
 export function Badge({
   children,
-  color,
+  title,
+  className,
+  tone,
 }: {
   children: React.ReactNode;
-  color?: string;
+  /** Extra class, for callers that style or find a particular badge. */
+  className?: string;
+  /** Native tooltip, for badges worth spelling out. */
+  title?: string;
+  /** How bad it is: the words take the app's one hue when it breaks, half of it when risky. */
+  tone?: "breaks" | "risky" | "tidy";
 }): React.ReactElement {
-  const style = color
-    ? { color, backgroundColor: `${color}22`, borderColor: `${color}55` }
-    : {
-        color: theme.textSecondary,
-        backgroundColor: theme.surface1,
-        borderColor: theme.border,
-      };
   return (
-    <span className="badge" style={style}>
+    <span className={className ? `badge ${className}` : "badge"} title={title} data-tone={tone}>
       {children}
     </span>
   );
-}
-
-/** Project source → display label + accent color. One home so badges stay consistent. */
-const SOURCE_STYLES: Record<string, { label: string; color: string }> = {
-  ggcoder: { label: "gg-coder", color: theme.primary }, // blue
-  "claude-code": { label: "Claude Code", color: "#d97757" }, // Anthropic clay
-  codex: { label: "Codex", color: "#aeb6c2" }, // neutral silver
-  ken: { label: "Ken Kai", color: theme.ken }, // orchid/magenta mentor
-};
-
-export function sourceStyle(source: string): { label: string; color: string } {
-  return SOURCE_STYLES[source] ?? { label: source, color: theme.textMuted };
 }

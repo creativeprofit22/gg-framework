@@ -1,0 +1,128 @@
+{
+  "version": 2,
+  "reference": {
+    "width": 2048,
+    "height": 1152
+  },
+  "viewport": {
+    "width": 1280,
+    "height": 720
+  },
+  "regions": [
+    {
+      "id": "case-corner-top-left",
+      "note": "Sheet 08: gear cluster in the case's top-left corner (brass gears, rust-red jewels, amber lamp); mixes surfaces as the reference does. Target rect derived, not drawn: the CLOCKUP-1 re-baked case is cut from this sheet at 2 sheet px per CSS px (80% of the sheet's own 1.6), so the reference rect is halved and anchored to the nearest window edge (sheet outer edges x 2 and 2046, y 2 and 1141), for the case fixture (.gg/eyes/clockup-1/case-fixture.html), where .clk-case fills the 1280x720 viewport. WORLDGATE-4 (2026-12-04): reference widened to the whole component (was 20,20,90,70); target was rect 9,9,45,35, now the whole component's selector.",
+      "reference": {
+        "x": 10,
+        "y": 10,
+        "width": 134,
+        "height": 106
+      },
+      "target": {
+        "selector": ".clk-case"
+      },
+      "source": "case-frame"
+    },
+    {
+      "id": "case-corner-top-right",
+      "note": "Sheet 08: gear cluster in the case's top-right corner, above the layout knob; mixes surfaces as the reference does. Target rect derived, not drawn: the CLOCKUP-1 re-baked case is cut from this sheet at 2 sheet px per CSS px (80% of the sheet's own 1.6), so the reference rect is halved and anchored to the nearest window edge (sheet outer edges x 2 and 2046, y 2 and 1141), for the case fixture (.gg/eyes/clockup-1/case-fixture.html), where .clk-case fills the 1280x720 viewport. WORLDGATE-4 (2026-12-04): reference widened to the whole component (was 1925,18,95,62); target was rect 1219.5,8,47.5,31, now the whole component's selector.",
+      "reference": {
+        "x": 1890,
+        "y": 10,
+        "width": 140,
+        "height": 100
+      },
+      "target": {
+        "selector": ".clk-case"
+      },
+      "source": "case-frame"
+    },
+    {
+      "id": "case-corner-bottom-left",
+      "note": "Sheet 08: gear cluster in the case's bottom-left corner; mixes surfaces as the reference does. Target rect derived, not drawn: the CLOCKUP-1 re-baked case is cut from this sheet at 2 sheet px per CSS px (80% of the sheet's own 1.6), so the reference rect is halved and anchored to the nearest window edge (sheet outer edges x 2 and 2046, y 2 and 1141), for the case fixture (.gg/eyes/clockup-1/case-fixture.html), where .clk-case fills the 1280x720 viewport. WORLDGATE-4 (2026-12-04): reference widened to the whole component (was 15,1020,120,95); target was rect 6.5,659.5,60,47.5, now the whole component's selector.",
+      "reference": {
+        "x": 10,
+        "y": 1010,
+        "width": 140,
+        "height": 130
+      },
+      "target": {
+        "selector": ".clk-case"
+      },
+      "source": "case-frame"
+    },
+    {
+      "id": "case-corner-bottom-right",
+      "note": "Sheet 08: gear cluster in the case's bottom-right corner, right of the send key; mixes surfaces as the reference does. Target rect derived, not drawn: the CLOCKUP-1 re-baked case is cut from this sheet at 2 sheet px per CSS px (80% of the sheet's own 1.6), so the reference rect is halved and anchored to the nearest window edge (sheet outer edges x 2 and 2046, y 2 and 1141), for the case fixture (.gg/eyes/clockup-1/case-fixture.html), where .clk-case fills the 1280x720 viewport. WORLDGATE-4 (2026-12-04): reference widened to the whole component (was 1905,1020,125,95); target was rect 1209.5,659.5,62.5,47.5, now the whole component's selector.",
+      "reference": {
+        "x": 1896,
+        "y": 1010,
+        "width": 134,
+        "height": 130
+      },
+      "target": {
+        "selector": ".clk-case"
+      },
+      "source": "case-frame"
+    },
+    {
+      "id": "case-edge-top",
+      "note": "Sheet 08: brass inlay of the riveted top arm between two rivets. Target rect derived, not drawn: the CLOCKUP-1 re-baked case is cut from this sheet at 2 sheet px per CSS px (80% of the sheet's own 1.6), so the reference rect is halved and anchored to the nearest window edge (sheet outer edges x 2 and 2046, y 2 and 1141), for the case fixture (.gg/eyes/clockup-1/case-fixture.html), where .clk-case fills the 1280x720 viewport. WORLDGATE-4 (2026-12-04): reference widened to the whole component (was 760,21,100,12); target was rect 379,9.5,50,6, now the whole component's selector.",
+      "reference": {
+        "x": 150,
+        "y": 10,
+        "width": 1740,
+        "height": 34
+      },
+      "target": {
+        "selector": ".clk-case"
+      },
+      "source": "case-frame",
+      "diverge": "Owner exception 2026-12-03 (CLOCKUP-1, style-pack decision memory): with the lamplight its colour matches (ΔE 0.034), but the repeating band never lines its rivets and grooves up with this 6px sliver of sheet 08 (SSIM -0.07). Scored, not judged."
+    },
+    {
+      "id": "case-edge-bottom",
+      "note": "Sheet 08: brass inlay of the riveted bottom arm between two rivets. Target rect derived, not drawn: the CLOCKUP-1 re-baked case is cut from this sheet at 2 sheet px per CSS px (80% of the sheet's own 1.6), so the reference rect is halved and anchored to the nearest window edge (sheet outer edges x 2 and 2046, y 2 and 1141), for the case fixture (.gg/eyes/clockup-1/case-fixture.html), where .clk-case fills the 1280x720 viewport. WORLDGATE-4 (2026-12-04): reference widened to the whole component (was 760,1109,100,12); target was rect 379,704,50,6, now the whole component's selector.",
+      "reference": {
+        "x": 150,
+        "y": 1096,
+        "width": 1740,
+        "height": 40
+      },
+      "target": {
+        "selector": ".clk-case"
+      },
+      "source": "case-frame",
+      "diverge": "Owner exception 2026-12-03 (CLOCKUP-1, style-pack decision memory): the looped band repeats to fit the window, so its rivets land elsewhere than in this 6px sliver of sheet 08 (ΔE 0.040, SSIM 0.18). Scored, not judged."
+    },
+    {
+      "id": "case-edge-left",
+      "note": "Sheet 08: brass inlay of the riveted left arm between two rivets. Target rect derived, not drawn: the CLOCKUP-1 re-baked case is cut from this sheet at 2 sheet px per CSS px (80% of the sheet's own 1.6), so the reference rect is halved and anchored to the nearest window edge (sheet outer edges x 2 and 2046, y 2 and 1141), for the case fixture (.gg/eyes/clockup-1/case-fixture.html), where .clk-case fills the 1280x720 viewport. WORLDGATE-4 (2026-12-04): reference widened to the whole component (was 17,510,10,95); target was rect 7.5,254,5,47.5, now the whole component's selector.",
+      "reference": {
+        "x": 10,
+        "y": 120,
+        "width": 34,
+        "height": 890
+      },
+      "target": {
+        "selector": ".clk-case"
+      },
+      "source": "case-frame",
+      "diverge": "Owner exception 2026-12-03 (CLOCKUP-1, style-pack decision memory): the looped band repeats to fit the window, so its rivets land elsewhere than in this 5px sliver of sheet 08 (ΔE 0.013, SSIM 0.27). Scored, not judged."
+    },
+    {
+      "id": "case-edge-right",
+      "note": "Sheet 08: brass inlay of the riveted right arm between two rivets. Target rect derived, not drawn: the CLOCKUP-1 re-baked case is cut from this sheet at 2 sheet px per CSS px (80% of the sheet's own 1.6), so the reference rect is halved and anchored to the nearest window edge (sheet outer edges x 2 and 2046, y 2 and 1141), for the case fixture (.gg/eyes/clockup-1/case-fixture.html), where .clk-case fills the 1280x720 viewport. WORLDGATE-4 (2026-12-04): reference widened to the whole component (was 2019,510,10,95); target was rect 1266.5,254,5,47.5, now the whole component's selector.",
+      "reference": {
+        "x": 2006,
+        "y": 120,
+        "width": 34,
+        "height": 890
+      },
+      "target": {
+        "selector": ".clk-case"
+      },
+      "source": "case-frame"
+    }
+  ]
+}

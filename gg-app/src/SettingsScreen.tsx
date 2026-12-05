@@ -1,0 +1,328 @@
+import { lazy, Suspense, useCallback, useLayoutEffect, useEffect, useState } from "react";
+import { createPortal } from "react-dom";
+import { getVersion } from "@tauri-apps/api/app";
+import { StudioIcon, type StudioIconName } from "./studio-icons";
+import { EmbeddedModal } from "./modal-embed";
+import { SettingsModal } from "./SettingsModal";
+import { LoginScreen } from "./LoginScreen";
+import { RemotePage } from "./RemotePage";
+import { McpPage, type McpPaneClient } from "./McpPage";
+import { SteroidsPage } from "./SteroidsPage";
+import { SettingsReadyProvider, useSettingsPageGate } from "./settings-ready";
+import { waitForReady, getSteroidsStatus, onSteroidsChange, type SteroidsStatus } from "./agent";
+import { PRODUCT_DISPLAY_NAME } from "./brand";
+import { formatVersionLabel } from "./build-info";
+
+// The About page carries the whole changelog, so it loads on demand: it adds
+// nothing to the app's start-up bundle and is only needed once it is opened.
+const AboutPage = lazy(() =>
+  import("./AboutPage").then((module) => ({ default: module.AboutPage })),
+);
+
+export type SettingsTabId = "general" | "providers" | "remote" | "mcp" | "steroids" | "about";
+
+interface Props {
+  onClose: () => void;
+  /** The tab to open on, e.g. AI Providers when Code needs a provider. */
+  initialTab?: SettingsTabId;
+  /** Pane-bound client for the MCP page; there is no primary-pane fallback. */
+  mcpClient: McpPaneClient;
+  /**
+   * Where the pages' list goes: the window's left column when the sidebar is
+   * showing. Without one (a narrow window) it sits above the page.
+   */
+  navSlot?: HTMLElement | null;
+}
+
+interface SettingsTabDef {
+  readonly id: SettingsTabId;
+  readonly label: string;
+  readonly icon: StudioIconName;
+  /** What the page is for, under its title. */
+  readonly sub: string;
+  /** Extra words the search matches. */
+  readonly keywords: string;
+}
+
+/** The pages, in their groups, as in the mockup's Codex layout. */
+const GROUPS: readonly (readonly [string, readonly SettingsTabDef[]])[] = [
+  [
+    "App",
+    [
+      {
+        id: "general",
+        label: "General",
+        icon: "gear",
+        sub: `How ${PRODUCT_DISPLAY_NAME} looks and behaves`,
+        keywords:
+          "appearance theme dark light reading text size spacing sound keep awake project folder disk access window azure openai build",
+      },
+      {
+        id: "remote",
+        label: "Remote",
+        icon: "plane",
+        sub: "Talk to your sessions from Telegram while you're away",
+        keywords: "telegram bot serve phone",
+      },
+    ],
+  ],
+  [
+    "Agent",
+    [
+      {
+        id: "providers",
+        label: "AI Providers",
+        icon: "key",
+        sub: "Sign in to the models your agent can use",
+        keywords: "login api key anthropic openai gemini qwen models local kie image video",
+      },
+      {
+        id: "mcp",
+        label: "MCP",
+        icon: "puzzle",
+        sub: "Extra tools your agent can use",
+        keywords: "servers tools drivah built-in",
+      },
+      {
+        id: "steroids",
+        label: "Steroids",
+        icon: "bolt",
+        sub: "Lets your agent read current code from real repos first. Free and offline",
+        keywords: "code search repos",
+      },
+    ],
+  ],
+  [
+    PRODUCT_DISPLAY_NAME,
+    [
+      {
+        id: "about",
+        label: "About",
+        icon: "info",
+        sub: "Made by Ken Kai",
+        keywords: "version changelog releases credits",
+      },
+    ],
+  ],
+];
+const TABS = GROUPS.flatMap(([, tabs]) => tabs);
+
+/** Pure: the pages a search finds, by name or what's on them. */
+function matchSettingsTabs(query: string): SettingsTabDef[] {
+  const q = query.trim().toLowerCase();
+  if (!q) return [...TABS];
+  return TABS.filter((t) => `${t.label} ${t.keywords} ${t.sub}`.toLowerCase().includes(q));
+}
+
+/** The pages' list: back, the title, search, and the grouped pages. */
+function SettingsNav({
+  tab,
+  onSelect,
+  onBack,
+  alert,
+}: {
+  readonly tab: SettingsTabId;
+  readonly onSelect: (id: SettingsTabId) => void;
+  readonly onBack: () => void;
+  readonly alert: ReadonlySet<SettingsTabId>;
+}): React.ReactElement {
+  const [query, setQuery] = useState("");
+  const [version, setVersion] = useState<string | null>(null);
+  useEffect(() => {
+    let alive = true;
+    void getVersion()
+      .then((v) => alive && setVersion(v))
+      .catch(() => {});
+    return () => {
+      alive = false;
+    };
+  }, []);
+  const found = new Set(matchSettingsTabs(query).map((t) => t.id));
+  return (
+    <nav className="side cs-side" aria-label="Settings">
+      <div className="cs-top">
+        <button type="button" className="ghost" aria-label="Back" title="Back" onClick={onBack}>
+          <StudioIcon name="back" />
+        </button>
+      </div>
+      <div className="side-scroll">
+        <h2 className="cs-title">Settings</h2>
+        <label className="cs-search">
+          <StudioIcon name="search" size={14} />
+          <input
+            type="search"
+            placeholder="Search"
+            aria-label="Search settings"
+            value={query}
+            onChange={(e) => setQuery(e.target.value)}
+            onKeyDown={(e) => {
+              const first = TABS.find((t) => found.has(t.id));
+              if (e.key === "Enter" && first) onSelect(first.id);
+              if (e.key === "Escape" && query) {
+                e.stopPropagation();
+                setQuery("");
+              }
+            }}
+          />
+        </label>
+        <div role="tablist" aria-label="Settings sections" aria-orientation="vertical">
+          {GROUPS.map(([group, tabs]) => {
+            const shown = tabs.filter((t) => found.has(t.id));
+            if (shown.length === 0) return null;
+            return (
+              <div key={group} className="cs-group">
+                <div className="side-label">
+                  <span>{group}</span>
+                </div>
+                {shown.map((t) => (
+                  <button
+                    key={t.id}
+                    type="button"
+                    role="tab"
+                    id={`settings-tab-${t.id}`}
+                    aria-selected={t.id === tab}
+                    aria-controls={PANEL_ID}
+                    tabIndex={t.id === tab ? 0 : -1}
+                    className="side-row"
+                    onClick={() => onSelect(t.id)}
+                    onKeyDown={(e) => {
+                      if (e.key !== "ArrowDown" && e.key !== "ArrowUp") return;
+                      e.preventDefault();
+                      const list = TABS.filter((x) => found.has(x.id));
+                      const at = list.findIndex((x) => x.id === t.id);
+                      const next =
+                        list[(at + (e.key === "ArrowDown" ? 1 : list.length - 1)) % list.length];
+                      if (!next) return;
+                      onSelect(next.id);
+                      document.getElementById(`settings-tab-${next.id}`)?.focus();
+                    }}
+                  >
+                    <StudioIcon name={t.icon} />
+                    <span>{t.label}</span>
+                    {alert.has(t.id) && (
+                      <span className="cs-alert" aria-label="needs attention">
+                        ?
+                      </span>
+                    )}
+                  </button>
+                ))}
+              </div>
+            );
+          })}
+          {found.size === 0 && <p className="side-note">Nothing matches.</p>}
+        </div>
+      </div>
+      {version && (
+        <div className="side-foot">
+          <span>{`${PRODUCT_DISPLAY_NAME} ${formatVersionLabel(version)}`}</span>
+        </div>
+      )}
+    </nav>
+  );
+}
+
+const PANEL_ID = "settings-panel";
+
+/** The embedded General panel has nothing to close; Back leaves the screen. */
+function stayOnPage(): void {}
+
+/**
+ * Settings, laid out like Codex's: the pages' list in the window's left
+ * column, and each page a title, a line on what it's for, and sections of
+ * hairline rows built from settings-ui.tsx.
+ */
+export function SettingsScreen({
+  onClose,
+  initialTab = "general",
+  mcpClient,
+  navSlot = null,
+}: Props): React.ReactElement {
+  const [tab, setTab] = useState<SettingsTabId>(initialTab);
+  const [steroids, setSteroids] = useState<SteroidsStatus | null>(null);
+  // The first page rises in like the other screens' rows; later tab switches
+  // crossfade, as in yaatuber's settings.
+  const [switched, setSwitched] = useState(false);
+  // Each page stays hidden until its first load lands (settings-ready.tsx).
+  const gate = useSettingsPageGate(tab);
+  // True once the About chunk has mounted. It then keeps its own hold until its
+  // version is read (see AboutPage), so the screen's hold below covers only the
+  // download.
+  const [aboutMounted, setAboutMounted] = useState(false);
+  const aboutChunkMounted = useCallback(() => setAboutMounted(true), []);
+  const { hold } = gate;
+  useLayoutEffect(() => {
+    if (tab !== "about" || aboutMounted) return;
+    // From opening About until its chunk arrives, so the tab never paints
+    // empty and then fills in.
+    return hold();
+  }, [tab, aboutMounted, hold]);
+
+  useEffect(() => {
+    void waitForReady()
+      .then(() => getSteroidsStatus())
+      .then(setSteroids)
+      .catch(() => {});
+    return onSteroidsChange(setSteroids);
+  }, []);
+
+  const current = TABS.find((t) => t.id === tab) ?? TABS[0];
+  const alert = new Set<SettingsTabId>(
+    steroids !== null && !steroids.connected ? ["steroids"] : [],
+  );
+
+  function selectTab(id: SettingsTabId): void {
+    setSwitched(true);
+    setTab(id);
+  }
+
+  const nav = <SettingsNav tab={tab} onSelect={selectTab} onBack={onClose} alert={alert} />;
+
+  return (
+    <div className={`settings-screen${gate.waiting ? " is-waiting" : ""}`}>
+      {navSlot ? createPortal(nav, navSlot) : <div className="cs-inline-nav">{nav}</div>}
+      <div
+        className="settings-scroll cs-scroll"
+        id={PANEL_ID}
+        role="tabpanel"
+        aria-labelledby={`settings-tab-${tab}`}
+        key={tab}
+      >
+        <div className="cs-col">
+          <div className="cs-head" data-tauri-drag-region>
+            <h1>{current?.label ?? "Settings"}</h1>
+          </div>
+          <p className="cs-sub">{current?.sub}</p>
+          <SettingsReadyProvider hold={gate.hold}>
+            <div className={`settings-page ${switched ? "is-switching" : "is-entering"}`}>
+              {tab === "general" && (
+                // Local Fork: the General panel keeps the fork's explicit Save
+                // folder, reading controls and Azure (see SettingsModal).
+                <EmbeddedModal>
+                  <SettingsModal onClose={stayOnPage} />
+                </EmbeddedModal>
+              )}
+              {tab === "providers" && <LoginScreen />}
+              {tab === "remote" && <RemotePage />}
+              {tab === "mcp" && <McpPage client={mcpClient} />}
+              {tab === "steroids" && <SteroidsPage status={steroids} onStatus={setSteroids} />}
+              {tab === "about" && (
+                <Suspense fallback={null}>
+                  <AboutPage />
+                  <ChunkMounted onMounted={aboutChunkMounted} />
+                </Suspense>
+              )}
+            </div>
+          </SettingsReadyProvider>
+        </div>
+      </div>
+    </div>
+  );
+}
+
+/** Reports that the lazy page rendered just before it has mounted. */
+function ChunkMounted({ onMounted }: { onMounted: () => void }): null {
+  // A lazy sibling suspends the whole boundary until it arrives, so this
+  // effect only ever runs once that page is in.
+  useLayoutEffect(() => onMounted(), [onMounted]);
+  return null;
+}

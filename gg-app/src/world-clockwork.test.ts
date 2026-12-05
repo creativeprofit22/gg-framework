@@ -1,0 +1,117 @@
+import { readFileSync } from "node:fs";
+import { join, relative } from "node:path";
+import { fileURLToPath } from "node:url";
+import { describe, expect, it } from "vitest";
+import { projectFiles as listProjectFiles } from "./test-support/css-blocks";
+
+const SRC = fileURLToPath(new URL(".", import.meta.url));
+const read = (name: string) => readFileSync(join(SRC, name), "utf8");
+
+const projectFiles = () => listProjectFiles(SRC);
+
+describe("clockwork world pack", () => {
+  it("loads the installed pack sheets before App.css", () => {
+    const sheets = [...read("main.tsx").matchAll(/^import\s+"(\.\/[^"]+\.css)";/gm)].map(
+      (m) => m[1],
+    );
+    const core = sheets.indexOf("./world/clockwork/core.css");
+    const tokens = sheets.indexOf("./world/clockwork/tokens.css");
+    expect(core).toBeGreaterThanOrEqual(0);
+    expect(tokens).toBe(core + 1);
+    expect(tokens).toBeLessThan(sheets.indexOf("./App.css"));
+  });
+
+  it("puts the case recipe on the workspace window root", () => {
+    expect(read("WorkspaceStudioChrome.tsx")).toContain('className="workspace-studio clk-case"');
+  });
+
+  it("leaves the pack raster and its custom properties to the pack", () => {
+    for (const file of projectFiles()) {
+      const text = readFileSync(file, "utf8");
+      expect(text, relative(SRC, file)).not.toMatch(/case-frame\.webp/);
+      if (file.endsWith(".css")) expect(text, relative(SRC, file)).not.toMatch(/--clk-/);
+    }
+  });
+
+  it("puts the mahogany and brass tiles on the dialog drawer and the paper on the confirm page only", () => {
+    const tokens = read("world/clockwork/tokens.css");
+    const owners: Record<string, string> = {
+      "clk-mahogany": "Modal.tsx",
+      "clk-brass-plate": "Modal.tsx",
+      "clk-paper": "ConfirmModal.tsx",
+    };
+    const sources = projectFiles().map((file) => [file, readFileSync(file, "utf8")] as const);
+    for (const [recipe, owner] of Object.entries(owners)) {
+      expect(tokens).toContain(`.world-clockwork .${recipe} {`);
+      const users = sources.filter(([, text]) => text.includes(recipe));
+      expect(users.map(([file]) => relative(SRC, file).replace(/\\/g, "/"))).toEqual([owner]);
+    }
+  });
+
+  it("leaves the gunmetal and enamel tiles, the sheet-10 parts and the drawer parts unused until a component adopts them", () => {
+    const tokens = read("world/clockwork/tokens.css");
+    for (const recipe of [
+      "clk-gunmetal-plate",
+      "clk-enamel",
+      "clk-enamel-face",
+      "clk-corner-guard",
+      "clk-new-lever",
+      "clk-name-plate",
+      "clk-regulator",
+      "clk-switch",
+      "clk-clock-face",
+      "clk-clock-hand-minute",
+      "clk-clock-hand-hour",
+      "clk-clock-hub",
+      "clk-index-card",
+      "clk-medal-tray",
+      "clk-drawer-rail",
+      "clk-drawer-page",
+      "clk-close-pull",
+      "clk-cancel-key",
+      "clk-new-session-plate",
+    ]) {
+      expect(tokens).toContain(`.world-clockwork .${recipe} {`);
+      for (const file of projectFiles()) {
+        expect(readFileSync(file, "utf8"), relative(SRC, file)).not.toContain(recipe);
+      }
+    }
+  });
+
+  it("keeps the project's case band equal to the pack's", () => {
+    const band = (text: string, name: string) =>
+      text.match(new RegExp(`${name}:\\s*(\\d+px);`))?.[1];
+    const pack = band(read("world/clockwork/tokens.css"), "--clk-case-band");
+    expect(pack).toBeDefined();
+    expect(band(read("Clockwork.css"), "--cw-case-band")).toBe(pack);
+    expect(band(read("WorkspaceShell.css"), "--ws-case-band")).toBe(pack);
+  });
+
+  it("insets the window for the case in the dark theme only", () => {
+    const css = read("WorkspaceShell.css").replace(/\/\*[\s\S]*?\*\//g, "");
+    const rules = [...css.matchAll(/([^{}]+)\{([^{}]*)\}/g)].filter((m) =>
+      m[2].includes("--ws-case-band"),
+    );
+    expect(rules.length).toBeGreaterThanOrEqual(6);
+    // The slide-out sidebar is pinned to the window edge, so it needs its own inset.
+    expect(rules.some(([, selector]) => /> \.peek-clip\s*$/.test(selector))).toBe(true);
+    expect(rules.some(([, selector]) => /> \.peek-clip\[data-rail\]\s*$/.test(selector))).toBe(
+      true,
+    );
+    for (const [, selector] of rules) {
+      // Split on commas outside :is(...) only.
+      for (const part of selector.split(/,(?![^(]*\))/)) {
+        expect(part.trim()).toMatch(/^\.world-clockwork \.studio-win\.workspace-studio\b/);
+      }
+    }
+  });
+
+  it("lifts the rail's last button clear of the bottom corner plate in the dark theme only", () => {
+    const css = read("WorkspaceShell.css").replace(/\/\*[\s\S]*?\*\//g, "");
+    const rail = [...css.matchAll(/([^{}]+)\{([^{}]*)\}/g)].find(
+      ([, selector]) => selector.trim() === ".world-clockwork .studio-win.workspace-studio .rail",
+    );
+    // The plate climbs about 75px up the side; the rail's own foot is 12px.
+    expect(rail?.[2]).toMatch(/padding-bottom:\s*calc\(var\(--space-6\) \+ 20px\);/);
+  });
+});

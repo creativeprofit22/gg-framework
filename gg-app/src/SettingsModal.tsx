@@ -1,16 +1,18 @@
-import { useEffect, useState } from "react";
+import { useEffect, useId, useState } from "react";
 import { open } from "@tauri-apps/plugin-dialog";
-import { theme } from "./theme";
 import { Modal } from "./Modal";
-import { Badge } from "./Badge";
-import {
-  getSettings,
-  saveSettings,
-  getPermissionsStatus,
-  openPermissionsSettings,
-  type PermissionsStatus,
-} from "./agent";
+import { ModalDismissButton, useModalEmbedState } from "./modal-embed";
+import { getSettings, saveSettings, getPermissionsStatus, type PermissionsStatus } from "./agent";
 import { toast } from "./toast";
+import { formatBuildIdentity } from "./build-info";
+import { AzureConnectionSettings } from "./AzureConnectionSettings";
+import { AppearanceSettings } from "./AppearanceSettings";
+import { EffectsSection, FullDiskAccessRow, PowerSection } from "./GeneralPage";
+import { useSettingsPageReady } from "./settings-ready";
+import { Field, FormActions, Pill, SetActions, SetRow, SetSection, SetWide } from "./settings-ui";
+
+const FOLDER_COPY =
+  "New projects are created inside this folder. Choose Save folder to keep a change.";
 
 interface Props {
   onClose: () => void;
@@ -18,24 +20,65 @@ interface Props {
   onSaved?: (projectsRoot: string) => void;
 }
 
+/**
+ * Settings → General, and the same panel as a dialog (tray, chat view).
+ * Local Fork: the Settings screen shows this panel instead of upstream's
+ * GeneralPage, so the page keeps the fork's explicit Save folder (with inline
+ * confirmation and Retry), the reading controls, Azure and the build identity.
+ */
 export function SettingsModal({ onClose, onSaved }: Props): React.ReactElement {
+  const embedded = useModalEmbedState() === "embed";
+  // Only the project folder is an explicitly saved field; Effects and
+  // Appearance persist themselves the moment they change.
   const [projectsRoot, setProjectsRoot] = useState("");
+  const [savedRoot, setSavedRoot] = useState("");
+  const [loadError, setLoadError] = useState(false);
+  const [saveError, setSaveError] = useState<string | null>(null);
+  const [savedNotice, setSavedNotice] = useState(false);
   const [busy, setBusy] = useState(false);
   const [permissions, setPermissions] = useState<PermissionsStatus | null>(null);
+  const buildIdentity = formatBuildIdentity();
+  const folderHintId = useId();
+  const folderErrorId = useId();
+  const folderPendingId = useId();
+  const folderId = useId();
+  const [settingsRead, setSettingsRead] = useState(false);
+  // On the Settings page, wait for the folder and the Permissions row so the
+  // page doesn't paint without them and then shift.
+  useSettingsPageReady(settingsRead && permissions !== null);
 
   useEffect(() => {
-    // Native (Rust) read — no sidecar wait needed.
+    let active = true;
+    // Native (Rust) read — no sidecar wait needed. `null` means the read failed.
     void getSettings()
       .then((s) => {
-        if (s) setProjectsRoot(s.projectsRoot);
+        if (!active) return;
+        if (s) {
+          // An unconfigured app shows a suggested default that hasn't been saved
+          // yet, so Save folder must stay available to accept it.
+          setSavedRoot(s.configured ? s.projectsRoot : "");
+          // Don't clobber anything typed before the read returned.
+          setProjectsRoot((typed) => typed || s.projectsRoot);
+        } else {
+          setLoadError(true);
+        }
       })
-      .catch(() => {});
+      .catch(() => {
+        if (active) setLoadError(true);
+      })
+      // Settings page: paint once the folder read settles (see settings-ready).
+      .finally(() => {
+        if (active) setSettingsRead(true);
+      });
+    return () => {
+      active = false;
+    };
   }, []);
 
   // The permission is granted OUTSIDE the app (System Settings), so re-check
   // whenever the window regains focus — the common flow is: click "Grant",
   // flip it in System Settings, alt-tab back. Not applicable on platforms with
-  // nothing to grant (Windows/Linux) — the row hides itself in that case.
+  // nothing to grant (Windows/Linux) — the section hides itself in that case.
   useEffect(() => {
     const refresh = (): void => void getPermissionsStatus().then(setPermissions);
     refresh();
@@ -45,72 +88,120 @@ export function SettingsModal({ onClose, onSaved }: Props): React.ReactElement {
 
   async function browse(): Promise<void> {
     const picked = await open({ directory: true, multiple: false, title: "Projects folder" });
-    if (typeof picked === "string") setProjectsRoot(picked);
+    if (typeof picked === "string") editFolder(picked);
   }
 
-  async function save(): Promise<void> {
-    if (!projectsRoot.trim() || busy) return;
+  function editFolder(value: string): void {
+    setProjectsRoot(value);
+    setSaveError(null);
+    setSavedNotice(false);
+  }
+
+  const trimmedRoot = projectsRoot.trim();
+  const folderChanged = trimmedRoot !== "" && trimmedRoot !== savedRoot;
+
+  async function save(fromRetry = false): Promise<void> {
+    if (!folderChanged || busy) return;
     setBusy(true);
+    // The error (and its Retry) stays until the outcome is known, so a retry
+    // does not pull the focused button out from under the user.
+    setSavedNotice(false);
     try {
       // Saved natively in Rust (writes ~/.gg/gg-app.json) — no sidecar round-trip,
       // so this works even while the sidecar is still booting or has crashed.
-      await saveSettings(projectsRoot.trim());
-      onSaved?.(projectsRoot.trim());
-      onClose();
+      await saveSettings(trimmedRoot);
+      // Page and dialog both stay open after saving: re-baseline Save folder
+      // and confirm inline.
+      setSavedRoot(trimmedRoot);
+      setSaveError(null);
+      setSavedNotice(true);
+      onSaved?.(trimmedRoot);
+      // Retry is about to disappear; keep focus in the folder section.
+      if (fromRetry) document.getElementById(folderId)?.focus();
     } catch (e) {
-      toast(`Couldn't save: ${e instanceof Error ? e.message : String(e)}`, "error");
+      // Keep the typed folder so the user can retry or close.
+      const reason = e instanceof Error ? e.message : String(e);
+      setSaveError(`Couldn't save the project folder: ${reason}`);
+      toast(`Couldn't save: ${reason}`, "error");
     } finally {
       setBusy(false);
     }
   }
 
+  const pending = folderChanged && !busy && !saveError;
+  const describedBy = [folderHintId, pending && folderPendingId, saveError && folderErrorId]
+    .filter(Boolean)
+    .join(" ");
+
   return (
-    <Modal title="Settings" onClose={onClose}>
+    <Modal title={embedded ? "General" : "Settings"} onClose={onClose} className="settings-modal">
       {permissions?.applicable && (
-        <>
-          <div className="modal-label" style={{ color: theme.textMuted }}>
-            Permissions
-          </div>
-          <div className="modal-row">
-            <button
-              className="modal-btn"
-              onClick={() => void openPermissionsSettings()}
-              disabled={permissions.granted}
-            >
-              {permissions.granted ? "Permissions granted" : "Grant Permissions…"}
-            </button>
-            <Badge color={permissions.granted ? theme.success : theme.textMuted}>
-              {permissions.granted ? "Granted" : "Not granted"}
-            </Badge>
-          </div>
-        </>
+        <SetSection title="Permissions">
+          <FullDiskAccessRow granted={permissions.granted} />
+        </SetSection>
       )}
-      <div className="modal-label" style={{ color: theme.textMuted }}>
-        Project folder
-      </div>
-      <div className="modal-hint" style={{ color: theme.textDim }}>
-        New projects are created inside this folder.
-      </div>
-      <div className="modal-row">
-        <input
-          className="modal-input"
-          style={{ color: theme.text, background: theme.inputBackground }}
-          value={projectsRoot}
-          placeholder="/Users/you/gg-projects"
-          onChange={(e) => setProjectsRoot(e.target.value)}
-        />
-        <button className="modal-btn" onClick={() => void browse()}>
-          {"Browse\u2026"}
-        </button>
-      </div>
-      <div className="modal-actions">
-        <button className="modal-btn" onClick={onClose}>
-          Cancel
-        </button>
-        <button className="modal-btn primary" disabled={busy} onClick={() => void save()}>
-          {busy ? "Saving\u2026" : "Save"}
-        </button>
-      </div>
+      {/* Local Fork: one theme setting (appearance.ts) plus the reading
+          controls, in place of upstream's Light/Dark/Auto thumbnails. */}
+      <AppearanceSettings />
+      <EffectsSection />
+      <PowerSection />
+      <SetSection title="Files">
+        <SetRow name="Project folder" desc={<span id={folderHintId}>{FOLDER_COPY}</span>} stack>
+          <Pill onClick={() => void browse()}>{"Choose…"}</Pill>
+          {/* Local Fork: an explicit save, beside the field, on the page and
+              in the dialog. */}
+          <Pill primary disabled={busy || !folderChanged} onClick={() => void save()}>
+            {busy ? "Saving…" : "Save folder"}
+          </Pill>
+        </SetRow>
+        <SetWide>
+          <Field
+            id={folderId}
+            wide
+            aria-label="Project folder"
+            aria-describedby={describedBy}
+            aria-invalid={saveError ? true : undefined}
+            value={projectsRoot}
+            placeholder="/Users/you/gg-projects"
+            onChange={(e) => editFolder(e.target.value)}
+          />
+        </SetWide>
+        {pending && (
+          <p id={folderPendingId} className="cs-note">
+            Not saved yet.
+          </p>
+        )}
+        {/* Always mounted so the confirmation is announced when it appears. */}
+        <p role="status" aria-live="polite" className={savedNotice ? "cs-note" : undefined}>
+          {savedNotice ? "Folder saved." : ""}
+        </p>
+        {loadError && (
+          <p className="cs-note">
+            {"Couldn’t read the saved folder. Enter one and choose Save folder."}
+          </p>
+        )}
+        {saveError && (
+          <>
+            <p id={folderErrorId} className="cs-note" data-tone="bad" role="alert">
+              {saveError}
+            </p>
+            <SetActions>
+              <Pill disabled={busy} onClick={() => void save(true)}>
+                {busy ? "Retrying\u2026" : "Retry"}
+              </Pill>
+            </SetActions>
+          </>
+        )}
+      </SetSection>
+      <AzureConnectionSettings />
+      {buildIdentity && <p className="cs-note">{buildIdentity}</p>}
+      {/* The page has Back instead; Close discards an unsaved folder edit,
+          which the "Not saved yet." hint warns about. */}
+      {!embedded && (
+        <FormActions>
+          <ModalDismissButton onClick={onClose}>Close</ModalDismissButton>
+        </FormActions>
+      )}
     </Modal>
   );
 }

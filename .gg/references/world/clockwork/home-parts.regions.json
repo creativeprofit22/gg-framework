@@ -11,7 +11,7 @@
   "regions": [
     {
       "id": "clock-face",
-      "note": "CLOCKBAKE-6: sheet 09 plain smoky enamel of the dial below the Today's focus plate (home-trophy.regions.json clock-face). Mapped by its place in the bezel (935,142,485,478: 0.397 of the radius below the centre, 0.289 of the diameter wide) onto the uimaxxxing clockwork gallery's clk-clock-face (250 x 250 at 50,1581), below the hub and clear of the hands at ten past ten. WORLDGATE-4 (2026-12-04): reference widened to the whole component (was 1110,469,140,16); target was rect 139,1752,72,8, now the whole component's selector.",
+      "note": "CLOCKBAKE-6: sheet 09 plain smoky enamel of the dial below the Today's focus plate (home-trophy.regions.json clock-face). Mapped by its place in the bezel (935,142,485,478: 0.397 of the radius below the centre, 0.289 of the diameter wide) onto the uimaxxxing clockwork gallery's clk-clock-face (250 x 250 at 50,1581), below the hub and clear of the hands at ten past ten. WORLDGATE-4 (2026-12-04): reference widened to the whole component (was 1110,469,140,16); target was rect 139,1752,72,8, now the whole component's selector. CLOCKBAKE-12 (2026-12-05): owner decision \"go with your suggestion\" (5 December 2026): this region's source is clock-face only; the hands and hub are judged by world-match against their own sheet-09 boxes (home-parts.regions.json parts), not stretched over the dial.",
       "reference": {
         "x": 935,
         "y": 142,
@@ -21,12 +21,7 @@
       "target": {
         "selector": ".clock"
       },
-      "source": [
-        "clock-face",
-        "clock-hand-hour",
-        "clock-hand-minute",
-        "clock-hub"
-      ]
+      "source": "clock-face"
     },
     {
       "id": "index-card",
@@ -168,6 +163,23 @@
       ],
       "note": "Sheet 09 trophy tray (brief: tray 1703,907,283,145), its front plate included as drawn. Accent is the locked palette danger, the brief's palette for the felt.",
       "diverge": "Owner exception 2026-12-03 (CLOCKBAKE-6, style-pack rule exceptions): part sheet 10 draws a flat brass dish with a rolled lip round oxblood felt; sheet 09 draws a deep box with a name plate on its front. Scored, not judged."
+    },
+    {
+      "id": "focus-plate",
+      "kind": "ornament",
+      "reference": {
+        "x": 1075,
+        "y": 426,
+        "width": 214,
+        "height": 40
+      },
+      "target": {
+        "selector": ".focus"
+      },
+      "accents": [
+        "#c9953f"
+      ],
+      "note": "CLOCKBAKE-12 (2026-12-05): sheet 09 Today's focus plate (brief: 1075,426,214,40) with its baked text as drawn; part sheet 12 draws it blank and the gallery's plate carries one line of live cream text. Accent is the locked palette brass."
     }
   ],
   "bakedText": [
@@ -210,6 +222,31 @@
         "inset": 12
       },
       "note": "No text sits on the reference felt: the band is a stand-in, the felt's middle, so the check reads the baked felt for any glyph-like repeat. The gallery's face is the wide tray less its 12 px border."
+    },
+    {
+      "id": "focus-plate-face",
+      "face": {
+        "x": 1086,
+        "y": 430,
+        "width": 198,
+        "height": 32
+      },
+      "text": {
+        "x": 1090,
+        "y": 436,
+        "width": 190,
+        "height": 22
+      },
+      "target": {
+        "selector": ".focus",
+        "inset": {
+          "top": 4,
+          "right": 16,
+          "bottom": 4,
+          "left": 16
+        }
+      },
+      "note": "CLOCKBAKE-12 (2026-12-05): sheet 09 plate face round its cream text (text x 1093-1276, y 438-456, measured on luma above 150). The gallery's face is the plate less its 15 px ends and 4 px padding: the content box behind the live text."
     }
   ]
 }

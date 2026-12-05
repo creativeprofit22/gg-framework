@@ -583,9 +583,9 @@
 }
 
 /* Cancel key and New Session plate, 30 px tall, as wide as their labels:
-   a brass rim with an 8 px corner round a blank face (cream on the Cancel
-   key, satin brass on the New Session plate). The label sits on the face
-   in dark ink; pressed, the face darkens under its top rim. */
+   the Cancel key a brass rim with an 8 px corner round a blank cream face,
+   the New Session plate a bevelled satin-brass slab (sheet 12, 0.9.1). The
+   label sits on the face in dark ink; pressed, the face sits lower. */
 .world-clockwork :is(.clk-cancel-key, .clk-new-session-plate) {
   box-sizing: border-box;
   block-size: 30px;

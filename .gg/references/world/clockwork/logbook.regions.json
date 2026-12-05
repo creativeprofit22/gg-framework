@@ -21,7 +21,8 @@
       "target": {
         "selector": ".notes-today-page"
       },
-      "source": "ledger-paper"
+      "source": "ledger-paper",
+      "diverge": "Owner 2026-12-05: \"Bake to the blank-paper regions; record an exception on the 4 whole-page regions\". CLOCKBAKE-9: this whole-page box scores placeholder ink and rules the app sets as live text; the blank paper tile is judged on logbook-tiles.regions.json."
     },
     {
       "id": "roadmap-spread",
@@ -35,7 +36,8 @@
       "target": {
         "selector": ".notes-roadmap"
       },
-      "source": "ledger-paper"
+      "source": "ledger-paper",
+      "diverge": "Owner 2026-12-05: \"Bake to the blank-paper regions; record an exception on the 4 whole-page regions\". CLOCKBAKE-9: this whole-page box scores placeholder ink and rules the app sets as live text; the blank paper tile is judged on logbook-tiles.regions.json."
     },
     {
       "id": "phase-detail",
@@ -49,7 +51,8 @@
       "target": {
         "selector": ".notes-phase-content"
       },
-      "source": "ledger-paper"
+      "source": "ledger-paper",
+      "diverge": "Owner 2026-12-05: \"Bake to the blank-paper regions; record an exception on the 4 whole-page regions\". CLOCKBAKE-9: this whole-page box scores placeholder ink and rules the app sets as live text; the blank paper tile is judged on logbook-tiles.regions.json."
     },
     {
       "id": "archive",
@@ -63,7 +66,8 @@
       "target": {
         "selector": ".notes-phase-archive"
       },
-      "source": "ledger-paper"
+      "source": "ledger-paper",
+      "diverge": "Owner 2026-12-05: \"Bake to the blank-paper regions; record an exception on the 4 whole-page regions\". CLOCKBAKE-9: this whole-page box scores placeholder ink and rules the app sets as live text; the blank paper tile is judged on logbook-tiles.regions.json."
     },
     {
       "id": "cover",

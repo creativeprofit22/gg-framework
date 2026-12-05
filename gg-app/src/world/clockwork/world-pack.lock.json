@@ -2,10 +2,10 @@
   "version": 1,
   "pack": {
     "id": "clockwork",
-    "version": "0.13.0"
+    "version": "0.14.0"
   },
   "source": {
-    "commit": "9a5ae998a2f6bff9ec4496c3db4099e499b71e2b",
+    "commit": "13abb34e67689b220fa79fa1115fd1dd1cfc9c9d",
     "dirty": false
   },
   "light": {
@@ -18,8 +18,8 @@
   "files": [
     {
       "path": "README.md",
-      "sha256": "dace348df170d52cf5959f4b45b35d9bee6cb171e4703a55d3c95768473c05bb",
-      "bytes": 88631,
+      "sha256": "56fca58fea36489992162cf55b7f3fe165152498b1a9eb2f99460b947cc995d8",
+      "bytes": 93762,
       "from": "pack"
     },
     {
@@ -48,26 +48,26 @@
     },
     {
       "path": "clock-face.webp",
-      "sha256": "9b07166d6f454f631504ef4aee589110d6c9963b3da487f8df1239652b86446e",
-      "bytes": 27732,
+      "sha256": "64c604dc4547e427af290d704cd54347b5c1d0fe2b43ad4c7d48d98dc7af2d3f",
+      "bytes": 29498,
       "from": "pack"
     },
     {
       "path": "clock-hand-hour.webp",
-      "sha256": "abbee1615497df399688cc2e27d9487d34c425626a3a362b9e3352f955800100",
-      "bytes": 2778,
+      "sha256": "5c38aa57c928148b411d2aeab01ea9058aec5a9a3a91e31b8c5c2449f20c77f3",
+      "bytes": 1992,
       "from": "pack"
     },
     {
       "path": "clock-hand-minute.webp",
-      "sha256": "97f3a0e3d17dde0eaef76f02d93ca5b60218167b43c60cb72a92c957aeb01538",
-      "bytes": 2778,
+      "sha256": "8570935bf1b2b60e0ea7b3bb79c7125097d331a7a92fd91822fed3c34aa50560",
+      "bytes": 2336,
       "from": "pack"
     },
     {
       "path": "clock-hub.webp",
-      "sha256": "f4b05787bd2583c7b6b5f47f675670e8e1f98c0f3a44d013219dd8ef552bb7dc",
-      "bytes": 2040,
+      "sha256": "6b884deb87344d5afd0949aa87ccebd77045b033ec95e6eea105313f829b3ad0",
+      "bytes": 1994,
       "from": "pack"
     },
     {
@@ -146,6 +146,12 @@
       "path": "filament-lamp.webp",
       "sha256": "d78480e8176de44532e7ac375824d41705417cf34387c556040705ef70b280b9",
       "bytes": 1844,
+      "from": "pack"
+    },
+    {
+      "path": "focus-plate.webp",
+      "sha256": "35865478513388ca359088f4684584bad12e2800f6091b61250dab80db8251c5",
+      "bytes": 2244,
       "from": "pack"
     },
     {
@@ -246,8 +252,8 @@
     },
     {
       "path": "pack.json",
-      "sha256": "f3e7ce3584719ba1fa26f3ae1e4dbd9bb041313cb33ae819a949aae4d4aade86",
-      "bytes": 318705,
+      "sha256": "d3db09cbf4671682f60463f1e3951cd938c9ce0baa5920405017ebb53dcebc6c",
+      "bytes": 321795,
       "from": "pack"
     },
     {
@@ -330,8 +336,8 @@
     },
     {
       "path": "tokens.css",
-      "sha256": "617c228867a307e66815ed970f98da70bb750ccfcf86686740c15ff2d4c8bef3",
-      "bytes": 46448,
+      "sha256": "5be361a1644e111c45d16ec91e03d0c041d4451c774da818b3ed90587106fc4d",
+      "bytes": 47399,
       "from": "pack"
     }
   ]

@@ -50,8 +50,10 @@ describe("clockwork world pack", () => {
     }
   });
 
-  it("leaves the gunmetal, enamel, mahogany, brass plate and paper tiles, the sheet-10 parts, the theme selector stop, the logbook spine and the conversation and ticker parts and the ribbon bookmark unused until a component adopts them", () => {
+  it("leaves the gunmetal, enamel, mahogany, brass plate and paper tiles, the sheet-10 parts, the theme selector stop, the logbook spine and the conversation and ticker parts, the ribbon bookmark and the focus plate unused until a component adopts them", () => {
     const tokens = read("world/clockwork/tokens.css");
+    // Read each project file once: re-reading per recipe ran past the 5 s test limit.
+    const sources = projectFiles().map((file) => [relative(SRC, file), readFileSync(file, "utf8")]);
     for (const recipe of [
       "clk-gunmetal-plate",
       "clk-enamel",
@@ -77,10 +79,11 @@ describe("clockwork world pack", () => {
       "clk-diff-mark",
       "clk-ticker-tape",
       "clk-ribbon-bookmark",
+      "clk-focus-plate",
     ]) {
       expect(tokens).toContain(`.world-clockwork .${recipe} {`);
-      for (const file of projectFiles()) {
-        expect(readFileSync(file, "utf8"), relative(SRC, file)).not.toContain(recipe);
+      for (const [name, text] of sources) {
+        expect(text, name).not.toContain(recipe);
       }
     }
   });

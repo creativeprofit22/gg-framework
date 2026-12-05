@@ -163,6 +163,7 @@
     .clk-clock-hand-minute,
     .clk-clock-hand-hour,
     .clk-clock-hub,
+    .clk-focus-plate,
     .clk-index-card,
     .clk-medal-tray,
     .clk-drawer-rail,
@@ -446,52 +447,75 @@
   outline-offset: 2px;
 }
 
-/* Home clock face (0.8.0), 250 x 250: engine-turned smoky enamel with
-   brass batons in a knurled brass bezel, no hands. The sheet draws it 3.7%
-   taller than wide; the face fills a square box, so it shows round as on
-   the home screen. --clk-clock-arbor-x and -y place the arbor hole (where
-   the hub and both hands' pivots go) in the box. The fallback is the dial
-   and bezel in their sampled colours. */
+/* Home clock face (0.14.0), 250 x 250: engine-turned smoky enamel with
+   brass batons in a knurled brass bezel, no hands, redrawn on part sheet 12
+   as home sheet 09 draws it. The sheet draws it 3.8% taller than wide; the
+   face fills a square box, so it shows round as on the home screen.
+   --clk-clock-arbor-x and -y place the arbor hole (where the hub and both
+   hands' pivots go) in the box. The fallback is the dial and bezel in their
+   sampled colours. */
 .world-clockwork .clk-clock-face {
-  --clk-clock-arbor-x: 50.75%;
-  --clk-clock-arbor-y: 48.99%;
+  --clk-clock-arbor-x: 50.9%;
+  --clk-clock-arbor-y: 49.11%;
   aspect-ratio: 1;
   background:
     url('clock-face.webp') center / 100% 100% no-repeat,
-    radial-gradient(closest-side, #2e170c 84%, #8a5527 84.5% 97%, transparent 97.5%);
+    radial-gradient(closest-side, #30180a 86%, #956438 87% 98%, transparent 98.5%);
 }
 
-/* Clock hands (0.8.0), 98 x 12 (minute) and 70 x 12 (hour): blued-steel
-   blades on a steel pivot ring, drawn pointing to 3 o'clock (rotate by the
-   angle less 90deg). The ring's hole is cut out; its centre is the transform
-   origin, so put that point on the face's arbor and turn the hand live with
-   `rotate`. The fallback is the ring and the blade's middle. */
+/* Clock hands (0.14.0), 98 x 10 (minute) and 70 x 10 (hour): slim
+   blued-steel hands on a pivot disc, each with a ball counterweight near
+   its tip, drawn pointing to 3 o'clock (rotate by the angle less 90deg).
+   The disc's centre is the transform origin: put that point on the face's
+   arbor (translate by minus the origin) and turn the hand live with
+   `rotate`. The fallback is the disc and the blade. */
 .world-clockwork .clk-clock-hand-minute {
-  aspect-ratio: 98 / 12;
-  transform-origin: 5.6% 48.44%;
+  aspect-ratio: 98 / 10;
+  transform-origin: 4.64% 49.87%;
   background:
     url('clock-hand-minute.webp') center / 100% 100% no-repeat,
-    linear-gradient(#2d4059, #2d4059) 17.6% 50% / 65% 8.33% no-repeat,
-    radial-gradient(closest-side, transparent 58%, #565459 60% 96%, transparent 98%) 0.74% 42% /
-      9.85% 80.4% no-repeat;
+    linear-gradient(#314b6b, #314b6b) 34.6% 50% / 74.6% 20% no-repeat,
+    radial-gradient(closest-side, #35547b 96%, transparent 98%) 0.64% 49.4% / 8.1% 79.8% no-repeat;
 }
 
 .world-clockwork .clk-clock-hand-hour {
-  aspect-ratio: 70 / 12;
-  transform-origin: 8.3% 47.58%;
+  aspect-ratio: 70 / 10;
+  transform-origin: 6.06% 49.72%;
   background:
     url('clock-hand-hour.webp') center / 100% 100% no-repeat,
-    linear-gradient(#2a3b53, #2a3b53) 31.1% 50% / 59% 8.33% no-repeat,
-    radial-gradient(closest-side, transparent 58%, #514a49 60% 96%, transparent 98%) 1.47% 36.5% /
-      14.1% 82.1% no-repeat;
+    linear-gradient(#263f62, #263f62) 35.3% 50% / 66% 20% no-repeat,
+    radial-gradient(closest-side, #345174 96%, transparent 98%) 0.86% 48.9% / 10.59% 73.7% no-repeat;
 }
 
-/* Clock hub (0.8.0), 17 x 17: a turned brass cap over the hands' pivots. */
+/* Clock hub (0.14.0), 17 x 17: a turned brass cap with a bright rim over
+   the hands' pivots. */
 .world-clockwork .clk-clock-hub {
   aspect-ratio: 1;
   background:
     url('clock-hub.webp') center / 100% 100% no-repeat,
-    radial-gradient(closest-side, #8b5a2f 94.5%, transparent 95.5%);
+    radial-gradient(closest-side, #7d5224 92.5%, transparent 93.5%);
+}
+
+/* Today's focus plate (0.14.0), 30 px tall and as wide as its text: a
+   blank brass plate with cut corners and a slotted screw at each end,
+   9-slice with a 15 px border, the face between the ends stretched. The
+   focus text stays live, in cream, on the face clear of the screws; the
+   solid fallback is the face colour in the content box. */
+.world-clockwork .clk-focus-plate {
+  box-sizing: border-box;
+  block-size: 30px;
+  padding-block: 4px;
+  padding-inline: 16px;
+  border-style: solid;
+  border-width: 0;
+  border-image-source: url('focus-plate.webp');
+  border-image-slice: 39 fill;
+  border-image-width: 15px;
+  border-image-repeat: stretch;
+  background-color: #7b5227;
+  background-clip: content-box;
+  color: #e9dcc4;
+  line-height: 22px;
 }
 
 /* Index card (0.8.0), about 218 x 136 and any size near it: a blank cream
@@ -1050,7 +1074,14 @@
   }
 
   .world-clockwork
-    :is(.clk-selector, .clk-code-tab, .clk-name-plate, .clk-index-card, .clk-medal-tray) {
+    :is(
+      .clk-selector,
+      .clk-code-tab,
+      .clk-name-plate,
+      .clk-index-card,
+      .clk-medal-tray,
+      .clk-focus-plate
+    ) {
     border-image: none;
     border-width: 1px;
     border-color: CanvasText;
@@ -1190,7 +1221,14 @@
   }
 
   .world-clockwork
-    :is(.clk-selector, .clk-code-tab, .clk-name-plate, .clk-index-card, .clk-medal-tray) {
+    :is(
+      .clk-selector,
+      .clk-code-tab,
+      .clk-name-plate,
+      .clk-index-card,
+      .clk-medal-tray,
+      .clk-focus-plate
+    ) {
     border-image: none;
     border-width: 1px;
     border-color: #000;
@@ -1356,23 +1394,23 @@
 
   .world-clockwork .clk-clock-face {
     background-image:
-      none, radial-gradient(closest-side, #2e170c 84%, #8a5527 84.5% 97%, transparent 97.5%);
+      none, radial-gradient(closest-side, #30180a 86%, #956438 87% 98%, transparent 98.5%);
   }
 
   .world-clockwork .clk-clock-hand-minute {
     background-image:
-      none, linear-gradient(#2d4059, #2d4059),
-      radial-gradient(closest-side, transparent 58%, #565459 60% 96%, transparent 98%);
+      none, linear-gradient(#314b6b, #314b6b),
+      radial-gradient(closest-side, #35547b 96%, transparent 98%);
   }
 
   .world-clockwork .clk-clock-hand-hour {
     background-image:
-      none, linear-gradient(#2a3b53, #2a3b53),
-      radial-gradient(closest-side, transparent 58%, #514a49 60% 96%, transparent 98%);
+      none, linear-gradient(#263f62, #263f62),
+      radial-gradient(closest-side, #345174 96%, transparent 98%);
   }
 
   .world-clockwork .clk-clock-hub {
-    background-image: none, radial-gradient(closest-side, #8b5a2f 94.5%, transparent 95.5%);
+    background-image: none, radial-gradient(closest-side, #7d5224 92.5%, transparent 93.5%);
   }
 
   .world-clockwork
@@ -1384,6 +1422,7 @@
       .clk-name-plate,
       .clk-index-card,
       .clk-medal-tray,
+      .clk-focus-plate,
       .clk-drawer-rail,
       .clk-drawer-page,
       .clk-cancel-key,

@@ -2,10 +2,10 @@
   "version": 1,
   "pack": {
     "id": "clockwork",
-    "version": "0.11.0"
+    "version": "0.12.0"
   },
   "source": {
-    "commit": "9357416fa04b1f7be44ea460937792fdf0f4564d",
+    "commit": "105b95dc788af4cabdcaacaee801d0039c21062f",
     "dirty": false
   },
   "light": {
@@ -18,8 +18,8 @@
   "files": [
     {
       "path": "README.md",
-      "sha256": "926b8194fe299092cdbf2baf38fecf6a7c590444be6180fb37f609f86be4d3a8",
-      "bytes": 74622,
+      "sha256": "a214b9dd89b3d1c5ad529cfb90a645d6825316e6546011c97a9788307296ee2d",
+      "bytes": 81067,
       "from": "pack"
     },
     {
@@ -110,6 +110,18 @@
       "path": "cyan-gem.webp",
       "sha256": "90aa7f1d8b87b14fed001caf1334d1ad122d41c05f3a09df67b5e75c9444ebf3",
       "bytes": 1554,
+      "from": "pack"
+    },
+    {
+      "path": "diff-mark-minus.webp",
+      "sha256": "8aef0fee04ba655825eb81643b8ac17caa58be78f40e4f4094c48f19087c0f7d",
+      "bytes": 342,
+      "from": "pack"
+    },
+    {
+      "path": "diff-mark.webp",
+      "sha256": "25fa2357767eed811ab545731ba9366d2cd83b54858eac3d476021003cdc9f2e",
+      "bytes": 558,
       "from": "pack"
     },
     {
@@ -221,6 +233,12 @@
       "from": "pack"
     },
     {
+      "path": "order-slip-pin.webp",
+      "sha256": "256e866ec79626d73f520abfce2a4d587911ef97f5df309288c5374155c87d3a",
+      "bytes": 882,
+      "from": "pack"
+    },
+    {
       "path": "oxblood-leather.avif",
       "sha256": "516aef4ab1f651910b689f63f7e74d593f95fe786e0d5a4698bcd734fe93a67a",
       "bytes": 2743,
@@ -228,8 +246,8 @@
     },
     {
       "path": "pack.json",
-      "sha256": "521481e2a3a5a8e76f7540bbed4e0954e33a3170bcea3c67f275daa9043d3cc6",
-      "bytes": 287487,
+      "sha256": "383cc2faa88d30cf64975221cd3a16713bd08c8d38d92eff34b89635bf1bed45",
+      "bytes": 316072,
       "from": "pack"
     },
     {
@@ -293,9 +311,21 @@
       "from": "pack"
     },
     {
+      "path": "ticker-stamp.webp",
+      "sha256": "1a927bafbc3a9abd1320b518b40fa0b2898b1539b2440efbe51b6928b37453b9",
+      "bytes": 2698,
+      "from": "pack"
+    },
+    {
+      "path": "ticker-tape.webp",
+      "sha256": "480ec358c7fd35b0414c1d789ad46a102ca511d96c348130483b63530115e8c1",
+      "bytes": 13184,
+      "from": "pack"
+    },
+    {
       "path": "tokens.css",
-      "sha256": "07515eccfb6adaa25368c8a4c7fd940d7b5388a40289b380d39de4576dd4d703",
-      "bytes": 40868,
+      "sha256": "3ed5e90b94cd0b68de9dd035823d4b206acb980125edd9589f1eb6809a83ed4a",
+      "bytes": 45089,
       "from": "pack"
     }
   ]

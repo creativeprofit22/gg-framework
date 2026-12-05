@@ -277,29 +277,26 @@
     },
     {
       "id": "order-slip",
-      "note": "Sheet 08: cream paper of the first order slip right of its strokes. The slip form is planned; .user-msg is today's prompt. WORLDGATE-4 (2026-12-04): reference widened to the whole component (was 1160,185,25,60); source order-slip-pin is not baked yet (planned raster id).",
+      "note": "Sheet 08: cream paper of the first order slip right of its strokes. The slip form is planned; .user-msg is today's prompt. WORLDGATE-4 (2026-12-04): reference widened to the whole component (was 1160,185,25,60); source order-slip-pin is not baked yet (planned raster id). CLOCKBAKE-10 (2026-12-05): order-slip-pin baked from part sheet 12; the whole-component box (668,172,524,84) failed world-fidelity (pin \u0394E 0.236, SSIM -0.02) because the plate is drawn over the whole slip, and sheet 08's own pin fails it too (SSIM 0.23). Owner decision 2026-12-05: \"Narrow each region to one part\" (the pin, 674,176,30,30: \u0394E 0.030, SSIM 0.47); ledger-paper is no longer scored here.",
       "reference": {
-        "x": 668,
-        "y": 172,
-        "width": 524,
-        "height": 84
+        "x": 674,
+        "y": 176,
+        "width": 30,
+        "height": 30
       },
       "target": {
         "selector": ".user-msg"
       },
-      "source": [
-        "ledger-paper",
-        "order-slip-pin"
-      ]
+      "source": "order-slip-pin"
     },
     {
       "id": "stamp-row",
-      "note": "Sheet 08: brass rim of the fourth margin stamp, left of its dark centre. The stamp row is planned (reply actions). Small region: read its change as a direction. WORLDGATE-4 (2026-12-04): reference widened to the whole component (was 595,409,9,14); source ticker-stamp is not baked yet (planned raster id).",
+      "note": "Sheet 08: brass rim of the fourth margin stamp, left of its dark centre. The stamp row is planned (reply actions). Small region: read its change as a direction. WORLDGATE-4 (2026-12-04): reference widened to the whole component (was 595,409,9,14); source ticker-stamp is not baked yet (planned raster id). CLOCKBAKE-10 (2026-12-05): ticker-stamp baked from part sheet 12; the whole-component box (588,244,52,192) failed world-fidelity (\u0394L 0.141, SSIM 0.16) because it holds four stamps and the raster is one, and sheet 08's own fourth stamp fails it too (SSIM 0.15). Owner decision 2026-12-05: \"Narrow each region to one part\" (the second stamp, 589,296,48,46: \u0394E 0.055, SSIM 0.41).",
       "reference": {
-        "x": 588,
-        "y": 244,
-        "width": 52,
-        "height": 192
+        "x": 589,
+        "y": 296,
+        "width": 48,
+        "height": 46
       },
       "target": {
         "selector": ".assistant-msg"
@@ -336,12 +333,12 @@
     },
     {
       "id": "diff-marks",
-      "note": "Sheet 08: green ink of the first plus diff mark. Planned: margin diff marks do not exist in gg-app yet. Small region: read its change as a direction. WORLDGATE-4 (2026-12-04): reference widened to the whole component (was 713,470,4,14); source diff-mark is not baked yet (planned raster id).",
+      "note": "Sheet 08: green ink of the first plus diff mark. Planned: margin diff marks do not exist in gg-app yet. Small region: read its change as a direction. WORLDGATE-4 (2026-12-04): reference widened to the whole component (was 713,470,4,14); source diff-mark is not baked yet (planned raster id). CLOCKBAKE-10 (2026-12-05): diff-mark baked from part sheet 12; the whole-component box (700,464,28,180) failed world-fidelity (\u0394E 0.238, SSIM 0.07) because it holds the whole margin column and the raster is one plus, and sheet 08's own plus fails it too (SSIM 0.13). Owner decision 2026-12-05: \"Narrow each region to one part\" (the first plus, 705,467,21,22: \u0394E 0.043; too small for SSIM windows).",
       "reference": {
-        "x": 700,
-        "y": 464,
-        "width": 28,
-        "height": 180
+        "x": 705,
+        "y": 467,
+        "width": 21,
+        "height": 22
       },
       "target": {
         "selector": ".code-block"
@@ -350,7 +347,7 @@
     },
     {
       "id": "ticker-tape",
-      "note": "Sheet 08: blank cream paper of the ticker tape above its folded stub. The tape form is planned; .livetoolpanel is today's live tool panel. WORLDGATE-4 (2026-12-04): reference widened to the whole component (was 1770,740,150,40); source ticker-tape is not baked yet (planned raster id).",
+      "note": "Sheet 08: blank cream paper of the ticker tape above its folded stub. The tape form is planned; .livetoolpanel is today's live tool panel. WORLDGATE-4 (2026-12-04): reference widened to the whole component (was 1770,740,150,40); source ticker-tape is not baked yet (planned raster id). CLOCKBAKE-10 (2026-12-05): ticker-tape baked from part sheet 12 (9-slice, ruled middle repeating); passes this box (\u0394E 0.084, SSIM 0.255).",
       "reference": {
         "x": 1724,
         "y": 164,

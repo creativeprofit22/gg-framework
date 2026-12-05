@@ -50,7 +50,7 @@ describe("clockwork world pack", () => {
     }
   });
 
-  it("leaves the gunmetal, enamel, mahogany, brass plate and paper tiles, the sheet-10 parts, the theme selector stop and the logbook spine unused until a component adopts them", () => {
+  it("leaves the gunmetal, enamel, mahogany, brass plate and paper tiles, the sheet-10 parts, the theme selector stop, the logbook spine and the conversation and ticker parts unused until a component adopts them", () => {
     const tokens = read("world/clockwork/tokens.css");
     for (const recipe of [
       "clk-gunmetal-plate",
@@ -72,6 +72,10 @@ describe("clockwork world pack", () => {
       "clk-paper",
       "clk-theme-selector-stop",
       "clk-logbook-spine",
+      "clk-order-slip-pin",
+      "clk-ticker-stamp",
+      "clk-diff-mark",
+      "clk-ticker-tape",
     ]) {
       expect(tokens).toContain(`.world-clockwork .${recipe} {`);
       for (const file of projectFiles()) {

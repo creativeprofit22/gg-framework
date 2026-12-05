@@ -171,7 +171,11 @@
     .clk-cancel-key,
     .clk-new-session-plate,
     .clk-theme-selector-stop,
-    .clk-logbook-spine
+    .clk-logbook-spine,
+    .clk-order-slip-pin,
+    .clk-ticker-stamp,
+    .clk-diff-mark,
+    .clk-ticker-tape
   ) {
   --world-bake-azimuth: 0;
 }
@@ -681,6 +685,95 @@
   background-color: #562213;
 }
 
+/* Conversation and ticker parts (0.12.0), cut from part sheet 12 in sheet
+   08's look. The pin, stamp and marks are plates drawn over their whole box;
+   the tape is a 9-slice frame whose ruled middle repeats. */
+
+/* Order-slip pin, 17 px square (the dome fills 15 px): a brass dome pinned
+   through the corner of a prompt's order slip. The solid colour fills a
+   disc inside the dome (the content box, rounded). */
+.world-clockwork .clk-order-slip-pin {
+  box-sizing: border-box;
+  aspect-ratio: 1;
+  padding: 1.5px;
+  border-radius: 50%;
+  background:
+    url('order-slip-pin.webp') center / 100% 100% no-repeat border-box,
+    content-box #a27135;
+}
+
+/* Ticker stamp, 31 x 32 (about 30 px round): a blank satin-brass face in a
+   raised rim. A glyph or short label sits centred on the face in dark ink;
+   the focus ring sits on the host, outside the rim. */
+.world-clockwork .clk-ticker-stamp {
+  box-sizing: border-box;
+  display: inline-grid;
+  place-items: center;
+  aspect-ratio: 31 / 32;
+  padding: 1px;
+  border: 0;
+  border-radius: 50%;
+  background:
+    url('ticker-stamp.webp') center / 100% 100% no-repeat border-box,
+    content-box #b67938;
+  color: #140d0a;
+}
+
+.world-clockwork .clk-ticker-stamp:focus-visible {
+  outline: 2px solid #e8a13c;
+  outline-offset: 2px;
+}
+
+/* Diff marks down a code plate's margin: the green plus, 12 px square
+   (about 11 px of ink), and with clk-diff-mark-minus the red minus bar,
+   13 x 4. Under each, its ink colour clipped to the mark's shape. */
+.world-clockwork .clk-diff-mark {
+  aspect-ratio: 1;
+  clip-path: polygon(
+    38.9% 6.9%,
+    61.1% 6.9%,
+    61.1% 40.3%,
+    93.1% 40.3%,
+    93.1% 61.1%,
+    61.1% 61.1%,
+    61.1% 94.4%,
+    38.9% 94.4%,
+    38.9% 61.1%,
+    6.9% 61.1%,
+    6.9% 40.3%,
+    38.9% 40.3%
+  );
+  background: url('diff-mark.webp') center / 100% 100% no-repeat #85a063;
+}
+
+.world-clockwork .clk-diff-mark.clk-diff-mark-minus {
+  aspect-ratio: 13 / 4;
+  clip-path: inset(13% 2.7% 13% 3.3% round 1px);
+  background-image: url('diff-mark-minus.webp');
+  background-color: #a33a23;
+}
+
+/* Ticker tape, 116 px wide and any height from 113 px: ruled cream paper
+   with a deckled edge under a screwed brass cap (top 41 px, the cap 19),
+   ending on a brass foot plate (bottom 72 px). The two halves are the left
+   and right borders, so the ruled middle repeats whole (round, a rule about
+   every 20 px). Tool lines sit on the paper in dark ink. */
+.world-clockwork .clk-ticker-tape {
+  box-sizing: border-box;
+  inline-size: 116px;
+  min-block-size: 113px;
+  padding: 41px 14px 72px;
+  border-style: solid;
+  border-width: 0;
+  border-image-source: url('ticker-tape.webp');
+  border-image-slice: 86 121 151 121 fill;
+  border-image-width: 41px 58px 72px 58px;
+  border-image-repeat: round;
+  background-color: #e7c19c;
+  background-clip: content-box;
+  color: #140d0a;
+}
+
 /* Surface tiles (0.3.0 to 0.5.0): baked seamless tiles from the materials sheet,
    relit under the pack light (azimuth 0), so each declares
    --world-bake-azimuth: 0. They repeat at their own size (exempt from the
@@ -837,9 +930,28 @@
     background: none;
   }
 
-  .world-clockwork .clk-logbook-spine {
+  .world-clockwork :is(.clk-logbook-spine, .clk-order-slip-pin) {
     border-image: none;
     background: none;
+  }
+
+  /* Diff marks keep their shape (the clip) in CanvasText. */
+  .world-clockwork :is(.clk-diff-mark, .clk-diff-mark.clk-diff-mark-minus) {
+    background: CanvasText;
+  }
+
+  .world-clockwork .clk-ticker-stamp {
+    background: ButtonFace;
+    outline: 1px solid ButtonText;
+    color: ButtonText;
+  }
+
+  .world-clockwork .clk-ticker-tape {
+    border-image: none;
+    border-width: 1px;
+    border-color: CanvasText;
+    background: Canvas;
+    color: CanvasText;
   }
 
   /* The clock keeps its hands: a CanvasText taper on a Canvas dial. */
@@ -972,9 +1084,29 @@
    their text, a selected stop is set in bold, and every tile prints white
    with black text. */
 @media print {
-  .world-clockwork .clk-logbook-spine {
+  .world-clockwork
+    :is(
+      .clk-logbook-spine,
+      .clk-order-slip-pin,
+      .clk-diff-mark,
+      .clk-diff-mark.clk-diff-mark-minus
+    ) {
     border-image: none;
     background: none;
+  }
+
+  .world-clockwork .clk-ticker-stamp {
+    background: none;
+    outline: 1px solid #000;
+    color: #000;
+  }
+
+  .world-clockwork .clk-ticker-tape {
+    border-image: none;
+    border-width: 1px;
+    border-color: #000;
+    background: none;
+    color: #000;
   }
 
   .world-clockwork
@@ -1130,6 +1262,19 @@
     border-image: none;
   }
 
+  .world-clockwork :is(.clk-order-slip-pin, .clk-ticker-stamp) {
+    background-image: none;
+  }
+
+  .world-clockwork :is(.clk-diff-mark, .clk-diff-mark.clk-diff-mark-minus) {
+    background-image: none;
+  }
+
+  .world-clockwork .clk-ticker-tape {
+    border-image: none;
+    background-clip: border-box;
+  }
+
   .world-clockwork .clk-corner-guard {
     background-image: none, radial-gradient(94% 91% at 100% 0, transparent 99.5%, #985f2c 100%);
   }
@@ -1239,6 +1384,10 @@
       .clk-new-session-plate,
       .clk-theme-selector-stop,
       .clk-logbook-spine,
+      .clk-order-slip-pin,
+      .clk-ticker-stamp,
+      .clk-diff-mark,
+      .clk-ticker-tape,
       .clk-drawer-rail,
       .clk-drawer-page,
       .clk-paper,

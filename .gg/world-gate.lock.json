@@ -75,6 +75,11 @@
       "sha256": "5b60f3eeb99a8527f85e7fea26298d8e25e9f11aa83194b6bd136f70bc99d51a",
       "bytes": 6852,
       "recorded": "2026-12-05"
+    },
+    ".gg/references/world/clockwork/manual-drawers.regions.json": {
+      "sha256": "104896578ef92b1a23c03c32232892b94fe8ce586f4ba291f3f00c3d8df5b807",
+      "bytes": 2923,
+      "recorded": "2026-12-05"
     }
   }
 }

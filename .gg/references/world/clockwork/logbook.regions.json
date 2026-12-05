@@ -85,7 +85,7 @@
     },
     {
       "id": "spine",
-      "note": "Sheet 06 cell 02: the stitched leather spine down the left edge, between the corner pieces. WORLDGATE-4 (2026-12-04): reference widened to the whole component (was 1068,130,40,350); source logbook-spine is not baked yet (planned raster id).",
+      "note": "Sheet 06 cell 02: the stitched leather spine down the left edge, between the corner pieces. WORLDGATE-4 (2026-12-04): reference widened to the whole component (was 1068,130,40,350); source logbook-spine was baked in CLOCKBAKE-9 (pack 0.11.0, 2026-12-05) from part sheet 12, clockwork-parts-3.png, rect 1398,788,116×315; the app still paints the spine with CSS gradients until CLOCKUP-3 adopts clk-logbook-spine.",
       "reference": {
         "x": 1056,
         "y": 80,

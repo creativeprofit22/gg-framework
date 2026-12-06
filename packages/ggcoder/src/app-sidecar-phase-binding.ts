@@ -975,25 +975,62 @@ async function executePhaseLease(
       planId: phase.execution?.plan?.planId ?? null,
     },
   };
-  const outcome = predecessorProof
+  let outcome = predecessorProof
     ? await options.leaseRepository.reconcileTakeover(input, predecessorProof)
     : await options.leaseRepository.execute(input);
-  if (
-    (outcome.status === "acquired" || outcome.status === "duplicate") &&
-    (request.action === "acquire" || request.action === "takeover") &&
-    outcome.lease &&
-    publicHolderMatches(outcome.lease.holder, input.holder)
-  ) {
+  const selfHeldLease = selfHeldTakeoverLease(outcome, request, input.holder);
+  if (selfHeldLease && !notesLinksPointAt(phase, state)) {
+    // The holder already owns the lease, so a confirmed takeover only repairs the Notes links.
     const synchronized = await synchronizeLeaseSessionInNotes(
       options,
       state,
       loaded.snapshot,
       phase,
       request,
-      outcome.lease,
+      selfHeldLease,
       input.holder,
     );
-    outcome.roadmapRevision = synchronized.revision;
+    outcome = {
+      status: "acquired",
+      roadmapRevision: synchronized.revision,
+      leaseRevision: "leaseRevision" in outcome ? outcome.leaseRevision : 0,
+      phaseId: phase.id,
+      lease: selfHeldLease,
+    };
+  } else if (
+    (outcome.status === "acquired" || outcome.status === "duplicate") &&
+    (request.action === "acquire" || request.action === "takeover") &&
+    outcome.lease &&
+    publicHolderMatches(outcome.lease.holder, input.holder)
+  ) {
+    const grantedLease = outcome.lease;
+    try {
+      const synchronized = await synchronizeLeaseSessionInNotes(
+        options,
+        state,
+        loaded.snapshot,
+        phase,
+        request,
+        grantedLease,
+        input.holder,
+      );
+      outcome.roadmapRevision = synchronized.revision;
+    } catch (error) {
+      // Never leave a lease granted whose Notes hand-off failed; nothing could renew it.
+      await options.leaseRepository.execute({
+        ...input,
+        runState: "idle",
+        request: {
+          ...request,
+          action: "release",
+          operationId: `${request.operationId}:handoff-cleanup`,
+          lease: { leaseId: grantedLease.leaseId, fence: grantedLease.fence },
+          confirmTakeover: false,
+          takeoverReason: null,
+        },
+      });
+      throw error;
+    }
   }
   if (
     (outcome.status === "acquired" ||
@@ -1018,7 +1055,16 @@ async function executePhaseLease(
       if (isNotesPhaseDeleted(latestPhase)) return { status: "phase-not-found" };
       if (latestPhase.archivedAt !== null) return { status: "phase-archived" };
       if (latestPhase.status === "done") return { status: "phase-terminal" };
-      return { status: "plan-mismatch" };
+      if (outcome.lease.planId !== (latestPhase.execution?.plan?.planId ?? null)) {
+        return { status: "plan-mismatch" };
+      }
+      // The lease is held but Notes links the phase elsewhere; a takeover repairs that.
+      return {
+        status: "phase-lease-lost",
+        roadmapRevision: latest.snapshot.revision,
+        leaseRevision: outcome.leaseRevision,
+        currentLease: outcome.lease,
+      };
     }
   } else if (
     outcome.status === "released" ||
@@ -1027,6 +1073,36 @@ async function executePhaseLease(
     await clearSessionContext(session, "cleared");
   }
   return outcome;
+}
+
+function selfHeldTakeoverLease(
+  outcome: PhaseLeaseOutcome,
+  request: PhaseLeaseRequestV2,
+  holder: RoadmapPhaseLeaseHolderV1,
+): PhaseLeaseV1 | null {
+  if (
+    request.action !== "takeover" ||
+    !request.confirmTakeover ||
+    outcome.status !== "phase-lease-held" ||
+    !outcome.currentLease ||
+    !publicHolderMatches(outcome.currentLease.holder, holder) ||
+    request.lease?.leaseId !== outcome.currentLease.leaseId ||
+    request.lease.fence !== outcome.currentLease.fence
+  ) {
+    return null;
+  }
+  return outcome.currentLease;
+}
+
+function notesLinksPointAt(
+  phase: ProjectNotesSnapshot["document"]["phases"][number],
+  state: ReturnType<PhaseBindingSession["getState"]>,
+): boolean {
+  const link = { sessionId: state.sessionId, sessionPath: state.sessionPath };
+  return (
+    notesSessionLinksEqual(phase.session, link) &&
+    (!phase.execution || notesSessionLinksEqual(phase.execution.lastSession, link))
+  );
 }
 
 async function synchronizeLeaseSessionInNotes(
@@ -1040,11 +1116,16 @@ async function synchronizeLeaseSessionInNotes(
 ): Promise<ProjectNotesSnapshot> {
   const destinationSession = { sessionId: state.sessionId, sessionPath: state.sessionPath };
   let expectedPreviousSession = phase.execution?.lastSession ?? phase.session;
+  let expectedPreviousExecutionSession: NotesSessionLink | null | undefined;
   if (phase.execution && !notesSessionLinksEqual(phase.session, phase.execution.lastSession)) {
     if (notesSessionLinksEqual(phase.session, destinationSession)) {
       expectedPreviousSession = phase.execution.lastSession;
     } else if (notesSessionLinksEqual(phase.execution.lastSession, destinationSession)) {
       expectedPreviousSession = phase.session;
+    } else if (request.action === "takeover" && request.confirmTakeover) {
+      // Only a confirmed takeover may repair split links; both are compare-and-swapped.
+      expectedPreviousSession = phase.session;
+      expectedPreviousExecutionSession = phase.execution.lastSession;
     } else {
       throw new Error("Project Notes phase sessions diverged before lease handoff.");
     }
@@ -1063,6 +1144,9 @@ async function synchronizeLeaseSessionInNotes(
         expectedProjectKey: snapshot.projectKey,
         expectedRevision: snapshot.revision,
         expectedPreviousSession,
+        ...(expectedPreviousExecutionSession === undefined
+          ? {}
+          : { expectedPreviousExecutionSession }),
         operationId: `${request.operationId}:notes-session`,
         destinationSession,
         timestamp: (options.now ?? (() => new Date().toISOString()))(),

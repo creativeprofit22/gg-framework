@@ -195,6 +195,8 @@ export interface ProjectNotesPhaseBindingRequest {
   expectedProjectKey: string;
   expectedRevision: number;
   expectedPreviousSession: NotesSessionLink | null;
+  // Checked against execution.lastSession; defaults to expectedPreviousSession.
+  expectedPreviousExecutionSession?: NotesSessionLink | null;
   operationId: string;
   destinationSession: NotesSessionLink;
   timestamp: string;
@@ -2816,9 +2818,13 @@ export class ProjectNotesRepository {
       const compatibilityCanMove =
         notesSessionLinksEqual(currentPhase.session, request.expectedPreviousSession) ||
         notesSessionLinksEqual(currentPhase.session, request.destinationSession);
+      const expectedExecutionSession =
+        request.expectedPreviousExecutionSession === undefined
+          ? request.expectedPreviousSession
+          : request.expectedPreviousExecutionSession;
       const executionCanMove =
         !currentPhase.execution ||
-        notesSessionLinksEqual(executionSession, request.expectedPreviousSession) ||
+        notesSessionLinksEqual(executionSession, expectedExecutionSession) ||
         notesSessionLinksEqual(executionSession, request.destinationSession);
       if (!compatibilityCanMove || !executionCanMove) {
         return {
@@ -2877,6 +2883,10 @@ export class ProjectNotesRepository {
       cwd,
       phaseId,
       (phase) => {
+        // Keep the execution link with the compatibility link so the two never split.
+        if (phase.execution && notesSessionLinksEqual(phase.execution.lastSession, phase.session)) {
+          phase.execution.lastSession = { ...session };
+        }
         phase.session = { ...session };
       },
       expectedPreviousSession,

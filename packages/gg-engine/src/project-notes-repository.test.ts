@@ -1302,6 +1302,44 @@ describe("ProjectNotesRepository phase binding compare-and-swap", () => {
     });
   });
 
+  it("moves the execution link with the session link instead of splitting them", async () => {
+    const { cwd, repository } = await bindingRepository("link-moves-execution", sessionA, sessionA);
+
+    await expect(
+      repository.updatePhaseSessionLink(cwd, "phase-1", sessionB, sessionA),
+    ).resolves.toMatchObject({
+      status: "ok",
+      phase: { session: sessionB, execution: { lastSession: sessionB } },
+    });
+  });
+
+  it("repairs split links only when both previous links match", async () => {
+    const sessionC = { sessionId: "session-c", sessionPath: "/sessions/c.jsonl" };
+    const { cwd, repository } = await bindingRepository("rebind-split", sessionA, sessionC);
+
+    await expect(repository.bindPhaseToCurrentSession(cwd, request(cwd))).resolves.toMatchObject({
+      status: "stale-previous-session",
+    });
+    await expect(
+      repository.bindPhaseToCurrentSession(
+        cwd,
+        request(cwd, { expectedPreviousExecutionSession: sessionA }),
+      ),
+    ).resolves.toMatchObject({ status: "stale-previous-session" });
+    await expect(
+      repository.bindPhaseToCurrentSession(
+        cwd,
+        request(cwd, { expectedPreviousExecutionSession: sessionC }),
+      ),
+    ).resolves.toMatchObject({ status: "committed", revision: 2 });
+    await expect(repository.load(cwd)).resolves.toMatchObject({
+      status: "ok",
+      snapshot: {
+        document: { phases: [{ session: sessionB, execution: { lastSession: sessionB } }] },
+      },
+    });
+  });
+
   it("serializes duplicate concurrent delivery into one revision", async () => {
     const { cwd, repository } = await bindingRepository("bind-concurrent", null);
     const bind = request(cwd, {

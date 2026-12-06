@@ -1455,3 +1455,188 @@ describe("app sidecar phase binding service", () => {
     expect(reconcile).not.toHaveBeenCalled();
   });
 });
+
+describe("split Notes session links (regression: phase that could never be finished)", () => {
+  const holderFor = (daemonInstanceId: string, session: typeof sessionA, processId = 123) => ({
+    daemonInstanceId,
+    sessionId: session.sessionId,
+    sessionPath: session.sessionPath,
+    processId,
+    processStartToken: `${daemonInstanceId}-start`,
+  });
+
+  async function setupSplit(name: string, session: typeof sessionA, lastSession: typeof sessionA) {
+    const fixture = await setup(name, session);
+    const loaded = await fixture.repository.load(fixture.cwd);
+    if (loaded.status !== "ok") throw new Error("Expected Notes");
+    const document = structuredClone(loaded.snapshot.document);
+    document.phases[0]!.execution = {
+      version: 1,
+      state: "needs-reconciliation",
+      repository: {
+        projectKey: canonicalProjectKey(fixture.cwd),
+        identityHash: "1".repeat(64),
+        rootCommit: "2".repeat(40),
+      },
+      plan: null,
+      evidence: [],
+      pendingCompletion: null,
+      lastSession,
+      migration: { source: "legacy-session", reconciledAt: null },
+    };
+    const saved = await fixture.repository.save(fixture.cwd, 1, document);
+    if (saved.status !== "ok") throw new Error(`Failed split fixture: ${saved.status}`);
+    const leases = new RoadmapPhaseLeaseRepository(fixture.agentDir, {
+      now: () => new Date("2026-12-06T10:00:00.000Z"),
+      processLiveness: async () => "dead",
+    });
+    return { ...fixture, leases };
+  }
+
+  async function seedLease(
+    leases: RoadmapPhaseLeaseRepository,
+    cwd: string,
+    holder: ReturnType<typeof holderFor>,
+    runState: "idle" | "running" = "idle",
+  ) {
+    const outcome = await leases.execute({
+      cwd,
+      request: { ...leaseRequest(cwd, "seed"), expectedRevision: 2 },
+      holder,
+      runState,
+      context: {
+        projectKey: canonicalProjectKey(cwd),
+        roadmapRevision: 2,
+        phaseId: "phase-1",
+        phaseStatus: "in-progress",
+        planId: null,
+      },
+    });
+    if (outcome.status !== "acquired" || !outcome.lease) throw new Error("Expected seeded lease");
+    return outcome.lease;
+  }
+
+  async function expectLinks(
+    repository: ProjectNotesRepository,
+    cwd: string,
+    link: typeof sessionA,
+    lastSession: typeof sessionA,
+  ) {
+    await expect(repository.load(cwd)).resolves.toMatchObject({
+      status: "ok",
+      snapshot: { document: { phases: [{ session: link, execution: { lastSession } }] } },
+    });
+  }
+
+  it("gives the new lease back when an acquire cannot hand off split links", async () => {
+    const { cwd, repository, leases } = await setupSplit("split-acquire", sessionA, sessionC);
+    const service = createAppSidecarPhaseBindingService({
+      repository,
+      leaseRepository: leases,
+      daemonInstanceId: "daemon-live",
+      processId: 456,
+      processStartToken: "daemon-live-start",
+    });
+    const session = new FakeSession(cwd, sessionB);
+
+    await expect(
+      service.lease({ ...leaseRequest(cwd, "split-acquire"), expectedRevision: 2 }, session),
+    ).rejects.toThrow("diverged before lease handoff");
+    await expect(
+      service.lease(
+        { ...leaseRequest(cwd, "split-inspect"), action: "inspect", expectedRevision: 2 },
+        session,
+      ),
+    ).resolves.toMatchObject({ status: "inspected", lease: null });
+    await expectLinks(repository, cwd, sessionA, sessionC);
+  });
+
+  it("repairs both links on a confirmed takeover of a dead holder", async () => {
+    const { cwd, repository, leases } = await setupSplit("split-takeover", sessionA, sessionC);
+    const stale = await seedLease(leases, cwd, holderFor("daemon-old", sessionB));
+    const service = createAppSidecarPhaseBindingService({
+      repository,
+      leaseRepository: leases,
+      daemonInstanceId: "daemon-live",
+      processId: 456,
+      processStartToken: "daemon-live-start",
+    });
+    const session = new FakeSession(cwd, sessionB);
+
+    await expect(
+      service.lease(
+        {
+          ...leaseRequest(cwd, "split-takeover"),
+          action: "takeover",
+          expectedRevision: 2,
+          lease: { leaseId: stale.leaseId, fence: stale.fence },
+          confirmTakeover: true,
+          takeoverReason: "Repair split Notes links",
+        },
+        session,
+      ),
+    ).resolves.toMatchObject({ status: "acquired", roadmapRevision: 3 });
+    await expectLinks(repository, cwd, sessionB, sessionB);
+    expect(session.leaseMarker).toMatchObject({ phaseId: "phase-1", fence: stale.fence + 1 });
+  });
+
+  it("lets the running lease holder repair split links with a confirmed takeover", async () => {
+    const { cwd, repository, leases } = await setupSplit("split-self", sessionA, sessionC);
+    const holder = holderFor("daemon-live", sessionB, 456);
+    const held = await seedLease(leases, cwd, holder, "running");
+    const service = createAppSidecarPhaseBindingService({
+      repository,
+      leaseRepository: leases,
+      daemonInstanceId: holder.daemonInstanceId,
+      processId: holder.processId,
+      processStartToken: holder.processStartToken,
+    });
+    const session = Object.assign(new FakeSession(cwd, sessionB), {
+      getPhaseLeaseRunState: () => "running" as const,
+    });
+
+    await expect(
+      service.lease(
+        {
+          ...leaseRequest(cwd, "split-self"),
+          action: "takeover",
+          expectedRevision: 2,
+          lease: { leaseId: held.leaseId, fence: held.fence },
+          confirmTakeover: true,
+          takeoverReason: "Repair split Notes links",
+        },
+        session,
+      ),
+    ).resolves.toMatchObject({ status: "acquired", lease: { leaseId: held.leaseId } });
+    await expectLinks(repository, cwd, sessionB, sessionB);
+    expect(session.leaseMarker).toMatchObject({ leaseId: held.leaseId, fence: held.fence });
+  });
+
+  it("reports a lost lease, not a plan mismatch, when renew finds Notes linked elsewhere", async () => {
+    const { cwd, repository, leases } = await setupSplit("split-renew", sessionA, sessionA);
+    const holder = holderFor("daemon-live", sessionB, 456);
+    const held = await seedLease(leases, cwd, holder);
+    const service = createAppSidecarPhaseBindingService({
+      repository,
+      leaseRepository: leases,
+      daemonInstanceId: holder.daemonInstanceId,
+      processId: holder.processId,
+      processStartToken: holder.processStartToken,
+    });
+
+    await expect(
+      service.lease(
+        {
+          ...leaseRequest(cwd, "split-renew"),
+          action: "renew",
+          expectedRevision: 2,
+          lease: { leaseId: held.leaseId, fence: held.fence },
+        },
+        new FakeSession(cwd, sessionB),
+      ),
+    ).resolves.toMatchObject({
+      status: "phase-lease-lost",
+      currentLease: { leaseId: held.leaseId },
+    });
+  });
+});

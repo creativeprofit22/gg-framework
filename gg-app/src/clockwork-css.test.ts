@@ -46,6 +46,12 @@ describe("Clockwork.css", () => {
     }
   });
 
+  it("splits selector lists only on top-level commas", () => {
+    expect(
+      selectorsOf(`${DARK} .a :is(textarea, input:not([type="x"], [type="y"]), select), .b`),
+    ).toEqual([`${DARK} .a :is(textarea, input:not([type="x"], [type="y"]), select)`, ".b"]);
+  });
+
   it("keeps top padding on drawers that hide the rail, so Fix all's box clears the band", () => {
     const rule = blocks(css).find(([prelude]) =>
       selectorsOf(prelude).includes(`:where(${DARK}) .modal.fixes-confirm`),

@@ -27,10 +27,21 @@ export function blocks(source: string): Array<[string, string]> {
 }
 
 export function selectorsOf(prelude: string): string[] {
-  return prelude
-    .split(/,(?![^(]*\))/)
-    .map((s) => s.replace(/\s+/g, " ").trim())
-    .filter(Boolean);
+  // Split only on top-level commas, so nested lists like :is(a, b:not(c, d)) stay whole.
+  const parts: string[] = [];
+  let depth = 0;
+  let start = 0;
+  for (let i = 0; i < prelude.length; i++) {
+    const ch = prelude[i];
+    if (ch === "(" || ch === "[") depth++;
+    else if (ch === ")" || ch === "]") depth--;
+    else if (ch === "," && depth === 0) {
+      parts.push(prelude.slice(start, i));
+      start = i + 1;
+    }
+  }
+  parts.push(prelude.slice(start));
+  return parts.map((s) => s.replace(/\s+/g, " ").trim()).filter(Boolean);
 }
 
 /** Every project source file under `src` outside the installed world packs and tests. */

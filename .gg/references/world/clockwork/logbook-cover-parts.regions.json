@@ -11,7 +11,7 @@
   "regions": [
     {
       "id": "cover-border",
-      "note": "CLOCKBAKE-14: sheet 06 cell 02, the stitched oxblood leather band right of the page, from the torn page edge to the cover's outer edge (x 1990-2035) between the clasp and the corner guard: the only stretch where sheet 06 shows the cover band at full depth with its stitch line (x 2003). The frame is drawn into this narrow box as CSS would (both side bands, scaled down) and scored on colour, texture and structure. Measured against the other candidates on 2026-12-05 (13-logbook-parts-dark/_evidence/cover-border-regions.md): the whole book (the locked cover box) and the band below the page fail on structure, because the book's outer band is mostly tabs, spine and paper and the lower band is 15 CSS px tall. Against the uimaxxxing clockwork gallery's cover border (clk-logbook-cover-border) over the leather tile.",
+      "note": "CLOCKBAKE-14: sheet 06 cell 02, the stitched oxblood leather band right of the page, from the torn page edge to the cover's outer edge (x 1990-2035) between the clasp and the corner guard: the only stretch where sheet 06 shows the cover band at full depth with its stitch line (x 2003). The frame is drawn into this narrow box as CSS would (both side bands, scaled down) and scored on colour, texture and structure. Measured against the other candidates on 2026-12-05 (13-logbook-parts-dark/_evidence/cover-border-regions.md): the whole book (the locked cover box) and the band below the page fail on structure, because the book's outer band is mostly tabs, spine and paper and the lower band is 15 CSS px tall. Against the uimaxxxing clockwork gallery's cover border (clk-logbook-cover-border) over the leather tile. CLOCKUP-5, owner decision 2026-12-05: \"Commit the new boxes\" (re-measured on the app, after \"Re-measure the boxes on the app\"). Target is the cover's right band in the app (was the whole cover).",
       "reference": {
         "x": 1990,
         "y": 140,
@@ -19,18 +19,23 @@
         "height": 330
       },
       "target": {
-        "selector": ".logbook-cover.clk-logbook-cover-border"
+        "rect": {
+          "x": 1180,
+          "y": 170,
+          "width": 32,
+          "height": 400
+        }
       },
       "source": "logbook-cover-border"
     },
     {
       "id": "page-deckle",
-      "note": "CLOCKBAKE-14: sheet 06 cell 02, the Roadmap page from the spine to its torn right edge and from under the tabs to its torn foot (bottom deckle y 512-527, right x 1978-2004). The frame's middle is not compared: its 8-12 CSS px band is scored against the page's outer band. Against the gallery's deckled page (clk-logbook-page-deckle) round the paper tile.",
+      "note": "CLOCKBAKE-14: sheet 06 cell 02, the Roadmap page from the spine to its torn right edge and from under the tabs to its torn foot (bottom deckle y 512-527, right x 1978-2004). The frame's middle is not compared: its 8-12 CSS px band is scored against the page's outer band. Against the gallery's deckled page (clk-logbook-page-deckle) round the paper tile. CLOCKUP-5, owner decision 2026-12-05: \"Commit the new boxes\" (re-measured on the app, after \"Re-measure the boxes on the app\"). Reference is sheet 06's Overview page, matching the app's Overview (was the Roadmap page).",
       "reference": {
-        "x": 1118,
-        "y": 118,
-        "width": 876,
-        "height": 410
+        "x": 152,
+        "y": 168,
+        "width": 768,
+        "height": 336
       },
       "target": {
         "selector": ".logbook-cover .clk-logbook-page-deckle"
@@ -79,12 +84,12 @@
         "height": 24
       },
       "target": {
-        "x": 86,
-        "y": 618,
-        "width": 530,
+        "x": 110,
+        "y": 580,
+        "width": 1060,
         "height": 16
       },
-      "note": "CLOCKBAKE-14: the deckled page foot; the torn silhouette must not repeat at a fixed period. Target in the gallery viewport with the logbook section scrolled to the top (init script)."
+      "note": "CLOCKBAKE-14: the deckled page foot; the torn silhouette must not repeat at a fixed period. Target in the gallery viewport with the logbook section scrolled to the top (init script). CLOCKUP-5, owner decision 2026-12-05: \"Commit the new boxes\" (re-measured on the app, after \"Re-measure the boxes on the app\"). Edge measured on the app's page."
     },
     {
       "id": "page-right",
@@ -96,12 +101,12 @@
         "height": 340
       },
       "target": {
-        "x": 603,
-        "y": 424,
+        "x": 1167,
+        "y": 200,
         "width": 13,
-        "height": 200
+        "height": 360
       },
-      "note": "CLOCKBAKE-14: the deckled right edge of the page."
+      "note": "CLOCKBAKE-14: the deckled right edge of the page. CLOCKUP-5, owner decision 2026-12-05: \"Commit the new boxes\" (re-measured on the app, after \"Re-measure the boxes on the app\"). Edge measured on the app's page."
     }
   ]
 }

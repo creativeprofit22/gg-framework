@@ -180,7 +180,13 @@
     .clk-ribbon-bookmark,
     .clk-logbook-cover-border,
     .clk-logbook-page-deckle,
-    .clk-logbook-tab
+    .clk-logbook-tab,
+    .clk-notes-title-frame,
+    .clk-notes-title-strip,
+    .clk-notes-close-ring,
+    .clk-logbook-spine-wide,
+    .clk-notes-progress,
+    .clk-logbook-ribbon
   ) {
   --world-bake-azimuth: 0;
 }
@@ -786,6 +792,132 @@
   outline-offset: 2px;
 }
 
+/* Notes title bar parts (0.16.0), cut from part sheet 14 in sheet 06's
+   look: the steel drawer frame, the title strip, the close ring, a wide
+   spine and the segmented progress track. */
+
+/* Title frame, any size: a 24 px band of brushed grey steel with a large
+   slotted screw in each corner and small ones along every side, repeating
+   round the box; the middle is left empty for whatever the frame holds. */
+.world-clockwork .clk-notes-title-frame {
+  box-sizing: border-box;
+  border: 24px solid transparent;
+  border-image-source: url('notes-title-frame.avif');
+  border-image-slice: 58;
+  border-image-width: 24px;
+  border-image-repeat: round;
+  border-radius: 4px;
+  background-clip: padding-box;
+}
+
+/* Title strip, 48 px tall and any width: a recessed plate of dark brushed
+   steel with a lit lip; the title and progress words sit on it in cream.
+   The face stretches along the strip. */
+.world-clockwork .clk-notes-title-strip {
+  box-sizing: border-box;
+  min-block-size: 48px;
+  border-style: solid;
+  border-width: 0;
+  border-image-source: url('notes-title-strip.webp');
+  border-image-slice: 51 28 51 28 fill;
+  border-image-width: 24px 13px 24px 13px;
+  border-image-repeat: stretch;
+  background-color: #3a3b3a;
+  color: var(--clk-leather-text);
+}
+
+/* Close ring, 36 px: a raised blued-steel x in a satin brass ring. The
+   solid colour fills a disc under it. */
+.world-clockwork .clk-notes-close-ring {
+  --clk-notes-close-ring-fallback: radial-gradient(closest-side, #5a3d22 97%, transparent 97.5%);
+  aspect-ratio: 1;
+  background:
+    url('notes-close-ring.webp') center / 100% 100% no-repeat,
+    var(--clk-notes-close-ring-fallback);
+}
+
+.world-clockwork .clk-notes-close-ring:focus-visible {
+  outline: 2px solid #e8a13c;
+  outline-offset: 2px;
+}
+
+/* Wide logbook spine, 32 px wide and any height: rounded oxblood leather
+   with raised ribs, a line of brass stitches either side of each, and
+   rolled caps. The two halves are the left and right borders, so the middle
+   repeats whole (round, about every 61 px). Under it, the leather colour. */
+.world-clockwork .clk-logbook-spine-wide {
+  box-sizing: border-box;
+  inline-size: 32px;
+  min-block-size: 34px;
+  border-style: solid;
+  border-width: 0;
+  border-image-source: url('logbook-spine-wide.webp');
+  border-image-slice: 38 40 43 40 fill;
+  border-image-width: 15px 16px 17px 16px;
+  border-image-repeat: round;
+  border-radius: 6px;
+  background-color: #4a1c10;
+}
+
+/* Progress track for <progress>, 192 x 18: a brass channel with eight
+   sunken glass windows, dark; the value lights them amber from the left,
+   cut at the exact value (so a window can show partly lit). */
+.world-clockwork .clk-notes-progress {
+  appearance: none;
+  box-sizing: border-box;
+  inline-size: 192px;
+  block-size: 18px;
+  border: 0;
+  border-radius: 9px;
+  background:
+    url('notes-progress.webp') center / 100% 100% no-repeat,
+    #50311a;
+}
+
+.world-clockwork .clk-notes-progress::-webkit-progress-bar {
+  background: transparent;
+}
+
+.world-clockwork .clk-notes-progress::-webkit-progress-value {
+  border-radius: 9px 0 0 9px;
+  background: url('notes-progress-lit.webp') left center / 192px 18px no-repeat;
+}
+
+.world-clockwork .clk-notes-progress::-moz-progress-bar {
+  border-radius: 9px 0 0 9px;
+  background: url('notes-progress-lit.webp') left center / 192px 18px no-repeat;
+}
+
+/* Logbook ribbon bookmark (0.17.0), 26 px wide and any height: coarse-woven
+   dark oxblood with a satin-brass bar near its flat top and a swallowtail
+   foot, cut from part sheet 15 in sheet 06's look (clk-ribbon-bookmark is
+   sheet 08's). Decoration: the chapter carries the state. The two halves
+   are the left and right borders, the top 22 px (flat top, bar and its
+   band) and the swallowtail's 13 px the caps, and four weave rows between
+   repeat whole (round, about every 6 px). Under it, a solid ribbon in the
+   same swallowtail shape, the raster's mean. */
+.world-clockwork .clk-logbook-ribbon {
+  box-sizing: border-box;
+  inline-size: 26px;
+  min-block-size: 36px;
+  border-style: solid;
+  border-width: 0;
+  border-image-source: url('logbook-ribbon.webp');
+  border-image-slice: 54 31 32 31 fill;
+  border-image-width: 22px 13px 13px 13px;
+  border-image-repeat: round;
+  background-color: #521f15;
+  clip-path: polygon(
+    0.66px 0.59px,
+    calc(100% - 0.66px) 0.59px,
+    calc(100% - 0.66px) calc(100% - 0.39px),
+    calc(100% - 2.19px) calc(100% - 0.39px),
+    50% calc(100% - 11.32px),
+    2.31px calc(100% - 0.26px),
+    0.66px calc(100% - 0.26px)
+  );
+}
+
 /* Conversation and ticker parts (0.12.0), cut from part sheet 12 in sheet
    08's look. The pin, stamp and marks are plates drawn over their whole box;
    the tape is a 9-slice frame whose ruled middle repeats. */
@@ -1073,6 +1205,11 @@
     background: Highlight;
   }
 
+  .world-clockwork .clk-logbook-ribbon {
+    border-image: none;
+    background: Highlight;
+  }
+
   .world-clockwork :is(.clk-logbook-cover-border, .clk-logbook-page-deckle) {
     border-image: none;
     border-width: 1px;
@@ -1091,6 +1228,42 @@
     color: HighlightText;
     /* System colours only; no backplate behind the label. */
     forced-color-adjust: none;
+  }
+
+  .world-clockwork .clk-notes-title-frame {
+    border-image: none;
+    border-width: 1px;
+    border-color: CanvasText;
+  }
+
+  .world-clockwork .clk-notes-title-strip {
+    border-image: none;
+    background: Canvas;
+    color: CanvasText;
+  }
+
+  .world-clockwork .clk-notes-close-ring {
+    background: ButtonFace;
+    border-radius: 50%;
+    outline: 1px solid ButtonText;
+  }
+
+  .world-clockwork .clk-logbook-spine-wide {
+    border-image: none;
+    background: none;
+  }
+
+  .world-clockwork .clk-notes-progress {
+    background: Canvas;
+    outline: 1px solid CanvasText;
+  }
+
+  .world-clockwork .clk-notes-progress::-webkit-progress-value {
+    background: Highlight;
+  }
+
+  .world-clockwork .clk-notes-progress::-moz-progress-bar {
+    background: Highlight;
   }
 
   .world-clockwork .clk-ticker-stamp {
@@ -1261,6 +1434,12 @@
     print-color-adjust: exact;
   }
 
+  .world-clockwork .clk-logbook-ribbon {
+    border-image: none;
+    background: #000;
+    print-color-adjust: exact;
+  }
+
   .world-clockwork :is(.clk-logbook-cover-border, .clk-logbook-page-deckle) {
     border-image: none;
     border-width: 1px;
@@ -1276,6 +1455,35 @@
 
   .world-clockwork .clk-logbook-tab:is([aria-selected='true'], .clk-logbook-tab-selected) {
     font-weight: 700;
+  }
+
+  .world-clockwork .clk-notes-title-frame {
+    border-image: none;
+    border-width: 1px;
+    border-color: #000;
+  }
+
+  .world-clockwork :is(.clk-notes-title-strip, .clk-notes-close-ring, .clk-logbook-spine-wide) {
+    border-image: none;
+    background: none;
+    color: #000;
+  }
+
+  .world-clockwork .clk-notes-close-ring {
+    outline: 1px solid #000;
+  }
+
+  .world-clockwork .clk-notes-progress {
+    background: none;
+    outline: 1px solid #000;
+  }
+
+  .world-clockwork .clk-notes-progress::-webkit-progress-value {
+    background: #000;
+  }
+
+  .world-clockwork .clk-notes-progress::-moz-progress-bar {
+    background: #000;
   }
 
   .world-clockwork .clk-ticker-stamp {
@@ -1469,6 +1677,10 @@
     border-image: none;
   }
 
+  .world-clockwork .clk-logbook-ribbon {
+    border-image: none;
+  }
+
   .world-clockwork .clk-logbook-cover-border {
     border-image: none;
     border-color: #411a0e;
@@ -1477,6 +1689,27 @@
   .world-clockwork .clk-logbook-page-deckle {
     border-image: none;
     border-color: #dac0a2;
+  }
+
+  .world-clockwork .clk-notes-title-frame {
+    border-image: none;
+    border-color: #43403e;
+  }
+
+  .world-clockwork :is(.clk-notes-title-strip, .clk-logbook-spine-wide) {
+    border-image: none;
+  }
+
+  .world-clockwork .clk-notes-close-ring {
+    background-image: none, var(--clk-notes-close-ring-fallback);
+  }
+
+  .world-clockwork .clk-notes-progress {
+    background-image: none;
+  }
+
+  .world-clockwork .clk-notes-progress::-webkit-progress-value {
+    background: #9c4306;
   }
 
   .world-clockwork
@@ -1608,6 +1841,11 @@
       .clk-logbook-cover-border,
       .clk-logbook-page-deckle,
       .clk-logbook-tab,
+      .clk-notes-title-frame,
+      .clk-notes-title-strip,
+      .clk-notes-close-ring,
+      .clk-logbook-spine-wide,
+      .clk-notes-progress,
       .clk-paper,
       .clk-leather,
       .clk-mahogany,

@@ -1,7 +1,7 @@
 {
   "id": "clockwork",
   "title": "Clockwork: a Victorian horologist's study",
-  "version": "0.15.0",
+  "version": "0.17.0",
   "materials": [
     {
       "id": "gunmetal",
@@ -385,6 +385,42 @@
       ]
     },
     {
+      "id": "clk-notes-title-frame",
+      "description": "Notes title frame: baked brushed grey steel band with slotted screws, 9-slice, empty middle, 24 px border, any size; the drawer box it frames shows through. Steel colour fallback.",
+      "depth": "raised",
+      "roles": ["surface"]
+    },
+    {
+      "id": "clk-notes-title-strip",
+      "description": "Notes title strip: baked recessed dark brushed-steel plate with a lit lip, 9-slice, 48 px tall and any width, the face stretching; cream title text. Solid steel fallback.",
+      "depth": "carved",
+      "roles": ["surface"]
+    },
+    {
+      "id": "clk-notes-close-ring",
+      "description": "Notes close ring: baked raised blued-steel x in a satin brass ring, 36 px. Solid disc fallback; amber focus ring.",
+      "depth": "raised",
+      "roles": ["control"]
+    },
+    {
+      "id": "clk-logbook-spine-wide",
+      "description": "Wide logbook spine: baked oxblood leather with raised, stitched ribs and rolled caps, 9-slice, 32 px wide and any height, the middle repeating about every 61 px. Leather colour fallback.",
+      "depth": "raised",
+      "roles": ["emblem"]
+    },
+    {
+      "id": "clk-notes-progress",
+      "description": "Notes progress track for <progress>: baked brass channel with eight dark glass windows, 192 x 18; the value shows the lit amber track from the left, cut at the value. Brass fallback.",
+      "depth": "carved",
+      "roles": ["data-display"]
+    },
+    {
+      "id": "clk-logbook-ribbon",
+      "description": "Logbook ribbon: baked coarse-woven dark oxblood, a brass bar near its flat top, swallowtail foot, 9-slice, 26 px wide, any height (sheet 06's look). Solid ribbon fallback in its shape.",
+      "depth": "raised",
+      "roles": ["emblem"]
+    },
+    {
       "id": "clk-paper",
       "description": "Ledger paper: baked seamless cream paper tile cut from the logbook sheet, ruled every 24px (48px tile) under the pack light; dark ink. Solid paper colour fallback.",
       "depth": "flat",
@@ -445,7 +481,7 @@
   },
   "controls": "native",
   "bake": {
-    "budgetBytes": 286720,
+    "budgetBytes": 317440,
     "rasters": [
       {
         "id": "case-frame",
@@ -11838,23 +11874,23 @@
             "fill": false,
             "deckle": {
               "toneFrom": "ledger-paper",
-              "tone": [0.8563, 0.7517, 0.6371],
+              "tone": [0.8788, 0.7939, 0.6721],
               "bands": {
                 "top": {
                   "tone": [0.8298, 0.6346, 0.4601],
-                  "gain": [1.0735, 1.4568, 2.0315]
+                  "gain": [1.1382, 1.6465, 2.287]
                 },
                 "right": {
                   "tone": [0.8318, 0.6461, 0.4847],
-                  "gain": [1.0676, 1.4002, 1.8162]
+                  "gain": [1.132, 1.5825, 2.0447]
                 },
                 "bottom": {
                   "tone": [0.8657, 0.6835, 0.5248],
-                  "gain": [0.9757, 1.236, 1.5297]
+                  "gain": [1.0345, 1.3969, 1.7221]
                 },
                 "left": {
                   "tone": [0.8297, 0.6377, 0.4654],
-                  "gain": [1.0735, 1.4415, 1.9824]
+                  "gain": [1.1382, 1.6293, 2.2317]
                 }
               }
             }
@@ -12224,6 +12260,2063 @@
         }
       },
       {
+        "id": "notes-title-frame",
+        "material": "gunmetal",
+        "kind": "frame",
+        "file": "notes-title-frame.avif",
+        "width": 464,
+        "height": 292,
+        "slice": {
+          "top": 58,
+          "right": 58,
+          "bottom": 58,
+          "left": 58,
+          "repeat": "round"
+        },
+        "display": {
+          "border": 24
+        },
+        "provenance": {
+          "source": ".gg/references/world/clockwork/clockwork-notes-titlebar-parts.png",
+          "sourceSha256": "7e7e05b529ef0858a468bac5119e7f5a37e28198c5631742425342403f8e1961",
+          "estimator": "dacpp",
+          "blender": "5.2.2",
+          "scene": "tools/world/bake/scenes/clockwork.py",
+          "sceneSha256": "dd17d527a35ced91851f0f9c3e74ab579616e76dae2f3a38939cc1f532ec66df",
+          "seed": 0,
+          "samples": 16,
+          "light": {
+            "azimuth": 0,
+            "elevation": 62,
+            "intensity": 0.5,
+            "temperature": 3000
+          },
+          "maps": {
+            "rect": {
+              "x": 46,
+              "y": 47,
+              "width": 928,
+              "height": 584
+            },
+            "patches": [
+              {
+                "from": {
+                  "x": 908,
+                  "y": 523,
+                  "width": 1,
+                  "height": 1
+                },
+                "to": {
+                  "x": 112,
+                  "y": 523
+                }
+              },
+              {
+                "from": {
+                  "x": 899,
+                  "y": 524,
+                  "width": 19,
+                  "height": 1
+                },
+                "to": {
+                  "x": 103,
+                  "y": 524
+                }
+              },
+              {
+                "from": {
+                  "x": 895,
+                  "y": 525,
+                  "width": 27,
+                  "height": 1
+                },
+                "to": {
+                  "x": 99,
+                  "y": 525
+                }
+              },
+              {
+                "from": {
+                  "x": 892,
+                  "y": 526,
+                  "width": 33,
+                  "height": 1
+                },
+                "to": {
+                  "x": 96,
+                  "y": 526
+                }
+              },
+              {
+                "from": {
+                  "x": 890,
+                  "y": 527,
+                  "width": 37,
+                  "height": 1
+                },
+                "to": {
+                  "x": 94,
+                  "y": 527
+                }
+              },
+              {
+                "from": {
+                  "x": 888,
+                  "y": 528,
+                  "width": 41,
+                  "height": 1
+                },
+                "to": {
+                  "x": 92,
+                  "y": 528
+                }
+              },
+              {
+                "from": {
+                  "x": 886,
+                  "y": 529,
+                  "width": 45,
+                  "height": 1
+                },
+                "to": {
+                  "x": 90,
+                  "y": 529
+                }
+              },
+              {
+                "from": {
+                  "x": 884,
+                  "y": 530,
+                  "width": 49,
+                  "height": 1
+                },
+                "to": {
+                  "x": 88,
+                  "y": 530
+                }
+              },
+              {
+                "from": {
+                  "x": 883,
+                  "y": 531,
+                  "width": 51,
+                  "height": 1
+                },
+                "to": {
+                  "x": 87,
+                  "y": 531
+                }
+              },
+              {
+                "from": {
+                  "x": 881,
+                  "y": 532,
+                  "width": 55,
+                  "height": 1
+                },
+                "to": {
+                  "x": 85,
+                  "y": 532
+                }
+              },
+              {
+                "from": {
+                  "x": 880,
+                  "y": 533,
+                  "width": 57,
+                  "height": 1
+                },
+                "to": {
+                  "x": 84,
+                  "y": 533
+                }
+              },
+              {
+                "from": {
+                  "x": 879,
+                  "y": 534,
+                  "width": 59,
+                  "height": 1
+                },
+                "to": {
+                  "x": 83,
+                  "y": 534
+                }
+              },
+              {
+                "from": {
+                  "x": 878,
+                  "y": 535,
+                  "width": 61,
+                  "height": 1
+                },
+                "to": {
+                  "x": 82,
+                  "y": 535
+                }
+              },
+              {
+                "from": {
+                  "x": 877,
+                  "y": 536,
+                  "width": 63,
+                  "height": 1
+                },
+                "to": {
+                  "x": 81,
+                  "y": 536
+                }
+              },
+              {
+                "from": {
+                  "x": 876,
+                  "y": 537,
+                  "width": 65,
+                  "height": 1
+                },
+                "to": {
+                  "x": 80,
+                  "y": 537
+                }
+              },
+              {
+                "from": {
+                  "x": 875,
+                  "y": 538,
+                  "width": 67,
+                  "height": 1
+                },
+                "to": {
+                  "x": 79,
+                  "y": 538
+                }
+              },
+              {
+                "from": {
+                  "x": 874,
+                  "y": 539,
+                  "width": 69,
+                  "height": 1
+                },
+                "to": {
+                  "x": 78,
+                  "y": 539
+                }
+              },
+              {
+                "from": {
+                  "x": 873,
+                  "y": 540,
+                  "width": 71,
+                  "height": 1
+                },
+                "to": {
+                  "x": 77,
+                  "y": 540
+                }
+              },
+              {
+                "from": {
+                  "x": 873,
+                  "y": 541,
+                  "width": 71,
+                  "height": 1
+                },
+                "to": {
+                  "x": 77,
+                  "y": 541
+                }
+              },
+              {
+                "from": {
+                  "x": 872,
+                  "y": 542,
+                  "width": 73,
+                  "height": 1
+                },
+                "to": {
+                  "x": 76,
+                  "y": 542
+                }
+              },
+              {
+                "from": {
+                  "x": 871,
+                  "y": 543,
+                  "width": 75,
+                  "height": 1
+                },
+                "to": {
+                  "x": 75,
+                  "y": 543
+                }
+              },
+              {
+                "from": {
+                  "x": 870,
+                  "y": 544,
+                  "width": 77,
+                  "height": 1
+                },
+                "to": {
+                  "x": 74,
+                  "y": 544
+                }
+              },
+              {
+                "from": {
+                  "x": 870,
+                  "y": 545,
+                  "width": 77,
+                  "height": 1
+                },
+                "to": {
+                  "x": 74,
+                  "y": 545
+                }
+              },
+              {
+                "from": {
+                  "x": 869,
+                  "y": 546,
+                  "width": 79,
+                  "height": 1
+                },
+                "to": {
+                  "x": 73,
+                  "y": 546
+                }
+              },
+              {
+                "from": {
+                  "x": 869,
+                  "y": 547,
+                  "width": 79,
+                  "height": 1
+                },
+                "to": {
+                  "x": 73,
+                  "y": 547
+                }
+              },
+              {
+                "from": {
+                  "x": 868,
+                  "y": 548,
+                  "width": 81,
+                  "height": 1
+                },
+                "to": {
+                  "x": 72,
+                  "y": 548
+                }
+              },
+              {
+                "from": {
+                  "x": 868,
+                  "y": 549,
+                  "width": 81,
+                  "height": 1
+                },
+                "to": {
+                  "x": 72,
+                  "y": 549
+                }
+              },
+              {
+                "from": {
+                  "x": 867,
+                  "y": 550,
+                  "width": 83,
+                  "height": 1
+                },
+                "to": {
+                  "x": 71,
+                  "y": 550
+                }
+              },
+              {
+                "from": {
+                  "x": 867,
+                  "y": 551,
+                  "width": 83,
+                  "height": 1
+                },
+                "to": {
+                  "x": 71,
+                  "y": 551
+                }
+              },
+              {
+                "from": {
+                  "x": 867,
+                  "y": 552,
+                  "width": 83,
+                  "height": 1
+                },
+                "to": {
+                  "x": 71,
+                  "y": 552
+                }
+              },
+              {
+                "from": {
+                  "x": 866,
+                  "y": 553,
+                  "width": 85,
+                  "height": 1
+                },
+                "to": {
+                  "x": 70,
+                  "y": 553
+                }
+              },
+              {
+                "from": {
+                  "x": 866,
+                  "y": 554,
+                  "width": 85,
+                  "height": 1
+                },
+                "to": {
+                  "x": 70,
+                  "y": 554
+                }
+              },
+              {
+                "from": {
+                  "x": 866,
+                  "y": 555,
+                  "width": 85,
+                  "height": 1
+                },
+                "to": {
+                  "x": 70,
+                  "y": 555
+                }
+              },
+              {
+                "from": {
+                  "x": 865,
+                  "y": 556,
+                  "width": 87,
+                  "height": 1
+                },
+                "to": {
+                  "x": 69,
+                  "y": 556
+                }
+              },
+              {
+                "from": {
+                  "x": 865,
+                  "y": 557,
+                  "width": 87,
+                  "height": 1
+                },
+                "to": {
+                  "x": 69,
+                  "y": 557
+                }
+              },
+              {
+                "from": {
+                  "x": 865,
+                  "y": 558,
+                  "width": 87,
+                  "height": 1
+                },
+                "to": {
+                  "x": 69,
+                  "y": 558
+                }
+              },
+              {
+                "from": {
+                  "x": 865,
+                  "y": 559,
+                  "width": 87,
+                  "height": 1
+                },
+                "to": {
+                  "x": 69,
+                  "y": 559
+                }
+              },
+              {
+                "from": {
+                  "x": 865,
+                  "y": 560,
+                  "width": 87,
+                  "height": 1
+                },
+                "to": {
+                  "x": 69,
+                  "y": 560
+                }
+              },
+              {
+                "from": {
+                  "x": 864,
+                  "y": 561,
+                  "width": 89,
+                  "height": 1
+                },
+                "to": {
+                  "x": 68,
+                  "y": 561
+                }
+              },
+              {
+                "from": {
+                  "x": 864,
+                  "y": 562,
+                  "width": 89,
+                  "height": 1
+                },
+                "to": {
+                  "x": 68,
+                  "y": 562
+                }
+              },
+              {
+                "from": {
+                  "x": 864,
+                  "y": 563,
+                  "width": 89,
+                  "height": 1
+                },
+                "to": {
+                  "x": 68,
+                  "y": 563
+                }
+              },
+              {
+                "from": {
+                  "x": 864,
+                  "y": 564,
+                  "width": 89,
+                  "height": 1
+                },
+                "to": {
+                  "x": 68,
+                  "y": 564
+                }
+              },
+              {
+                "from": {
+                  "x": 864,
+                  "y": 565,
+                  "width": 89,
+                  "height": 1
+                },
+                "to": {
+                  "x": 68,
+                  "y": 565
+                }
+              },
+              {
+                "from": {
+                  "x": 864,
+                  "y": 566,
+                  "width": 89,
+                  "height": 1
+                },
+                "to": {
+                  "x": 68,
+                  "y": 566
+                }
+              },
+              {
+                "from": {
+                  "x": 864,
+                  "y": 567,
+                  "width": 89,
+                  "height": 1
+                },
+                "to": {
+                  "x": 68,
+                  "y": 567
+                }
+              },
+              {
+                "from": {
+                  "x": 864,
+                  "y": 568,
+                  "width": 89,
+                  "height": 1
+                },
+                "to": {
+                  "x": 68,
+                  "y": 568
+                }
+              },
+              {
+                "from": {
+                  "x": 864,
+                  "y": 569,
+                  "width": 89,
+                  "height": 1
+                },
+                "to": {
+                  "x": 68,
+                  "y": 569
+                }
+              },
+              {
+                "from": {
+                  "x": 864,
+                  "y": 570,
+                  "width": 89,
+                  "height": 1
+                },
+                "to": {
+                  "x": 68,
+                  "y": 570
+                }
+              },
+              {
+                "from": {
+                  "x": 864,
+                  "y": 571,
+                  "width": 89,
+                  "height": 1
+                },
+                "to": {
+                  "x": 68,
+                  "y": 571
+                }
+              },
+              {
+                "from": {
+                  "x": 864,
+                  "y": 572,
+                  "width": 89,
+                  "height": 1
+                },
+                "to": {
+                  "x": 68,
+                  "y": 572
+                }
+              },
+              {
+                "from": {
+                  "x": 864,
+                  "y": 573,
+                  "width": 89,
+                  "height": 1
+                },
+                "to": {
+                  "x": 68,
+                  "y": 573
+                }
+              },
+              {
+                "from": {
+                  "x": 865,
+                  "y": 574,
+                  "width": 87,
+                  "height": 1
+                },
+                "to": {
+                  "x": 69,
+                  "y": 574
+                }
+              },
+              {
+                "from": {
+                  "x": 865,
+                  "y": 575,
+                  "width": 87,
+                  "height": 1
+                },
+                "to": {
+                  "x": 69,
+                  "y": 575
+                }
+              },
+              {
+                "from": {
+                  "x": 865,
+                  "y": 576,
+                  "width": 87,
+                  "height": 1
+                },
+                "to": {
+                  "x": 69,
+                  "y": 576
+                }
+              },
+              {
+                "from": {
+                  "x": 865,
+                  "y": 577,
+                  "width": 87,
+                  "height": 1
+                },
+                "to": {
+                  "x": 69,
+                  "y": 577
+                }
+              },
+              {
+                "from": {
+                  "x": 865,
+                  "y": 578,
+                  "width": 87,
+                  "height": 1
+                },
+                "to": {
+                  "x": 69,
+                  "y": 578
+                }
+              },
+              {
+                "from": {
+                  "x": 866,
+                  "y": 579,
+                  "width": 85,
+                  "height": 1
+                },
+                "to": {
+                  "x": 70,
+                  "y": 579
+                }
+              },
+              {
+                "from": {
+                  "x": 866,
+                  "y": 580,
+                  "width": 85,
+                  "height": 1
+                },
+                "to": {
+                  "x": 70,
+                  "y": 580
+                }
+              },
+              {
+                "from": {
+                  "x": 866,
+                  "y": 581,
+                  "width": 85,
+                  "height": 1
+                },
+                "to": {
+                  "x": 70,
+                  "y": 581
+                }
+              },
+              {
+                "from": {
+                  "x": 867,
+                  "y": 582,
+                  "width": 83,
+                  "height": 1
+                },
+                "to": {
+                  "x": 71,
+                  "y": 582
+                }
+              },
+              {
+                "from": {
+                  "x": 867,
+                  "y": 583,
+                  "width": 83,
+                  "height": 1
+                },
+                "to": {
+                  "x": 71,
+                  "y": 583
+                }
+              },
+              {
+                "from": {
+                  "x": 867,
+                  "y": 584,
+                  "width": 83,
+                  "height": 1
+                },
+                "to": {
+                  "x": 71,
+                  "y": 584
+                }
+              },
+              {
+                "from": {
+                  "x": 868,
+                  "y": 585,
+                  "width": 81,
+                  "height": 1
+                },
+                "to": {
+                  "x": 72,
+                  "y": 585
+                }
+              },
+              {
+                "from": {
+                  "x": 868,
+                  "y": 586,
+                  "width": 81,
+                  "height": 1
+                },
+                "to": {
+                  "x": 72,
+                  "y": 586
+                }
+              },
+              {
+                "from": {
+                  "x": 869,
+                  "y": 587,
+                  "width": 79,
+                  "height": 1
+                },
+                "to": {
+                  "x": 73,
+                  "y": 587
+                }
+              },
+              {
+                "from": {
+                  "x": 869,
+                  "y": 588,
+                  "width": 79,
+                  "height": 1
+                },
+                "to": {
+                  "x": 73,
+                  "y": 588
+                }
+              },
+              {
+                "from": {
+                  "x": 870,
+                  "y": 589,
+                  "width": 77,
+                  "height": 1
+                },
+                "to": {
+                  "x": 74,
+                  "y": 589
+                }
+              },
+              {
+                "from": {
+                  "x": 870,
+                  "y": 590,
+                  "width": 77,
+                  "height": 1
+                },
+                "to": {
+                  "x": 74,
+                  "y": 590
+                }
+              },
+              {
+                "from": {
+                  "x": 871,
+                  "y": 591,
+                  "width": 75,
+                  "height": 1
+                },
+                "to": {
+                  "x": 75,
+                  "y": 591
+                }
+              },
+              {
+                "from": {
+                  "x": 872,
+                  "y": 592,
+                  "width": 73,
+                  "height": 1
+                },
+                "to": {
+                  "x": 76,
+                  "y": 592
+                }
+              },
+              {
+                "from": {
+                  "x": 873,
+                  "y": 593,
+                  "width": 71,
+                  "height": 1
+                },
+                "to": {
+                  "x": 77,
+                  "y": 593
+                }
+              },
+              {
+                "from": {
+                  "x": 873,
+                  "y": 594,
+                  "width": 71,
+                  "height": 1
+                },
+                "to": {
+                  "x": 77,
+                  "y": 594
+                }
+              },
+              {
+                "from": {
+                  "x": 874,
+                  "y": 595,
+                  "width": 69,
+                  "height": 1
+                },
+                "to": {
+                  "x": 78,
+                  "y": 595
+                }
+              },
+              {
+                "from": {
+                  "x": 875,
+                  "y": 596,
+                  "width": 67,
+                  "height": 1
+                },
+                "to": {
+                  "x": 79,
+                  "y": 596
+                }
+              },
+              {
+                "from": {
+                  "x": 876,
+                  "y": 597,
+                  "width": 65,
+                  "height": 1
+                },
+                "to": {
+                  "x": 80,
+                  "y": 597
+                }
+              },
+              {
+                "from": {
+                  "x": 877,
+                  "y": 598,
+                  "width": 63,
+                  "height": 1
+                },
+                "to": {
+                  "x": 81,
+                  "y": 598
+                }
+              },
+              {
+                "from": {
+                  "x": 878,
+                  "y": 599,
+                  "width": 61,
+                  "height": 1
+                },
+                "to": {
+                  "x": 82,
+                  "y": 599
+                }
+              },
+              {
+                "from": {
+                  "x": 879,
+                  "y": 600,
+                  "width": 59,
+                  "height": 1
+                },
+                "to": {
+                  "x": 83,
+                  "y": 600
+                }
+              },
+              {
+                "from": {
+                  "x": 880,
+                  "y": 601,
+                  "width": 57,
+                  "height": 1
+                },
+                "to": {
+                  "x": 84,
+                  "y": 601
+                }
+              },
+              {
+                "from": {
+                  "x": 881,
+                  "y": 602,
+                  "width": 55,
+                  "height": 1
+                },
+                "to": {
+                  "x": 85,
+                  "y": 602
+                }
+              },
+              {
+                "from": {
+                  "x": 883,
+                  "y": 603,
+                  "width": 51,
+                  "height": 1
+                },
+                "to": {
+                  "x": 87,
+                  "y": 603
+                }
+              },
+              {
+                "from": {
+                  "x": 884,
+                  "y": 604,
+                  "width": 49,
+                  "height": 1
+                },
+                "to": {
+                  "x": 88,
+                  "y": 604
+                }
+              },
+              {
+                "from": {
+                  "x": 886,
+                  "y": 605,
+                  "width": 45,
+                  "height": 1
+                },
+                "to": {
+                  "x": 90,
+                  "y": 605
+                }
+              },
+              {
+                "from": {
+                  "x": 888,
+                  "y": 606,
+                  "width": 41,
+                  "height": 1
+                },
+                "to": {
+                  "x": 92,
+                  "y": 606
+                }
+              },
+              {
+                "from": {
+                  "x": 890,
+                  "y": 607,
+                  "width": 37,
+                  "height": 1
+                },
+                "to": {
+                  "x": 94,
+                  "y": 607
+                }
+              },
+              {
+                "from": {
+                  "x": 892,
+                  "y": 608,
+                  "width": 33,
+                  "height": 1
+                },
+                "to": {
+                  "x": 96,
+                  "y": 608
+                }
+              },
+              {
+                "from": {
+                  "x": 895,
+                  "y": 609,
+                  "width": 27,
+                  "height": 1
+                },
+                "to": {
+                  "x": 99,
+                  "y": 609
+                }
+              },
+              {
+                "from": {
+                  "x": 899,
+                  "y": 610,
+                  "width": 19,
+                  "height": 1
+                },
+                "to": {
+                  "x": 103,
+                  "y": 610
+                }
+              },
+              {
+                "from": {
+                  "x": 908,
+                  "y": 611,
+                  "width": 1,
+                  "height": 1
+                },
+                "to": {
+                  "x": 112,
+                  "y": 611
+                }
+              }
+            ],
+            "recolour": [
+              {
+                "hue": [20, 110],
+                "to": "#6f8796",
+                "strength": 1,
+                "minChroma": 0.03,
+                "feather": 10,
+                "chroma": 0.55
+              }
+            ],
+            "scale": 0.5,
+            "params": {
+              "flatten": {
+                "radius": 0,
+                "trend": false
+              },
+              "detail": {
+                "weight": 0.35,
+                "radius": 0.02
+              }
+            },
+            "relight": {
+              "normalStrength": 1,
+              "bumpStrength": 0.5,
+              "bumpDistance": 2,
+              "aoMix": 0.5,
+              "sunStrength": 3.124,
+              "fill": {
+                "strength": 0.638,
+                "rgb": [255, 255, 255]
+              },
+              "roughness": 0.6,
+              "metallic": 0,
+              "specular": 0,
+              "wrap": false,
+              "interpolation": "Linear",
+              "alpha": {
+                "threshold": -1,
+                "soft": 0.01
+              },
+              "slab": null
+            },
+            "outline": {
+              "outer": {
+                "left": 4,
+                "top": 4,
+                "right": 4,
+                "bottom": 4,
+                "chamfer": {
+                  "tl": 6,
+                  "tr": 6,
+                  "br": 6,
+                  "bl": 6
+                }
+              },
+              "inner": {
+                "left": 117,
+                "top": 110,
+                "right": 113,
+                "bottom": 108,
+                "chamfer": {
+                  "tl": 2,
+                  "tr": 2,
+                  "br": 2,
+                  "bl": 2
+                }
+              }
+            },
+            "fill": false
+          },
+          "encode": {
+            "format": "avif",
+            "quality": 80
+          }
+        }
+      },
+      {
+        "id": "notes-title-strip",
+        "material": "gunmetal",
+        "kind": "frame",
+        "file": "notes-title-strip.webp",
+        "width": 507,
+        "height": 106,
+        "slice": {
+          "top": 51,
+          "right": 28,
+          "bottom": 51,
+          "left": 28,
+          "repeat": "stretch"
+        },
+        "display": {
+          "border": {
+            "top": 24,
+            "right": 13,
+            "bottom": 24,
+            "left": 13
+          }
+        },
+        "provenance": {
+          "source": ".gg/references/world/clockwork/clockwork-notes-titlebar-parts.png",
+          "sourceSha256": "7e7e05b529ef0858a468bac5119e7f5a37e28198c5631742425342403f8e1961",
+          "estimator": "dacpp",
+          "blender": "5.2.2",
+          "scene": "tools/world/bake/scenes/clockwork.py",
+          "sceneSha256": "dd17d527a35ced91851f0f9c3e74ab579616e76dae2f3a38939cc1f532ec66df",
+          "seed": 0,
+          "samples": 16,
+          "light": {
+            "azimuth": 0,
+            "elevation": 62,
+            "intensity": 0.5,
+            "temperature": 3000
+          },
+          "maps": {
+            "rect": {
+              "x": 1025,
+              "y": 71,
+              "width": 725,
+              "height": 151
+            },
+            "recolour": [
+              {
+                "hue": [20, 110],
+                "to": "#6f8796",
+                "strength": 1,
+                "minChroma": 0.03,
+                "feather": 10,
+                "chroma": 0.55
+              }
+            ],
+            "scale": 0.7,
+            "params": {
+              "flatten": {
+                "radius": 0,
+                "trend": false
+              },
+              "detail": {
+                "weight": 0.35,
+                "radius": 0.02
+              }
+            },
+            "relight": {
+              "normalStrength": 1,
+              "bumpStrength": 0.5,
+              "bumpDistance": 2,
+              "aoMix": 0.5,
+              "sunStrength": 2.556,
+              "fill": {
+                "strength": 0.522,
+                "rgb": [255, 255, 255]
+              },
+              "roughness": 0.6,
+              "metallic": 0,
+              "specular": 0,
+              "wrap": false,
+              "interpolation": "Linear",
+              "alpha": {
+                "threshold": -1,
+                "soft": 0.01
+              },
+              "slab": null
+            },
+            "mask": [
+              [717.5, 4],
+              [717.89, 4.03],
+              [718.28, 4.1],
+              [718.65, 4.23],
+              [719, 4.4],
+              [719.33, 4.62],
+              [719.62, 4.88],
+              [719.88, 5.17],
+              [720.1, 5.5],
+              [720.27, 5.85],
+              [720.4, 6.22],
+              [720.47, 6.61],
+              [720.5, 7],
+              [720.5, 143.5],
+              [720.47, 143.89],
+              [720.4, 144.28],
+              [720.27, 144.65],
+              [720.1, 145],
+              [719.88, 145.33],
+              [719.62, 145.62],
+              [719.33, 145.88],
+              [719, 146.1],
+              [718.65, 146.27],
+              [718.28, 146.4],
+              [717.89, 146.47],
+              [717.5, 146.5],
+              [7, 146.5],
+              [6.61, 146.47],
+              [6.22, 146.4],
+              [5.85, 146.27],
+              [5.5, 146.1],
+              [5.17, 145.88],
+              [4.88, 145.62],
+              [4.62, 145.33],
+              [4.4, 145],
+              [4.23, 144.65],
+              [4.1, 144.28],
+              [4.03, 143.89],
+              [4, 143.5],
+              [4, 7],
+              [4.03, 6.61],
+              [4.1, 6.22],
+              [4.23, 5.85],
+              [4.4, 5.5],
+              [4.62, 5.17],
+              [4.88, 4.88],
+              [5.17, 4.62],
+              [5.5, 4.4],
+              [5.85, 4.23],
+              [6.22, 4.1],
+              [6.61, 4.03],
+              [7, 4]
+            ],
+            "fill": true
+          },
+          "encode": {
+            "format": "webp",
+            "quality": 90
+          }
+        }
+      },
+      {
+        "id": "notes-close-ring",
+        "material": "brass",
+        "kind": "plate",
+        "file": "notes-close-ring.webp",
+        "width": 144,
+        "height": 144,
+        "display": {
+          "width": 36,
+          "height": 36
+        },
+        "provenance": {
+          "source": ".gg/references/world/clockwork/clockwork-notes-titlebar-parts.png",
+          "sourceSha256": "7e7e05b529ef0858a468bac5119e7f5a37e28198c5631742425342403f8e1961",
+          "estimator": "dacpp",
+          "blender": "5.2.2",
+          "scene": "tools/world/bake/scenes/clockwork.py",
+          "sceneSha256": "dd17d527a35ced91851f0f9c3e74ab579616e76dae2f3a38939cc1f532ec66df",
+          "seed": 0,
+          "samples": 16,
+          "light": {
+            "azimuth": 0,
+            "elevation": 62,
+            "intensity": 0.5,
+            "temperature": 3000
+          },
+          "maps": {
+            "rect": {
+              "x": 1205,
+              "y": 286,
+              "width": 346,
+              "height": 346
+            },
+            "scale": 0.4162,
+            "params": {
+              "flatten": {
+                "radius": 0,
+                "trend": false
+              },
+              "detail": {
+                "weight": 0.35,
+                "radius": 0.02
+              }
+            },
+            "relight": {
+              "normalStrength": 1,
+              "bumpStrength": 0.5,
+              "bumpDistance": 2,
+              "aoMix": 0.5,
+              "sunStrength": 2.84,
+              "fill": {
+                "strength": 0.58,
+                "rgb": [255, 255, 255]
+              },
+              "roughness": 0.6,
+              "metallic": 0,
+              "specular": 0,
+              "wrap": false,
+              "interpolation": "Linear",
+              "alpha": {
+                "threshold": -1,
+                "soft": 0.01
+              },
+              "slab": null
+            },
+            "mask": [
+              [339, 173],
+              [338.64, 183.89],
+              [337.58, 194.73],
+              [335.8, 205.48],
+              [333.33, 216.09],
+              [330.16, 226.52],
+              [326.33, 236.72],
+              [321.83, 246.64],
+              [316.69, 256.25],
+              [310.94, 265.5],
+              [304.59, 274.36],
+              [297.68, 282.78],
+              [290.23, 290.73],
+              [282.28, 298.18],
+              [273.86, 305.09],
+              [265, 311.44],
+              [255.75, 317.19],
+              [246.14, 322.33],
+              [236.22, 326.83],
+              [226.02, 330.66],
+              [215.59, 333.83],
+              [204.98, 336.3],
+              [194.23, 338.08],
+              [183.39, 339.14],
+              [172.5, 339.5],
+              [161.61, 339.14],
+              [150.77, 338.08],
+              [140.02, 336.3],
+              [129.41, 333.83],
+              [118.98, 330.66],
+              [108.78, 326.83],
+              [98.86, 322.33],
+              [89.25, 317.19],
+              [80, 311.44],
+              [71.14, 305.09],
+              [62.72, 298.18],
+              [54.77, 290.73],
+              [47.32, 282.78],
+              [40.41, 274.36],
+              [34.06, 265.5],
+              [28.31, 256.25],
+              [23.17, 246.64],
+              [18.67, 236.72],
+              [14.84, 226.52],
+              [11.67, 216.09],
+              [9.2, 205.48],
+              [7.42, 194.73],
+              [6.36, 183.89],
+              [6, 173],
+              [6.36, 162.11],
+              [7.42, 151.27],
+              [9.2, 140.52],
+              [11.67, 129.91],
+              [14.84, 119.48],
+              [18.67, 109.28],
+              [23.17, 99.36],
+              [28.31, 89.75],
+              [34.06, 80.5],
+              [40.41, 71.64],
+              [47.32, 63.22],
+              [54.77, 55.27],
+              [62.72, 47.82],
+              [71.14, 40.91],
+              [80, 34.56],
+              [89.25, 28.81],
+              [98.86, 23.67],
+              [108.78, 19.17],
+              [118.98, 15.34],
+              [129.41, 12.17],
+              [140.02, 9.7],
+              [150.77, 7.92],
+              [161.61, 6.86],
+              [172.5, 6.5],
+              [183.39, 6.86],
+              [194.23, 7.92],
+              [204.98, 9.7],
+              [215.59, 12.17],
+              [226.02, 15.34],
+              [236.22, 19.17],
+              [246.14, 23.67],
+              [255.75, 28.81],
+              [265, 34.56],
+              [273.86, 40.91],
+              [282.28, 47.82],
+              [290.23, 55.27],
+              [297.68, 63.22],
+              [304.59, 71.64],
+              [310.94, 80.5],
+              [316.69, 89.75],
+              [321.83, 99.36],
+              [326.33, 109.28],
+              [330.16, 119.48],
+              [333.33, 129.91],
+              [335.8, 140.52],
+              [337.58, 151.27],
+              [338.64, 162.11]
+            ]
+          },
+          "encode": {
+            "format": "webp",
+            "quality": 80
+          }
+        }
+      },
+      {
+        "id": "logbook-spine-wide",
+        "material": "leather",
+        "kind": "frame",
+        "file": "logbook-spine-wide.webp",
+        "width": 82,
+        "height": 236,
+        "slice": {
+          "top": 38,
+          "right": 40,
+          "bottom": 43,
+          "left": 40,
+          "repeat": "round"
+        },
+        "display": {
+          "border": {
+            "top": 15,
+            "right": 16,
+            "bottom": 17,
+            "left": 16
+          }
+        },
+        "provenance": {
+          "source": ".gg/references/world/clockwork/clockwork-notes-titlebar-parts.png",
+          "sourceSha256": "7e7e05b529ef0858a468bac5119e7f5a37e28198c5631742425342403f8e1961",
+          "estimator": "dacpp",
+          "blender": "5.2.2",
+          "scene": "tools/world/bake/scenes/clockwork.py",
+          "sceneSha256": "dd17d527a35ced91851f0f9c3e74ab579616e76dae2f3a38939cc1f532ec66df",
+          "seed": 0,
+          "samples": 16,
+          "light": {
+            "azimuth": 0,
+            "elevation": 62,
+            "intensity": 0.5,
+            "temperature": 3000
+          },
+          "maps": {
+            "rect": {
+              "x": 1805,
+              "y": 47,
+              "width": 204,
+              "height": 590
+            },
+            "patches": [
+              {
+                "from": {
+                  "x": 1805,
+                  "y": 265,
+                  "width": 204,
+                  "height": 60
+                },
+                "to": {
+                  "x": 1805,
+                  "y": 380
+                },
+                "fade": {
+                  "top": 10,
+                  "bottom": 10
+                }
+              },
+              {
+                "from": {
+                  "x": 1805,
+                  "y": 993,
+                  "width": 204,
+                  "height": 107
+                },
+                "to": {
+                  "x": 1805,
+                  "y": 530
+                },
+                "fade": {
+                  "top": 12
+                }
+              }
+            ],
+            "recolour": [
+              {
+                "hue": [10, 55],
+                "to": "#a3461a",
+                "strength": 0.3,
+                "minChroma": 0.03,
+                "feather": 6,
+                "chroma": 0.55
+              }
+            ],
+            "scale": 0.4,
+            "params": {
+              "flatten": {
+                "radius": 0,
+                "trend": false
+              },
+              "detail": {
+                "weight": 0.35,
+                "radius": 0.02
+              }
+            },
+            "relight": {
+              "normalStrength": 1,
+              "bumpStrength": 0.5,
+              "bumpDistance": 2,
+              "aoMix": 0.5,
+              "sunStrength": 2.84,
+              "fill": {
+                "strength": 0.58,
+                "rgb": [255, 255, 255]
+              },
+              "roughness": 0.6,
+              "metallic": 0,
+              "specular": 0,
+              "wrap": false,
+              "interpolation": "Linear",
+              "alpha": {
+                "threshold": -1,
+                "soft": 0.01
+              },
+              "slab": null
+            },
+            "mask": [
+              [188.5, 3],
+              [189.81, 3.09],
+              [191.09, 3.34],
+              [192.33, 3.76],
+              [193.5, 4.34],
+              [194.59, 5.07],
+              [195.57, 5.93],
+              [196.43, 6.91],
+              [197.16, 8],
+              [197.74, 9.17],
+              [198.16, 10.41],
+              [198.41, 11.69],
+              [198.5, 13],
+              [198.5, 577.5],
+              [198.41, 578.81],
+              [198.16, 580.09],
+              [197.74, 581.33],
+              [197.16, 582.5],
+              [196.43, 583.59],
+              [195.57, 584.57],
+              [194.59, 585.43],
+              [193.5, 586.16],
+              [192.33, 586.74],
+              [191.09, 587.16],
+              [189.81, 587.41],
+              [188.5, 587.5],
+              [14, 587.5],
+              [12.69, 587.41],
+              [11.41, 587.16],
+              [10.17, 586.74],
+              [9, 586.16],
+              [7.91, 585.43],
+              [6.93, 584.57],
+              [6.07, 583.59],
+              [5.34, 582.5],
+              [4.76, 581.33],
+              [4.34, 580.09],
+              [4.09, 578.81],
+              [4, 577.5],
+              [4, 13],
+              [4.09, 11.69],
+              [4.34, 10.41],
+              [4.76, 9.17],
+              [5.34, 8],
+              [6.07, 6.91],
+              [6.93, 5.93],
+              [7.91, 5.07],
+              [9, 4.34],
+              [10.17, 3.76],
+              [11.41, 3.34],
+              [12.69, 3.09],
+              [14, 3]
+            ],
+            "fill": true
+          },
+          "encode": {
+            "format": "webp",
+            "quality": 90
+          }
+        }
+      },
+      {
+        "id": "notes-progress",
+        "material": "brass",
+        "kind": "plate",
+        "file": "notes-progress.webp",
+        "width": 516,
+        "height": 48,
+        "display": {
+          "width": 192,
+          "height": 18
+        },
+        "provenance": {
+          "source": ".gg/references/world/clockwork/clockwork-notes-titlebar-parts.png",
+          "sourceSha256": "7e7e05b529ef0858a468bac5119e7f5a37e28198c5631742425342403f8e1961",
+          "estimator": "dacpp",
+          "blender": "5.2.2",
+          "scene": "tools/world/bake/scenes/clockwork.py",
+          "sceneSha256": "dd17d527a35ced91851f0f9c3e74ab579616e76dae2f3a38939cc1f532ec66df",
+          "seed": 0,
+          "samples": 16,
+          "light": {
+            "azimuth": 0,
+            "elevation": 62,
+            "intensity": 0.5,
+            "temperature": 3000
+          },
+          "maps": {
+            "rect": {
+              "x": 45,
+              "y": 705,
+              "width": 1719,
+              "height": 160
+            },
+            "scale": 0.3,
+            "params": {
+              "flatten": {
+                "radius": 0,
+                "trend": false
+              },
+              "detail": {
+                "weight": 0.35,
+                "radius": 0.02
+              }
+            },
+            "relight": {
+              "normalStrength": 1,
+              "bumpStrength": 0.5,
+              "bumpDistance": 2,
+              "aoMix": 0.5,
+              "sunStrength": 2.84,
+              "fill": {
+                "strength": 0.58,
+                "rgb": [255, 255, 255]
+              },
+              "roughness": 0.6,
+              "metallic": 0,
+              "specular": 0,
+              "wrap": false,
+              "interpolation": "Linear",
+              "alpha": {
+                "threshold": -1,
+                "soft": 0.01
+              },
+              "slab": null
+            },
+            "mask": [
+              [1640.5, 4],
+              [1650.16, 4.63],
+              [1659.65, 6.52],
+              [1668.82, 9.63],
+              [1677.5, 13.91],
+              [1685.55, 19.29],
+              [1692.83, 25.67],
+              [1699.21, 32.95],
+              [1704.59, 41],
+              [1708.87, 49.68],
+              [1711.98, 58.85],
+              [1713.87, 68.34],
+              [1714.5, 78],
+              [1714.5, 81.5],
+              [1713.87, 91.16],
+              [1711.98, 100.65],
+              [1708.87, 109.82],
+              [1704.59, 118.5],
+              [1699.21, 126.55],
+              [1692.83, 133.83],
+              [1685.55, 140.21],
+              [1677.5, 145.59],
+              [1668.82, 149.87],
+              [1659.65, 152.98],
+              [1650.16, 154.87],
+              [1640.5, 155.5],
+              [78, 155.5],
+              [68.34, 154.87],
+              [58.85, 152.98],
+              [49.68, 149.87],
+              [41, 145.59],
+              [32.95, 140.21],
+              [25.67, 133.83],
+              [19.29, 126.55],
+              [13.91, 118.5],
+              [9.63, 109.82],
+              [6.52, 100.65],
+              [4.63, 91.16],
+              [4, 81.5],
+              [4, 78],
+              [4.63, 68.34],
+              [6.52, 58.85],
+              [9.63, 49.68],
+              [13.91, 41],
+              [19.29, 32.95],
+              [25.67, 25.67],
+              [32.95, 19.29],
+              [41, 13.91],
+              [49.68, 9.63],
+              [58.85, 6.52],
+              [68.34, 4.63],
+              [78, 4]
+            ]
+          },
+          "encode": {
+            "format": "webp",
+            "quality": 90
+          }
+        }
+      },
+      {
+        "id": "notes-progress-lit",
+        "material": "brass",
+        "kind": "plate",
+        "file": "notes-progress-lit.webp",
+        "width": 516,
+        "height": 48,
+        "display": {
+          "width": 192,
+          "height": 18
+        },
+        "provenance": {
+          "source": ".gg/references/world/clockwork/clockwork-notes-titlebar-parts.png",
+          "sourceSha256": "7e7e05b529ef0858a468bac5119e7f5a37e28198c5631742425342403f8e1961",
+          "estimator": "dacpp",
+          "blender": "5.2.2",
+          "scene": "tools/world/bake/scenes/clockwork.py",
+          "sceneSha256": "dd17d527a35ced91851f0f9c3e74ab579616e76dae2f3a38939cc1f532ec66df",
+          "seed": 0,
+          "samples": 16,
+          "light": {
+            "azimuth": 0,
+            "elevation": 62,
+            "intensity": 0.5,
+            "temperature": 3000
+          },
+          "maps": {
+            "rect": {
+              "x": 45,
+              "y": 925,
+              "width": 1719,
+              "height": 160
+            },
+            "scale": 0.3,
+            "params": {
+              "flatten": {
+                "radius": 0,
+                "trend": false
+              },
+              "detail": {
+                "weight": 0.35,
+                "radius": 0.02
+              }
+            },
+            "relight": {
+              "normalStrength": 1,
+              "bumpStrength": 0.5,
+              "bumpDistance": 2,
+              "aoMix": 0.5,
+              "sunStrength": 2.84,
+              "fill": {
+                "strength": 0.58,
+                "rgb": [255, 255, 255]
+              },
+              "roughness": 0.6,
+              "metallic": 0,
+              "specular": 0,
+              "wrap": false,
+              "interpolation": "Linear",
+              "alpha": {
+                "threshold": -1,
+                "soft": 0.01
+              },
+              "slab": null
+            },
+            "mask": [
+              [1638.5, 2],
+              [1648.42, 2.65],
+              [1658.17, 4.59],
+              [1667.58, 7.79],
+              [1676.5, 12.18],
+              [1684.77, 17.71],
+              [1692.24, 24.26],
+              [1698.79, 31.73],
+              [1704.32, 40],
+              [1708.71, 48.92],
+              [1711.91, 58.33],
+              [1713.85, 68.08],
+              [1714.5, 78],
+              [1714.5, 82.5],
+              [1713.85, 92.42],
+              [1711.91, 102.17],
+              [1708.71, 111.58],
+              [1704.32, 120.5],
+              [1698.79, 128.77],
+              [1692.24, 136.24],
+              [1684.77, 142.79],
+              [1676.5, 148.32],
+              [1667.58, 152.71],
+              [1658.17, 155.91],
+              [1648.42, 157.85],
+              [1638.5, 158.5],
+              [80, 158.5],
+              [70.08, 157.85],
+              [60.33, 155.91],
+              [50.92, 152.71],
+              [42, 148.32],
+              [33.73, 142.79],
+              [26.26, 136.24],
+              [19.71, 128.77],
+              [14.18, 120.5],
+              [9.79, 111.58],
+              [6.59, 102.17],
+              [4.65, 92.42],
+              [4, 82.5],
+              [4, 78],
+              [4.65, 68.08],
+              [6.59, 58.33],
+              [9.79, 48.92],
+              [14.18, 40],
+              [19.71, 31.73],
+              [26.26, 24.26],
+              [33.73, 17.71],
+              [42, 12.18],
+              [50.92, 7.79],
+              [60.33, 4.59],
+              [70.08, 2.65],
+              [80, 2]
+            ]
+          },
+          "encode": {
+            "format": "webp",
+            "quality": 90
+          }
+        }
+      },
+      {
+        "id": "logbook-ribbon",
+        "material": "leather",
+        "kind": "frame",
+        "file": "logbook-ribbon.webp",
+        "width": 64,
+        "height": 100,
+        "slice": {
+          "top": 54,
+          "right": 31,
+          "bottom": 32,
+          "left": 31,
+          "repeat": "round"
+        },
+        "display": {
+          "border": {
+            "top": 22,
+            "right": 13,
+            "bottom": 13,
+            "left": 13
+          }
+        },
+        "provenance": {
+          "source": ".gg/references/world/clockwork/clockwork-logbook-ribbon.png",
+          "sourceSha256": "ff828c328d259b817271ad2498f58280c4ba07dc41cdd3ecd9422a23ce6a21b6",
+          "estimator": "dacpp",
+          "blender": "5.2.2",
+          "scene": "tools/world/bake/scenes/clockwork.py",
+          "sceneSha256": "dd17d527a35ced91851f0f9c3e74ab579616e76dae2f3a38939cc1f532ec66df",
+          "seed": 0,
+          "samples": 16,
+          "light": {
+            "azimuth": 0,
+            "elevation": 62,
+            "intensity": 0.5,
+            "temperature": 3000
+          },
+          "maps": {
+            "rect": {
+              "x": 924,
+              "y": 15,
+              "width": 200,
+              "height": 312
+            },
+            "patches": [
+              {
+                "from": {
+                  "x": 924,
+                  "y": 1029,
+                  "width": 200,
+                  "height": 100
+                },
+                "to": {
+                  "x": 924,
+                  "y": 227
+                },
+                "fade": {
+                  "top": 8
+                }
+              }
+            ],
+            "recolour": [
+              {
+                "hue": [0, 60],
+                "to": "#582216",
+                "strength": 0.5,
+                "minChroma": 0.03,
+                "feather": 8
+              }
+            ],
+            "scale": 0.32,
+            "params": {
+              "flatten": {
+                "radius": 0,
+                "trend": false
+              },
+              "detail": {
+                "weight": 0.35,
+                "radius": 0.02
+              }
+            },
+            "relight": {
+              "normalStrength": 1,
+              "bumpStrength": 0.5,
+              "bumpDistance": 2,
+              "aoMix": 0.5,
+              "sunStrength": 3.6919999999999997,
+              "fill": {
+                "strength": 0.754,
+                "rgb": [255, 255, 255]
+              },
+              "roughness": 0.6,
+              "metallic": 0,
+              "specular": 0,
+              "wrap": false,
+              "interpolation": "Linear",
+              "alpha": {
+                "threshold": -1,
+                "soft": 0.01
+              },
+              "slab": null
+            },
+            "mask": [
+              [5, 8],
+              [8.5, 4.5],
+              [192, 4.5],
+              [195.5, 8],
+              [195.5, 309],
+              [183.5, 309],
+              [98.8, 224.9],
+              [17.4, 310],
+              [5, 310]
+            ],
+            "fill": true
+          },
+          "encode": {
+            "format": "webp",
+            "quality": 90
+          }
+        }
+      },
+      {
         "id": "ledger-paper",
         "material": "paper",
         "kind": "tile",
@@ -12259,7 +14352,7 @@
             "recolour": [
               {
                 "hue": [40, 110],
-                "to": "#e9dcc4",
+                "to": "#eadfbd",
                 "strength": 1,
                 "minChroma": 0.03,
                 "feather": 8,
@@ -12294,7 +14387,7 @@
               "aoMix": 0.5,
               "sunStrength": 2.13,
               "fill": {
-                "strength": 0.8293999999999999,
+                "strength": 0.9396,
                 "rgb": [255, 255, 255]
               },
               "roughness": 0.6,

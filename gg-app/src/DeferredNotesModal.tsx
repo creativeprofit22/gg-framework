@@ -32,7 +32,8 @@ export function DeferredNotesModal(props: ComponentProps<typeof NotesModal>): Re
       title="Your notes"
       description={notesModalDescription(props.projectPath, props.phases)}
       onClose={props.onClose}
-      className="notes-modal notes-logbook"
+      className="notes-modal notes-logbook clk-notes-title-frame"
+      chrome="logbook"
     >
       {Content ? (
         <Content {...props} />

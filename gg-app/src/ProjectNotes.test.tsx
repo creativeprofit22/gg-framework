@@ -5719,7 +5719,7 @@ describe("ProjectNotes", () => {
 });
 
 describe("Notes logbook (CLOCK-6)", () => {
-  it("dresses the cover, spine, corner guards and today's page in the pack's baked parts", async () => {
+  it("dresses the cover, spine, corner guards, tabs and today's page in the pack's baked parts", async () => {
     const cwd = "/work/logbook-parts";
     const client = new FakeProjectNotesClient(cwd);
     client.seed(cwd, notes("reference"));
@@ -5729,8 +5729,10 @@ describe("Notes logbook (CLOCK-6)", () => {
     const dialog = screen.getByRole("dialog", { name: "Your notes" });
     const cover = dialog.querySelector(".notes-logbook-cover");
     expect(cover?.classList).toContain("clk-leather");
+    expect(cover?.classList).toContain("clk-logbook-cover-border");
+    expect(cover?.classList).toContain("logbook-cover");
     const spine = dialog.querySelector(".notes-logbook-spine");
-    expect(spine?.classList).toContain("clk-logbook-spine");
+    expect(spine?.classList).toContain("clk-logbook-spine-wide");
     const guards = [...dialog.querySelectorAll(".notes-logbook-guard")];
     expect(guards.map((guard) => guard.className)).toEqual([
       "notes-logbook-guard clk-corner-guard",
@@ -5741,12 +5743,17 @@ describe("Notes logbook (CLOCK-6)", () => {
     }
     const page = dialog.querySelector("#notes-panel-overview");
     expect(page?.classList).toContain("clk-paper");
+    expect(page?.classList).toContain("clk-logbook-page-deckle");
     expect(dialog.querySelector('[class*="cw-"]')).toBeNull();
-    // Only the selected Overview tab wears the paper.
-    expect(screen.getByRole("tab", { name: "Overview" }).classList).toContain("clk-paper");
+    // Every tab is the pack's leather tab; aria-selected alone turns the open one to paper.
+    expect(screen.getByRole("tablist", { name: "Notes sections" }).classList).toContain(
+      "logbook-tabs",
+    );
+    const tabClasses = () => screen.getAllByRole("tab").map((tab) => tab.className);
+    expect(tabClasses()).toEqual(Array(4).fill("clk-logbook-tab"));
     await selectNotesTab("Roadmap");
-    expect(screen.getByRole("tab", { name: "Overview" }).classList).not.toContain("clk-paper");
-    expect(screen.getByRole("tab", { name: "Roadmap" }).classList).not.toContain("clk-paper");
+    expect(tabClasses()).toEqual(Array(4).fill("clk-logbook-tab"));
+    expect(screen.getByRole("tab", { name: "Roadmap" }).getAttribute("aria-selected")).toBe("true");
   });
 
   it("keeps one way out of the dialog and of each create form", async () => {
@@ -5808,8 +5815,15 @@ describe("Notes logbook (CLOCK-6)", () => {
       const bars = screen.getAllByRole("progressbar");
       expect(bars, tab).toHaveLength(1);
       expect(bars[0]!.closest(".modal-head")).not.toBeNull();
+      expect(bars[0]!.classList).toContain("clk-notes-progress");
       expect(screen.getAllByText(/phases? done/), tab).toHaveLength(1);
     }
+    const dialog = screen.getByRole("dialog", { name: "Your notes" });
+    expect(dialog.classList).toContain("clk-notes-title-frame");
+    expect(dialog.querySelector(":scope > .modal-head")?.classList).toContain(
+      "clk-notes-title-strip",
+    );
+    expect(dialog.querySelectorAll(".clk-notes-close-ring")).toHaveLength(1);
     expect(screen.queryByLabelText("Roadmap summary")).toBeNull();
     expect(screen.getByRole("tab", { name: "Roadmap" }).textContent).toBe("Roadmap");
   });

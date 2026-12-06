@@ -18,8 +18,6 @@ export interface NotesTabItem<T extends string> {
   current?: boolean;
   /** Exposed as data-state for styling, such as a step's done/next/not-yet. */
   state?: string;
-  /** Extra class on the tab while it is selected, such as a pack material. */
-  selectedClassName?: string;
 }
 
 export interface NotesTabListProps<T extends string> {
@@ -31,6 +29,8 @@ export interface NotesTabListProps<T extends string> {
   panelId(id: T): string;
   className: string;
   scrollClassName: string;
+  /** Class on every tab, such as a pack part whose selected face follows aria-selected. */
+  tabClassName?: string;
   /** Optional shared registry so the owner can focus a tab directly. */
   tabRefs?: RefObject<Partial<Record<T, HTMLButtonElement | null>>>;
 }
@@ -95,6 +95,7 @@ export function NotesTabList<T extends string>({
   panelId,
   className,
   scrollClassName,
+  tabClassName,
   tabRefs,
 }: NotesTabListProps<T>): ReactElement {
   const ownRefs = useRef<Partial<Record<T, HTMLButtonElement | null>>>({});
@@ -156,7 +157,7 @@ export function NotesTabList<T extends string>({
               aria-controls={panelId(tab.id)}
               aria-current={tab.current ? "step" : undefined}
               data-state={tab.state}
-              className={selected ? tab.selectedClassName : undefined}
+              className={tabClassName}
               tabIndex={selected ? 0 : -1}
               onClick={() => select(tab.id)}
               onKeyDown={(event) => onKeyDown(event, tab.id)}

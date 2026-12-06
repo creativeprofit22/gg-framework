@@ -696,67 +696,126 @@
 }
 
 /* ── Notes logbook (CLOCK-6) ──
-   Notes opens as a bound ledger in the drawer, dressed only in baked pack
-   parts (CLOCKUP-3): the oxblood leather cover (.clk-leather), the stitched
-   spine (.clk-logbook-spine) on the left, brass corner guards
-   (.clk-corner-guard) at the foot and the ledger clasp at the fore-edge; the
-   tabs sit on the leather and the selected one joins the page. This section
-   only lays them out. Overview is paper (.clk-paper): today's focus and next items in the
-   main column, the handoff as a margin note behind an oxblood rule. The
-   drawer's front rail (CLOCK-5) stays the title bar and keeps the only ×. */
+   Notes opens as a bound ledger in the drawer, assembled from baked pack
+   parts the way sheet 06 draws it (CLOCKUP-3, CLOCKUP-5): the oxblood
+   leather cover (.clk-leather) inside its stitched band
+   (.clk-logbook-cover-border, a transparent 32px border), the stitched
+   spine (.clk-logbook-spine) on the left band, brass corner guards
+   (.clk-corner-guard) on the lower corners and the ledger clasp at the
+   fore-edge. The leather tabs (.clk-logbook-tab) sit on the cover's top
+   band and the open one opens into the page. This section only lays them
+   out. Overview is torn ledger paper (.clk-paper, .clk-logbook-page-deckle):
+   today's focus and next items in the main column, the handoff as a margin
+   note behind an oxblood rule. The drawer wears the steel title frame
+   (.clk-notes-title-frame) and, in place of the front rail, the title strip
+   (.clk-notes-title-strip) with the close ring (.clk-notes-close-ring, the
+   only ×) and the brass progress track (.clk-notes-progress, the only bar),
+   by Modal's headClassName/closeFaceClassName. */
 :root[data-theme="dark"] .modal.notes-logbook {
   --notes-content-width: 1240px;
+  --notes-cover-band: 32px;
   width: min(1240px, calc(100% - 2 * var(--cw-case-band)));
+}
+/* Title strip: one row across the frame's opening, as sheet 06 draws it —
+   the title, then the bar and its words, then the ×. The words stay first in
+   the DOM (row-reverse puts the bar before them on screen only). */
+:root[data-theme="dark"] .notes-logbook > .modal-head.clk-notes-title-strip {
+  width: auto;
+  margin: 0 0 var(--space-4);
+  padding: 0 12px 0 20px;
+  align-items: center;
+  gap: var(--space-6);
+}
+:root[data-theme="dark"] .notes-logbook > .modal-head > .modal-head-text {
+  display: flex;
+  flex: 1 1 auto;
+  flex-wrap: wrap;
+  align-items: center;
+  column-gap: var(--space-11);
+  row-gap: 2px;
+  min-width: 0;
+  padding-block: 8px;
+}
+/* Sheet 06 sets the strip's words large: the title at 20px, the meta line at 15px. */
+:root[data-theme="dark"] .notes-logbook > .modal-head .modal-title {
+  font-size: var(--fs-3xl);
+}
+:root[data-theme="dark"] .notes-logbook > .modal-head .modal-description {
+  /* Full cream on the brushed steel: --text-secondary read 3.4:1 on its light streaks. */
+  color: var(--cw-text);
+  font-size: var(--fs-lg);
+}
+:root[data-theme="dark"] .notes-logbook .notes-modal-progress {
+  flex-direction: row-reverse;
+  gap: var(--space-5);
+}
+/* The track is the pack's part: no Studio ring over it. */
+:root[data-theme="dark"] .notes-logbook .notes-modal-progress progress.clk-notes-progress {
+  box-shadow: none;
+}
+:root[data-theme="dark"] .notes-logbook .modal-close {
+  width: 36px;
+  height: 36px;
+  margin: 0;
+}
+:root[data-theme="dark"] .notes-logbook .modal-close-face.clk-notes-close-ring {
+  inline-size: 36px;
 }
 :root[data-theme="dark"] .notes-logbook .notes-logbook-cover {
   position: relative;
   display: grid;
-  grid-template-columns: calc(16px + var(--space-3)) minmax(0, 1fr) auto;
+  grid-template-columns: minmax(0, 1fr);
   grid-template-rows: auto minmax(0, 1fr);
   flex: 1 1 auto;
   min-height: 0;
-  margin: 0 var(--space-7) var(--space-7);
-  /* A wide leather border shows round the page, as on sheet 06. */
-  padding: var(--space-6) 32px 32px 0;
-  border-radius: var(--radius-card);
+  margin: var(--space-6) var(--space-9) var(--space-7);
 }
-/* Spine: the pack's baked spine at its 16px display width, full cover height. */
+/* Spine: the pack's wide spine at its 32px display width, over the cover's left band. */
 :root[data-theme="dark"] .notes-logbook .notes-logbook-spine {
-  display: block;
-  grid-column: 1;
-  grid-row: 1 / -1;
-  width: 16px;
-  margin: calc(-1 * var(--space-6)) var(--space-3) -32px 0;
-}
-/* Corner guards: the pack's 32 × 33 brass guards on the book's two lower corners. */
-:root[data-theme="dark"] .notes-logbook .notes-logbook-guard {
   position: absolute;
-  bottom: 0;
+  top: calc(-1 * var(--notes-cover-band));
+  bottom: calc(-1 * var(--notes-cover-band));
+  left: calc(-1 * var(--notes-cover-band));
   z-index: 1;
   display: block;
   width: 32px;
-  height: 33px;
+}
+/* Corner guards: the pack's brass guards over the band's two lower corners, 1.25x (still 2x the raster's pixels). */
+:root[data-theme="dark"] .notes-logbook .notes-logbook-guard {
+  position: absolute;
+  bottom: calc(-1 * var(--notes-cover-band));
+  z-index: 2;
+  display: block;
+  width: 40px;
+  height: 41.25px;
   pointer-events: none;
 }
 :root[data-theme="dark"] .notes-logbook .notes-logbook-guard:not(.clk-corner-guard-end) {
-  left: 0;
+  left: calc(-1 * var(--notes-cover-band));
 }
 :root[data-theme="dark"] .notes-logbook .notes-logbook-guard.clk-corner-guard-end {
-  right: 0;
+  right: calc(-1 * var(--notes-cover-band));
 }
+/* Clasp: on the top band at the tab row's end, its plate past the fore-edge. */
 :root[data-theme="dark"] .notes-logbook .notes-logbook-clasp {
+  position: absolute;
+  top: calc(-1 * var(--notes-cover-band) + 7px);
+  right: calc(-1 * var(--notes-cover-band) - 12px);
+  z-index: 2;
   display: block;
-  grid-column: 3;
-  grid-row: 1;
-  align-self: center;
   /* 1.5x the pack's display size, still 2x the raster's pixels. */
   width: 72px;
   height: 30px;
-  margin-inline: var(--space-6) -32px;
 }
+/* The tab row sits on the cover's top band; the tabs' feet run over the
+   page's torn top edge (10px), so the open tab opens into the paper. */
 :root[data-theme="dark"] .notes-logbook .notes-tabs-scroll {
-  grid-column: 2;
+  position: relative;
+  z-index: 1;
+  grid-column: 1;
   grid-row: 1;
+  margin-block: calc(-1 * var(--notes-cover-band)) -10px;
+  padding-inline-end: 48px;
   border-bottom: 0;
 }
 :root[data-theme="dark"] .notes-logbook .notes-tabs {
@@ -765,54 +824,38 @@
   padding-inline: var(--space-4) 0;
   gap: var(--space-1);
 }
-/* Unselected tabs are soft cream on leather: muted ink measured 4.3:1 over the grain. */
+/* The tab face, lamp, padding and ink are the pack's; only the type is set here. */
 :root[data-theme="dark"] .notes-logbook .notes-tabs button {
   margin-bottom: 0;
-  border-bottom: 0;
-  min-height: 44px;
-  padding-inline: var(--space-10);
-  border-radius: var(--space-4) var(--space-4) 0 0;
-  color: var(--text-secondary);
   font-size: var(--fs-2xl);
   font-weight: 600;
   letter-spacing: 0.01em;
 }
-:root[data-theme="dark"] .notes-logbook .notes-tabs button:hover {
-  color: var(--cw-text);
+/* The open tab is paper: its focus ring is drawn in the page's ink. */
+:root[data-theme="dark"] .notes-logbook .notes-tabs button[aria-selected="true"]:focus-visible {
+  outline-color: var(--cw-ink);
 }
-:root[data-theme="dark"] .notes-logbook .notes-tabs button[aria-selected="true"]:not(.clk-paper) {
-  background: var(--surface-1);
-  color: var(--cw-text);
-}
-/* On Overview the selected tab wears the page's paper (.clk-paper) in dark ink. */
-:root[data-theme="dark"]
-  .notes-logbook-cover:has(.notes-today-page:not([hidden]))
-  #notes-tab-overview[aria-selected="true"] {
-  color: var(--cw-ink);
-}
-:root[data-theme="dark"]
-  .notes-logbook-cover:has(.notes-today-page:not([hidden]))
-  #notes-tab-overview:focus-visible {
-  outline-color: #2a1912;
-}
-/* The page block: Roadmap, Reference and Archive keep the dark page; Overview is paper. */
+/* The page block: Reference keeps the dark page; Overview, Roadmap and Archive are paper. */
 :root[data-theme="dark"] .notes-logbook .notes-panels {
-  grid-column: 2 / -1;
+  grid-column: 1;
   grid-row: 2;
   border-radius: 0 var(--space-4) var(--space-4) var(--space-4);
   background: var(--surface-1);
   box-shadow: inset 0 0 0 1px rgb(0 0 0 / 0.35);
 }
-/* On Overview the paper is the whole page: nothing is painted behind it. */
-:root[data-theme="dark"] .notes-logbook-cover:has(.notes-today-page:not([hidden])) .notes-panels {
+/* On a paper page the torn paper is the whole page: nothing is painted behind it. */
+:root[data-theme="dark"]
+  .notes-logbook-cover:has(.notes-panel.clk-paper:not([hidden]))
+  .notes-panels {
+  border-radius: 0;
   background: transparent;
   box-shadow: none;
 }
 
-/* Paper: shared tokens re-pointed to dark ink so every control nested in the
-   page reads on cream. Brass is too faint on paper (2.3:1), so actions and
-   focus use a deep brass ink (5.6:1). */
-:root[data-theme="dark"] .notes-today-page {
+/* Paper (Overview, Roadmap, Archive): shared tokens re-pointed to dark ink so
+   every control nested in the page reads on cream. Brass is too faint on paper
+   (2.3:1), so actions and focus use a deep brass ink (5.6:1). */
+:root[data-theme="dark"] .notes-logbook .notes-panel.clk-paper {
   --text: var(--cw-ink);
   --text-secondary: var(--cw-ink-2);
   --text-muted: var(--cw-ink-3);
@@ -839,10 +882,13 @@
   --notes-paper-rule: #7a1f1a;
 }
 /* The baked paper is darker than the old cream: hints use the second ink (AA). */
-:root[data-theme="dark"] .notes-today-page ::placeholder {
+:root[data-theme="dark"] .notes-logbook .notes-panel.clk-paper ::placeholder {
   color: var(--text-secondary);
 }
-:root[data-theme="dark"] .notes-today-page :is(button, input, textarea):focus-visible {
+:root[data-theme="dark"]
+  .notes-logbook
+  .notes-panel.clk-paper
+  :is(button, input, textarea, select, summary, [tabindex]):focus-visible {
   outline-color: var(--text);
 }
 /* No cards on paper: sections are ruled off, never boxed. */
@@ -896,9 +942,9 @@
   font-size: var(--fs-xl);
   line-height: 24px;
 }
-/* The checkbox square stays visible on paper (muted ink 5.3:1). */
-:root[data-theme="dark"] .notes-today-page .notes-task-check input::before {
-  background: rgb(255 251 240 / 0.6);
+/* The checkbox square is an ink outline on the paper (muted ink 5.3:1), unfilled as on sheet 06. */
+:root[data-theme="dark"] .notes-today-page .notes-task-check input:not(:checked)::before {
+  background: transparent;
 }
 /* The row menu floats over the page on the drawer's dark glass: give it back the cream ink. */
 :root[data-theme="dark"] .notes-today-page .notes-task-menu-list {
@@ -916,13 +962,10 @@
 :root[data-theme="dark"] .notes-today-page .notes-task-menu-list :focus-visible {
   outline-color: var(--cw-brass);
 }
-/* Handoff: a margin note, set off by the ledger's oxblood rule. */
+/* Handoff: a margin note, set off by the ledger's oxblood rule; its heading is in ink like the others (sheet 06). */
 :root[data-theme="dark"] .notes-today-page .notes-today-margin {
   padding-top: var(--space-8);
   border-top: 2px solid var(--notes-paper-rule);
-}
-:root[data-theme="dark"] .notes-today-page .notes-today-margin h2 {
-  color: var(--notes-paper-rule);
 }
 :root[data-theme="dark"] .notes-today-page .notes-today-margin textarea {
   min-height: 160px;
@@ -952,27 +995,37 @@
   }
 }
 @media (max-width: 560px) {
+  /* The steel frame shows at 16px here (still 3.6x the raster's slice) so the page keeps its width. */
   :root[data-theme="dark"] .modal.notes-logbook {
-    width: calc(100% - var(--space-6));
+    width: calc(100% - var(--space-3));
+    border-width: 16px;
+    border-image-width: 16px;
+  }
+  :root[data-theme="dark"] .notes-logbook > .modal-head.clk-notes-title-strip {
+    padding-inline: 14px 8px;
+  }
+  /* Words over the bar: the 192px track and its words don't fit one row. */
+  :root[data-theme="dark"] .notes-logbook .notes-modal-progress {
+    flex-direction: column;
+    align-items: flex-start;
+    gap: 2px;
   }
   :root[data-theme="dark"] .notes-logbook .notes-logbook-cover {
-    grid-template-columns: calc(16px + var(--space-2)) minmax(0, 1fr) auto;
-    margin: 0 var(--space-3) var(--space-3);
-    padding: var(--space-3) var(--space-3) var(--space-3) 0;
-  }
-  :root[data-theme="dark"] .notes-logbook .notes-logbook-spine {
-    margin: calc(-1 * var(--space-3)) var(--space-2) calc(-1 * var(--space-3)) 0;
+    margin: var(--space-6) 0 0;
   }
   /* The clasp is decoration; at phone width the four tabs need its room. */
   :root[data-theme="dark"] .notes-logbook .notes-logbook-clasp {
     display: none;
   }
+  /* The tab row scrolls (cut-off tab as the cue); its bar would sit on the page's edge. */
+  :root[data-theme="dark"] .notes-logbook .notes-tabs-scroll {
+    padding-inline-end: 0;
+    scrollbar-width: none;
+  }
   :root[data-theme="dark"] .notes-logbook .notes-tabs {
     padding-inline: var(--space-2) 0;
   }
   :root[data-theme="dark"] .notes-logbook .notes-tabs button {
-    min-height: 40px;
-    padding-inline: var(--space-4);
     font-size: var(--fs-sm);
     letter-spacing: 0;
   }
@@ -990,9 +1043,11 @@
 }
 
 /* ── Roadmap chapters (CLOCK-7) ──
-   The Roadmap reads as the logbook's chapters: open phases are numbered in an
-   engraved gutter and ruled off like ledger entries (no cards on the page).
-   An oxblood ribbon with one brass stitch hangs from the phase being worked on
+   The Roadmap reads as the logbook's chapters, written on the torn ledger
+   paper (CLOCKUP-4, sheet 06 cells 02-04): open phases are numbered in dark
+   ink in a gutter behind one ink rule, and sit on the paper's own 24px rules
+   (no cards, no CSS row rules). The pack's logbook ribbon
+   (.clk-logbook-ribbon, sheet 06's look) hangs from the phase being worked on
    (roadmapBookmarkPhaseId). Completed phases and the Archive tab sit behind an
    end-paper double rule as the back of the book. The phase detail gets the
    wider column and stacks its multi-column blocks by its own width. */
@@ -1002,28 +1057,37 @@
 :root[data-theme="dark"] .notes-logbook .notes-roadmap-row {
   position: relative;
   border-color: transparent;
-  border-block-end-color: var(--border);
   border-radius: 0;
   background: transparent;
   box-shadow: none;
 }
-:root[data-theme="dark"] .notes-logbook .notes-roadmap-list > .notes-roadmap-row:first-child {
-  border-block-start-color: var(--border);
-}
+/* The open row is marked by an ink stripe at its start, not a wash. */
 :root[data-theme="dark"] .notes-logbook .notes-roadmap-row.is-selected {
-  border-inline-start-color: transparent;
-  background: color-mix(in srgb, var(--cw-brass) 9%, transparent);
+  border-inline-start-color: var(--text);
+  background: transparent;
 }
 :root[data-theme="dark"] .notes-logbook .notes-roadmap-row.is-blocked {
   border-inline-start-color: var(--warning);
 }
+:root[data-theme="dark"] .notes-logbook .notes-roadmap-list {
+  --notes-chapter-gutter: 56px;
+}
 :root[data-theme="dark"] .notes-logbook .notes-roadmap-row:has(> .notes-roadmap-chapter) {
   display: grid;
-  grid-template-columns: 56px minmax(0, 1fr);
+  grid-template-columns: var(--notes-chapter-gutter) minmax(0, 1fr);
 }
+/* The title starts clear of the ribbon that hangs over the gutter rule. */
 :root[data-theme="dark"] .notes-logbook .notes-roadmap-row > .notes-roadmap-card-summary {
   grid-column: -2;
-  padding-inline: var(--space-4) var(--space-6);
+  padding-block: var(--space-6);
+  padding-inline: var(--space-12) var(--space-6);
+}
+/* Lines of text in 24px steps, on the paper's rules. */
+:root[data-theme="dark"]
+  .notes-logbook
+  .notes-roadmap-row
+  :is(.notes-roadmap-title, .notes-roadmap-attention, .notes-roadmap-meta) {
+  line-height: 24px;
 }
 /* One-line titles were 24px tall: hold the 32px mouse / 44px touch floor. */
 :root[data-theme="dark"] .notes-logbook .notes-roadmap-title {
@@ -1039,42 +1103,32 @@
   grid-column: 1;
   grid-row: 1;
   padding-block-start: var(--space-6);
-  padding-inline-end: var(--space-2);
-  color: color-mix(in srgb, var(--cw-brass) 82%, var(--cw-text));
+  padding-inline-end: var(--space-8);
+  /* Owner, 2026-12-06: "Plain ink border, like the Handoff line". */
+  border-inline-end: 2px solid var(--border-strong);
+  /* Owner, 2026-12-06: "Live dark-ink text" (sheet 06 prints the numbers in ink). */
+  color: var(--text);
   font-size: calc(var(--fs-3xl) * 1.4);
-  font-weight: 300;
+  font-weight: 700;
   font-variant-numeric: tabular-nums lining-nums;
-  line-height: 1;
+  line-height: 48px;
   text-align: end;
-  /* Engraved: dark cut above, a lit lip below. */
-  text-shadow:
-    0 -1px 0 rgb(0 0 0 / 0.55),
-    0 1px 0 rgb(255 228 205 / 0.1);
   user-select: none;
-}
-:root[data-theme="dark"] .notes-logbook .notes-roadmap-row.is-bookmarked .notes-roadmap-chapter {
-  color: var(--cw-text);
 }
 :root[data-theme="dark"] .notes-logbook .notes-roadmap-ribbon {
   position: absolute;
   top: 0;
-  inset-inline-start: var(--space-3);
+  /* Centred on the gutter's ink rule, as sheet 06 hangs it (26px wide, ~76px long). */
+  inset-inline-start: calc(var(--notes-chapter-gutter) - 1px - 13px);
   display: block;
-  width: 12px;
-  height: 40px;
-  /* One brass stitch down the middle, over oxblood silk lit from the left. */
-  background:
-    linear-gradient(180deg, rgb(201 149 63 / 0.75) 0 3px, transparent 3px 6px) 50% 2px / 1px 6px
-      repeat-y,
-    linear-gradient(90deg, #5c1612 0%, #8f2a22 38%, #7a1f1a 62%, #4a110e 100%);
-  clip-path: polygon(0 0, 100% 0, 100% 100%, 50% 78%, 0 100%);
+  block-size: 76px;
   pointer-events: none;
 }
-/* Back of the book: an end-paper double rule and an engraved caption. The
+/* Back of the book: an end-paper double rule and an ink caption. The
    caption's alternative text is empty, so screen readers skip it. */
 :root[data-theme="dark"] .notes-logbook .notes-completed-group.notes-book-back,
 :root[data-theme="dark"] .notes-logbook .notes-phase-archive {
-  margin-top: var(--space-8);
+  margin-top: var(--space-12);
   padding-top: var(--space-6);
   border-top: 3px double var(--border-strong);
 }
@@ -1088,21 +1142,119 @@
   font-size: var(--fs-sm);
   font-variant-caps: all-small-caps;
   letter-spacing: 0.14em;
-  text-shadow: 0 -1px 0 rgb(0 0 0 / 0.5);
 }
 :root[data-theme="dark"] .notes-logbook .notes-phase-archive ul {
   gap: 0;
 }
 :root[data-theme="dark"] .notes-logbook .notes-phase-archive li {
-  padding-block: var(--space-4);
-  border-bottom: 1px solid var(--border);
+  padding-block: var(--space-6);
+  line-height: 24px;
 }
 /* Title and status take the line; Restore and Delete phase sit together at the end. */
 :root[data-theme="dark"] .notes-logbook .notes-phase-archive li > span {
   flex: 1 1 auto;
 }
-:root[data-theme="dark"] .notes-logbook .notes-phase-archive li:first-child {
-  border-top: 1px solid var(--border);
+/* Roadmap and Archive are written on the paper (CLOCKUP-4): nothing is filled,
+   raised or washed over it. Boxes become ink rules, the primary action an ink
+   outline, and the status tones dark inks that read on cream. */
+:root[data-theme="dark"] .notes-logbook .notes-panel.clk-paper:not(.notes-today-page) {
+  --success: #3f5f2c;
+  --warning: #7a5410;
+  --secondary: #4a3f6b;
+}
+:root[data-theme="dark"]
+  .notes-logbook
+  .notes-panel.clk-paper:not(.notes-today-page)
+  :is(
+    .notes-section,
+    .notes-roadmap-workspace,
+    .notes-roadmap-row,
+    .notes-phase-detail,
+    .notes-phase-action-feedback,
+    .notes-phase-overview,
+    .notes-phase-rebind,
+    .notes-phase-execution,
+    .notes-storage-diagnostics,
+    .notes-phase-status,
+    button,
+    textarea,
+    input,
+    select
+  ) {
+  background: transparent;
+  box-shadow: none;
+}
+:root[data-theme="dark"]
+  .notes-logbook
+  .notes-panel.clk-paper:not(.notes-today-page)
+  .notes-section {
+  border-color: transparent;
+  border-radius: 0;
+  padding: 0;
+}
+/* No cards to inset on the page: the list and detail use the page's width. */
+:root[data-theme="dark"] .notes-logbook .notes-panel.clk-paper .notes-roadmap-workspace {
+  padding-inline: 0;
+}
+/* The detail is a ruled column of the page, not a raised card. */
+:root[data-theme="dark"]
+  .notes-logbook
+  .notes-panel.clk-paper:not(.notes-today-page)
+  .notes-phase-detail {
+  border-color: transparent;
+  border-inline-start-color: var(--border-strong);
+  border-radius: 0;
+}
+:root[data-theme="dark"]
+  .notes-logbook
+  .notes-panel.clk-paper:not(.notes-today-page)
+  .notes-phase-overview {
+  border-radius: 0;
+}
+/* Tinted badges keep their pill as an ink outline in the status ink. */
+:root[data-theme="dark"]
+  .notes-logbook
+  .notes-panel.clk-paper:not(.notes-today-page)
+  .notes-phase-status.is-tinted {
+  border-color: currentColor;
+}
+/* Buttons: ink rims, ink hover (no brightness filter on the paper). */
+:root[data-theme="dark"]
+  .notes-logbook
+  .notes-panel.clk-paper:not(.notes-today-page)
+  button:hover:not(:disabled) {
+  filter: none;
+}
+:root[data-theme="dark"]
+  .notes-logbook
+  .notes-panel.clk-paper:not(.notes-today-page)
+  button:not(.notes-btn-quiet, .notes-btn-primary):hover:not(:disabled) {
+  border-color: var(--text);
+  color: var(--text);
+}
+/* Primary: a heavier deep-brass ink outline, one per view. */
+:root[data-theme="dark"]
+  .notes-logbook
+  .notes-panel.clk-paper:not(.notes-today-page)
+  button.notes-btn-primary {
+  border: 2px solid var(--primary);
+  color: var(--primary);
+}
+:root[data-theme="dark"]
+  .notes-logbook
+  .notes-panel.clk-paper:not(.notes-today-page)
+  button.notes-btn-primary:hover:not(:disabled) {
+  border-color: var(--primary-hi);
+  color: var(--primary-hi);
+}
+/* Fields are written on the page: a dark-ink line to write on. */
+:root[data-theme="dark"]
+  .notes-logbook
+  .notes-panel.clk-paper:not(.notes-today-page)
+  :is(textarea, input:not([type="checkbox"], [type="radio"]), select) {
+  border-color: transparent transparent var(--border-strong);
+  border-radius: 0;
+  color: var(--text);
 }
 /* The list measures itself: beside an open detail or at phone width it is narrow. */
 :root[data-theme="dark"] .notes-logbook .notes-roadmap-groups {
@@ -1126,11 +1278,10 @@
   padding-inline-start: var(--space-8);
 }
 :root[data-theme="dark"] .notes-logbook .notes-phase-content > div > ul > li {
-  padding-block: var(--space-3);
-  border-bottom: 1px solid var(--border);
+  line-height: 24px;
 }
 :root[data-theme="dark"] .notes-logbook .notes-phase-content > div > ul > li::marker {
-  color: var(--cw-brass);
+  color: var(--text-muted);
 }
 @container notes-phase-detail (max-width: 720px) {
   :root[data-theme="dark"] .notes-logbook .notes-phase-content {
@@ -1187,19 +1338,14 @@
 /* Narrow list: a slimmer gutter, and the status drops under the title (aligned
    with it) so titles keep whole lines next to the numeral and drag handle. */
 @container notes-roadmap-list (max-width: 520px) {
-  :root[data-theme="dark"] .notes-logbook .notes-roadmap-row:has(> .notes-roadmap-chapter) {
-    grid-template-columns: 36px minmax(0, 1fr);
+  :root[data-theme="dark"] .notes-logbook .notes-roadmap-list {
+    --notes-chapter-gutter: 40px;
   }
   :root[data-theme="dark"] .notes-logbook .notes-roadmap-row > .notes-roadmap-card-summary {
-    padding-inline: var(--space-3) var(--space-4);
+    padding-inline: var(--space-10) var(--space-4);
   }
   :root[data-theme="dark"] .notes-logbook .notes-roadmap-chapter {
     font-size: var(--fs-2xl);
-  }
-  :root[data-theme="dark"] .notes-logbook .notes-roadmap-ribbon {
-    inset-inline-start: var(--space-2);
-    width: 10px;
-    height: 32px;
   }
   :root[data-theme="dark"] .notes-logbook .notes-roadmap-card-heading {
     display: grid;

@@ -39,8 +39,7 @@ import type {
 type NotesTab = "overview" | "roadmap" | "reference" | "archive";
 
 const NOTES_TABS: ReadonlyArray<NotesTabItem<NotesTab>> = [
-  // Selected, Overview's tab is cut from the page's paper (dark theme only).
-  { id: "overview", label: "Overview", selectedClassName: "clk-paper" },
+  { id: "overview", label: "Overview" },
   { id: "roadmap", label: "Roadmap" },
   { id: "reference", label: "Reference" },
   { id: "archive", label: "Archive" },
@@ -150,7 +149,8 @@ export function NotesModal(props: Props): React.ReactElement {
       title="Your notes"
       description={notesModalDescription(props.projectPath, props.phases)}
       onClose={props.onClose}
-      className="notes-modal notes-logbook"
+      className="notes-modal notes-logbook clk-notes-title-frame"
+      chrome="logbook"
     >
       <NotesModalContent {...props} />
     </Modal>
@@ -290,8 +290,8 @@ export function NotesModalContent({
       )}
       <div className="notes-shell-status">{persistenceStatus}</div>
       {/* Dark theme draws this as the logbook's leather cover; Light lays it out as before. */}
-      <div className="notes-logbook-cover clk-leather">
-        <span className="notes-logbook-spine clk-logbook-spine" aria-hidden="true" />
+      <div className="notes-logbook-cover logbook-cover clk-leather clk-logbook-cover-border">
+        <span className="notes-logbook-spine clk-logbook-spine-wide" aria-hidden="true" />
         <span className="notes-logbook-clasp clk-clasp" aria-hidden="true" />
         <span className="notes-logbook-guard clk-corner-guard" aria-hidden="true" />
         <span
@@ -305,8 +305,9 @@ export function NotesModalContent({
           onSelect={setActiveTab}
           tabId={(id) => `notes-tab-${id}`}
           panelId={(id) => `notes-panel-${id}`}
-          className="notes-tabs"
+          className="notes-tabs logbook-tabs"
           scrollClassName="notes-tabs-scroll"
+          tabClassName="clk-logbook-tab"
           tabRefs={tabRefs}
         />
 
@@ -314,7 +315,7 @@ export function NotesModalContent({
           {/* Today's page: focus and next items in the main column, the handoff in the margin. */}
           <div
             id="notes-panel-overview"
-            className="notes-panel notes-today-page clk-paper"
+            className="notes-panel notes-today-page clk-paper clk-logbook-page-deckle"
             role="tabpanel"
             aria-labelledby="notes-tab-overview"
             hidden={activeTab !== "overview"}
@@ -364,7 +365,7 @@ export function NotesModalContent({
 
           <div
             id="notes-panel-roadmap"
-            className="notes-panel"
+            className="notes-panel clk-paper clk-logbook-page-deckle"
             role="tabpanel"
             aria-labelledby="notes-tab-roadmap"
             hidden={activeTab !== "roadmap"}
@@ -460,7 +461,7 @@ export function NotesModalContent({
 
           <div
             id="notes-panel-archive"
-            className="notes-panel"
+            className="notes-panel clk-paper clk-logbook-page-deckle"
             role="tabpanel"
             aria-labelledby="notes-tab-archive"
             hidden={activeTab !== "archive"}

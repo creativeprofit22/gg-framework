@@ -40,7 +40,12 @@ export function notesModalDescription(
         // The one Roadmap progress indicator in Notes: the words carry the value, the bar echoes it.
         <span className="notes-modal-progress">
           {progress}
-          <progress value={counts.done} max={counts.total} aria-label="Roadmap progress" />
+          <progress
+            className="clk-notes-progress"
+            value={counts.done}
+            max={counts.total}
+            aria-label="Roadmap progress"
+          />
         </span>
       ) : null}
     </span>

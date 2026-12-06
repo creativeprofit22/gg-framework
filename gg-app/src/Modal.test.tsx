@@ -109,6 +109,25 @@ describe("Modal", () => {
     expect(face?.querySelector("svg")).not.toBeNull();
   });
 
+  it("wears Notes' steel title strip and close ring with the logbook chrome", () => {
+    render(
+      <Modal title="Your notes" onClose={() => {}} chrome="logbook">
+        <span>Body</span>
+      </Modal>,
+    );
+    const dialog = screen.getByRole("dialog", { name: "Your notes" });
+    const head = dialog.querySelector(":scope > .modal-head");
+    expect([...(head?.classList ?? [])]).toEqual(["modal-head", "clk-notes-title-strip"]);
+    const close = screen.getByRole("button", { name: "Close" });
+    const face = close.querySelector(":scope > .modal-close-face");
+    expect([...(face?.classList ?? [])]).toEqual(["modal-close-face", "clk-notes-close-ring"]);
+    expect(face?.getAttribute("aria-hidden")).toBe("true");
+    expect(face?.querySelector("svg")).not.toBeNull();
+    // The ring has no baked pressed face, so the pull's state class never lands on it.
+    fireEvent.pointerDown(close, { button: 0 });
+    expect(face?.classList.contains("clk-close-pull-pressed")).toBe(false);
+  });
+
   it("shows the pull's pressed face while the close button is held, by pointer or Space", () => {
     render(
       <Modal title="Drawer" onClose={() => {}}>

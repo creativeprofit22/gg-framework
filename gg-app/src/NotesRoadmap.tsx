@@ -570,7 +570,9 @@ export function NotesRoadmap({
             {chapter}
           </span>
         )}
-        {bookmarked && <span className="notes-roadmap-ribbon" aria-hidden="true" />}
+        {bookmarked && (
+          <span className="notes-roadmap-ribbon clk-logbook-ribbon" aria-hidden="true" />
+        )}
         <div className="notes-roadmap-card-summary">
           <div className={`notes-roadmap-card-heading${showHandle ? " has-reorder-handle" : ""}`}>
             {showHandle && (

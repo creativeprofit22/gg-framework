@@ -65,6 +65,11 @@ interface ModalProps {
   className?: string;
   /** Async dismissals own the transition around their eventual removal. */
   animateDismiss?: boolean;
+  /**
+   * Baked chrome in the dark world: the drawer's mahogany rail and brass pull (default), or
+   * Notes' steel title strip and close ring ("logbook").
+   */
+  chrome?: "drawer" | "logbook";
 }
 
 /**
@@ -117,6 +122,7 @@ function ModalDialog({
   className,
   canClose = true,
   animateDismiss = true,
+  chrome = "drawer",
 }: ModalProps): React.ReactElement {
   const dialogRef = useRef<HTMLDivElement>(null);
   const titleId = useId();
@@ -210,6 +216,54 @@ function ModalDialog({
     };
   }, []);
 
+  const headContent = (
+    <>
+      {hasDescription ? (
+        <div className="modal-head-text">
+          <h2 id={titleId} className="modal-title">
+            {title}
+          </h2>
+          <div id={descriptionId} className="modal-description">
+            {description}
+          </div>
+        </div>
+      ) : (
+        <h2 id={titleId} className="modal-title">
+          {title}
+        </h2>
+      )}
+      <button
+        className="modal-close"
+        type="button"
+        aria-label="Close"
+        title="Close"
+        disabled={!canClose}
+        onClick={dismiss}
+        onPointerDown={(event) => {
+          if (canClose && event.button === 0) pressPull(true);
+        }}
+        onPointerUp={releasePull}
+        onPointerLeave={releasePull}
+        onPointerCancel={releasePull}
+        onKeyDown={(event) => {
+          if (canClose && event.key === " ") pressPull(true);
+        }}
+        onKeyUp={releasePull}
+        onBlur={releasePull}
+      >
+        {/* The baked pull is its own layer so a theme's hover background can't wipe it. */}
+        {chrome === "logbook" ? (
+          <span className="modal-close-face clk-notes-close-ring" aria-hidden="true">
+            <XIcon size={14} weight="bold" aria-hidden="true" />
+          </span>
+        ) : (
+          <span ref={pullRef} className="modal-close-face clk-close-pull" aria-hidden="true">
+            <XIcon size={14} weight="bold" aria-hidden="true" />
+          </span>
+        )}
+      </button>
+    </>
+  );
   // Portalled to <body>. A modal opened from a trigger nested inside the app
   // shell (the radio button lives in the nav bar) would otherwise be trapped in
   // that ancestor's stacking context, and paint UNDER later siblings — the
@@ -231,46 +285,12 @@ function ModalDialog({
         aria-describedby={hasDescription ? descriptionId : undefined}
         tabIndex={-1}
       >
-        <div className="modal-head clk-drawer-rail">
-          {hasDescription ? (
-            <div className="modal-head-text">
-              <h2 id={titleId} className="modal-title">
-                {title}
-              </h2>
-              <div id={descriptionId} className="modal-description">
-                {description}
-              </div>
-            </div>
-          ) : (
-            <h2 id={titleId} className="modal-title">
-              {title}
-            </h2>
-          )}
-          <button
-            className="modal-close"
-            type="button"
-            aria-label="Close"
-            title="Close"
-            disabled={!canClose}
-            onClick={dismiss}
-            onPointerDown={(event) => {
-              if (canClose && event.button === 0) pressPull(true);
-            }}
-            onPointerUp={releasePull}
-            onPointerLeave={releasePull}
-            onPointerCancel={releasePull}
-            onKeyDown={(event) => {
-              if (canClose && event.key === " ") pressPull(true);
-            }}
-            onKeyUp={releasePull}
-            onBlur={releasePull}
-          >
-            {/* The baked pull is its own layer so a theme's hover background can't wipe it. */}
-            <span ref={pullRef} className="modal-close-face clk-close-pull" aria-hidden="true">
-              <XIcon size={14} weight="bold" aria-hidden="true" />
-            </span>
-          </button>
-        </div>
+        {/* Literal classNames per chrome: the world-gate CSS guard reads baked carriers from them. */}
+        {chrome === "logbook" ? (
+          <div className="modal-head clk-notes-title-strip">{headContent}</div>
+        ) : (
+          <div className="modal-head clk-drawer-rail">{headContent}</div>
+        )}
         {/* A dialog's own contents are never embedded, even when a page
             section opened it. */}
         <ModalEmbedProvider state="none">{children}</ModalEmbedProvider>

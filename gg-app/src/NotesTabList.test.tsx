@@ -14,7 +14,7 @@ const TABS = [
 ] as const;
 type TabId = (typeof TABS)[number]["id"];
 
-function Harness({ initial = "one" }: { initial?: TabId }) {
+function Harness({ initial = "one", tabClassName }: { initial?: TabId; tabClassName?: string }) {
   const [active, setActive] = useState<TabId>(initial);
   return (
     <>
@@ -27,6 +27,7 @@ function Harness({ initial = "one" }: { initial?: TabId }) {
         panelId={(id) => `panel-${id}`}
         className="list"
         scrollClassName="scroller"
+        tabClassName={tabClassName}
       />
       {TABS.map((tab) => (
         <div key={tab.id} id={`panel-${tab.id}`} role="tabpanel" hidden={tab.id !== active} />
@@ -126,7 +127,16 @@ describe("NotesTabList", () => {
     for (const tab of tabs()) {
       expect(tab.hasAttribute("aria-current")).toBe(false);
       expect(tab.hasAttribute("data-state")).toBe(false);
+      expect(tab.hasAttribute("class")).toBe(false);
     }
+  });
+
+  it("puts tabClassName on every tab whether or not it is selected", () => {
+    render(<Harness tabClassName="part" />);
+    expect(tabs().map((tab) => tab.className)).toEqual(["part", "part", "part"]);
+    fireEvent.keyDown(tabs()[0]!, { key: "ArrowRight" });
+    expectActive(1);
+    expect(tabs().map((tab) => tab.className)).toEqual(["part", "part", "part"]);
   });
 });
 

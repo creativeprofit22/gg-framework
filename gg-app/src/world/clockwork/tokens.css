@@ -177,7 +177,10 @@
     .clk-ticker-stamp,
     .clk-diff-mark,
     .clk-ticker-tape,
-    .clk-ribbon-bookmark
+    .clk-ribbon-bookmark,
+    .clk-logbook-cover-border,
+    .clk-logbook-page-deckle,
+    .clk-logbook-tab
   ) {
   --world-bake-azimuth: 0;
 }
@@ -710,6 +713,79 @@
   background-color: #562213;
 }
 
+/* Logbook cover parts (0.15.0), cut from part sheet 13 in sheet 06's look.
+   The cover border and the page edge are frames with an empty middle: put
+   them on the same box as the leather or paper tile (clk-leather,
+   clk-paper), whose tile then fills only the middle (a transparent border
+   holds the band, the tile is clipped to the padding box). Torn and rolled
+   edges stay see-through. */
+
+/* Cover border, any size: a 32 px band of rolled oxblood leather with one
+   line of brass stitches about 20 px in, repeating round the box. Under
+   it, the leather colour. */
+.world-clockwork .clk-logbook-cover-border {
+  box-sizing: border-box;
+  border: 32px solid transparent;
+  border-image-source: url('logbook-cover-border.avif');
+  border-image-slice: 67;
+  border-image-width: 32px;
+  border-image-repeat: round;
+  border-radius: 14px;
+  background-clip: padding-box;
+}
+
+/* Deckled page edge, any size: cream paper torn on all four sides, the
+   lower and right edges in layers, 7-12 px deep; the edges stretch. */
+.world-clockwork .clk-logbook-page-deckle {
+  box-sizing: border-box;
+  border-style: solid;
+  border-color: transparent;
+  border-width: 10px 11px 12px 7px;
+  border-image-source: url('logbook-page-deckle.avif');
+  border-image-slice: 23 25 26 17;
+  border-image-width: 10px 11px 12px 7px;
+  border-image-repeat: stretch;
+  background-clip: padding-box;
+}
+
+/* Logbook tab, 44 px tall and as wide as its label: a stitched oxblood
+   leather tab with a small brass lamp at its left end; the label sits after
+   the lamp in cream. aria-selected='true' or clk-logbook-tab-selected turns
+   the face to paper, opens its foot into the page and lights the lamp; the
+   label turns dark ink. The face repeats along the label (round). */
+.world-clockwork .clk-logbook-tab {
+  box-sizing: border-box;
+  block-size: 44px;
+  /* Keeps the fallback colour off the transparent rows above the rim and below the foot. */
+  padding-block: 1px 3px;
+  padding-inline: 37px 18px;
+  border-style: solid;
+  border-width: 0;
+  border-image-source: url('logbook-tab.webp');
+  border-image-slice: 46 39 46 78 fill;
+  border-image-width: 22px 18px 22px 37px;
+  border-image-repeat: round;
+  border-radius: 7px 7px 0 0;
+  background-color: #41160b;
+  background-clip: content-box;
+  color: var(--clk-leather-text);
+  line-height: 40px;
+}
+
+.world-clockwork .clk-logbook-tab:is([aria-selected='true'], .clk-logbook-tab-selected) {
+  padding-inline-start: 39px;
+  border-image-source: url('logbook-tab-selected.webp');
+  border-image-slice: 45 38 45 80 fill;
+  border-image-width: 22px 18px 22px 39px;
+  background-color: #ebb88e;
+  color: var(--clk-paper-ink);
+}
+
+.world-clockwork .clk-logbook-tab:focus-visible {
+  outline: 2px solid #e8a13c;
+  outline-offset: 2px;
+}
+
 /* Conversation and ticker parts (0.12.0), cut from part sheet 12 in sheet
    08's look. The pin, stamp and marks are plates drawn over their whole box;
    the tape is a 9-slice frame whose ruled middle repeats. */
@@ -997,6 +1073,26 @@
     background: Highlight;
   }
 
+  .world-clockwork :is(.clk-logbook-cover-border, .clk-logbook-page-deckle) {
+    border-image: none;
+    border-width: 1px;
+    border-color: CanvasText;
+  }
+
+  .world-clockwork .clk-logbook-tab {
+    border-image: none;
+    border: 1px solid ButtonText;
+    background: ButtonFace;
+    color: ButtonText;
+  }
+
+  .world-clockwork .clk-logbook-tab:is([aria-selected='true'], .clk-logbook-tab-selected) {
+    background: Highlight;
+    color: HighlightText;
+    /* System colours only; no backplate behind the label. */
+    forced-color-adjust: none;
+  }
+
   .world-clockwork .clk-ticker-stamp {
     background: ButtonFace;
     outline: 1px solid ButtonText;
@@ -1163,6 +1259,23 @@
     border-image: none;
     background: #000;
     print-color-adjust: exact;
+  }
+
+  .world-clockwork :is(.clk-logbook-cover-border, .clk-logbook-page-deckle) {
+    border-image: none;
+    border-width: 1px;
+    border-color: #000;
+  }
+
+  .world-clockwork .clk-logbook-tab {
+    border-image: none;
+    border: 1px solid #000;
+    background: none;
+    color: #000;
+  }
+
+  .world-clockwork .clk-logbook-tab:is([aria-selected='true'], .clk-logbook-tab-selected) {
+    font-weight: 700;
   }
 
   .world-clockwork .clk-ticker-stamp {
@@ -1356,6 +1469,26 @@
     border-image: none;
   }
 
+  .world-clockwork .clk-logbook-cover-border {
+    border-image: none;
+    border-color: #411a0e;
+  }
+
+  .world-clockwork .clk-logbook-page-deckle {
+    border-image: none;
+    border-color: #dac0a2;
+  }
+
+  .world-clockwork
+    :is(
+      .clk-logbook-tab,
+      .clk-logbook-tab[aria-selected='true'],
+      .clk-logbook-tab.clk-logbook-tab-selected
+    ) {
+    border-image: none;
+    background-clip: border-box;
+  }
+
   .world-clockwork .clk-corner-guard {
     background-image: none, radial-gradient(94% 91% at 100% 0, transparent 99.5%, #985f2c 100%);
   }
@@ -1472,6 +1605,9 @@
       .clk-ticker-tape,
       .clk-drawer-rail,
       .clk-drawer-page,
+      .clk-logbook-cover-border,
+      .clk-logbook-page-deckle,
+      .clk-logbook-tab,
       .clk-paper,
       .clk-leather,
       .clk-mahogany,

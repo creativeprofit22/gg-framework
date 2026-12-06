@@ -100,14 +100,15 @@
 .notes-shell-status:has(> .notes-persistence-project) {
   padding: 0;
 }
-/* The logbook cover, spine, clasp and today's two columns are drawn only in the
-   dark theme (Clockwork.css). Elsewhere they leave the layout exactly as before. */
+/* The logbook cover, spine, clasp, corner guards and today's two columns are drawn
+   only in the dark theme (Clockwork.css). Elsewhere they leave the layout exactly as before. */
 .notes-logbook-cover,
 .notes-today-main {
   display: contents;
 }
 .notes-logbook-spine,
-.notes-logbook-clasp {
+.notes-logbook-clasp,
+.notes-logbook-guard {
   display: none;
 }
 .notes-tabs-scroll {

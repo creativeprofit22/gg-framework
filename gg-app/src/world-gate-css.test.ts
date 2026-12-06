@@ -17,10 +17,7 @@ const ROOT = join(SRC, "..", "..");
 const NESTING = /^@(media|container|supports|layer)\b/;
 
 /** `<file>: <selector>` → the Roadmap phase that removes the paint. The list only shrinks. */
-const KNOWN_OFFENDERS: Readonly<Record<string, string>> = {
-  'Clockwork.css: :root[data-theme="dark"] .notes-logbook .notes-logbook-spine':
-    "CLOCKUP-3 (logbook spine as a baked part)",
-};
+const KNOWN_OFFENDERS: Readonly<Record<string, string>> = {};
 
 type Offender = { key: string; reasons: string[] };
 

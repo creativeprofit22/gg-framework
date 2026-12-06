@@ -696,10 +696,12 @@
 }
 
 /* ── Notes logbook (CLOCK-6) ──
-   Notes opens as a bound ledger in the drawer: an oxblood leather cover
-   (.cw-leather) with a stitched spine on the left and the pack's ledger clasp
-   at the fore-edge; the tabs sit on the leather and the selected one joins the
-   page. Overview is paper (.cw-ledger): today's focus and next items in the
+   Notes opens as a bound ledger in the drawer, dressed only in baked pack
+   parts (CLOCKUP-3): the oxblood leather cover (.clk-leather), the stitched
+   spine (.clk-logbook-spine) on the left, brass corner guards
+   (.clk-corner-guard) at the foot and the ledger clasp at the fore-edge; the
+   tabs sit on the leather and the selected one joins the page. This section
+   only lays them out. Overview is paper (.clk-paper): today's focus and next items in the
    main column, the handoff as a margin note behind an oxblood rule. The
    drawer's front rail (CLOCK-5) stays the title bar and keeps the only ×. */
 :root[data-theme="dark"] .modal.notes-logbook {
@@ -709,42 +711,48 @@
 :root[data-theme="dark"] .notes-logbook .notes-logbook-cover {
   position: relative;
   display: grid;
-  grid-template-columns: 22px minmax(0, 1fr) auto;
+  grid-template-columns: calc(16px + var(--space-3)) minmax(0, 1fr) auto;
   grid-template-rows: auto minmax(0, 1fr);
   flex: 1 1 auto;
   min-height: 0;
   margin: 0 var(--space-7) var(--space-7);
-  padding: var(--space-4) var(--space-6) var(--space-6) 0;
+  /* A wide leather border shows round the page, as on sheet 06. */
+  padding: var(--space-6) 32px 32px 0;
   border-radius: var(--radius-card);
-  box-shadow: var(--world-shadow-raised);
 }
-/* Spine: a darker fold of the same leather with two rows of brass stitching. */
+/* Spine: the pack's baked spine at its 16px display width, full cover height. */
 :root[data-theme="dark"] .notes-logbook .notes-logbook-spine {
   display: block;
   grid-column: 1;
   grid-row: 1 / -1;
-  margin: calc(-1 * var(--space-4)) var(--space-3) calc(-1 * var(--space-6)) 0;
-  border-radius: var(--radius-card) 0 0 var(--radius-card);
-  background:
-    linear-gradient(180deg, rgb(201 149 63 / 0.5) 0 5px, transparent 5px 9px) 4px 0 / 1px 9px
-      repeat-y,
-    linear-gradient(180deg, rgb(201 149 63 / 0.5) 0 5px, transparent 5px 9px) right 4px top 0 / 1px
-      9px repeat-y,
-    linear-gradient(
-      90deg,
-      rgb(0 0 0 / 0.5) 0%,
-      rgb(255 228 205 / 0.09) 45%,
-      rgb(0 0 0 / 0.55) 100%
-    );
+  width: 16px;
+  margin: calc(-1 * var(--space-6)) var(--space-3) -32px 0;
+}
+/* Corner guards: the pack's 32 × 33 brass guards on the book's two lower corners. */
+:root[data-theme="dark"] .notes-logbook .notes-logbook-guard {
+  position: absolute;
+  bottom: 0;
+  z-index: 1;
+  display: block;
+  width: 32px;
+  height: 33px;
+  pointer-events: none;
+}
+:root[data-theme="dark"] .notes-logbook .notes-logbook-guard:not(.clk-corner-guard-end) {
+  left: 0;
+}
+:root[data-theme="dark"] .notes-logbook .notes-logbook-guard.clk-corner-guard-end {
+  right: 0;
 }
 :root[data-theme="dark"] .notes-logbook .notes-logbook-clasp {
   display: block;
   grid-column: 3;
   grid-row: 1;
   align-self: center;
-  width: 48px;
-  height: 20px;
-  margin-inline: var(--space-6) calc(-1 * var(--space-6));
+  /* 1.5x the pack's display size, still 2x the raster's pixels. */
+  width: 72px;
+  height: 30px;
+  margin-inline: var(--space-6) -32px;
 }
 :root[data-theme="dark"] .notes-logbook .notes-tabs-scroll {
   grid-column: 2;
@@ -761,22 +769,26 @@
 :root[data-theme="dark"] .notes-logbook .notes-tabs button {
   margin-bottom: 0;
   border-bottom: 0;
+  min-height: 44px;
+  padding-inline: var(--space-10);
   border-radius: var(--space-4) var(--space-4) 0 0;
   color: var(--text-secondary);
+  font-size: var(--fs-2xl);
+  font-weight: 600;
+  letter-spacing: 0.01em;
 }
 :root[data-theme="dark"] .notes-logbook .notes-tabs button:hover {
   color: var(--cw-text);
 }
-:root[data-theme="dark"] .notes-logbook .notes-tabs button[aria-selected="true"] {
+:root[data-theme="dark"] .notes-logbook .notes-tabs button[aria-selected="true"]:not(.clk-paper) {
   background: var(--surface-1);
   color: var(--cw-text);
 }
-/* On Overview the selected tab is cut from the page's paper. */
+/* On Overview the selected tab wears the page's paper (.clk-paper) in dark ink. */
 :root[data-theme="dark"]
   .notes-logbook-cover:has(.notes-today-page:not([hidden]))
   #notes-tab-overview[aria-selected="true"] {
-  background: #f3e8cf;
-  color: #2a1912;
+  color: var(--cw-ink);
 }
 :root[data-theme="dark"]
   .notes-logbook-cover:has(.notes-today-page:not([hidden]))
@@ -791,11 +803,23 @@
   background: var(--surface-1);
   box-shadow: inset 0 0 0 1px rgb(0 0 0 / 0.35);
 }
+/* On Overview the paper is the whole page: nothing is painted behind it. */
+:root[data-theme="dark"] .notes-logbook-cover:has(.notes-today-page:not([hidden])) .notes-panels {
+  background: transparent;
+  box-shadow: none;
+}
 
 /* Paper: shared tokens re-pointed to dark ink so every control nested in the
    page reads on cream. Brass is too faint on paper (2.3:1), so actions and
    focus use a deep brass ink (5.6:1). */
 :root[data-theme="dark"] .notes-today-page {
+  --text: var(--cw-ink);
+  --text-secondary: var(--cw-ink-2);
+  --text-muted: var(--cw-ink-3);
+  --text-dim: var(--cw-ink-3);
+  --ink-rgb: var(--cw-ink-rgb);
+  color-scheme: light;
+  color: var(--text);
   --border: rgb(42 25 18 / 0.16);
   --border-strong: rgb(42 25 18 / 0.38);
   --hairline: rgb(42 25 18 / 0.16);
@@ -814,6 +838,10 @@
   --error: #8f2a1c;
   --notes-paper-rule: #7a1f1a;
 }
+/* The baked paper is darker than the old cream: hints use the second ink (AA). */
+:root[data-theme="dark"] .notes-today-page ::placeholder {
+  color: var(--text-secondary);
+}
 :root[data-theme="dark"] .notes-today-page :is(button, input, textarea):focus-visible {
   outline-color: var(--text);
 }
@@ -827,7 +855,7 @@
 :root[data-theme="dark"] .notes-today-page .notes-section h2 {
   margin-bottom: var(--space-5);
   color: var(--text);
-  font-size: var(--fs-xl);
+  font-size: var(--fs-3xl);
   font-weight: 650;
   letter-spacing: 0.01em;
   /* Engraved: a lit lower lip on the paper. */
@@ -837,15 +865,17 @@
   display: grid;
   grid-template-columns: minmax(0, 1fr);
   align-content: start;
-  gap: var(--space-9);
+  gap: var(--space-12);
   min-width: 0;
 }
 :root[data-theme="dark"] .notes-today-main > .notes-section + .notes-section {
-  padding-top: var(--space-8);
+  padding-top: var(--space-12);
   border-top: 3px double var(--border-strong);
 }
 :root[data-theme="dark"] .notes-today-page .notes-task-row {
+  min-height: 48px;
   padding-block: var(--space-3) 0;
+  font-size: var(--fs-lg);
 }
 /* Fields are written on the page: no box, a dark-ink line to write on. */
 :root[data-theme="dark"]
@@ -863,7 +893,8 @@
   border-bottom-color: var(--text-secondary);
 }
 :root[data-theme="dark"] .notes-today-page .notes-current-focus textarea {
-  font-size: var(--fs-md);
+  font-size: var(--fs-xl);
+  line-height: 24px;
 }
 /* The checkbox square stays visible on paper (muted ink 5.3:1). */
 :root[data-theme="dark"] .notes-today-page .notes-task-check input::before {
@@ -897,14 +928,12 @@
   min-height: 160px;
   max-height: 420px;
   border-bottom-color: transparent;
-  /* Faint ruled lines under each line of text, scrolling with it. */
-  background-image: repeating-linear-gradient(
-    180deg,
-    transparent 0 calc(1lh - 1px),
-    var(--border) calc(1lh - 1px) 1lh
-  );
-  background-position: 0 var(--space-5);
-  background-attachment: local;
+  /* The paper's own 24px rules show through: one line of text per rule. */
+  line-height: 24px;
+}
+/* Vertical spacing in 24px steps keeps text on the paper's rules. */
+:root[data-theme="dark"] .notes-today-page .notes-today {
+  padding-top: var(--space-12);
 }
 @media (min-width: 900px) {
   :root[data-theme="dark"] .notes-today-page .notes-today {
@@ -927,7 +956,7 @@
     width: calc(100% - var(--space-6));
   }
   :root[data-theme="dark"] .notes-logbook .notes-logbook-cover {
-    grid-template-columns: 14px minmax(0, 1fr) auto;
+    grid-template-columns: calc(16px + var(--space-2)) minmax(0, 1fr) auto;
     margin: 0 var(--space-3) var(--space-3);
     padding: var(--space-3) var(--space-3) var(--space-3) 0;
   }
@@ -942,7 +971,10 @@
     padding-inline: var(--space-2) 0;
   }
   :root[data-theme="dark"] .notes-logbook .notes-tabs button {
+    min-height: 40px;
     padding-inline: var(--space-4);
+    font-size: var(--fs-sm);
+    letter-spacing: 0;
   }
 }
 @media (forced-colors: active) {

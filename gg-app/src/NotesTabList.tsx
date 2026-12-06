@@ -18,6 +18,8 @@ export interface NotesTabItem<T extends string> {
   current?: boolean;
   /** Exposed as data-state for styling, such as a step's done/next/not-yet. */
   state?: string;
+  /** Extra class on the tab while it is selected, such as a pack material. */
+  selectedClassName?: string;
 }
 
 export interface NotesTabListProps<T extends string> {
@@ -154,6 +156,7 @@ export function NotesTabList<T extends string>({
               aria-controls={panelId(tab.id)}
               aria-current={tab.current ? "step" : undefined}
               data-state={tab.state}
+              className={selected ? tab.selectedClassName : undefined}
               tabIndex={selected ? 0 : -1}
               onClick={() => select(tab.id)}
               onKeyDown={(event) => onKeyDown(event, tab.id)}

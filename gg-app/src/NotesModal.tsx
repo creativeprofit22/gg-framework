@@ -3,7 +3,7 @@ import type { RoadmapPhasePlacement } from "@kenkaiiii/gg-core/roadmap-workflow"
 import { Modal } from "./Modal";
 import { NotesDisclosure } from "./NotesDisclosure";
 import { notesModalDescription } from "./NotesModalHeader";
-import { NotesTabList } from "./NotesTabList";
+import { NotesTabList, type NotesTabItem } from "./NotesTabList";
 import { usePhaseDeletion, type PhaseDeletionBridge } from "./notes-roadmap/usePhaseDeletion";
 import { NotesPhaseDeletionDialog } from "./notes-roadmap/NotesPhaseDeletionDialog";
 import { NotesDeletedPhases } from "./notes-roadmap/NotesDeletedPhases";
@@ -38,8 +38,9 @@ import type {
 
 type NotesTab = "overview" | "roadmap" | "reference" | "archive";
 
-const NOTES_TABS: ReadonlyArray<{ id: NotesTab; label: string }> = [
-  { id: "overview", label: "Overview" },
+const NOTES_TABS: ReadonlyArray<NotesTabItem<NotesTab>> = [
+  // Selected, Overview's tab is cut from the page's paper (dark theme only).
+  { id: "overview", label: "Overview", selectedClassName: "clk-paper" },
   { id: "roadmap", label: "Roadmap" },
   { id: "reference", label: "Reference" },
   { id: "archive", label: "Archive" },
@@ -289,9 +290,14 @@ export function NotesModalContent({
       )}
       <div className="notes-shell-status">{persistenceStatus}</div>
       {/* Dark theme draws this as the logbook's leather cover; Light lays it out as before. */}
-      <div className="notes-logbook-cover cw-leather">
-        <span className="notes-logbook-spine" aria-hidden="true" />
+      <div className="notes-logbook-cover clk-leather">
+        <span className="notes-logbook-spine clk-logbook-spine" aria-hidden="true" />
         <span className="notes-logbook-clasp clk-clasp" aria-hidden="true" />
+        <span className="notes-logbook-guard clk-corner-guard" aria-hidden="true" />
+        <span
+          className="notes-logbook-guard clk-corner-guard clk-corner-guard-end"
+          aria-hidden="true"
+        />
         <NotesTabList<NotesTab>
           label="Notes sections"
           tabs={NOTES_TABS}
@@ -308,7 +314,7 @@ export function NotesModalContent({
           {/* Today's page: focus and next items in the main column, the handoff in the margin. */}
           <div
             id="notes-panel-overview"
-            className="notes-panel notes-today-page cw-ledger"
+            className="notes-panel notes-today-page clk-paper"
             role="tabpanel"
             aria-labelledby="notes-tab-overview"
             hidden={activeTab !== "overview"}

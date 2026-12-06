@@ -186,7 +186,9 @@
     .clk-notes-close-ring,
     .clk-logbook-spine-wide,
     .clk-notes-progress,
-    .clk-logbook-ribbon
+    .clk-logbook-ribbon,
+    .clk-escapement-face,
+    .clk-escapement-hand
   ) {
   --world-bake-azimuth: 0;
 }
@@ -205,6 +207,36 @@
   background:
     url('escapement-dial.webp') center / 100% 100% no-repeat,
     radial-gradient(closest-side, #3c2315 97%, transparent 97.5%);
+}
+
+/* Escapement face and hand (0.18.0): sheet 08's escapement redrawn on part
+   sheet 16 as the dial without its hand and the hand alone, so the hand
+   can move; `clk-escapement` above is unchanged. The face, 44 x 44: double
+   brass bezel, near-black enamel, twelve marks, a blued hub cap on a brass
+   ring and an open-work escape wheel below. --clk-escapement-arbor-x and -y
+   place the hub's centre (the hand's pivot) in the box. The fallback is the
+   enamel and the bezel in their sampled colours. */
+.world-clockwork .clk-escapement-face {
+  --clk-escapement-arbor-x: 50.03%;
+  --clk-escapement-arbor-y: 49.25%;
+  aspect-ratio: 1;
+  background:
+    url('escapement-face.webp') center / 100% 100% no-repeat,
+    radial-gradient(closest-side, #291a10 84%, #705032 85.5% 99%, transparent 99.5%);
+}
+
+/* The hand, 15 x 3: the slim brass blade with its blued bead, drawn
+   pointing to 3 o'clock (rotate by the angle less 90deg; sheet 08 rests it
+   at 325deg, on the 11 o'clock mark). It starts at the hub's edge, so its
+   pivot sits left of the box: put the transform origin on the face's arbor
+   (translate by minus the origin) and turn it live with `rotate`. The
+   fallback is the blade. */
+.world-clockwork .clk-escapement-hand {
+  aspect-ratio: 5;
+  transform-origin: -19.84% 49.94%;
+  background:
+    url('escapement-hand.webp') center / 100% 100% no-repeat,
+    linear-gradient(#7a5b3c, #7a5b3c) 50% 50% / 92% 30% no-repeat;
 }
 
 /* Send lever key, 40 x 34: brass dome, gunmetal collar, two screw ears. */
@@ -1297,6 +1329,18 @@
     border-radius: 50%;
   }
 
+  /* The escapement keeps its hand the same way. */
+  .world-clockwork .clk-escapement-face {
+    background: Canvas;
+    border-radius: 50%;
+    outline: 1px solid CanvasText;
+  }
+
+  .world-clockwork .clk-escapement-hand {
+    background: CanvasText;
+    clip-path: polygon(4% 27%, 96% 47%, 96% 53%, 4% 73%);
+  }
+
   .world-clockwork
     :is(
       .clk-paper,
@@ -1535,7 +1579,9 @@
       .clk-clock-face,
       .clk-clock-hand-minute,
       .clk-clock-hand-hour,
-      .clk-clock-hub
+      .clk-clock-hub,
+      .clk-escapement-face,
+      .clk-escapement-hand
     ) {
     background: none;
     box-shadow: none;
@@ -1779,6 +1825,15 @@
     background-image: none, radial-gradient(closest-side, #7d5224 92.5%, transparent 93.5%);
   }
 
+  .world-clockwork .clk-escapement-face {
+    background-image:
+      none, radial-gradient(closest-side, #291a10 84%, #705032 85.5% 99%, transparent 99.5%);
+  }
+
+  .world-clockwork .clk-escapement-hand {
+    background-image: none, linear-gradient(#7a5b3c, #7a5b3c);
+  }
+
   .world-clockwork
     :is(
       .clk-selector,
@@ -1827,6 +1882,7 @@
       .clk-switch,
       .clk-clock-hand-minute,
       .clk-clock-hand-hour,
+      .clk-escapement-hand,
       .clk-close-pull,
       .clk-cancel-key,
       .clk-new-session-plate,

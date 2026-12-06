@@ -2,10 +2,10 @@
   "version": 1,
   "pack": {
     "id": "clockwork",
-    "version": "0.17.0"
+    "version": "0.18.0"
   },
   "source": {
-    "commit": "61b13703ad8156d1ec66255342829d7320ed1a88",
+    "commit": "e8222583ad0d713f3197742948dcbc4ce82ce4a0",
     "dirty": false
   },
   "light": {
@@ -18,8 +18,8 @@
   "files": [
     {
       "path": "README.md",
-      "sha256": "8342e8b719a9a8e92cc519273b4602fa85e4b5e3ed0a99a850a9d2707cc5ed2b",
-      "bytes": 107559,
+      "sha256": "70a613939bb063b5acb0d0d2e5503d8e1dc9f3df5549280cbd12c8fb0fb16c64",
+      "bytes": 113406,
       "from": "pack"
     },
     {
@@ -140,6 +140,18 @@
       "path": "escapement-dial.webp",
       "sha256": "699249b3869972ebb1f04a89dc5e74c1bdd169454d8549102b2a17a050534d77",
       "bytes": 5256,
+      "from": "pack"
+    },
+    {
+      "path": "escapement-face.webp",
+      "sha256": "f5ae68d817b22829059147b72a192ae642fd9ed291923ef2855c6659e5c27e3f",
+      "bytes": 7244,
+      "from": "pack"
+    },
+    {
+      "path": "escapement-hand.webp",
+      "sha256": "bdf50fe3a47acc14f07bb49633201a601ead1ebd26b40c8ff0b704ad89d91daa",
+      "bytes": 680,
       "from": "pack"
     },
     {
@@ -318,8 +330,8 @@
     },
     {
       "path": "pack.json",
-      "sha256": "0eeb101f94c6d4add10aac4775104ce6cbd073210146ae6b084a04326225d6a3",
-      "bytes": 408456,
+      "sha256": "89bd5fa470a6cb52e17357ff5c89bf81bfc76d08e334d36a24f9c07710e6910a",
+      "bytes": 419259,
       "from": "pack"
     },
     {
@@ -402,8 +414,8 @@
     },
     {
       "path": "tokens.css",
-      "sha256": "eabfe866b21640964860b1b5e18751964ab84f06c0d81a5bc98c867658200032",
-      "bytes": 58755,
+      "sha256": "ea8ec804f17276154bb43dfdf827a861b60f7516104596a7df70613411d0af06",
+      "bytes": 60920,
       "from": "pack"
     }
   ]

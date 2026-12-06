@@ -1,7 +1,7 @@
 {
   "id": "clockwork",
   "title": "Clockwork: a Victorian horologist's study",
-  "version": "0.17.0",
+  "version": "0.18.0",
   "materials": [
     {
       "id": "gunmetal",
@@ -45,6 +45,18 @@
     {
       "id": "clk-escapement",
       "description": "Escapement status dial face: baked smoky enamel, brass bezel and escapement window, hand as drawn; 44 x 44 px.",
+      "depth": "raised",
+      "roles": ["data-display"]
+    },
+    {
+      "id": "clk-escapement-face",
+      "description": "Escapement face without its hand, sheet 08's look from part sheet 16: brass bezel, near-black enamel, marks, hub, escape wheel; 44 x 44 px; --clk-escapement-arbor-x and -y place the pivot.",
+      "depth": "raised",
+      "roles": ["data-display"]
+    },
+    {
+      "id": "clk-escapement-hand",
+      "description": "Escapement hand: the baked brass blade with its blued bead alone, 15 x 3 px, pointing to 3 o'clock; transform-origin is its pivot at the hub, so it turns live with rotate. Solid fallback.",
       "depth": "raised",
       "roles": ["data-display"]
     },
@@ -184,19 +196,19 @@
     },
     {
       "id": "clk-clock-face",
-      "description": "Home clock face without hands: baked engine-turned smoky enamel and brass batons in a knurled bezel as sheet 09 draws it, 250 x 250 px, round; --clk-clock-arbor-x and -y place the arbor hole. Solid dial fallback.",
+      "description": "Home clock face without hands: baked engine-turned smoky enamel and brass batons in a knurled bezel, 250 x 250 px, round; --clk-clock-arbor-x and -y place the arbor hole. Solid dial fallback.",
       "depth": "raised",
       "roles": ["data-display"]
     },
     {
       "id": "clk-clock-hand-minute",
-      "description": "Clock minute hand: baked slim blued-steel hand on a pivot disc with a ball counterweight, 98 x 10 px, pointing to 3 o'clock; transform-origin at the disc's centre, so it turns live with rotate. Solid fallback.",
+      "description": "Clock minute hand: baked slim blued-steel hand on a pivot disc with a ball counterweight, 98 x 10 px, pointing to 3 o'clock; transform-origin at the disc's centre, turned with rotate.",
       "depth": "raised",
       "roles": ["data-display"]
     },
     {
       "id": "clk-clock-hand-hour",
-      "description": "Clock hour hand: baked slim blued-steel hand on a pivot disc with a ball counterweight, 70 x 10 px, pointing to 3 o'clock; transform-origin at the disc's centre, so it turns live with rotate. Solid fallback.",
+      "description": "Clock hour hand: baked slim blued-steel hand on a pivot disc with a ball counterweight, 70 x 10 px, pointing to 3 o'clock; transform-origin at the disc's centre, turned with rotate.",
       "depth": "raised",
       "roles": ["data-display"]
     },
@@ -208,7 +220,7 @@
     },
     {
       "id": "clk-focus-plate",
-      "description": "Today's focus plate: baked blank brass plate with cut corners and a slotted screw at each end, 9-slice (border-image fill), 15px border, 30 px tall, as wide as its text; live text in cream. Solid face colour behind the content.",
+      "description": "Today's focus plate: baked blank brass plate, cut corners, a slotted screw at each end; 9-slice with a 15px border, 30 px tall, as wide as its cream live text. Solid face colour behind the content.",
       "depth": "raised",
       "roles": ["surface"]
     },
@@ -467,8 +479,8 @@
   "sources": [],
   "licences": [],
   "fallbacks": {
-    "forcedColors": "No rasters: band CanvasText; controls (pull, keys, stamps) a ButtonText ring, switch Highlight on; lamps, gems, hub, diff marks CanvasText; clock face, focus plate, tiles, rail, page, tape Canvas; no spine or pin.",
-    "print": "No case, faces, spine, pin, marks, tiles or glows: stops, tabs, name plate, focus plate, card, tray, page, keys, stamps and tape keep a thin black rule, a selected stop bold; tiles print white, black text.",
+    "forcedColors": "No rasters: band CanvasText; controls a ButtonText ring, switch Highlight on; lamps, gems, hub, hands, diff marks CanvasText; dial faces, focus plate, tiles, rail, page, tape Canvas; no spine or pin.",
+    "print": "No case, faces, spine, pin, marks, tiles or glows: stops, tabs, name plate, focus plate, card, tray, page, keys, stamps and tape keep a thin black rule, a selected stop bold; tiles print white.",
     "reducedTransparency": "The case gives way to the solid band, each face to its solid fallback shape, each frame (drawer parts, the logbook spine and the ticker tape too) and tile to its solid colour; glows go.",
     "reducedMotion": "core"
   },
@@ -481,7 +493,7 @@
   },
   "controls": "native",
   "bake": {
-    "budgetBytes": 317440,
+    "budgetBytes": 327680,
     "rasters": [
       {
         "id": "case-frame",
@@ -1172,6 +1184,358 @@
               [339.93, 140.12],
               [341.74, 151.1],
               [342.84, 162.17]
+            ]
+          },
+          "encode": {
+            "format": "webp",
+            "quality": 90
+          }
+        }
+      },
+      {
+        "id": "escapement-face",
+        "material": "enamel",
+        "kind": "plate",
+        "file": "escapement-face.webp",
+        "width": 132,
+        "height": 132,
+        "display": {
+          "width": 44,
+          "height": 44
+        },
+        "provenance": {
+          "source": ".gg/references/world/clockwork/clockwork-escapement-parts.png",
+          "sourceSha256": "7a78acc839fe646efb6a6a892b5d7fcad11fec141c4df339848fdcbfd5bf66ba",
+          "estimator": "dacpp",
+          "blender": "5.2.2",
+          "scene": "tools/world/bake/scenes/clockwork.py",
+          "sceneSha256": "dd17d527a35ced91851f0f9c3e74ab579616e76dae2f3a38939cc1f532ec66df",
+          "seed": 0,
+          "samples": 16,
+          "light": {
+            "azimuth": 0,
+            "elevation": 62,
+            "intensity": 0.5,
+            "temperature": 3000
+          },
+          "maps": {
+            "rect": {
+              "x": 64,
+              "y": 42,
+              "width": 1036,
+              "height": 1036
+            },
+            "scale": 0.1274,
+            "params": {
+              "flatten": {
+                "radius": 0,
+                "trend": false
+              },
+              "detail": {
+                "weight": 0.35,
+                "radius": 0.02
+              }
+            },
+            "relight": {
+              "normalStrength": 1,
+              "bumpStrength": 0.5,
+              "bumpDistance": 2,
+              "aoMix": 0.5,
+              "sunStrength": 2.84,
+              "fill": {
+                "strength": 0.58,
+                "rgb": [255, 255, 255]
+              },
+              "roughness": 0.6,
+              "metallic": 0,
+              "specular": 0,
+              "wrap": false,
+              "interpolation": "Linear",
+              "alpha": {
+                "threshold": -1,
+                "soft": 0.01
+              },
+              "slab": null
+            },
+            "mask": [
+              [1033.36, 518.1],
+              [1032.26, 551.8],
+              [1028.95, 585.36],
+              [1023.46, 618.63],
+              [1015.8, 651.47],
+              [1006.01, 683.74],
+              [994.14, 715.3],
+              [980.22, 746.01],
+              [964.32, 775.75],
+              [946.52, 804.39],
+              [926.87, 831.79],
+              [905.48, 857.86],
+              [882.43, 882.47],
+              [857.82, 905.52],
+              [831.75, 926.91],
+              [804.35, 946.56],
+              [775.71, 964.36],
+              [745.97, 980.26],
+              [715.26, 994.18],
+              [683.7, 1006.05],
+              [651.43, 1015.84],
+              [618.59, 1023.5],
+              [585.32, 1028.99],
+              [551.76, 1032.3],
+              [518.06, 1033.4],
+              [484.36, 1032.3],
+              [450.8, 1028.99],
+              [417.53, 1023.5],
+              [384.69, 1015.84],
+              [352.42, 1006.05],
+              [320.86, 994.18],
+              [290.15, 980.26],
+              [260.41, 964.36],
+              [231.77, 946.56],
+              [204.37, 926.91],
+              [178.3, 905.52],
+              [153.69, 882.47],
+              [130.64, 857.86],
+              [109.25, 831.79],
+              [89.6, 804.39],
+              [71.8, 775.75],
+              [55.9, 746.01],
+              [41.98, 715.3],
+              [30.11, 683.74],
+              [20.32, 651.47],
+              [12.66, 618.63],
+              [7.17, 585.36],
+              [3.86, 551.8],
+              [2.76, 518.1],
+              [3.86, 484.4],
+              [7.17, 450.84],
+              [12.66, 417.57],
+              [20.32, 384.73],
+              [30.11, 352.46],
+              [41.98, 320.9],
+              [55.9, 290.19],
+              [71.8, 260.45],
+              [89.6, 231.81],
+              [109.25, 204.41],
+              [130.64, 178.34],
+              [153.69, 153.73],
+              [178.3, 130.68],
+              [204.37, 109.29],
+              [231.77, 89.64],
+              [260.41, 71.84],
+              [290.15, 55.94],
+              [320.86, 42.02],
+              [352.42, 30.15],
+              [384.69, 20.36],
+              [417.53, 12.7],
+              [450.8, 7.21],
+              [484.36, 3.9],
+              [518.06, 2.8],
+              [551.76, 3.9],
+              [585.32, 7.21],
+              [618.59, 12.7],
+              [651.43, 20.36],
+              [683.7, 30.15],
+              [715.26, 42.02],
+              [745.97, 55.94],
+              [775.71, 71.84],
+              [804.35, 89.64],
+              [831.75, 109.29],
+              [857.82, 130.68],
+              [882.43, 153.73],
+              [905.48, 178.34],
+              [926.87, 204.41],
+              [946.52, 231.81],
+              [964.32, 260.45],
+              [980.22, 290.19],
+              [994.14, 320.9],
+              [1006.01, 352.46],
+              [1015.8, 384.73],
+              [1023.46, 417.57],
+              [1028.95, 450.84],
+              [1032.26, 484.4]
+            ]
+          },
+          "encode": {
+            "format": "webp",
+            "quality": 90
+          }
+        }
+      },
+      {
+        "id": "escapement-hand",
+        "material": "brass",
+        "kind": "plate",
+        "file": "escapement-hand.webp",
+        "width": 75,
+        "height": 15,
+        "display": {
+          "width": 15,
+          "height": 3
+        },
+        "provenance": {
+          "source": ".gg/references/world/clockwork/clockwork-escapement-parts.png",
+          "sourceSha256": "7a78acc839fe646efb6a6a892b5d7fcad11fec141c4df339848fdcbfd5bf66ba",
+          "estimator": "dacpp",
+          "blender": "5.2.2",
+          "scene": "tools/world/bake/scenes/clockwork.py",
+          "sceneSha256": "dd17d527a35ced91851f0f9c3e74ab579616e76dae2f3a38939cc1f532ec66df",
+          "seed": 0,
+          "samples": 16,
+          "light": {
+            "azimuth": 0,
+            "elevation": 62,
+            "intensity": 0.5,
+            "temperature": 3000
+          },
+          "maps": {
+            "rect": {
+              "x": 1378,
+              "y": 604,
+              "width": 608,
+              "height": 122
+            },
+            "scale": 0.1234,
+            "params": {
+              "flatten": {
+                "radius": 0,
+                "trend": false
+              },
+              "detail": {
+                "weight": 0.35,
+                "radius": 0.02
+              }
+            },
+            "relight": {
+              "normalStrength": 1,
+              "bumpStrength": 0.5,
+              "bumpDistance": 2,
+              "aoMix": 0.5,
+              "sunStrength": 2.84,
+              "fill": {
+                "strength": 0.58,
+                "rgb": [255, 255, 255]
+              },
+              "roughness": 0.6,
+              "metallic": 0,
+              "specular": 0,
+              "wrap": false,
+              "interpolation": "Linear",
+              "alpha": {
+                "threshold": -1,
+                "soft": 0.01
+              },
+              "slab": null
+            },
+            "mask": [
+              [29.5, 90.5],
+              [30.5, 89.5],
+              [40.5, 89.5],
+              [41.5, 88.5],
+              [55.5, 88.5],
+              [56.5, 87.5],
+              [110.5, 85.5],
+              [111.5, 84.5],
+              [125.5, 84.5],
+              [126.5, 83.5],
+              [154.5, 83.5],
+              [155.5, 82.5],
+              [182.5, 82.5],
+              [183.5, 81.5],
+              [272.5, 80.5],
+              [273.5, 79.5],
+              [279.5, 79.5],
+              [280.5, 80.5],
+              [297.5, 79.5],
+              [302.5, 81.5],
+              [309.5, 91.5],
+              [316.5, 97.5],
+              [328.5, 102.5],
+              [343.5, 102.5],
+              [358.5, 97.5],
+              [375.5, 80.5],
+              [378.5, 79.5],
+              [414.5, 79.5],
+              [415.5, 78.5],
+              [435.5, 77.5],
+              [436.5, 76.5],
+              [445.5, 76.5],
+              [446.5, 75.5],
+              [457.5, 75.5],
+              [458.5, 74.5],
+              [474.5, 73.5],
+              [475.5, 72.5],
+              [493.5, 72.5],
+              [494.5, 71.5],
+              [502.5, 71.5],
+              [510.5, 69.5],
+              [560.5, 66.5],
+              [561.5, 65.5],
+              [574.5, 65.5],
+              [575.5, 64.5],
+              [586.5, 64.5],
+              [592.5, 62.5],
+              [602.5, 62.5],
+              [601.5, 60.5],
+              [590.5, 60.5],
+              [589.5, 59.5],
+              [568.5, 58.5],
+              [567.5, 57.5],
+              [558.5, 57.5],
+              [557.5, 56.5],
+              [543.5, 56.5],
+              [542.5, 55.5],
+              [534.5, 55.5],
+              [533.5, 54.5],
+              [525.5, 54.5],
+              [515.5, 52.5],
+              [493.5, 51.5],
+              [492.5, 50.5],
+              [472.5, 49.5],
+              [471.5, 48.5],
+              [453.5, 47.5],
+              [452.5, 46.5],
+              [441.5, 46.5],
+              [440.5, 45.5],
+              [421.5, 44.5],
+              [420.5, 43.5],
+              [411.5, 43.5],
+              [410.5, 42.5],
+              [381.5, 42.5],
+              [374.5, 40.5],
+              [363.5, 28.5],
+              [357.5, 24.5],
+              [346.5, 20.5],
+              [340.5, 20.5],
+              [339.5, 19.5],
+              [328.5, 20.5],
+              [316.5, 25.5],
+              [309.5, 30.5],
+              [302.5, 39.5],
+              [297.5, 41.5],
+              [238.5, 41.5],
+              [237.5, 40.5],
+              [186.5, 40.5],
+              [185.5, 39.5],
+              [169.5, 39.5],
+              [168.5, 38.5],
+              [163.5, 39.5],
+              [160.5, 38.5],
+              [130.5, 38.5],
+              [129.5, 37.5],
+              [108.5, 37.5],
+              [107.5, 36.5],
+              [59.5, 34.5],
+              [58.5, 33.5],
+              [47.5, 33.5],
+              [46.5, 32.5],
+              [28.05, 42.53],
+              [28.73, 49.29],
+              [29.1, 56.08],
+              [29.17, 62.88],
+              [28.93, 69.67],
+              [28.38, 76.44],
+              [27.52, 83.18]
             ]
           },
           "encode": {

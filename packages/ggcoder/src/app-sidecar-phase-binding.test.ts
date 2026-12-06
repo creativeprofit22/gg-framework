@@ -1580,6 +1580,63 @@ describe("split Notes session links (regression: phase that could never be finis
     expect(session.leaseMarker).toMatchObject({ phaseId: "phase-1", fence: stale.fence + 1 });
   });
 
+  it("repairs split links on a confirmed takeover when nobody holds the lease", async () => {
+    const { cwd, repository, leases } = await setupSplit("split-unheld", sessionA, sessionC);
+    const service = createAppSidecarPhaseBindingService({
+      repository,
+      leaseRepository: leases,
+      daemonInstanceId: "daemon-live",
+      processId: 456,
+      processStartToken: "daemon-live-start",
+    });
+    const session = new FakeSession(cwd, sessionB);
+
+    await expect(
+      service.lease({ ...leaseRequest(cwd, "split-unheld-acquire"), expectedRevision: 2 }, session),
+    ).rejects.toThrow("diverged before lease handoff");
+    await expect(
+      service.lease(
+        {
+          ...leaseRequest(cwd, "split-unheld"),
+          action: "takeover",
+          expectedRevision: 2,
+          lease: { leaseId: "released-lease", fence: 1 },
+          confirmTakeover: true,
+          takeoverReason: "Repair split Notes links",
+        },
+        session,
+      ),
+    ).resolves.toMatchObject({ status: "acquired", roadmapRevision: 3 });
+    await expectLinks(repository, cwd, sessionB, sessionB);
+    expect(session.leaseMarker).toMatchObject({ phaseId: "phase-1" });
+  });
+
+  it("keeps refusing an unconfirmed takeover when nobody holds the lease", async () => {
+    const { cwd, repository, leases } = await setupSplit("split-unheld-no", sessionA, sessionC);
+    const service = createAppSidecarPhaseBindingService({
+      repository,
+      leaseRepository: leases,
+      daemonInstanceId: "daemon-live",
+      processId: 456,
+      processStartToken: "daemon-live-start",
+    });
+
+    await expect(
+      service.lease(
+        {
+          ...leaseRequest(cwd, "split-unheld-no"),
+          action: "takeover",
+          expectedRevision: 2,
+          lease: { leaseId: "released-lease", fence: 1 },
+          confirmTakeover: false,
+          takeoverReason: null,
+        },
+        new FakeSession(cwd, sessionB),
+      ),
+    ).resolves.toMatchObject({ status: "phase-lease-lost", currentLease: null });
+    await expectLinks(repository, cwd, sessionA, sessionC);
+  });
+
   it("lets the running lease holder repair split links with a confirmed takeover", async () => {
     const { cwd, repository, leases } = await setupSplit("split-self", sessionA, sessionC);
     const holder = holderFor("daemon-live", sessionB, 456);

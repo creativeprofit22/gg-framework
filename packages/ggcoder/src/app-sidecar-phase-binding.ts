@@ -978,6 +978,13 @@ async function executePhaseLease(
   let outcome = predecessorProof
     ? await options.leaseRepository.reconcileTakeover(input, predecessorProof)
     : await options.leaseRepository.execute(input);
+  if (unheldConfirmedTakeover(outcome, request, predecessorProof)) {
+    // Nobody holds the lease, so a confirmed takeover acquires it and may still repair split links.
+    outcome = await options.leaseRepository.execute({
+      ...input,
+      request: { ...request, action: "acquire", operationId: `${request.operationId}:unheld` },
+    });
+  }
   const selfHeldLease = selfHeldTakeoverLease(outcome, request, input.holder);
   if (selfHeldLease && !notesLinksPointAt(phase, state)) {
     // The holder already owns the lease, so a confirmed takeover only repairs the Notes links.
@@ -1073,6 +1080,20 @@ async function executePhaseLease(
     await clearSessionContext(session, "cleared");
   }
   return outcome;
+}
+
+function unheldConfirmedTakeover(
+  outcome: PhaseLeaseOutcome,
+  request: PhaseLeaseRequestV2,
+  predecessorProof: RoadmapPhaseLeasePredecessorProofV1 | undefined,
+): boolean {
+  return (
+    !predecessorProof &&
+    request.action === "takeover" &&
+    request.confirmTakeover &&
+    outcome.status === "phase-lease-lost" &&
+    outcome.currentLease === null
+  );
 }
 
 function selfHeldTakeoverLease(

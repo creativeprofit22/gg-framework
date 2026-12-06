@@ -361,7 +361,7 @@
     },
     {
       "id": "escapement",
-      "note": "Sheet 08: brass bezel of the escapement dial, left side. Planned: the clk-escapement pack face is not used in gg-app yet (status lives in .statusrow). Small region: read its change as a direction. WORLDGATE-4 (2026-12-04): reference widened to the whole component (was 559,900,9,30).",
+      "note": "Sheet 08: brass bezel of the escapement dial, left side. Planned: the clk-escapement pack face is not used in gg-app yet (status lives in .statusrow). Small region: read its change as a direction. WORLDGATE-4 (2026-12-04): reference widened to the whole component (was 559,900,9,30). CLOCK-8 (2026-12-06): target moved to the handless face from CLOCKBAKE-16 (clk-escapement-face, source escapement-face), which passed world-fidelity on this box (SSIM 0.319); owner, 2026-12-06: \"fucking change it yourself lmao\".",
       "reference": {
         "x": 556,
         "y": 860,
@@ -369,9 +369,9 @@
         "height": 112
       },
       "target": {
-        "selector": ".clk-escapement"
+        "selector": ".clk-escapement-face"
       },
-      "source": "escapement-dial"
+      "source": "escapement-face"
     },
     {
       "id": "cyan-gem",

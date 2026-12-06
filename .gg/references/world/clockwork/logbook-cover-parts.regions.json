@@ -1,0 +1,107 @@
+{
+  "version": 2,
+  "reference": {
+    "width": 2048,
+    "height": 1152
+  },
+  "viewport": {
+    "width": 1280,
+    "height": 720
+  },
+  "regions": [
+    {
+      "id": "cover-border",
+      "note": "CLOCKBAKE-14: sheet 06 cell 02, the stitched oxblood leather band right of the page, from the torn page edge to the cover's outer edge (x 1990-2035) between the clasp and the corner guard: the only stretch where sheet 06 shows the cover band at full depth with its stitch line (x 2003). The frame is drawn into this narrow box as CSS would (both side bands, scaled down) and scored on colour, texture and structure. Measured against the other candidates on 2026-12-05 (13-logbook-parts-dark/_evidence/cover-border-regions.md): the whole book (the locked cover box) and the band below the page fail on structure, because the book's outer band is mostly tabs, spine and paper and the lower band is 15 CSS px tall. Against the uimaxxxing clockwork gallery's cover border (clk-logbook-cover-border) over the leather tile.",
+      "reference": {
+        "x": 1990,
+        "y": 140,
+        "width": 46,
+        "height": 330
+      },
+      "target": {
+        "selector": ".logbook-cover.clk-logbook-cover-border"
+      },
+      "source": "logbook-cover-border"
+    },
+    {
+      "id": "page-deckle",
+      "note": "CLOCKBAKE-14: sheet 06 cell 02, the Roadmap page from the spine to its torn right edge and from under the tabs to its torn foot (bottom deckle y 512-527, right x 1978-2004). The frame's middle is not compared: its 8-12 CSS px band is scored against the page's outer band. Against the gallery's deckled page (clk-logbook-page-deckle) round the paper tile.",
+      "reference": {
+        "x": 1118,
+        "y": 118,
+        "width": 876,
+        "height": 410
+      },
+      "target": {
+        "selector": ".logbook-cover .clk-logbook-page-deckle"
+      },
+      "source": "logbook-page-deckle"
+    },
+    {
+      "id": "tab-rest",
+      "note": "CLOCKBAKE-14: sheet 06 cell 02, the unselected Reference tab with its unlit brass lamp: the tab body from its rim to its foot (read off a 5x crop, 2026-12-05), not the stitched tab-row band under it. Its label is live text in the app and is set over the face in the gallery. Against the gallery's resting tab (clk-logbook-tab). Scored on sheet 13 attempt 3 (2026-12-05): SSIM 0.158; colour and texture within limits (ΔE 0.061, ΔL -0.061, texture -1.60/-0.98); three drawings, evidence in 13-logbook-parts-dark/_evidence/world-fidelity.md.",
+      "reference": {
+        "x": 1539,
+        "y": 52,
+        "width": 180,
+        "height": 55
+      },
+      "target": {
+        "selector": ".logbook-tabs .clk-logbook-tab[aria-selected='false']"
+      },
+      "source": "logbook-tab",
+      "diverge": "Owner exception 2026-12-05 (CLOCKBAKE-14): \"Exception on the tabs' shape score\". Sheet 06 prints a label on every tab; the pack's tab is blank (live text), so structure is scored, not judged. Colour and texture checked by hand: see note."
+    },
+    {
+      "id": "tab-selected",
+      "note": "CLOCKBAKE-14: sheet 06 cell 02, the selected Roadmap tab: paper face in a stitched leather rim, its amber lamp lit, from its rim down to where it opens into the page (read off a 5x crop, 2026-12-05). Its label is live text. Against the gallery's selected tab (clk-logbook-tab clk-logbook-tab-selected). Scored on sheet 13 attempt 3 (2026-12-05): SSIM 0.158; colour and texture within limits (ΔE 0.079, ΔL -0.076, texture -0.97/+0.20); three drawings, evidence in 13-logbook-parts-dark/_evidence/world-fidelity.md.",
+      "reference": {
+        "x": 1351,
+        "y": 52,
+        "width": 180,
+        "height": 70
+      },
+      "target": {
+        "selector": ".logbook-tabs .clk-logbook-tab[aria-selected='true']"
+      },
+      "source": "logbook-tab-selected",
+      "diverge": "Owner exception 2026-12-05 (CLOCKBAKE-14): \"Exception on the tabs' shape score\". Sheet 06 prints a label on every tab; the pack's tab is blank (live text), so structure is scored, not judged. Colour and texture checked by hand: see note."
+    }
+  ],
+  "edges": [
+    {
+      "id": "page-foot",
+      "side": "top",
+      "reference": {
+        "x": 1130,
+        "y": 508,
+        "width": 800,
+        "height": 24
+      },
+      "target": {
+        "x": 86,
+        "y": 618,
+        "width": 530,
+        "height": 16
+      },
+      "note": "CLOCKBAKE-14: the deckled page foot; the torn silhouette must not repeat at a fixed period. Target in the gallery viewport with the logbook section scrolled to the top (init script)."
+    },
+    {
+      "id": "page-right",
+      "side": "left",
+      "reference": {
+        "x": 1972,
+        "y": 150,
+        "width": 40,
+        "height": 340
+      },
+      "target": {
+        "x": 603,
+        "y": 424,
+        "width": 13,
+        "height": 200
+      },
+      "note": "CLOCKBAKE-14: the deckled right edge of the page."
+    }
+  ]
+}

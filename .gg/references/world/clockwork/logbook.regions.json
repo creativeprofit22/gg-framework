@@ -81,7 +81,8 @@
       "target": {
         "selector": ".notes-logbook-cover"
       },
-      "source": "oxblood-leather"
+      "source": "oxblood-leather",
+      "diverge": "Owner 2026-12-05 (CLOCKBAKE-14): \"I don't even know what this means, just do whatever gives us the highest quality\" (chose the recommended exception). This whole-book box is mostly paper; the leather, stitching, page edge and tabs are judged on their own boxes."
     },
     {
       "id": "spine",

@@ -37,9 +37,9 @@
       "recorded": "2026-12-04"
     },
     ".gg/references/world/clockwork/logbook.regions.json": {
-      "sha256": "7a615eb9f6ae0162eafb2651931b3dcbaf28fe97554ea4fe25bcb9e0b2b6a030",
-      "bytes": 4476,
-      "recorded": "2026-12-05"
+      "sha256": "38973beb7485023d8bf1b7bdb215513b815ac9c90d7e630cd32e6ee7d8e9dce3",
+      "bytes": 4760,
+      "recorded": "2026-12-06"
     },
     ".gg/references/world/clockwork/manual-parts.regions.json": {
       "sha256": "0c2874f29a756612dfb69761de6f9385701b6cde5a629b24dbe8d5a20eb3a64e",
@@ -80,6 +80,11 @@
       "sha256": "104896578ef92b1a23c03c32232892b94fe8ce586f4ba291f3f00c3d8df5b807",
       "bytes": 2923,
       "recorded": "2026-12-05"
+    },
+    ".gg/references/world/clockwork/logbook-cover-parts.regions.json": {
+      "sha256": "2c51f88fd4f179e2e81dbab5397fb2465399fc85225bd3a0a0f28358a17a2102",
+      "bytes": 4934,
+      "recorded": "2026-12-06"
     }
   }
 }

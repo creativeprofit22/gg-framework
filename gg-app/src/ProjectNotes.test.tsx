@@ -3555,6 +3555,11 @@ describe("ProjectNotes", () => {
       "true",
     );
     expect(window.document.body.querySelectorAll(".notes-roadmap-ribbon")).toHaveLength(1);
+    const gems = window.document.body.querySelectorAll(".notes-phase-status-gem");
+    expect(gems).toHaveLength(1);
+    expect(runningRow.contains(gems[0])).toBe(true);
+    expect(gems[0].getAttribute("aria-hidden")).toBe("true");
+    expect(runningRow.textContent).toContain("In progress");
 
     const completedToggle = screen.getByRole("button", { name: "Completed (1)" });
     expect(completedToggle.closest(".notes-completed-group")?.classList).toContain(

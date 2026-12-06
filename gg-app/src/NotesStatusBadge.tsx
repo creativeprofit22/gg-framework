@@ -39,14 +39,20 @@ const NOTES_PHASE_STATUS_TINTED = {
 
 export function NotesPhaseStatusBadge({
   status,
+  workingGem = false,
 }: {
   status: NotesPhaseStatus;
+  // Roadmap chapter rows only: the logbook's cyan gem beside "In progress" (dark CSS shows it).
+  workingGem?: boolean;
 }): React.ReactElement {
   const { label, tone } = NOTES_PHASE_STATUS_PRESENTATION[status];
   const StatusIcon = NOTES_PHASE_STATUS_ICON[status];
   const tinted = NOTES_PHASE_STATUS_TINTED[status];
   return (
     <span className={`notes-phase-status is-tone-${tone}${tinted ? " is-tinted" : ""}`}>
+      {workingGem && status === "in-progress" && (
+        <span className="notes-phase-status-gem clk-gem" aria-hidden="true" />
+      )}
       <StatusIcon size={14} weight={tinted ? "fill" : "bold"} aria-hidden="true" />
       <span>{label}</span>
     </span>

@@ -1124,6 +1124,17 @@
   block-size: 76px;
   pointer-events: none;
 }
+/* Sheet 06 sets the cyan gem beside "In progress"; it takes the icon's place
+   and the word stays the state. */
+:root[data-theme="dark"] .notes-logbook .notes-roadmap-card-heading .notes-phase-status-gem {
+  display: inline-block;
+  flex: none;
+  inline-size: 12px;
+  block-size: 12px;
+}
+:root[data-theme="dark"] .notes-logbook .notes-roadmap-card-heading .notes-phase-status-gem + svg {
+  display: none;
+}
 /* Back of the book: an end-paper double rule and an ink caption. The
    caption's alternative text is empty, so screen readers skip it. */
 :root[data-theme="dark"] .notes-logbook .notes-completed-group.notes-book-back,
@@ -1158,8 +1169,15 @@
    raised or washed over it. Boxes become ink rules, the primary action an ink
    outline, and the status tones dark inks that read on cream. */
 :root[data-theme="dark"] .notes-logbook .notes-panel.clk-paper:not(.notes-today-page) {
-  --success: #3f5f2c;
-  --warning: #7a5410;
+  /* The baked page is darker than Overview's lit cream: the third ink, brass
+     and green fell to about 4.1:1 here, so these pages write one step darker. */
+  --text-muted: var(--cw-ink-2);
+  --text-dim: var(--cw-ink-2);
+  --primary: #5e3812;
+  --primary-hi: #4a2c0e;
+  --primary-fill: #5e3812;
+  --success: #33501f;
+  --warning: #634308;
   --secondary: #4a3f6b;
 }
 :root[data-theme="dark"]
@@ -1341,11 +1359,20 @@
   :root[data-theme="dark"] .notes-logbook .notes-roadmap-list {
     --notes-chapter-gutter: 40px;
   }
+  /* 12px still clears the ribbon's 13px overhang past the gutter rule. */
   :root[data-theme="dark"] .notes-logbook .notes-roadmap-row > .notes-roadmap-card-summary {
-    padding-inline: var(--space-10) var(--space-4);
+    padding-inline: var(--space-6) var(--space-4);
   }
   :root[data-theme="dark"] .notes-logbook .notes-roadmap-chapter {
     font-size: var(--fs-2xl);
+  }
+  /* Meta labels break between words only; the row action drops under them. */
+  :root[data-theme="dark"] .notes-logbook .notes-roadmap-row .notes-roadmap-card-footer {
+    flex-wrap: wrap;
+    row-gap: 0;
+  }
+  :root[data-theme="dark"] .notes-logbook .notes-roadmap-row .notes-roadmap-meta span {
+    overflow-wrap: break-word;
   }
   :root[data-theme="dark"] .notes-logbook .notes-roadmap-card-heading {
     display: grid;
@@ -1360,6 +1387,7 @@
     justify-self: start;
     max-width: none;
     margin-inline-start: 0;
+    overflow-wrap: normal;
   }
 }
 @media (forced-colors: active) {

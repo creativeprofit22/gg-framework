@@ -619,7 +619,7 @@ export function NotesRoadmap({
               </button>
               {phase.sourcePrompt.trim().length > 0 && <NotesSavedPromptIndicator />}
             </h3>
-            <NotesPhaseStatusBadge status={phase.status} />
+            <NotesPhaseStatusBadge status={phase.status} workingGem />
           </div>
 
           {attentionReason && (

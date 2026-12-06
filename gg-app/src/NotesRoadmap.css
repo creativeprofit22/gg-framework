@@ -462,9 +462,10 @@ button.notes-btn-quiet.notes-btn-danger:is(:hover, :focus-visible):not(:disabled
 .notes-roadmap-row.is-blocked {
   border-inline-start-color: var(--warning);
 }
-/* Chapter numeral and bookmark ribbon are dark-logbook only (Clockwork.css, CLOCK-7). */
+/* Chapter numeral, bookmark ribbon and working gem are dark-logbook only (Clockwork.css, CLOCK-7). */
 .notes-roadmap-chapter,
-.notes-roadmap-ribbon {
+.notes-roadmap-ribbon,
+.notes-phase-status-gem {
   display: none;
 }
 .notes-roadmap-card-summary {

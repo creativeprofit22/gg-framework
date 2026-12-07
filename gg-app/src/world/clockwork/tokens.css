@@ -319,7 +319,7 @@
   border-radius: 50%;
   background:
     url('cyan-gem.webp') center / 100% 100% no-repeat,
-    radial-gradient(closest-side, #3d6658 95.5%, transparent 96%);
+    radial-gradient(closest-side, #49837d 95.5%, transparent 96%);
   box-shadow: 0 0 6px 1px rgb(79 209 217 / 0.4);
 }
 
@@ -1690,7 +1690,7 @@
   }
 
   .world-clockwork .clk-gem {
-    background: #3d6658;
+    background: #49837d;
     box-shadow: none;
   }
 

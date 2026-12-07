@@ -70,7 +70,7 @@ describe("clockwork world pack", () => {
     }
   });
 
-  it("lays the logbook paper on the Roadmap and Archive pages and hangs the sheet-06 ribbon and working gem on Roadmap chapters only", () => {
+  it("lays the logbook paper on the Roadmap and Archive pages and hangs the sheet-06 ribbon on Roadmap chapters and the working gem on chapters and the escapement only", () => {
     const modal = read("NotesModal.tsx");
     for (const panel of ["notes-panel-roadmap", "notes-panel-archive"]) {
       expect(modal).toMatch(
@@ -81,7 +81,9 @@ describe("clockwork world pack", () => {
     const sources = projectFiles().map((file) => [file, readFileSync(file, "utf8")] as const);
     const owners: Record<string, string[]> = {
       "clk-logbook-ribbon": ["Clockwork.css", "NotesRoadmap.tsx"],
-      "clk-gem": ["NotesStatusBadge.tsx"],
+      "clk-gem": ["Clockwork.css", "Escapement.tsx", "NotesStatusBadge.tsx"],
+      "clk-escapement-face": ["Clockwork.css", "Escapement.tsx"],
+      "clk-escapement-hand": ["Clockwork.css", "Escapement.tsx"],
     };
     for (const [recipe, owner] of Object.entries(owners)) {
       expect(tokens).toContain(`.world-clockwork .${recipe} {`);
@@ -90,7 +92,7 @@ describe("clockwork world pack", () => {
     }
   });
 
-  it("leaves the gunmetal, enamel, mahogany and brass plate tiles, the other sheet-10 parts, the theme selector stop and the conversation and ticker parts, the sheet-08 ribbon bookmark, the focus plate and the escapement face and hand unused until a component adopts them", () => {
+  it("leaves the gunmetal, enamel, mahogany and brass plate tiles, the other sheet-10 parts, the theme selector stop and the conversation and ticker parts, the sheet-08 ribbon bookmark, and the focus plate unused until a component adopts them", () => {
     const tokens = read("world/clockwork/tokens.css");
     // Read each project file once: re-reading per recipe ran past the 5 s test limit.
     const sources = projectFiles().map((file) => [relative(SRC, file), readFileSync(file, "utf8")]);
@@ -117,8 +119,6 @@ describe("clockwork world pack", () => {
       "clk-ticker-tape",
       "clk-ribbon-bookmark",
       "clk-focus-plate",
-      "clk-escapement-face",
-      "clk-escapement-hand",
     ]) {
       expect(tokens).toContain(`.world-clockwork .${recipe} {`);
       for (const [name, text] of sources) {

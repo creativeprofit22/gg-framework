@@ -6,6 +6,8 @@ import { ShimmerText } from "./ShimmerText";
 import { outcomePhrase } from "./activity-copy";
 import { useMotionLevel } from "./window-motion";
 import type { FixAllBadge } from "./fix-all";
+import { Escapement } from "./Escapement";
+import { escapementStage, escapementWord, type StageTool } from "./escapement-stage";
 
 /**
  * Idle-line variations for the ready state — rotated so the quiet line under
@@ -190,6 +192,8 @@ interface Props {
   hasToolFeed?: boolean;
   /** Toggle the live tool panel's collapsed state. */
   onToggleTools?: () => void;
+  /** This run's tool calls; when given, the dark theme's escapement shows their stage. */
+  toolFeed?: readonly StageTool[];
   /** A Fix all run's badge: shown whether or not the agent is working, until dismissed. */
   fixes?: FixAllBadge | null;
   /** The Fixes panel is open. */
@@ -325,6 +329,7 @@ export function ActivityBar({
   toolsHidden = false,
   hasToolFeed = false,
   onToggleTools,
+  toolFeed,
   fixes = null,
   fixesOpen = false,
   onOpenFixes,
@@ -402,6 +407,8 @@ export function ActivityBar({
     SHORT_LABELS[fullLabel] ||
     fullLabel;
   const state = plainState({ activity, running, cancelling, doneStatus });
+  const planActive = active && planTotal > 0 && planDone < planTotal;
+  const stage = toolFeed ? escapementStage({ state, feed: toolFeed, planActive }) : null;
   // Idle phrases are pure decoration, so idle announces only the state word.
   // Otherwise announce the plain event label, hiding a playful visible label.
   const announcedDetail = bareIdle ? null : withoutStatePrefix(fullLabel, state);
@@ -424,9 +431,20 @@ export function ActivityBar({
             {/* The status column: the working ring, or ✓ once a reply is in. */}
             {/* Idle has no mark, so its words start at the bar's edge. */}
             {leadStatus !== "idle" && <StatusGlyph status={leadStatus} />}
+            {/* Dark theme: the escapement and its stage word stand in for the
+                ring and the state word, which stays in the DOM as the plain
+                status that tools read; light keeps the ring and the word. */}
+            {stage && (
+              <Escapement
+                stage={stage}
+                word={escapementWord(stage, state)}
+                running={active}
+                color={bareIdle ? theme.textMuted : tone}
+              />
+            )}
             {/* Local Fork: the plain state word leads; the playful label follows. */}
             <span className="statusrow-state" style={{ color: bareIdle ? theme.textMuted : tone }}>
-              {state}
+              <span className="statusrow-state-word">{state}</span>
               <span className="statusrow-sep" aria-hidden={announcedDetail ? undefined : "true"}>
                 {" · "}
               </span>

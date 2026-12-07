@@ -1396,3 +1396,93 @@
     background: CanvasText;
   }
 }
+
+/* ── Agent status: the escapement (CLOCK-8) ──
+   The status row's ring and state word give way to the pack's escapement
+   (redesign-map line 2): the handless face (.clk-escapement-face), its baked
+   hand (.clk-escapement-hand) pivoted on the face's arbor and turned by
+   `rotate` alone, the cyan gem (.clk-gem) only while a run is active, and the
+   stage word as live text. The Plan bar goes too; the Fixes badge stays.
+   Stops sit on the face's own marks, 9, 10, 12, 2 and 3 o'clock (the angles
+   the pack measured; rotate = clock angle less 90deg); idle and error rest on
+   11 o'clock as sheet 08 draws it. CLOCK-11 tunes the tick through
+   --escapement-tick-duration and --escapement-tick-ease. */
+:root[data-theme="dark"] .statusrow-left:has(> .escapement) > .g,
+:root[data-theme="dark"]
+  .statusrow-left:has(> .escapement)
+  > .statusrow-state
+  > .statusrow-state-word,
+:root[data-theme="dark"] .statusrow:has(.escapement) > .plan-steps-running:not(.fixes-badge) {
+  display: none;
+}
+:root[data-theme="dark"] .statusrow-left > .escapement {
+  --escapement-size: 44px;
+  --escapement-tick-duration: var(--dur-row);
+  --escapement-tick-ease: var(--ease-spring);
+  --escapement-angle: 235deg;
+  display: inline-flex;
+  align-items: center;
+  gap: var(--space-3);
+  flex: 0 0 auto;
+  font-weight: 600;
+  white-space: nowrap;
+}
+:root[data-theme="dark"] .escapement[data-stop="0"] {
+  --escapement-angle: 180deg;
+}
+:root[data-theme="dark"] .escapement[data-stop="1"] {
+  --escapement-angle: 210deg;
+}
+:root[data-theme="dark"] .escapement[data-stop="2"] {
+  --escapement-angle: 270deg;
+}
+:root[data-theme="dark"] .escapement[data-stop="3"] {
+  --escapement-angle: 330.3deg;
+}
+/* 360.1deg, not 0.1deg, so Checking → Done keeps turning clockwise. */
+:root[data-theme="dark"] .escapement[data-stop="4"] {
+  --escapement-angle: 360.1deg;
+}
+:root[data-theme="dark"] .escapement > .escapement-face {
+  position: relative;
+  display: block;
+  flex: none;
+  inline-size: var(--escapement-size);
+  block-size: var(--escapement-size);
+}
+/* The hand's box starts at the face's arbor (50.03% 49.25%, as the pack
+   README measures it; project CSS never reads pack custom properties); the
+   pack's translate puts the hand's pivot back on it, then `rotate` turns it. */
+:root[data-theme="dark"] .escapement .escapement-hand {
+  position: absolute;
+  inset-inline-start: 50.03%;
+  inset-block-start: 49.25%;
+  display: block;
+  inline-size: calc(var(--escapement-size) * 15 / 44);
+  translate: 19.84% -49.94%;
+  rotate: var(--escapement-angle);
+  transition: rotate var(--escapement-tick-duration) var(--escapement-tick-ease);
+}
+:root[data-theme="dark"] .escapement > .escapement-gem {
+  display: block;
+  flex: none;
+  inline-size: 12px;
+  block-size: 12px;
+}
+/* Narrow panes: the same baked face, scaled to 32px. */
+@container (max-width: 480px) {
+  :root[data-theme="dark"] .statusrow-left > .escapement {
+    --escapement-size: 32px;
+  }
+}
+/* Reduced motion and the app's Still/Off motion levels: the hand jumps. */
+@media (prefers-reduced-motion: reduce) {
+  :root[data-theme="dark"] .escapement .escapement-hand {
+    transition: none;
+  }
+}
+:root[data-theme="dark"]:is([data-motion="still"], [data-motion="off"])
+  .escapement
+  .escapement-hand {
+  transition: none;
+}

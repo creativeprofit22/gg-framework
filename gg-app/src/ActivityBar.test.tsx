@@ -703,3 +703,42 @@ describe("ActivityBar Fixes badge", () => {
     expect(screen.queryByRole("button", { name: /^Fixes/ })).toBeNull();
   });
 });
+
+describe("ActivityBar escapement", () => {
+  const feed = [
+    { name: "read", status: "done" as const },
+    { name: "edit", status: "running" as const },
+  ];
+
+  it("renders the escapement inside the status region only when given the tool feed", () => {
+    const { container, rerender } = render(<ActivityBar {...baseProps} />);
+    expect(container.querySelector(".escapement")).toBeNull();
+    rerender(<ActivityBar {...baseProps} toolFeed={feed} />);
+    const status = screen.getByRole("status");
+    const escapement = status.querySelector(".statusrow-left > .escapement");
+    expect(escapement?.getAttribute("data-stage")).toBe("editing");
+    expect(escapement?.querySelector(".escapement-word")?.textContent).toBe("Editing");
+    // The plain state word stays as the status tools read; CSS shows one per theme.
+    expect(status.querySelector(".statusrow-state")?.textContent?.split("·")[0]?.trim()).toBe(
+      "Working",
+    );
+  });
+
+  it("lights the gem only while the run is active and says Done after it", () => {
+    const { container, rerender } = render(<ActivityBar {...baseProps} toolFeed={feed} />);
+    expect(container.querySelector(".escapement .clk-gem")).toBeTruthy();
+    rerender(
+      <ActivityBar {...baseProps} running={false} doneStatus="Response ready" toolFeed={feed} />,
+    );
+    expect(container.querySelector(".escapement .clk-gem")).toBeNull();
+    expect(container.querySelector(".escapement")?.getAttribute("data-stage")).toBe("done");
+    expect(container.querySelector(".escapement-word")?.textContent).toBe("Done");
+  });
+
+  it("plans before any tool while an approved plan is running", () => {
+    const { container } = render(
+      <ActivityBar {...baseProps} planTotal={3} planDone={0} toolFeed={[]} />,
+    );
+    expect(container.querySelector(".escapement")?.getAttribute("data-stage")).toBe("planning");
+  });
+});

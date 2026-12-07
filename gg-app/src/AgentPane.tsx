@@ -6530,6 +6530,7 @@ export function AgentPane(props: AgentPaneProps): React.ReactElement {
                   onOpenFixes={() => setFixesOpen(true)}
                   toolsHidden={toolsHidden}
                   hasToolFeed={liveToolFeed.length > 0}
+                  toolFeed={liveToolFeed}
                   onToggleTools={toggleTools}
                 />
               )}

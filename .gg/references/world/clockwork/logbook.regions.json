@@ -1,0 +1,102 @@
+{
+  "version": 2,
+  "reference": {
+    "width": 2048,
+    "height": 1152
+  },
+  "viewport": {
+    "width": 1280,
+    "height": 720
+  },
+  "regions": [
+    {
+      "id": "overview",
+      "note": "Sheet 06 cell 01 (today's page): blank cream ledger paper in the Handoff margin column under its placeholder lines, ruled lines only, no text or rule edge. Hand-measured on the reference. WORLDGATE-4 (2026-12-04): reference widened to the whole component (was 700,385,185,85).",
+      "reference": {
+        "x": 152,
+        "y": 168,
+        "width": 768,
+        "height": 336
+      },
+      "target": {
+        "selector": ".notes-today-page"
+      },
+      "source": "ledger-paper",
+      "diverge": "Owner 2026-12-05: \"Bake to the blank-paper regions; record an exception on the 4 whole-page regions\". CLOCKBAKE-9: this whole-page box scores placeholder ink and rules the app sets as live text; the blank paper tile is judged on logbook-tiles.regions.json."
+    },
+    {
+      "id": "roadmap-spread",
+      "note": "Sheet 06 cell 02 (Roadmap chapters): blank ruled paper between the chapter-title strokes and the status tags across rows 2 to 4; ruled lines only, no numerals, tags or ribbon. WORLDGATE-4 (2026-12-04): reference widened to the whole component (was 1630,244,180,206).",
+      "reference": {
+        "x": 1120,
+        "y": 124,
+        "width": 876,
+        "height": 400
+      },
+      "target": {
+        "selector": ".notes-roadmap"
+      },
+      "source": "ledger-paper",
+      "diverge": "Owner 2026-12-05: \"Bake to the blank-paper regions; record an exception on the 4 whole-page regions\". CLOCKBAKE-9: this whole-page box scores placeholder ink and rules the app sets as live text; the blank paper tile is judged on logbook-tiles.regions.json."
+    },
+    {
+      "id": "phase-detail",
+      "note": "Sheet 06 cell 03 (one chapter opened): blank ruled paper in the Goal column under its placeholder lines, above the brass progress line. WORLDGATE-4 (2026-12-04): reference widened to the whole component (was 140,992,330,40).",
+      "reference": {
+        "x": 96,
+        "y": 696,
+        "width": 876,
+        "height": 400
+      },
+      "target": {
+        "selector": ".notes-phase-content"
+      },
+      "source": "ledger-paper",
+      "diverge": "Owner 2026-12-05: \"Bake to the blank-paper regions; record an exception on the 4 whole-page regions\". CLOCKBAKE-9: this whole-page box scores placeholder ink and rules the app sets as live text; the blank paper tile is judged on logbook-tiles.regions.json."
+    },
+    {
+      "id": "archive",
+      "note": "Sheet 06 cell 04 (back of the book): blank ruled paper below the last completed row, above the deckled bottom edge. WORLDGATE-4 (2026-12-04): reference widened to the whole component (was 1170,1032,760,46).",
+      "reference": {
+        "x": 1120,
+        "y": 696,
+        "width": 876,
+        "height": 400
+      },
+      "target": {
+        "selector": ".notes-phase-archive"
+      },
+      "source": "ledger-paper",
+      "diverge": "Owner 2026-12-05: \"Bake to the blank-paper regions; record an exception on the 4 whole-page regions\". CLOCKBAKE-9: this whole-page box scores placeholder ink and rules the app sets as live text; the blank paper tile is judged on logbook-tiles.regions.json."
+    },
+    {
+      "id": "cover",
+      "note": "Sheet 06 cell 02: oxblood leather of the cover to the right of the page, with its stitched border; no paper edge, clasp or corner piece. WORLDGATE-4 (2026-12-04): reference widened to the whole component (was 1994,140,16,330).",
+      "reference": {
+        "x": 1056,
+        "y": 28,
+        "width": 964,
+        "height": 520
+      },
+      "target": {
+        "selector": ".notes-logbook-cover"
+      },
+      "source": "oxblood-leather",
+      "diverge": "Owner 2026-12-05 (CLOCKBAKE-14): \"I don't even know what this means, just do whatever gives us the highest quality\" (chose the recommended exception). This whole-book box is mostly paper; the leather, stitching, page edge and tabs are judged on their own boxes."
+    },
+    {
+      "id": "spine",
+      "note": "Sheet 06 cell 02: the stitched leather spine down the left edge, between the corner pieces. WORLDGATE-4 (2026-12-04): reference widened to the whole component (was 1068,130,40,350); source logbook-spine was baked in CLOCKBAKE-9 (pack 0.11.0, 2026-12-05) from part sheet 12, clockwork-parts-3.png, rect 1398,788,116×315; the app still paints the spine with CSS gradients until CLOCKUP-3 adopts clk-logbook-spine. CLOCKUP-5, owner decision 2026-12-05: \"Point it at the wide spine\". The app wears clk-logbook-spine-wide (pack 0.16.0, part sheet 14, rect 1805,47,204x590); the narrow logbook-spine is no longer on the logbook.",
+      "reference": {
+        "x": 1056,
+        "y": 80,
+        "width": 60,
+        "height": 464
+      },
+      "target": {
+        "selector": ".notes-logbook-spine"
+      },
+      "source": "logbook-spine-wide"
+    }
+  ]
+}

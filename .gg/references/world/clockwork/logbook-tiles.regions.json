@@ -1,0 +1,98 @@
+{
+  "version": 2,
+  "reference": {
+    "width": 2048,
+    "height": 1152
+  },
+  "viewport": {
+    "width": 1280,
+    "height": 720
+  },
+  "regions": [
+    {
+      "id": "overview",
+      "note": "CLOCKBAKE-1: logbook.regions.json 'overview' (blank ruled paper, Handoff column) matched against the uimaxxxing clockwork gallery's bare paper swatch (.paper-swatch, clk-paper).",
+      "reference": {
+        "x": 700,
+        "y": 385,
+        "width": 185,
+        "height": 85
+      },
+      "target": {
+        "selector": ".paper-swatch"
+      },
+      "source": "ledger-paper"
+    },
+    {
+      "id": "roadmap-spread",
+      "note": "CLOCKBAKE-1: logbook.regions.json 'roadmap-spread' (blank ruled paper between chapter rows) against the gallery's paper swatch.",
+      "reference": {
+        "x": 1630,
+        "y": 244,
+        "width": 180,
+        "height": 206
+      },
+      "target": {
+        "selector": ".paper-swatch"
+      },
+      "source": "ledger-paper"
+    },
+    {
+      "id": "phase-detail",
+      "note": "CLOCKBAKE-1: logbook.regions.json 'phase-detail' (blank ruled paper, Goal column) against the gallery's paper swatch.",
+      "reference": {
+        "x": 140,
+        "y": 992,
+        "width": 330,
+        "height": 40
+      },
+      "target": {
+        "selector": ".paper-swatch"
+      },
+      "source": "ledger-paper"
+    },
+    {
+      "id": "archive",
+      "note": "CLOCKBAKE-1: logbook.regions.json 'archive' (blank ruled paper above the deckled bottom edge) against the gallery's paper swatch.",
+      "reference": {
+        "x": 1170,
+        "y": 1032,
+        "width": 760,
+        "height": 46
+      },
+      "target": {
+        "selector": ".paper-swatch"
+      },
+      "source": "ledger-paper"
+    },
+    {
+      "id": "cover",
+      "note": "CLOCKBAKE-1: logbook.regions.json 'cover' (oxblood cover leather with its stitched border) against the gallery's bare leather swatch (.leather-swatch, clk-leather).",
+      "reference": {
+        "x": 1994,
+        "y": 140,
+        "width": 16,
+        "height": 330
+      },
+      "target": {
+        "selector": ".leather-swatch"
+      },
+      "source": "oxblood-leather"
+    },
+    {
+      "id": "spine",
+      "note": "CLOCKBAKE-1: logbook.regions.json 'spine' (the stitched leather spine) against the gallery's leather swatch.",
+      "reference": {
+        "x": 1068,
+        "y": 130,
+        "width": 40,
+        "height": 350
+      },
+      "target": {
+        "selector": ".leather-swatch"
+      },
+      "source": "oxblood-leather",
+      "diverge": "The spine region holds the app's two rows of brass stitching (gg-app CSS spine, CLOCK-6) and sits in more light (L 0.31) than the cover (L 0.27); the bare leather tile carries neither and is matched to the cover (style-pack 1a: lit leather reads dark). Scored, not judged."
+    }
+  ]
+}

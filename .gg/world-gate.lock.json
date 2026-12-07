@@ -1,0 +1,90 @@
+{
+  "version": 1,
+  "regions": {
+    ".gg/references/world/clockwork/case-scale2.regions.json": {
+      "sha256": "5dcd26507a1e8acaedbc72b5a5eb40277905b14f89b8efcc8f85daa573cdcf63",
+      "bytes": 7901,
+      "recorded": "2026-12-04"
+    },
+    ".gg/references/world/clockwork/case-sheet04.regions.json": {
+      "sha256": "f335ca2cd284ec77b33caebb51537668e5f8ff61f96a7503f9cae59970bc4659",
+      "bytes": 1427,
+      "recorded": "2026-12-04"
+    },
+    ".gg/references/world/clockwork/case.regions.json": {
+      "sha256": "0135e819eb62ded17e26f973937155c84b08a60f35e78bf30207c8e11e72a04d",
+      "bytes": 6186,
+      "recorded": "2026-12-04"
+    },
+    ".gg/references/world/clockwork/home-parts.regions.json": {
+      "sha256": "3dffe72d638dfe67634a58a64baec8d8ed001382cac88cec50b8e5176402d086",
+      "bytes": 9480,
+      "recorded": "2026-12-05"
+    },
+    ".gg/references/world/clockwork/home-trophy.regions.json": {
+      "sha256": "c8e4dae02ed3b37bde814c8d7cb35094dc754f377b66f75f29066238690b91fa",
+      "bytes": 3197,
+      "recorded": "2026-12-05"
+    },
+    ".gg/references/world/clockwork/logbook-parts.regions.json": {
+      "sha256": "acb5a8da2c50524255710e235037516ab758bc7d783f367570d77a437f7b656e",
+      "bytes": 8057,
+      "recorded": "2026-12-04"
+    },
+    ".gg/references/world/clockwork/logbook-tiles.regions.json": {
+      "sha256": "205e5b753e5f53f7182e7b7478c6ba6e9142cee5d4015c5eca546ee0fdbdbf40",
+      "bytes": 2838,
+      "recorded": "2026-12-04"
+    },
+    ".gg/references/world/clockwork/logbook.regions.json": {
+      "sha256": "bda41848c7cca9aae292f1c4b9ef5e44dd65a19d5f5d44661e01a0e14a0616b7",
+      "bytes": 4978,
+      "recorded": "2026-12-06"
+    },
+    ".gg/references/world/clockwork/manual-parts.regions.json": {
+      "sha256": "0c2874f29a756612dfb69761de6f9385701b6cde5a629b24dbe8d5a20eb3a64e",
+      "bytes": 4704,
+      "recorded": "2026-12-04"
+    },
+    ".gg/references/world/clockwork/manual-tiles.regions.json": {
+      "sha256": "4968934420011ffb79ac60d2db406e28d089578e7771702282b113f3f5b40d11",
+      "bytes": 3275,
+      "recorded": "2026-12-04"
+    },
+    ".gg/references/world/clockwork/manual.regions.json": {
+      "sha256": "8fa4069fb3ff9262dba4d4c948654173102fe7a5e596420f584aa373e64690f6",
+      "bytes": 5318,
+      "recorded": "2026-12-05"
+    },
+    ".gg/references/world/clockwork/workspace-parts.regions.json": {
+      "sha256": "20faf4142addbb130c7fbed3c4232ebc909f6454cd5dbdc429b73c163f3c9a1b",
+      "bytes": 4527,
+      "recorded": "2026-12-04"
+    },
+    ".gg/references/world/clockwork/workspace-tiles.regions.json": {
+      "sha256": "16d21ca640b5f0391e38ce99690d4b885cfa6d8b75c4fe481dadcedb6dd2e884",
+      "bytes": 3790,
+      "recorded": "2026-12-05"
+    },
+    ".gg/references/world/clockwork/workspace-v2.regions.json": {
+      "sha256": "ee0b95f6242556363e61389b9386c837c01d431ea5e3a881bb3ea36003fa8f6a",
+      "bytes": 17545,
+      "recorded": "2026-12-06"
+    },
+    ".gg/references/world/clockwork/drawer-parts.regions.json": {
+      "sha256": "5b60f3eeb99a8527f85e7fea26298d8e25e9f11aa83194b6bd136f70bc99d51a",
+      "bytes": 6852,
+      "recorded": "2026-12-05"
+    },
+    ".gg/references/world/clockwork/manual-drawers.regions.json": {
+      "sha256": "104896578ef92b1a23c03c32232892b94fe8ce586f4ba291f3f00c3d8df5b807",
+      "bytes": 2923,
+      "recorded": "2026-12-05"
+    },
+    ".gg/references/world/clockwork/logbook-cover-parts.regions.json": {
+      "sha256": "fe9d8a738cfc9bca95fb8700ba35f2ef88bba70323a7e7e595d49a78156c7f33",
+      "bytes": 5742,
+      "recorded": "2026-12-06"
+    }
+  }
+}

@@ -1,0 +1,83 @@
+{
+  "version": 2,
+  "reference": {
+    "width": 2048,
+    "height": 1152
+  },
+  "viewport": {
+    "width": 1280,
+    "height": 720
+  },
+  "regions": [
+    {
+      "id": "drawer-rail",
+      "note": "Sheet 07 cell 01: lit mahogany on the Settings drawer's front rail between the engraved title and the × pull; wood grain only, above the brass lip. Hand-measured on the reference. WORLDGATE-4 (2026-12-04): reference widened to the whole component (was 300,90,560,40). CLOCKBAKE-7 (2026-12-04): source is the baked drawer-rail frame from drawer part sheet 11 (was the mahogany-wood tile).",
+      "reference": {
+        "x": 30,
+        "y": 76,
+        "width": 958,
+        "height": 76
+      },
+      "target": {
+        "selector": ".modal-head"
+      },
+      "source": "drawer-rail"
+    },
+    {
+      "id": "close-pull",
+      "note": "Sheet 07 cell 01: satin brass face of the round × pull above the engraved ×, inside its rim. Small region: read its change as a direction, not a size. WORLDGATE-4 (2026-12-04): reference widened to the whole component (was 922,90,18,8). CLOCKBAKE-7 (2026-12-04): close-pull baked from drawer part sheet 11.",
+      "reference": {
+        "x": 902,
+        "y": 83,
+        "width": 58,
+        "height": 57
+      },
+      "target": {
+        "selector": ".modal-close"
+      },
+      "source": "close-pull"
+    },
+    {
+      "id": "confirm-page",
+      "note": "Sheet 07 cell 04: the New Session confirm drawer's cream paper page, its rule and deckled edges, the message and keys on it (CLOCKBAKE-7, 2026-12-04: split from confirm-drawer, rect as measured on sheet 07). Source is the baked drawer-page frame from drawer part sheet 11.",
+      "reference": {
+        "x": 1152,
+        "y": 882,
+        "width": 768,
+        "height": 192
+      },
+      "target": {
+        "selector": ".confirm-drawer-page"
+      },
+      "source": "drawer-page"
+    },
+    {
+      "id": "confirm-cancel",
+      "note": "Sheet 07 cell 04: the Cancel key, a cream face in a brass rim under the label (CLOCKBAKE-7, 2026-12-04: split from confirm-drawer). Source is the baked cancel-key frame from drawer part sheet 11.",
+      "reference": {
+        "x": 1518,
+        "y": 983,
+        "width": 155,
+        "height": 56
+      },
+      "target": {
+        "selector": ".confirm-drawer-page .cs-pill:not([data-primary='true'])"
+      },
+      "source": "cancel-key"
+    },
+    {
+      "id": "confirm-new",
+      "note": "Sheet 07 cell 04: the New Session key, a satin-brass face in a brass rim under the label (CLOCKBAKE-7, 2026-12-04: split from confirm-drawer). Source is the baked new-session-plate frame from drawer part sheet 11.",
+      "reference": {
+        "x": 1685,
+        "y": 982,
+        "width": 213,
+        "height": 59
+      },
+      "target": {
+        "selector": ".confirm-drawer-page .cs-pill[data-primary='true']"
+      },
+      "source": "new-session-plate"
+    }
+  ]
+}

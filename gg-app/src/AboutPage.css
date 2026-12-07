@@ -1,0 +1,152 @@
+/* ── Settings → About: the releases, across the page ──
+   The page is Settings rows (Studio.css); this sheet draws the figures and
+   the calendar. Every class here is About's own, so load order never matters. */
+
+/* Four figures in a row: what you're on, and how far it has come. */
+.about-stats {
+  display: grid;
+  grid-template-columns: repeat(4, minmax(0, 1fr));
+  gap: var(--space-8);
+  margin: 0;
+  padding: var(--space-8) 0 var(--space-4);
+}
+.about-stats div {
+  min-width: 0;
+}
+.about-stats dt {
+  font-size: var(--fs-sm);
+  line-height: 1.3;
+  color: var(--text-dim);
+}
+.about-stats dd {
+  margin: var(--space-2) 0 0;
+  overflow: hidden;
+  font-size: var(--fs-3xl);
+  font-weight: 400;
+  line-height: 1.25;
+  letter-spacing: -0.005em;
+  font-variant-numeric: tabular-nums;
+  text-overflow: ellipsis;
+  white-space: nowrap;
+  color: var(--bright);
+}
+
+/* The calendar: a column per week across the full width, a cell per day in
+   five grey steps from nothing shipped to four releases or more. */
+.about-log {
+  display: flex;
+  flex-direction: column;
+  gap: var(--space-6);
+  padding-bottom: var(--space-4);
+}
+.about-cal {
+  display: grid;
+  grid-template-columns: 30px repeat(var(--weeks), minmax(0, 1fr));
+  grid-template-rows: 16px repeat(7, 14px);
+  gap: 3px;
+  width: 100%;
+}
+.about-cal-month {
+  grid-row: 1;
+  align-self: start;
+  white-space: nowrap;
+  font-size: var(--fs-xs);
+  line-height: 1;
+  color: var(--text-dim);
+}
+.about-cal-weekday {
+  grid-column: 1;
+  align-self: center;
+  font-size: var(--fs-xs);
+  line-height: 1;
+  color: var(--text-dim);
+}
+.about-day {
+  display: block;
+  min-width: 0;
+  padding: 0;
+  border: 0;
+  border-radius: 3px;
+  background: rgb(var(--ink-rgb) / 0.06);
+  cursor: default;
+  transition: box-shadow var(--t-fast);
+}
+.about-day[data-level="1"] {
+  background: rgb(var(--ink-rgb) / 0.24);
+}
+.about-day[data-level="2"] {
+  background: rgb(var(--ink-rgb) / 0.42);
+}
+.about-day[data-level="3"] {
+  background: rgb(var(--ink-rgb) / 0.64);
+}
+.about-day[data-level="4"] {
+  background: var(--bright);
+}
+/* Your version's day: a ring that stays; the day in focus: a brighter ring. */
+.about-day[data-yours] {
+  box-shadow: 0 0 0 1px var(--bright);
+}
+.about-day[aria-current="true"] {
+  box-shadow:
+    0 0 0 1px var(--panel-solid),
+    0 0 0 2.5px var(--bright);
+}
+.about-day:focus-visible {
+  outline: none;
+}
+
+/* Under the calendar: the day in focus on the left, the key on the right. */
+.about-log-foot {
+  display: flex;
+  align-items: flex-start;
+  justify-content: space-between;
+  gap: var(--space-12);
+}
+.about-readout {
+  flex: 1 1 auto;
+  min-width: 0;
+  min-height: 2.9em;
+}
+.about-readout-meta {
+  margin: 0;
+  font-size: var(--fs-sm);
+  line-height: 1.4;
+  color: var(--text-secondary);
+}
+.about-readout-line {
+  margin: var(--space-2) 0 0;
+  font-size: var(--fs-base);
+  line-height: 1.4;
+  color: var(--text);
+}
+.about-readout-more {
+  color: var(--text-dim);
+}
+.about-cal-key {
+  flex: none;
+  display: flex;
+  align-items: center;
+  gap: 3px;
+  font-size: var(--fs-xs);
+  color: var(--text-dim);
+}
+.about-cal-key .about-day {
+  width: 12px;
+  height: 12px;
+}
+.about-cal-key span:first-child {
+  margin-right: var(--space-2);
+}
+.about-cal-key span:last-child {
+  margin-left: var(--space-2);
+}
+@media (max-width: 720px) {
+  .about-stats {
+    grid-template-columns: repeat(2, minmax(0, 1fr));
+  }
+  .about-log-foot {
+    flex-direction: column;
+    gap: var(--space-4);
+  }
+}

@@ -1,0 +1,125 @@
+{
+  "version": 2,
+  "reference": {
+    "width": 2048,
+    "height": 1152
+  },
+  "viewport": {
+    "width": 1280,
+    "height": 720
+  },
+  "regions": [
+    {
+      "id": "case-corner-top-left",
+      "note": "Sheet 08: gear cluster in the case's top-left corner (brass gears, rust-red jewels, amber lamp); mixes surfaces as the reference does. Target rect derived, not drawn: workspace-v2.regions.json reference rect divided by 1.6 (2048 ref px over 1280 CSS px), for the CLOCKUP-1 case fixture (.gg/eyes/clockup-1/case-fixture.html), where .clk-case fills the 1280x720 viewport. WORLDGATE-4 (2026-12-04): reference widened to the whole component (was 20,20,90,70); target was rect 12.5,12.5,56.25,43.75, now the whole component's selector.",
+      "reference": {
+        "x": 10,
+        "y": 10,
+        "width": 134,
+        "height": 106
+      },
+      "target": {
+        "selector": ".clk-case"
+      },
+      "source": "case-frame"
+    },
+    {
+      "id": "case-corner-top-right",
+      "note": "Sheet 08: gear cluster in the case's top-right corner, above the layout knob; mixes surfaces as the reference does. Target rect derived, not drawn: workspace-v2.regions.json reference rect divided by 1.6 (2048 ref px over 1280 CSS px), for the CLOCKUP-1 case fixture (.gg/eyes/clockup-1/case-fixture.html), where .clk-case fills the 1280x720 viewport. WORLDGATE-4 (2026-12-04): reference widened to the whole component (was 1925,18,95,62); target was rect 1203.13,11.25,59.38,38.75, now the whole component's selector.",
+      "reference": {
+        "x": 1890,
+        "y": 10,
+        "width": 140,
+        "height": 100
+      },
+      "target": {
+        "selector": ".clk-case"
+      },
+      "source": "case-frame"
+    },
+    {
+      "id": "case-corner-bottom-left",
+      "note": "Sheet 08: gear cluster in the case's bottom-left corner; mixes surfaces as the reference does. Target rect derived, not drawn: workspace-v2.regions.json reference rect divided by 1.6 (2048 ref px over 1280 CSS px), for the CLOCKUP-1 case fixture (.gg/eyes/clockup-1/case-fixture.html), where .clk-case fills the 1280x720 viewport. WORLDGATE-4 (2026-12-04): reference widened to the whole component (was 15,1020,120,95); target was rect 9.38,637.5,75,59.38, now the whole component's selector.",
+      "reference": {
+        "x": 10,
+        "y": 1010,
+        "width": 140,
+        "height": 130
+      },
+      "target": {
+        "selector": ".clk-case"
+      },
+      "source": "case-frame"
+    },
+    {
+      "id": "case-corner-bottom-right",
+      "note": "Sheet 08: gear cluster in the case's bottom-right corner, right of the send key; mixes surfaces as the reference does. Target rect derived, not drawn: workspace-v2.regions.json reference rect divided by 1.6 (2048 ref px over 1280 CSS px), for the CLOCKUP-1 case fixture (.gg/eyes/clockup-1/case-fixture.html), where .clk-case fills the 1280x720 viewport. WORLDGATE-4 (2026-12-04): reference widened to the whole component (was 1905,1020,125,95); target was rect 1190.63,637.5,78.13,59.38, now the whole component's selector.",
+      "reference": {
+        "x": 1896,
+        "y": 1010,
+        "width": 134,
+        "height": 130
+      },
+      "target": {
+        "selector": ".clk-case"
+      },
+      "source": "case-frame"
+    },
+    {
+      "id": "case-edge-top",
+      "note": "Sheet 08: brass inlay of the riveted top arm between two rivets. Target rect derived, not drawn: workspace-v2.regions.json reference rect divided by 1.6 (2048 ref px over 1280 CSS px), for the CLOCKUP-1 case fixture (.gg/eyes/clockup-1/case-fixture.html), where .clk-case fills the 1280x720 viewport. WORLDGATE-4 (2026-12-04): reference widened to the whole component (was 760,21,100,12); target was rect 475,13.13,62.5,7.5, now the whole component's selector.",
+      "reference": {
+        "x": 150,
+        "y": 10,
+        "width": 1740,
+        "height": 34
+      },
+      "target": {
+        "selector": ".clk-case"
+      },
+      "source": "case-frame"
+    },
+    {
+      "id": "case-edge-bottom",
+      "note": "Sheet 08: brass inlay of the riveted bottom arm between two rivets. Target rect derived, not drawn: workspace-v2.regions.json reference rect divided by 1.6 (2048 ref px over 1280 CSS px), for the CLOCKUP-1 case fixture (.gg/eyes/clockup-1/case-fixture.html), where .clk-case fills the 1280x720 viewport. WORLDGATE-4 (2026-12-04): reference widened to the whole component (was 760,1109,100,12); target was rect 475,693.13,62.5,7.5, now the whole component's selector.",
+      "reference": {
+        "x": 150,
+        "y": 1096,
+        "width": 1740,
+        "height": 40
+      },
+      "target": {
+        "selector": ".clk-case"
+      },
+      "source": "case-frame"
+    },
+    {
+      "id": "case-edge-left",
+      "note": "Sheet 08: brass inlay of the riveted left arm between two rivets. Target rect derived, not drawn: workspace-v2.regions.json reference rect divided by 1.6 (2048 ref px over 1280 CSS px), for the CLOCKUP-1 case fixture (.gg/eyes/clockup-1/case-fixture.html), where .clk-case fills the 1280x720 viewport. WORLDGATE-4 (2026-12-04): reference widened to the whole component (was 17,510,10,95); target was rect 10.63,318.75,6.25,59.38, now the whole component's selector.",
+      "reference": {
+        "x": 10,
+        "y": 120,
+        "width": 34,
+        "height": 890
+      },
+      "target": {
+        "selector": ".clk-case"
+      },
+      "source": "case-frame"
+    },
+    {
+      "id": "case-edge-right",
+      "note": "Sheet 08: brass inlay of the riveted right arm between two rivets. Target rect derived, not drawn: workspace-v2.regions.json reference rect divided by 1.6 (2048 ref px over 1280 CSS px), for the CLOCKUP-1 case fixture (.gg/eyes/clockup-1/case-fixture.html), where .clk-case fills the 1280x720 viewport. WORLDGATE-4 (2026-12-04): reference widened to the whole component (was 2019,510,10,95); target was rect 1261.88,318.75,6.25,59.38, now the whole component's selector.",
+      "reference": {
+        "x": 2006,
+        "y": 120,
+        "width": 34,
+        "height": 890
+      },
+      "target": {
+        "selector": ".clk-case"
+      },
+      "source": "case-frame"
+    }
+  ]
+}

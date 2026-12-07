@@ -1,0 +1,240 @@
+{
+  "model": "kling-4.0/flash-reference-to-video",
+  "openapi": {
+    "openapi": "3.0.1",
+    "info": {
+      "title": "",
+      "description": "",
+      "version": "1.0.0"
+    },
+    "paths": {
+      "/api/v1/jobs/createTask": {
+        "post": {
+          "summary": "Kling 4.0 Flash Reference To Video",
+          "tags": ["docs/en/Market/Video Models/Kling"],
+          "requestBody": {
+            "content": {
+              "application/json": {
+                "schema": {
+                  "type": "object",
+                  "additionalProperties": false,
+                  "required": ["model", "input"],
+                  "properties": {
+                    "model": {
+                      "type": "string",
+                      "description": "The name of the model used to generate the task. This field is required.\n\n- This endpoint requires the `kling-4.0/flash-reference-to-video` model",
+                      "enum": ["kling-4.0/flash-reference-to-video"],
+                      "default": "kling-4.0/flash-reference-to-video",
+                      "examples": ["kling-4.0/flash-reference-to-video"]
+                    },
+                    "callBackUrl": {
+                      "type": "string",
+                      "format": "uri",
+                      "description": "The URL to receive generation task completion updates. Optional but recommended for production use.\n\n- System will POST task status and results to this URL when generation completes\n- Callback includes generated content URLs and task information\n- Your callback endpoint should accept POST requests with JSON payload containing results\n- Alternatively, use the Get Task Details endpoint to poll task status\n- To ensure callback security, see [Webhook Verification Guide](/common-api/webhook-verification) for signature verification implementation",
+                      "examples": ["https://your-domain.com/api/callback"]
+                    },
+                    "input": {
+                      "type": "object",
+                      "additionalProperties": false,
+                      "description": "Input parameters for the generation task.",
+                      "required": ["prompt"],
+                      "properties": {
+                        "prompt": {
+                          "type": "string",
+                          "description": "Video description. Required. Maximum 8000 characters.\n\nUse `@` to mention assets uploaded in this request:\n- `@image_1`, `@image_2`, … map to `image_urls` in order (1-based)\n- `@video_1`, `@video_2`, … map to `video_urls`\n- `@name` maps to the `name` of an item in `elements`\n\nEvery `@` mention must match an asset included in this request, otherwise the request is rejected. Mentions use longest-match against declared names. If the matched name ends with a letter, digit, or underscore, the next character cannot be a letter, digit, or underscore.",
+                          "minLength": 1,
+                          "maxLength": 8000,
+                          "examples": [
+                            "Replace the environment and characters throughout the video with the content from Image."
+                          ]
+                        },
+                        "duration": {
+                          "type": "integer",
+                          "minimum": 3,
+                          "maximum": 20,
+                          "default": 5,
+                          "description": "Output video duration in seconds. Integer from 3 to 20. Default: `5`."
+                        },
+                        "resolution": {
+                          "type": "string",
+                          "enum": ["720p"],
+                          "default": "720p",
+                          "description": "Output resolution. Kling 4.0 Flash only supports `720p`. Default: `720p`."
+                        },
+                        "aspect_ratio": {
+                          "type": "string",
+                          "enum": ["auto", "16:9", "9:16", "1:1", "21:9", "4:3", "3:4"],
+                          "description": "Output aspect ratio. Optional.\n\n- If omitted and any reference asset is provided, the model uses `auto`\n- If omitted and no reference asset is provided, the model uses `16:9`"
+                        },
+                        "image_urls": {
+                          "type": "array",
+                          "maxItems": 10,
+                          "default": [],
+                          "items": {
+                            "type": "string",
+                            "format": "uri",
+                            "pattern": "^https?://"
+                          },
+                          "description": "Reference images, up to 10 publicly accessible URLs. Mention them in the prompt as `@image_1`, `@image_2`, … in array order."
+                        },
+                        "video_urls": {
+                          "type": "array",
+                          "maxItems": 5,
+                          "default": [],
+                          "items": {
+                            "type": "string",
+                            "format": "uri",
+                            "pattern": "^https?://"
+                          },
+                          "description": "Reference videos, up to 5 publicly accessible URLs. Mention them in the prompt as `@video_1`, `@video_2`, …. Reference videos plus video subjects in `elements` cannot exceed 5 in total. Combined duration of all reference videos and video elements must be 2–20 seconds; if it is outside that range the completion callback returns a failure."
+                        },
+                        "keep_original_sound": {
+                          "type": "boolean",
+                          "default": false,
+                          "description": "Whether to keep the original audio of the reference videos. Only takes effect when `video_urls` is provided. Default: `false`. If no reference video is provided, native audio is always generated."
+                        },
+                        "elements": {
+                          "type": "array",
+                          "maxItems": 7,
+                          "default": [],
+                          "items": {
+                            "type": "object",
+                            "additionalProperties": false,
+                            "required": ["name"],
+                            "properties": {
+                              "name": {
+                                "type": "string",
+                                "pattern": "^[一-龥A-Za-z0-9_]{1,20}$",
+                                "description": "The name used in the prompt as `@Hero`. 1–20 characters; Chinese, letters, digits, and underscore only. Must be unique across `elements` (case-insensitive). Reserved names (case-insensitive, N is a number) cannot be used: `image_N`, `video_N`, `keyframe_N`, `object_N`, `audio_N`, `first_frame`, `last_frame`.",
+                                "examples": ["Hero"]
+                              },
+                              "image_urls": {
+                                "type": "array",
+                                "minItems": 2,
+                                "maxItems": 4,
+                                "items": {
+                                  "type": "string",
+                                  "format": "uri",
+                                  "pattern": "^https?://"
+                                },
+                                "description": "2–4 publicly accessible image URLs for an image subject. Cannot be used together with `video_url`. The first image is the primary view (front face or main angle); the rest are supporting views. Required when `type` is `image` or omitted."
+                              },
+                              "video_url": {
+                                "type": "string",
+                                "format": "uri",
+                                "pattern": "^https?://",
+                                "description": "Character video URL for a video subject. Cannot be used together with `image_urls`. One video, 3–8 seconds, a single continuous shot (no cuts), shortest side at least 700 pixels. Required when `type` is `video`."
+                              },
+                              "tag": {
+                                "type": "string",
+                                "enum": [
+                                  "character",
+                                  "animal",
+                                  "prop",
+                                  "costume",
+                                  "scene",
+                                  "effect",
+                                  "others"
+                                ],
+                                "description": "Subject category. Optional for image subjects — if omitted, it is inferred from the primary image. Video subjects are always `character`; any other value is rejected."
+                              },
+                              "description": {
+                                "type": "string",
+                                "maxLength": 100,
+                                "description": "Optional subject description. Maximum 100 characters."
+                              },
+                              "voice_url": {
+                                "type": "string",
+                                "format": "uri",
+                                "pattern": "^https?://",
+                                "description": "Optional reference audio bound to this subject. It cannot be mentioned with `@` on its own. Only character subjects can bind audio: for image subjects `tag` must be `character` or omitted; for video subjects, if omitted the video's original speech is used by default. Standalone `voices` is not supported on Kling 4.0 Flash."
+                              },
+                              "type": {
+                                "type": "string",
+                                "enum": ["image", "video"],
+                                "default": "image",
+                                "description": "Subject type. Optional, default `image`.\n\n- `image`: use `image_urls` (2–4 images of the same subject; first is the primary view). Do not send `video_url`.\n- `video`: use `video_url` (one 3–8 second single-shot character video). Do not send `image_urls`. Video subjects are always `character`."
+                              }
+                            },
+                            "x-apidog-orders": [
+                              "name",
+                              "type",
+                              "image_urls",
+                              "video_url",
+                              "tag",
+                              "description",
+                              "voice_url"
+                            ],
+                            "description": "Subjects used only for this task. Up to 7 items, of which at most 3 can be video subjects. Mention them in the prompt as `@name`. `image_urls`, `video_urls`, and `elements` together cannot exceed 15 items. Use `type` to distinguish image subjects (`image`, default) from video subjects (`video`). Standalone `voices` is not supported on Flash."
+                          },
+                          "description": "Subjects used only for this task. Up to 7 items, of which at most 3 can be video subjects. Mention them in the prompt as `@name`. `image_urls`, `video_urls`, and `elements` together cannot exceed 15 items. Standalone `voices` is not supported on Flash."
+                        }
+                      },
+                      "x-apidog-orders": [
+                        "prompt",
+                        "image_urls",
+                        "video_urls",
+                        "keep_original_sound",
+                        "duration",
+                        "resolution",
+                        "aspect_ratio",
+                        "elements"
+                      ]
+                    }
+                  },
+                  "x-apidog-orders": ["model", "callBackUrl", "input"]
+                },
+                "example": {
+                  "model": "kling-4.0/flash-reference-to-video",
+                  "callBackUrl": "https://your-domain.com/api/callback",
+                  "input": {
+                    "prompt": "Replace the environment and characters throughout the video with the content from Image.",
+                    "image_urls": [
+                      "https://static.aiquickdraw.com/tools/example/1793864877785_DrXOIEka.png"
+                    ],
+                    "video_urls": [
+                      "https://static.aiquickdraw.com/tools/example/1793864807765_yRE8tJUe.mp4"
+                    ],
+                    "keep_original_sound": false,
+                    "duration": 5,
+                    "resolution": "720p",
+                    "aspect_ratio": "auto",
+                    "elements": [
+                      {
+                        "name": "test",
+                        "type": "image",
+                        "image_urls": [
+                          "https://tempfileb.aiquickdraw.com/kieai/market/1793878290792_SdXlPHYn.jpeg"
+                        ],
+                        "tag": "character",
+                        "description": "测试实测",
+                        "voice_url": "https://tempfileb.aiquickdraw.com/kieai/market/1793878312680_g5wLYejf.mp3"
+                      }
+                    ]
+                  }
+                }
+              }
+            }
+          }
+        }
+      }
+    },
+    "components": {
+      "schemas": {},
+      "securitySchemes": {
+        "BearerAuth": {
+          "type": "bearer",
+          "scheme": "bearer",
+          "bearerFormat": "API Key",
+          "description": "All API requests require a Bearer Token. Add the header `Authorization: Bearer YOUR_API_KEY` to authenticate requests."
+        },
+        "BearerAuth1": {
+          "type": "bearer",
+          "scheme": "bearer",
+          "bearerFormat": "API Key",
+          "description": "所有 API 请求都需要 Bearer Token。请在请求头中添加 `Authorization: Bearer YOUR_API_KEY` 进行身份验证。"
+        }
+      }
+    }
+  }
+}

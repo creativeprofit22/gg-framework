@@ -1,0 +1,107 @@
+{
+  "version": 2,
+  "reference": {
+    "width": 2048,
+    "height": 1152
+  },
+  "viewport": {
+    "width": 1280,
+    "height": 720
+  },
+  "regions": [
+    {
+      "id": "drawer-rail",
+      "note": "CLOCKBAKE-2: manual.regions.json 'drawer-rail' (lit mahogany of the Settings drawer's front rail, grain only) against the uimaxxxing clockwork gallery's bare mahogany strip (.rail-swatch, clk-mahogany), drawn at the rail's own size (560 x 40 reference px at 1.6 per CSS px: 350 x 25).",
+      "reference": {
+        "x": 300,
+        "y": 90,
+        "width": 560,
+        "height": 40
+      },
+      "target": {
+        "selector": ".rail-swatch"
+      },
+      "source": "mahogany-wood"
+    },
+    {
+      "id": "regulator",
+      "note": "CLOCKBAKE-2: manual.regions.json 'regulator' (shaded brass of the motion regulator plate, clear of screws, ticks and the lamp) against the gallery's bare brass plate swatch (.brass-swatch, clk-brass-plate).",
+      "reference": {
+        "x": 1164,
+        "y": 430,
+        "width": 40,
+        "height": 40
+      },
+      "target": {
+        "selector": ".brass-swatch"
+      },
+      "source": "brass-plate"
+    },
+    {
+      "id": "selector",
+      "note": "CLOCKBAKE-2: manual.regions.json 'selector' (satin brass face of the raised Light stop) against the brass plate swatch.",
+      "reference": {
+        "x": 760,
+        "y": 955,
+        "width": 135,
+        "height": 17
+      },
+      "target": {
+        "selector": ".brass-swatch"
+      },
+      "source": "brass-plate",
+      "diverge": "The Light stop is a raised, lit satin face (L 0.71); the plate tile is matched to the flat regulator plate (L 0.39) and a raised control brightens it in its own CSS, as the code tab does. Scored, not judged."
+    },
+    {
+      "id": "close-pull",
+      "note": "CLOCKBAKE-2: manual.regions.json 'close-pull' (satin brass of the round close pull) against the brass plate swatch. 18 x 8 px: a direction only.",
+      "reference": {
+        "x": 922,
+        "y": 90,
+        "width": 18,
+        "height": 8
+      },
+      "target": {
+        "selector": ".brass-swatch"
+      },
+      "source": "brass-plate",
+      "diverge": "The close pull is a small domed, lit satin knob (L 0.69), not a plate; read as a direction only. The plate tile is matched to the flat regulator plate. Scored, not judged."
+    }
+  ],
+  "tiles": [
+    {
+      "id": "mahogany-repeat",
+      "note": "The gallery's .mahogany-swatch (666, 479, 256 x 240 at 1280 x 720): two 128 px tiles across, the way a drawer rail repeats it. Reference: the drawer rail's lit grain.",
+      "target": {
+        "x": 666,
+        "y": 479,
+        "width": 256,
+        "height": 240
+      },
+      "period": 128,
+      "reference": {
+        "x": 300,
+        "y": 85,
+        "width": 560,
+        "height": 53
+      }
+    },
+    {
+      "id": "brass-repeat",
+      "note": "The gallery's .brass-swatch (942, 479, 240 x 240 at 1280 x 720): two 120 px tiles each way. Reference: the regulator plate left of its knob.",
+      "target": {
+        "x": 942,
+        "y": 479,
+        "width": 240,
+        "height": 240
+      },
+      "period": 120,
+      "reference": {
+        "x": 1140,
+        "y": 400,
+        "width": 85,
+        "height": 80
+      }
+    }
+  ]
+}

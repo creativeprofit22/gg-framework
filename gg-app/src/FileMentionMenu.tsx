@@ -1,7 +1,7 @@
 import { useEffect, useRef } from "react";
-import { FileText } from "lucide-react";
-import { theme } from "./theme";
+import { FileTextIcon } from "./phosphor-icons";
 import type { FileHit } from "./agent";
+import { useScrollEdges } from "./popover";
 
 interface Props {
   files: readonly FileHit[];
@@ -27,6 +27,8 @@ export function FileMentionMenu({
 }: Props): React.ReactElement {
   // Keep the active row scrolled into view as the selection moves. Skip the
   // first run (mount) so opening the menu never scrolls the page/transcript.
+  const scrollRef = useRef<HTMLDivElement>(null);
+  const onScroll = useScrollEdges(scrollRef, true);
   const mounted = useRef(false);
   useEffect(() => {
     if (!mounted.current) {
@@ -39,36 +41,29 @@ export function FileMentionMenu({
   }, [activeIndex]);
 
   return (
-    <div className="slash-menu" style={{ background: theme.surface2, borderColor: theme.border }}>
-      <div className="slash-menu-title" style={{ color: theme.textMuted }}>
-        {isRecent ? "recent files" : "files"}
-      </div>
-      {files.map((file, i) => {
-        const active = i === activeIndex;
-        const dir = file.path.slice(0, file.path.length - file.name.length);
-        return (
-          <button
-            key={file.path}
-            data-idx={i}
-            className={`slash-item mention-item${active ? " active" : ""}`}
-            style={{ background: active ? theme.surface1 : "transparent" }}
-            onMouseEnter={() => onHover(i)}
-            onClick={() => onSelect(file)}
-          >
-            <span className="mention-icon" style={{ color: theme.textMuted }}>
-              <FileText size={14} />
-            </span>
-            <span className="mention-name" style={{ color: theme.text }}>
-              {file.name}
-            </span>
-            {dir && (
-              <span className="mention-dir" style={{ color: theme.textMuted }}>
-                {dir}
+    <div className="slash-menu">
+      <div className="slash-menu-title">{isRecent ? "Recent files" : "Files"}</div>
+      <div ref={scrollRef} className="pop-scroll slash-scroll" onScroll={onScroll}>
+        {files.map((file, i) => {
+          const active = i === activeIndex;
+          const dir = file.path.slice(0, file.path.length - file.name.length);
+          return (
+            <button
+              key={file.path}
+              data-idx={i}
+              className={`slash-item mention-item${active ? " active" : ""}`}
+              onMouseEnter={() => onHover(i)}
+              onClick={() => onSelect(file)}
+            >
+              <span className="mention-icon">
+                <FileTextIcon size={14} />
               </span>
-            )}
-          </button>
-        );
-      })}
+              <span className="mention-name">{file.name}</span>
+              {dir && <span className="mention-dir">{dir}</span>}
+            </button>
+          );
+        })}
+      </div>
     </div>
   );
 }

@@ -1,0 +1,461 @@
+{
+  "version": 2,
+  "reference": {
+    "width": 2048,
+    "height": 1152
+  },
+  "viewport": {
+    "width": 1280,
+    "height": 720
+  },
+  "regions": [
+    {
+      "id": "case-corner-top-left",
+      "note": "Sheet 08: gear cluster in the case's top-left corner (brass gears, rust-red jewels, amber lamp); mixes surfaces as the reference does. WORLDGATE-4 (2026-12-04): reference widened to the whole component (was 20,20,90,70).",
+      "reference": {
+        "x": 10,
+        "y": 10,
+        "width": 134,
+        "height": 106
+      },
+      "target": {
+        "selector": ".clk-case"
+      },
+      "source": "case-frame"
+    },
+    {
+      "id": "case-corner-top-right",
+      "note": "Sheet 08: gear cluster in the case's top-right corner, above the layout knob; mixes surfaces as the reference does. WORLDGATE-4 (2026-12-04): reference widened to the whole component (was 1925,18,95,62).",
+      "reference": {
+        "x": 1890,
+        "y": 10,
+        "width": 140,
+        "height": 100
+      },
+      "target": {
+        "selector": ".clk-case"
+      },
+      "source": "case-frame"
+    },
+    {
+      "id": "case-corner-bottom-left",
+      "note": "Sheet 08: gear cluster in the case's bottom-left corner; mixes surfaces as the reference does. WORLDGATE-4 (2026-12-04): reference widened to the whole component (was 15,1020,120,95).",
+      "reference": {
+        "x": 10,
+        "y": 1010,
+        "width": 140,
+        "height": 130
+      },
+      "target": {
+        "selector": ".clk-case"
+      },
+      "source": "case-frame"
+    },
+    {
+      "id": "case-corner-bottom-right",
+      "note": "Sheet 08: gear cluster in the case's bottom-right corner, right of the send key; mixes surfaces as the reference does. WORLDGATE-4 (2026-12-04): reference widened to the whole component (was 1905,1020,125,95).",
+      "reference": {
+        "x": 1896,
+        "y": 1010,
+        "width": 134,
+        "height": 130
+      },
+      "target": {
+        "selector": ".clk-case"
+      },
+      "source": "case-frame"
+    },
+    {
+      "id": "case-edge-top",
+      "note": "Sheet 08: brass inlay of the riveted top arm between two rivets. WORLDGATE-4 (2026-12-04): reference widened to the whole component (was 760,21,100,12).",
+      "reference": {
+        "x": 150,
+        "y": 10,
+        "width": 1740,
+        "height": 34
+      },
+      "target": {
+        "selector": ".clk-case"
+      },
+      "source": "case-frame"
+    },
+    {
+      "id": "case-edge-bottom",
+      "note": "Sheet 08: brass inlay of the riveted bottom arm between two rivets. WORLDGATE-4 (2026-12-04): reference widened to the whole component (was 760,1109,100,12).",
+      "reference": {
+        "x": 150,
+        "y": 1096,
+        "width": 1740,
+        "height": 40
+      },
+      "target": {
+        "selector": ".clk-case"
+      },
+      "source": "case-frame"
+    },
+    {
+      "id": "case-edge-left",
+      "note": "Sheet 08: brass inlay of the riveted left arm between two rivets. WORLDGATE-4 (2026-12-04): reference widened to the whole component (was 17,510,10,95).",
+      "reference": {
+        "x": 10,
+        "y": 120,
+        "width": 34,
+        "height": 890
+      },
+      "target": {
+        "selector": ".clk-case"
+      },
+      "source": "case-frame"
+    },
+    {
+      "id": "case-edge-right",
+      "note": "Sheet 08: brass inlay of the riveted right arm between two rivets. WORLDGATE-4 (2026-12-04): reference widened to the whole component (was 2019,510,10,95).",
+      "reference": {
+        "x": 2006,
+        "y": 120,
+        "width": 34,
+        "height": 890
+      },
+      "target": {
+        "selector": ".clk-case"
+      },
+      "source": "case-frame"
+    },
+    {
+      "id": "rail",
+      "note": "Sheet 08: plain gunmetal of the left rail between the search key and the settings key. WORLDGATE-4 (2026-12-04): reference widened to the whole component (was 75,600,70,200). CLOCKBAKE-11 (2026-12-05): narrowed to plain rail gunmetal between the search and settings keys, owner decision 2026-12-05 \"do 1\" (narrow the failing gunmetal regions to plain metal).",
+      "reference": {
+        "x": 75,
+        "y": 600,
+        "width": 70,
+        "height": 200
+      },
+      "target": {
+        "selector": ".rail"
+      },
+      "source": "gunmetal-plate"
+    },
+    {
+      "id": "rotary",
+      "note": "Sheet 08: fluted brass knob of the rotary mode selector, left of its pointer line. Planned: the clk-rotary pack face is not used in gg-app yet (mode buttons live in .rail). Small region: read its change as a direction. WORLDGATE-4 (2026-12-04): reference widened to the whole component (was 90,150,15,30).",
+      "reference": {
+        "x": 60,
+        "y": 84,
+        "width": 108,
+        "height": 140
+      },
+      "target": {
+        "selector": ".clk-rotary"
+      },
+      "source": "rotary-lit"
+    },
+    {
+      "id": "sidebar",
+      "note": "Sheet 08: ruled cream ledger paper in the sidebar's right margin, under a day hairline, clear of entries and the lamp. WORLDGATE-4 (2026-12-04): reference widened to the whole component (was 455,385,50,75).",
+      "reference": {
+        "x": 180,
+        "y": 60,
+        "width": 344,
+        "height": 1030
+      },
+      "target": {
+        "selector": ".side"
+      },
+      "source": "ledger-paper"
+    },
+    {
+      "id": "current-ribbon",
+      "note": "Sheet 08: oxblood ribbon face beside the current entry, above its notched tail. Planned: the ribbon does not exist in gg-app yet; .srow is the session row it marks. WORLDGATE-4 (2026-12-04): reference widened to the whole component (was 200,470,28,40); source ribbon-bookmark is not baked yet (planned raster id).",
+      "reference": {
+        "x": 192,
+        "y": 464,
+        "width": 44,
+        "height": 76
+      },
+      "target": {
+        "selector": ".srow"
+      },
+      "source": "ribbon-bookmark"
+    },
+    {
+      "id": "sidebar-lamp",
+      "note": "Sheet 08: glowing glass of the amber lamp on the current entry. Planned: the clk-lamp pack face is not used in the sidebar yet. Small region: read its change as a direction. WORLDGATE-4 (2026-12-04): reference widened to the whole component (was 485,480,16,16).",
+      "reference": {
+        "x": 474,
+        "y": 472,
+        "width": 38,
+        "height": 36
+      },
+      "target": {
+        "selector": ".clk-lamp"
+      },
+      "source": "filament-lamp"
+    },
+    {
+      "id": "rail-header",
+      "note": "Sheet 08: aged-brass rail header between the New lever and the Notes stop. WORLDGATE-4 (2026-12-04): reference widened to the whole component (was 1145,88,55,35).",
+      "reference": {
+        "x": 530,
+        "y": 60,
+        "width": 1470,
+        "height": 84
+      },
+      "target": {
+        "selector": ".chat-head"
+      },
+      "source": "brass-plate"
+    },
+    {
+      "id": "title-plate",
+      "note": "Sheet 08: gunmetal face of the session-title plate above its engraved strokes. WORLDGATE-4 (2026-12-04): reference widened to the whole component (was 650,84,220,9).",
+      "reference": {
+        "x": 594,
+        "y": 76,
+        "width": 338,
+        "height": 52
+      },
+      "target": {
+        "selector": ".chat-head-title"
+      },
+      "source": "name-plate"
+    },
+    {
+      "id": "new-lever",
+      "note": "Sheet 08: brass ball of the New lever. The lever form is planned; .title-pin-primary is today's New pin. Small region: read its change as a direction. WORLDGATE-4 (2026-12-04): reference widened to the whole component (was 1110,55,22,20).",
+      "reference": {
+        "x": 1064,
+        "y": 44,
+        "width": 80,
+        "height": 84
+      },
+      "target": {
+        "selector": ".title-pin-primary"
+      },
+      "source": "new-lever"
+    },
+    {
+      "id": "selector-stops",
+      "note": "Sheet 08: gunmetal face of the selected Notes stop below its word, above the plate's lower bevel. Planned: the clk-selector pack face is not used in gg-app yet (today .title-pin). Small region: read its change as a direction. WORLDGATE-4 (2026-12-04): reference widened to the whole component (was 1268,113,60,6).",
+      "reference": {
+        "x": 1212,
+        "y": 80,
+        "width": 140,
+        "height": 44
+      },
+      "target": {
+        "selector": ".clk-selector"
+      },
+      "source": "selector-on"
+    },
+    {
+      "id": "layout-knob",
+      "note": "Sheet 08: knurled brass ring of the layout knob, left side. Planned: the clk-knob pack face is not used in gg-app yet. Small region: read its change as a direction. WORLDGATE-4 (2026-12-04): reference widened to the whole component (was 1861,95,10,22).",
+      "reference": {
+        "x": 1856,
+        "y": 60,
+        "width": 80,
+        "height": 84
+      },
+      "target": {
+        "selector": ".clk-knob"
+      },
+      "source": "layout-knob"
+    },
+    {
+      "id": "conversation",
+      "note": "Sheet 08: plain smoky enamel of the conversation between the code plate and the ticker tape. WORLDGATE-4 (2026-12-04): reference widened to the whole component (was 1625,300,70,350).",
+      "reference": {
+        "x": 540,
+        "y": 156,
+        "width": 1440,
+        "height": 724
+      },
+      "target": {
+        "selector": ".transcript"
+      },
+      "source": "smoky-enamel"
+    },
+    {
+      "id": "order-slip",
+      "note": "Sheet 08: cream paper of the first order slip right of its strokes. The slip form is planned; .user-msg is today's prompt. WORLDGATE-4 (2026-12-04): reference widened to the whole component (was 1160,185,25,60); source order-slip-pin is not baked yet (planned raster id). CLOCKBAKE-10 (2026-12-05): order-slip-pin baked from part sheet 12; the whole-component box (668,172,524,84) failed world-fidelity (pin \u0394E 0.236, SSIM -0.02) because the plate is drawn over the whole slip, and sheet 08's own pin fails it too (SSIM 0.23). Owner decision 2026-12-05: \"Narrow each region to one part\" (the pin, 674,176,30,30: \u0394E 0.030, SSIM 0.47); ledger-paper is no longer scored here.",
+      "reference": {
+        "x": 674,
+        "y": 176,
+        "width": 30,
+        "height": 30
+      },
+      "target": {
+        "selector": ".user-msg"
+      },
+      "source": "order-slip-pin"
+    },
+    {
+      "id": "stamp-row",
+      "note": "Sheet 08: brass rim of the fourth margin stamp, left of its dark centre. The stamp row is planned (reply actions). Small region: read its change as a direction. WORLDGATE-4 (2026-12-04): reference widened to the whole component (was 595,409,9,14); source ticker-stamp is not baked yet (planned raster id). CLOCKBAKE-10 (2026-12-05): ticker-stamp baked from part sheet 12; the whole-component box (588,244,52,192) failed world-fidelity (\u0394L 0.141, SSIM 0.16) because it holds four stamps and the raster is one, and sheet 08's own fourth stamp fails it too (SSIM 0.15). Owner decision 2026-12-05: \"Narrow each region to one part\" (the second stamp, 589,296,48,46: \u0394E 0.055, SSIM 0.41).",
+      "reference": {
+        "x": 589,
+        "y": 296,
+        "width": 48,
+        "height": 46
+      },
+      "target": {
+        "selector": ".assistant-msg"
+      },
+      "source": "ticker-stamp"
+    },
+    {
+      "id": "code-plate",
+      "note": "Sheet 08: dark enamel inside the brass-edged code plate, right of the code lines. WORLDGATE-4 (2026-12-04): reference widened to the whole component (was 1420,470,170,200).",
+      "reference": {
+        "x": 666,
+        "y": 436,
+        "width": 946,
+        "height": 280
+      },
+      "target": {
+        "selector": ".code-block"
+      },
+      "source": "smoky-enamel"
+    },
+    {
+      "id": "code-tab",
+      "note": "Sheet 08: brass face of the index.ts tab between the name and its right screw. Planned: the clk-code-tab pack face is not used in gg-app yet. Small region: read its change as a direction. WORLDGATE-4 (2026-12-04): reference widened to the whole component (was 862,420,20,20).",
+      "reference": {
+        "x": 684,
+        "y": 408,
+        "width": 228,
+        "height": 48
+      },
+      "target": {
+        "selector": ".clk-code-tab"
+      },
+      "source": "code-tab"
+    },
+    {
+      "id": "diff-marks",
+      "note": "Sheet 08: green ink of the first plus diff mark. Planned: margin diff marks do not exist in gg-app yet. Small region: read its change as a direction. WORLDGATE-4 (2026-12-04): reference widened to the whole component (was 713,470,4,14); source diff-mark is not baked yet (planned raster id). CLOCKBAKE-10 (2026-12-05): diff-mark baked from part sheet 12; the whole-component box (700,464,28,180) failed world-fidelity (\u0394E 0.238, SSIM 0.07) because it holds the whole margin column and the raster is one plus, and sheet 08's own plus fails it too (SSIM 0.13). Owner decision 2026-12-05: \"Narrow each region to one part\" (the first plus, 705,467,21,22: \u0394E 0.043; too small for SSIM windows).",
+      "reference": {
+        "x": 705,
+        "y": 467,
+        "width": 21,
+        "height": 22
+      },
+      "target": {
+        "selector": ".code-block"
+      },
+      "source": "diff-mark"
+    },
+    {
+      "id": "ticker-tape",
+      "note": "Sheet 08: blank cream paper of the ticker tape above its folded stub. The tape form is planned; .livetoolpanel is today's live tool panel. WORLDGATE-4 (2026-12-04): reference widened to the whole component (was 1770,740,150,40); source ticker-tape is not baked yet (planned raster id). CLOCKBAKE-10 (2026-12-05): ticker-tape baked from part sheet 12 (9-slice, ruled middle repeating); passes this box (\u0394E 0.084, SSIM 0.255).",
+      "reference": {
+        "x": 1724,
+        "y": 164,
+        "width": 236,
+        "height": 680
+      },
+      "target": {
+        "selector": ".livetoolpanel"
+      },
+      "source": "ticker-tape"
+    },
+    {
+      "id": "escapement",
+      "note": "Sheet 08: brass bezel of the escapement dial, left side. Planned: the clk-escapement pack face is not used in gg-app yet (status lives in .statusrow). Small region: read its change as a direction. WORLDGATE-4 (2026-12-04): reference widened to the whole component (was 559,900,9,30). CLOCK-8 (2026-12-06): target moved to the handless face from CLOCKBAKE-16 (clk-escapement-face, source escapement-face), which passed world-fidelity on this box (SSIM 0.319); owner, 2026-12-06: \"fucking change it yourself lmao\".",
+      "reference": {
+        "x": 556,
+        "y": 860,
+        "width": 112,
+        "height": 112
+      },
+      "target": {
+        "selector": ".clk-escapement-face"
+      },
+      "source": "escapement-face"
+    },
+    {
+      "id": "cyan-gem",
+      "note": "Sheet 08: cyan glass of the working gem inside its collar. Planned: the clk-gem pack face is not used in gg-app yet. Small region: read its change as a direction. WORLDGATE-4 (2026-12-04): reference widened to the whole component (was 841,914,14,14).",
+      "reference": {
+        "x": 828,
+        "y": 900,
+        "width": 44,
+        "height": 44
+      },
+      "target": {
+        "selector": ".clk-gem"
+      },
+      "source": "cyan-gem"
+    },
+    {
+      "id": "dispatch-bar",
+      "note": "Sheet 08: gunmetal of the dispatch bar under the message field. WORLDGATE-4 (2026-12-04): reference widened to the whole component (was 820,1070,600,12). CLOCKBAKE-11 (2026-12-05): narrowed to plain dispatch-bar gunmetal between the 24% readout and the send lever, owner decision 2026-12-05 \"do 1\" (narrow the failing gunmetal regions to plain metal).",
+      "reference": {
+        "x": 1735,
+        "y": 990,
+        "width": 30,
+        "height": 60
+      },
+      "target": {
+        "selector": ".inputwrap"
+      },
+      "source": "gunmetal-plate"
+    },
+    {
+      "id": "selector-plate",
+      "note": "Sheet 08: brass face of the model and thinking selector plate below its strokes. WORLDGATE-4 (2026-12-04): reference widened to the whole component (was 590,1047,150,9).",
+      "reference": {
+        "x": 552,
+        "y": 988,
+        "width": 236,
+        "height": 76
+      },
+      "target": {
+        "selector": ".model-select"
+      },
+      "source": "brass-plate"
+    },
+    {
+      "id": "composer-field",
+      "note": "Sheet 08: calm enamel of the message field right of the placeholder. WORLDGATE-4 (2026-12-04): reference widened to the whole component (was 1380,1000,110,50).",
+      "reference": {
+        "x": 808,
+        "y": 988,
+        "width": 700,
+        "height": 76
+      },
+      "target": {
+        "selector": ".input"
+      },
+      "source": "smoky-enamel"
+    },
+    {
+      "id": "gauge",
+      "note": "Sheet 08: cream enamel of the gauge dial below its hub. Planned: the clk-gauge pack face is not used in gg-app yet (today .ctx-key). Small region: read its change as a direction. WORLDGATE-4 (2026-12-04): reference widened to the whole component (was 1578,1045,34,16).",
+      "reference": {
+        "x": 1528,
+        "y": 964,
+        "width": 132,
+        "height": 128
+      },
+      "target": {
+        "selector": ".clk-gauge"
+      },
+      "source": "context-gauge"
+    },
+    {
+      "id": "lever-key",
+      "note": "Sheet 08: brass dome of the send key left of its arrow. Planned: the clk-lever pack face is not used in gg-app yet. Small region: read its change as a direction. WORLDGATE-4 (2026-12-04): reference widened to the whole component (was 1815,1010,18,40).",
+      "reference": {
+        "x": 1768,
+        "y": 972,
+        "width": 164,
+        "height": 108
+      },
+      "target": {
+        "selector": ".clk-lever"
+      },
+      "source": "lever-key"
+    }
+  ]
+}

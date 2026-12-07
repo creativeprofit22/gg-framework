@@ -1,0 +1,185 @@
+{
+  "version": 2,
+  "reference": {
+    "width": 2048,
+    "height": 1152
+  },
+  "viewport": {
+    "width": 1280,
+    "height": 720
+  },
+  "regions": [
+    {
+      "id": "guard-c01-lower-left",
+      "note": "CLOCKBAKE-4: sheet 06 cell 01 (today's page), the brass corner guard at the book's lower-left, at the foot of the spine: its body (OKLab hue 50-72°, L 0.25-0.6, largest component) grown 2 px for the rolled rim; measured 2026-12-03 (uimaxxxing .gg/tmp/clockbake4/logbook.py). Against the uimaxxxing clockwork gallery's as-drawn corner guard (clk-corner-guard), 32 x 33 CSS px.",
+      "reference": {
+        "x": 95,
+        "y": 498,
+        "width": 44,
+        "height": 27
+      },
+      "target": {
+        "selector": ".parts .clk-corner-guard:not(.clk-corner-guard-end)"
+      },
+      "source": "corner-guard",
+      "diverge": "Owner exception 2026-12-03 (CLOCKBAKE-4, style-pack rule exceptions): part sheet 10 draws the guard as an L-shaped brass guard with a groove; sheet 06 draws a dark triangular plate with a bright rim. Scored, not judged."
+    },
+    {
+      "id": "guard-c01-lower-right",
+      "note": "CLOCKBAKE-4: sheet 06 cell 01 (today's page), the brass corner guard at the book's lower-right: its body (OKLab hue 50-72°, L 0.25-0.6, largest component) grown 2 px for the rolled rim; measured 2026-12-03 (uimaxxxing .gg/tmp/clockbake4/logbook.py). Against the uimaxxxing clockwork gallery's mirrored corner guard (clk-corner-guard-end), 32 x 33 CSS px.",
+      "reference": {
+        "x": 884,
+        "y": 474,
+        "width": 53,
+        "height": 52
+      },
+      "target": {
+        "selector": ".parts .clk-corner-guard-end"
+      },
+      "source": "corner-guard",
+      "diverge": "Owner exception 2026-12-03 (CLOCKBAKE-4, style-pack rule exceptions): part sheet 10 draws the guard as an L-shaped brass guard with a groove; sheet 06 draws a dark triangular plate with a bright rim. Scored, not judged."
+    },
+    {
+      "id": "guard-c02-lower-right",
+      "note": "CLOCKBAKE-4: sheet 06 cell 02 (Roadmap chapters), the brass corner guard at the book's lower-right: its body (OKLab hue 50-72°, L 0.25-0.6, largest component) grown 2 px for the rolled rim; measured 2026-12-03 (uimaxxxing .gg/tmp/clockbake4/logbook.py). Against the uimaxxxing clockwork gallery's mirrored corner guard (clk-corner-guard-end), 32 x 33 CSS px.",
+      "reference": {
+        "x": 1955,
+        "y": 495,
+        "width": 60,
+        "height": 55
+      },
+      "target": {
+        "selector": ".parts .clk-corner-guard-end"
+      },
+      "source": "corner-guard",
+      "diverge": "Owner exception 2026-12-03 (CLOCKBAKE-4, style-pack rule exceptions): part sheet 10 draws the guard as an L-shaped brass guard with a groove; sheet 06 draws a dark triangular plate with a bright rim. Scored, not judged."
+    },
+    {
+      "id": "guard-c03-lower-right",
+      "note": "CLOCKBAKE-4: sheet 06 cell 03 (one chapter opened), the brass corner guard at the book's lower-right: its body (OKLab hue 50-72°, L 0.25-0.6, largest component) grown 2 px for the rolled rim; measured 2026-12-03 (uimaxxxing .gg/tmp/clockbake4/logbook.py). Against the uimaxxxing clockwork gallery's mirrored corner guard (clk-corner-guard-end), 32 x 33 CSS px.",
+      "reference": {
+        "x": 932,
+        "y": 1072,
+        "width": 59,
+        "height": 54
+      },
+      "target": {
+        "selector": ".parts .clk-corner-guard-end"
+      },
+      "source": "corner-guard",
+      "diverge": "Owner exception 2026-12-03 (CLOCKBAKE-4, style-pack rule exceptions): part sheet 10 draws the guard as an L-shaped brass guard with a groove; sheet 06 draws a dark triangular plate with a bright rim. Scored, not judged."
+    },
+    {
+      "id": "guard-c04-lower-right",
+      "note": "CLOCKBAKE-4: sheet 06 cell 04 (back of the book), the brass corner guard at the book's lower-right: its body (OKLab hue 50-72°, L 0.25-0.6, largest component) grown 2 px for the rolled rim; measured 2026-12-03 (uimaxxxing .gg/tmp/clockbake4/logbook.py). Against the uimaxxxing clockwork gallery's mirrored corner guard (clk-corner-guard-end), 32 x 33 CSS px.",
+      "reference": {
+        "x": 1959,
+        "y": 1071,
+        "width": 58,
+        "height": 56
+      },
+      "target": {
+        "selector": ".parts .clk-corner-guard-end"
+      },
+      "source": "corner-guard",
+      "diverge": "Owner exception 2026-12-03 (CLOCKBAKE-4, style-pack rule exceptions): part sheet 10 draws the guard as an L-shaped brass guard with a groove; sheet 06 draws a dark triangular plate with a bright rim. Scored, not judged."
+    }
+  ],
+  "parts": [
+    {
+      "id": "guard-c01-lower-left",
+      "region": "guard-c01-lower-left",
+      "kind": "ornament",
+      "reference": {
+        "x": 95,
+        "y": 498,
+        "width": 44,
+        "height": 27
+      },
+      "target": {
+        "selector": ".parts .clk-corner-guard:not(.clk-corner-guard-end)"
+      },
+      "accents": [
+        "#c9953f"
+      ],
+      "note": "Folded brass guard with a rolled edge; accent is the locked palette brass.",
+      "diverge": "Owner exception 2026-12-03 (CLOCKBAKE-4, style-pack rule exceptions): part sheet 10 draws the guard as an L-shaped brass guard with a groove; sheet 06 draws a dark triangular plate with a bright rim. Scored, not judged."
+    },
+    {
+      "id": "guard-c01-lower-right",
+      "region": "guard-c01-lower-right",
+      "kind": "ornament",
+      "reference": {
+        "x": 884,
+        "y": 474,
+        "width": 53,
+        "height": 52
+      },
+      "target": {
+        "selector": ".parts .clk-corner-guard-end"
+      },
+      "accents": [
+        "#c9953f"
+      ],
+      "note": "Folded brass guard with a rolled edge; accent is the locked palette brass.",
+      "diverge": "Owner exception 2026-12-03 (CLOCKBAKE-4, style-pack rule exceptions): part sheet 10 draws the guard as an L-shaped brass guard with a groove; sheet 06 draws a dark triangular plate with a bright rim. Scored, not judged."
+    },
+    {
+      "id": "guard-c02-lower-right",
+      "region": "guard-c02-lower-right",
+      "kind": "ornament",
+      "reference": {
+        "x": 1955,
+        "y": 495,
+        "width": 60,
+        "height": 55
+      },
+      "target": {
+        "selector": ".parts .clk-corner-guard-end"
+      },
+      "accents": [
+        "#c9953f"
+      ],
+      "note": "Folded brass guard with a rolled edge; accent is the locked palette brass.",
+      "diverge": "Owner exception 2026-12-03 (CLOCKBAKE-4, style-pack rule exceptions): part sheet 10 draws the guard as an L-shaped brass guard with a groove; sheet 06 draws a dark triangular plate with a bright rim. Scored, not judged."
+    },
+    {
+      "id": "guard-c03-lower-right",
+      "region": "guard-c03-lower-right",
+      "kind": "ornament",
+      "reference": {
+        "x": 932,
+        "y": 1072,
+        "width": 59,
+        "height": 54
+      },
+      "target": {
+        "selector": ".parts .clk-corner-guard-end"
+      },
+      "accents": [
+        "#c9953f"
+      ],
+      "note": "Folded brass guard with a rolled edge; accent is the locked palette brass.",
+      "diverge": "Owner exception 2026-12-03 (CLOCKBAKE-4, style-pack rule exceptions): part sheet 10 draws the guard as an L-shaped brass guard with a groove; sheet 06 draws a dark triangular plate with a bright rim. Scored, not judged."
+    },
+    {
+      "id": "guard-c04-lower-right",
+      "region": "guard-c04-lower-right",
+      "kind": "ornament",
+      "reference": {
+        "x": 1959,
+        "y": 1071,
+        "width": 58,
+        "height": 56
+      },
+      "target": {
+        "selector": ".parts .clk-corner-guard-end"
+      },
+      "accents": [
+        "#c9953f"
+      ],
+      "note": "Folded brass guard with a rolled edge; accent is the locked palette brass.",
+      "diverge": "Owner exception 2026-12-03 (CLOCKBAKE-4, style-pack rule exceptions): part sheet 10 draws the guard as an L-shaped brass guard with a groove; sheet 06 draws a dark triangular plate with a bright rim. Scored, not judged."
+    }
+  ]
+}

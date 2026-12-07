@@ -1,6 +1,9 @@
 import chalk from "chalk";
 import { readFile } from "node:fs/promises";
-import { SessionManager, type SessionInfo } from "../core/session-manager.js";
+import {
+  SessionManager,
+  type SessionInfo,
+} from "@kenkaiiii/gg-engine/internal/core/session-manager.js";
 import { renderLogoBlock } from "../cli/shared.js";
 
 const PRIMARY = "#a78bfa";
@@ -47,11 +50,7 @@ async function extractFirstPrompt(sessionPath: string): Promise<string> {
           if (typeof c === "string") {
             text = c;
           } else if (Array.isArray(c)) {
-            text =
-              c
-                .filter((b) => b.type === "text" && b.text)
-                .map((b) => b.text!)
-                .join(" ") || "";
+            text = c.flatMap((b) => (b.type === "text" && b.text ? [b.text] : [])).join(" ") || "";
           } else {
             continue;
           }

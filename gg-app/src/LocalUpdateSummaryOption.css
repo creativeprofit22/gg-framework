@@ -1,0 +1,79 @@
+/* Local Fork-owned styles, loaded immediately after App.css (see AgentPane.tsx / main.tsx imports). */
+.local-update-summary-option {
+  display: flex;
+  gap: var(--space-5);
+  align-items: flex-start;
+  margin-top: var(--space-7);
+  cursor: pointer;
+}
+
+.local-update-summary-option input {
+  margin-top: 3px;
+  accent-color: var(--primary);
+}
+
+.local-update-summary-option span {
+  display: grid;
+  gap: var(--space-2);
+}
+
+.local-update-summary-option strong {
+  color: var(--text);
+  font-size: var(--fs-base);
+}
+
+.local-update-summary-option small {
+  color: var(--text-secondary);
+  font-size: var(--fs-sm);
+  line-height: 1.45;
+}
+
+/* What's new source tabs (WhatsNewWindow.tsx): Upstream, Local Fork and
+   Decisions over the board's scroller. Studio's quiet underline tabs: muted
+   words, the selected one in full ink over an accent rule. */
+.wn-lounge .wn-board {
+  flex-direction: column;
+}
+.wn-lounge .whatsnew-tabs {
+  margin: 0;
+  padding: 0 var(--space-5);
+  border-bottom: 1px solid var(--border);
+}
+.wn-lounge .whatsnew-tab {
+  min-height: 32px;
+  padding: var(--space-2) var(--space-5);
+  border-bottom-width: 2px;
+  color: var(--text-muted);
+  font-family: var(--sans);
+  font-size: var(--fs-sm);
+  font-weight: 500;
+}
+.wn-lounge .whatsnew-tab:hover,
+.wn-lounge .whatsnew-tab[aria-selected="true"] {
+  color: var(--text);
+}
+.wn-lounge .whatsnew-tab[aria-selected="true"] {
+  border-bottom-color: var(--primary);
+}
+.wn-lounge .whatsnew-tab:focus-visible {
+  outline: 2px solid var(--primary);
+  outline-offset: -2px;
+}
+.wn-lounge .whatsnew-empty {
+  color: var(--text-secondary);
+}
+@media (forced-colors: active) {
+  .wn-lounge .whatsnew-tab[aria-selected="true"] {
+    border-bottom-color: Highlight;
+  }
+}
+/* Narrow windows: the three source names stay on one line. */
+@media (max-width: 479px) {
+  .wn-lounge .whatsnew-tabs {
+    padding: 0 var(--space-2);
+  }
+  .wn-lounge .whatsnew-tab {
+    padding-inline: var(--space-3);
+    white-space: nowrap;
+  }
+}

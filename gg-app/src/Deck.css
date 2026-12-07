@@ -1,0 +1,1711 @@
+/* ── Alloy: the workspace chrome ─────────────────────────────────────────────
+   One title row on top, one deck at the bottom, and keys in between. Loaded
+   after App.css, so a rule here wins over the older one it replaces at equal
+   specificity. Every colour comes from the theme tokens, so both light and
+   dark follow from :root[data-theme]. */
+
+/* ── Keys ──
+   The controls of the title bar and deck. A lit top edge and a dark lip below
+   make them read as raised; a pressed or open key sinks into a well. */
+.key {
+  display: inline-flex;
+  align-items: center;
+  gap: var(--space-3);
+  height: 28px;
+  padding: 0 var(--space-5);
+  border: 0;
+  border-radius: var(--radius-button);
+  background: var(--key);
+  color: var(--text-secondary);
+  box-shadow:
+    inset 0 1px 0 var(--key-hi),
+    0 1px 0 var(--key-edge),
+    0 2px 4px -2px var(--key-shadow);
+  font-family: var(--sans);
+  font-size: var(--fs-sm);
+  font-weight: 500;
+  line-height: 1.25;
+  white-space: nowrap;
+  cursor: pointer;
+  transition:
+    background-color var(--t-fast),
+    color var(--t-fast),
+    box-shadow var(--t-fast);
+}
+.key:hover:not(:disabled) {
+  background: var(--surface-3);
+  color: var(--text);
+}
+.key:is([aria-expanded="true"], [aria-pressed="true"], [aria-checked="true"]) {
+  background: var(--well);
+  color: var(--text);
+  box-shadow: inset 0 1px 2px var(--well-shadow);
+}
+.key:disabled {
+  opacity: 0.45;
+  cursor: default;
+}
+.key-sm {
+  height: 24px;
+  padding: 0 var(--space-4);
+  font-size: 11.5px;
+}
+.key-icon {
+  width: 28px;
+  padding: 0;
+  justify-content: center;
+}
+.key.primary {
+  background: var(--primary-fill);
+  color: var(--on-primary-fill);
+}
+.key.primary:hover:not(:disabled) {
+  background: var(--primary-fill-hi);
+  color: var(--on-primary-fill);
+}
+.key-group {
+  display: inline-flex;
+  gap: var(--space-2);
+  flex-wrap: nowrap;
+}
+
+/* A value read out on a key, sunk into the key's face. */
+.well {
+  display: inline-block;
+  padding: 3px var(--space-3);
+  border-radius: 5px;
+  background: var(--well);
+  box-shadow: inset 0 1px 1.5px var(--well-shadow);
+  color: var(--text);
+  font-size: var(--fs-xs);
+  font-weight: 600;
+  line-height: 1.2;
+  font-variant-numeric: tabular-nums;
+}
+/* On a filled key the well is sunk into the fill, in the fill's own ink. */
+.key.primary .well {
+  background: color-mix(in srgb, var(--on-primary-fill) 12%, transparent);
+  box-shadow: none;
+  color: inherit;
+}
+.key:is([aria-expanded="true"], [aria-pressed="true"], [aria-checked="true"]) .well {
+  background: var(--key);
+  box-shadow: inset 0 1px 0 var(--key-hi);
+}
+.trunc {
+  min-width: 0;
+  overflow: hidden;
+  text-overflow: ellipsis;
+  white-space: nowrap;
+}
+
+/* Thinking: one dot per level the model supports, lit up to the current one. */
+.tdots {
+  display: inline-flex;
+  gap: var(--space-1);
+  flex: none;
+}
+.tdots i {
+  width: 5px;
+  height: 5px;
+  border-radius: 50%;
+  background: var(--led-off);
+}
+.tdots i[data-on] {
+  background: var(--text-muted);
+}
+.tdots[data-tone="medium"] i[data-on] {
+  background: var(--primary-fill);
+}
+.tdots[data-tone="high"] i[data-on] {
+  background: var(--warning);
+}
+.tdots[data-tone="max"] i[data-on] {
+  background: var(--critter);
+}
+
+/* ── The dock: everything below the conversation, floating over it ──
+   The live region, sub-agent lane, deck and update banner sit over the
+   conversation's bottom edge. Messages scroll on behind them through the
+   title bar's frost, mirrored: rising from the window's bottom, starting a
+   little above the deck so text softens before it reaches it, with no hard
+   edge anywhere. --dock-h (set in App.tsx) is its live height. */
+.studio-main > .dock {
+  position: absolute;
+  left: 0;
+  right: 0;
+  bottom: 0;
+  z-index: 3;
+  display: flex;
+  flex-direction: column;
+  isolation: isolate;
+  pointer-events: none;
+}
+.studio-main > .dock > * {
+  pointer-events: auto;
+}
+/* The sub-agent lane walks the conversation's width (the chat's gutters,
+   a touch wider than the deck below), and its terrain fades out at both
+   ends instead of stopping on a hard edge. */
+
+.studio-main > .dock::before,
+.studio-main > .dock::after {
+  content: "";
+  position: absolute;
+  left: 0;
+  right: 0;
+  bottom: 0;
+  top: calc(-1 * var(--dock-rise));
+  z-index: -1;
+  pointer-events: none;
+}
+.studio-main > .dock {
+  --dock-rise: var(--space-12);
+}
+.studio-main > .dock::before {
+  background: linear-gradient(
+    to top,
+    color-mix(in srgb, var(--bg) 82%, transparent),
+    color-mix(in srgb, var(--bg) 60%, transparent) 70%,
+    transparent
+  );
+  -webkit-backdrop-filter: blur(2px) saturate(140%);
+  backdrop-filter: blur(2px) saturate(140%);
+  -webkit-mask-image: linear-gradient(to top, rgb(0 0 0) 75%, transparent);
+  mask-image: linear-gradient(to top, rgb(0 0 0) 75%, transparent);
+}
+.studio-main > .dock::after {
+  -webkit-backdrop-filter: blur(6px);
+  backdrop-filter: blur(6px);
+  -webkit-mask-image: linear-gradient(to top, rgb(0 0 0) 60%, transparent 95%);
+  mask-image: linear-gradient(to top, rgb(0 0 0) 60%, transparent 95%);
+}
+@media (prefers-reduced-transparency: reduce) {
+  .studio-main > .dock::before {
+    background: var(--bg);
+    -webkit-backdrop-filter: none;
+    backdrop-filter: none;
+    -webkit-mask-image: none;
+    mask-image: none;
+    top: 0;
+  }
+  .studio-main > .dock::after {
+    display: none;
+  }
+}
+
+/* Nothing to commit: a quiet pixel check and the word, in sentence case. */
+.clean-mark {
+  display: inline-flex;
+  align-items: center;
+  gap: var(--space-3);
+  padding: 0 var(--space-2);
+  color: var(--text-dim);
+  font-size: var(--fs-sm);
+  font-weight: 500;
+  white-space: nowrap;
+}
+
+/* A started goal's readout: one quiet pill with its state mark (turning while
+   it works, a check once its tasks are done), the counts that aren't zero, and
+   its pause key. Numbers in ink, words dimmer; live work gets the brightest. */
+.goal-readout {
+  display: inline-flex;
+  align-items: center;
+  gap: var(--space-2);
+  height: 26px;
+  margin-right: var(--space-2);
+  padding: 0 var(--space-1) 0 var(--space-5);
+  border-radius: var(--radius-pill);
+  background: var(--key);
+  white-space: nowrap;
+}
+.goal-readout:not(:has(.goal-readout-key)) {
+  padding-right: var(--space-5);
+}
+.goal-tally {
+  display: inline-flex;
+  align-items: center;
+  gap: var(--space-4);
+  margin: 0;
+  font-family: var(--sans);
+  font-size: var(--fs-sm);
+  line-height: 1;
+  color: var(--text-dim);
+}
+.goal-tally .g {
+  width: 12px;
+  height: 12px;
+  color: var(--text-secondary);
+}
+.goal-tally .g[data-status="paused"] {
+  font-size: var(--fs-sm);
+}
+.goal-tally-lead {
+  color: var(--text-secondary);
+  font-weight: 500;
+}
+.goal-readout[data-state="running"] .goal-tally-lead {
+  color: var(--bright);
+}
+.goal-tally-part + .goal-tally-part::before,
+.goal-tally-lead + .goal-tally-part::before {
+  content: "\00b7";
+  margin-right: var(--space-4);
+  color: var(--text-dim);
+}
+.goal-tally-n {
+  margin-right: var(--space-1);
+  font-variant-numeric: tabular-nums;
+  font-weight: 600;
+  color: var(--text);
+}
+.goal-readout[data-state="running"] .goal-tally-part[data-tone="working"] .goal-tally-n,
+.goal-tally-part[data-tone="failed"] .goal-tally-n {
+  color: var(--bright);
+}
+.goal-readout-key {
+  display: inline-grid;
+  place-items: center;
+  width: 22px;
+  height: 22px;
+  margin-left: var(--space-2);
+  padding: 0;
+  border: 0;
+  border-radius: 50%;
+  background: transparent;
+  color: var(--text-secondary);
+  cursor: pointer;
+  transition:
+    background-color var(--t-fast),
+    color var(--t-fast);
+}
+/* Solid at this size: outlined bars read as "00". */
+.goal-readout-key .icon path {
+  fill: currentColor;
+}
+.goal-readout-key:hover {
+  background: var(--wash-strong);
+  color: var(--bright);
+}
+.goal-readout-key:focus-visible {
+  outline: 2px solid var(--bright);
+  outline-offset: 1px;
+}
+
+/* ── The deck ── */
+.deck {
+  /* One leading gutter for every row (status, notices, message box, panels),
+     and one 8px column for each row's marker (status light, notice dot), so
+     their left edges line up down the deck. */
+  --deck-gutter: var(--space-6);
+  position: relative;
+  z-index: 3;
+  flex: 0 0 auto;
+  display: flex;
+  flex-direction: column;
+  justify-content: flex-end;
+  /* The same centred column as the transcript (see --gutter in App.css). */
+  margin: var(--space-2) var(--gutter) var(--space-5);
+  border: 1px solid var(--border);
+  border-radius: 16px;
+  background: var(--surface-1);
+  box-shadow:
+    inset 0 1px 0 var(--key-hi),
+    var(--deck-shadow);
+  container: deck / inline-size;
+}
+.deck[data-plan-mode] {
+  border-style: dashed;
+  border-color: color-mix(in srgb, var(--primary) 70%, transparent);
+}
+.deck > * {
+  flex-shrink: 0;
+}
+.deck-spacer {
+  flex: 1 1 auto;
+}
+
+/* The status line and message box. Away (a panel is up), they leave the flow
+   but keep their width and state; back, they fade in where they already are. */
+.deck-main {
+  transition: opacity var(--dur-pop-in) var(--ease-out);
+}
+.deck-main[data-away] {
+  position: absolute;
+  top: 0;
+  left: 0;
+  right: 0;
+  visibility: hidden;
+  opacity: 0;
+  pointer-events: none;
+  transition: none;
+}
+
+/* Status line: one row, never wraps. Long steps and errors end in "…". */
+.deck-status {
+  display: flex;
+  align-items: center;
+  min-width: 0;
+  border-bottom: 1px dashed var(--border-strong);
+}
+.deck-status > .task-activity {
+  flex: 1 1 auto;
+  min-width: 0;
+}
+.deck .statusrow {
+  padding: var(--space-3) var(--deck-gutter);
+  border-top: 0;
+  font-size: var(--fs-sm);
+  line-height: 1.35;
+}
+.deck .statusrow .activity-label-reveal {
+  font-weight: 600;
+}
+.deck .activity-meta {
+  font-size: var(--fs-xs);
+}
+.deck-flag {
+  flex: none;
+  margin-right: var(--space-6);
+  color: var(--primary);
+  font-size: 10px;
+  font-weight: 700;
+  letter-spacing: 0.08em;
+  text-transform: uppercase;
+}
+/* Plan progress: one bar and a count, the same size at 5 steps or 50. */
+.plan-steps-badge {
+  display: inline-flex;
+  align-items: center;
+  gap: var(--space-3);
+}
+.plan-steps-word {
+  color: var(--text-muted);
+  font-size: var(--fs-xs);
+  font-weight: 500;
+}
+.plan-steps-bar,
+.cbar {
+  position: relative;
+  flex: none;
+  width: 48px;
+  height: 8px;
+  border-radius: 2px;
+  overflow: hidden;
+  background: var(--well);
+  box-shadow: inset 0 1px 1px var(--well-shadow);
+}
+.plan-steps-bar::before,
+.cbar::before {
+  content: "";
+  position: absolute;
+  inset: 2px auto 2px 2px;
+  width: calc((100% - 4px) * var(--p, 0) / 100);
+  border-radius: 1px;
+  background: var(--primary-fill);
+  transition: width var(--t-out);
+}
+.plan-steps-count {
+  padding: var(--space-1) var(--space-2);
+  border-radius: var(--radius-sm);
+  background: var(--well);
+  color: var(--text);
+  font-size: var(--fs-xs);
+}
+
+/* Fix all: the Plan badge's anatomy as a key that opens the Fixes panel. It stays after a run
+   ends (its summary) until dismissed, so it isn't tied to the agent working. */
+/* Doubled class: outranks .plan-steps-running's spacing wherever the sheets load. */
+.fixes-badge.plan-steps-running {
+  appearance: none;
+  border: 0;
+  margin-left: auto;
+  padding: var(--space-1) var(--space-2);
+  border-radius: var(--radius-sm);
+  background: transparent;
+  color: var(--text);
+  font: inherit;
+  line-height: 1.3;
+  cursor: pointer;
+  transition: background-color var(--t-fast);
+}
+.plan-steps-running + .fixes-badge.plan-steps-running {
+  margin-left: var(--space-4);
+}
+.fixes-badge:hover,
+.fixes-badge[aria-expanded="true"] {
+  background: var(--wash);
+}
+.fixes-badge:focus-visible {
+  outline: 2px solid var(--bright);
+  outline-offset: 1px;
+}
+.fixes-note {
+  color: var(--text-muted);
+  font-size: var(--fs-xs);
+  font-weight: 500;
+}
+.fixes-badge[data-tone="waiting"] .fixes-note {
+  color: var(--text);
+}
+
+/* The message box, inside the deck: no box of its own. */
+.deck .inputwrap {
+  margin: 0;
+  padding: var(--space-3) var(--space-4) var(--space-2) var(--deck-gutter);
+  border: 0;
+  border-radius: 0;
+  background: transparent;
+  box-shadow: none;
+}
+.deck .inputwrap:focus-within {
+  border-color: transparent;
+}
+.deck .inputwrap > .working-beam,
+.deck .inputactions-trailing > .working-beam {
+  display: none;
+}
+.deck .icon-circle {
+  background: transparent;
+  box-shadow: none;
+}
+/* Attach: its glyph's left edge sits on the gutter, where the status line's
+   and the notice's words start. The 30px hit area keeps its size; only where
+   it sits moves (the glyph is 15px, centred). */
+.deck .inputrow > .icon-circle:first-of-type {
+  margin-left: calc(-1 * (30px - 15px) / 2);
+}
+.deck .icon-circle:hover:not(:disabled) {
+  background: rgb(var(--ink-rgb) / 0.06);
+  color: var(--text);
+}
+.deck .icon-circle-primary,
+.deck .icon-circle-primary:hover:not(:disabled) {
+  background: var(--primary-fill);
+  color: var(--on-primary-fill);
+  box-shadow:
+    inset 0 1px 0 rgb(255 255 255 / 0.25),
+    0 1px 0 var(--key-edge);
+}
+.deck .icon-circle-primary:disabled {
+  background: var(--key);
+  color: var(--text-dim);
+}
+/* The cache warning: one quiet line, cut short rather than wrapped. */
+/* The notice's entrance in the deck: it grows from nothing to its pinned
+   height and its gap, and no more. The shared keyframes also animate the
+   strip's padding and border, which the deck's notice doesn't have, so it
+   used to open 12px too tall and snap back when the animation ended. */
+@keyframes deck-notice-in {
+  from {
+    opacity: 0;
+    max-height: 0;
+    margin-bottom: 0;
+  }
+  to {
+    opacity: 1;
+    max-height: var(--pin-h, 200px);
+    margin-bottom: var(--space-3);
+  }
+}
+.deck .queued-bar:not(.leaving) {
+  animation-name: deck-notice-in;
+}
+.deck .queued-bar {
+  border: 0;
+  background: transparent;
+  /* Inside the message box, which already holds the gutter, so the notice's
+     words start on the same edge as the status line's. */
+  margin: 0 0 var(--space-3);
+  padding: 0;
+}
+
+/* Enhance: a key beside send, only while there's a draft to improve. */
+.enhance-key {
+  align-self: center;
+}
+.enhance-key:not([data-visible]) {
+  display: none;
+}
+.enhance-key[data-visible] {
+  animation: fade-in var(--dur-pop-in) var(--ease-out) backwards;
+}
+.enhance-key.enhancing {
+  color: var(--primary);
+}
+
+/* ── Readout rail ── */
+.deck-rail {
+  display: flex;
+  align-items: center;
+  gap: var(--space-3);
+  min-width: 0;
+  padding: var(--space-3) var(--space-4) var(--space-4);
+}
+/* The paperclip's glyph (centred in its 28px key) lands on the panels' 12px gutter. */
+.deck-rail:has(> .attach-key:first-child) {
+  padding-left: var(--space-3);
+}
+.rail-key {
+  flex: none;
+}
+.rail-label {
+  max-width: 16ch;
+  overflow: hidden;
+  text-overflow: ellipsis;
+}
+.branch-key .rail-label {
+  font-weight: 600;
+  color: var(--text);
+}
+.ctx-key[data-hot] .cbar::before {
+  background: var(--bright);
+}
+.ctx-key[data-hot] .well {
+  color: var(--bright);
+}
+.ctx-key .cbar {
+  width: 22px;
+}
+.model-key {
+  flex: 0 1 auto;
+  min-width: 0;
+  padding: 0 var(--space-2) 0 var(--space-4);
+}
+.model-key .well {
+  min-width: 0;
+}
+/* Real-money models (Claude fast mode) wear the same amber as a nearly full
+   context: worth noticing, not an error. */
+.model-key .model-cost,
+.opt-sub[data-paid],
+.deck-note[data-paid] {
+  color: var(--warning);
+}
+.deck-note a {
+  color: var(--primary);
+}
+.paid-confirm .deck-note + .deck-note {
+  padding-top: 0;
+}
+.paid-confirm-yes {
+  color: var(--warning);
+}
+.model-key .model-cost {
+  flex: none;
+  font-size: var(--fs-xs);
+  font-weight: 600;
+}
+.onair-key .eq {
+  display: inline-flex;
+  align-items: flex-end;
+  gap: var(--space-1);
+  height: 11px;
+}
+.onair-key .eq i {
+  width: 2px;
+  height: 100%;
+  border-radius: 1px;
+  background: var(--primary-fill);
+  transform-origin: bottom;
+  animation: eq-bounce 0.9s var(--ease-in-out) infinite alternate;
+  animation-play-state: var(--loop-play-state, running);
+}
+.onair-key .eq i:nth-child(2) {
+  animation-delay: -0.3s;
+}
+.onair-key .eq i:nth-child(3) {
+  animation-delay: -0.6s;
+}
+@keyframes eq-bounce {
+  from {
+    transform: scaleY(0.3);
+  }
+}
+/* Schedules keep their own popover; their trigger becomes a key. */
+.deck-rail .bgtasks {
+  display: inline-flex;
+}
+.deck-rail .bgtasks-button {
+  height: 28px;
+  padding: 0 var(--space-5);
+  border: 0;
+  border-radius: var(--radius-button);
+  background: var(--key);
+  box-shadow:
+    inset 0 1px 0 var(--key-hi),
+    0 1px 0 var(--key-edge);
+  font-size: var(--fs-sm);
+}
+
+/* ── Panels: in place of the message box ── */
+.deck-panel-host {
+  border-bottom: 1px dashed var(--border-strong);
+  animation: fade-in var(--dur-pop-in) var(--ease-out) backwards;
+}
+.deck-panel {
+  display: flex;
+  flex-direction: column;
+  min-width: 0;
+}
+.deck-prow {
+  display: flex;
+  align-items: center;
+  gap: var(--space-4);
+  min-width: 0;
+  padding: var(--space-4) var(--space-6);
+  flex-wrap: wrap;
+}
+.deck-prow + .deck-prow {
+  border-top: 1px dashed var(--border);
+}
+.deck-pm {
+  min-width: 0;
+  color: var(--text-muted);
+  font-size: var(--fs-sm);
+}
+.deck-note {
+  margin: 0;
+  padding: var(--space-3) var(--space-6);
+  color: var(--text-muted);
+  font-size: var(--fs-sm);
+}
+.deck-hint {
+  flex: none;
+  color: var(--text-dim);
+  font-size: var(--fs-xs);
+}
+.deck-list {
+  max-height: min(34vh, 260px);
+  overflow-y: auto;
+  overscroll-behavior: contain;
+  /* No top padding: a provider's heading sticks flush to the list's top edge,
+     with no strip of rows showing through above it. */
+  padding: 0 var(--space-3) var(--space-3);
+  margin: 0;
+  list-style: none;
+}
+.deck-group {
+  position: sticky;
+  top: 0;
+  z-index: 1;
+  display: flex;
+  align-items: center;
+  gap: var(--space-3);
+  padding: var(--space-4) var(--space-4) var(--space-2);
+  background: var(--surface-1);
+  color: var(--text-muted);
+  font-size: 10px;
+  font-weight: 700;
+  letter-spacing: 0.08em;
+  text-transform: uppercase;
+}
+.deck-count {
+  font-weight: 500;
+  color: var(--text-dim);
+}
+.deck-option {
+  display: grid;
+  grid-template-columns: auto minmax(0, 1fr) auto;
+  align-items: center;
+  gap: var(--space-4);
+  min-height: 28px;
+  /* With the list's 6px inset, the text sits on the panel's 12px gutter. */
+  padding: 0 var(--space-3);
+  border-radius: 6px;
+  color: var(--text-secondary);
+  font-size: var(--fs-base);
+  cursor: pointer;
+}
+.deck-option[aria-selected="true"] {
+  background: var(--key);
+  color: var(--text);
+  box-shadow:
+    inset 0 1px 0 var(--key-hi),
+    0 1px 0 var(--key-edge);
+}
+.deck-option[data-current] {
+  color: var(--text);
+  font-weight: 600;
+}
+.deck-option[aria-disabled="true"] {
+  opacity: 0.5;
+  cursor: default;
+}
+.opt-name {
+  white-space: nowrap;
+}
+.opt-name mark {
+  border-radius: var(--radius-sm);
+  background: var(--mark);
+  color: inherit;
+}
+.opt-sub {
+  min-width: 0;
+  overflow: hidden;
+  text-overflow: ellipsis;
+  white-space: nowrap;
+  color: var(--text-muted);
+  font-size: var(--fs-xs);
+  font-weight: 400;
+}
+.opt-end {
+  color: var(--text-dim);
+  font-size: var(--fs-xs);
+  font-weight: 400;
+  font-variant-numeric: tabular-nums;
+}
+.deck-field {
+  display: flex;
+  align-items: center;
+  gap: var(--space-4);
+  padding: var(--space-4) var(--space-6);
+  border-top: 1px dashed var(--border-strong);
+  color: var(--text-muted);
+}
+.deck-field input {
+  flex: 1 1 auto;
+  min-width: 0;
+  border: 0;
+  background: none;
+  outline: none;
+  color: var(--text);
+  font-family: var(--sans);
+  font-size: 13.5px;
+}
+.deck-field input::placeholder {
+  color: var(--text-dim);
+}
+.deck-field:focus-within {
+  color: var(--text);
+}
+.model-head {
+  /* Thinking drops to its own line when the GG / Ken switch fills the row. */
+  flex-wrap: wrap;
+  row-gap: var(--space-3);
+  border-bottom: 1px dashed var(--border);
+}
+.model-head > .key-group:first-child {
+  min-width: 0;
+  max-width: 100%;
+}
+.target-key {
+  min-width: 0;
+}
+.target-key .well {
+  max-width: 14ch;
+}
+.thinking-keys .key {
+  gap: var(--space-3);
+}
+
+/* ⋯ keypad. */
+.deck-pad {
+  display: grid;
+  grid-template-columns: repeat(auto-fill, minmax(112px, 1fr));
+  gap: var(--space-3);
+  padding: var(--space-5) var(--space-6);
+}
+.deck-pad > .key,
+.deck-pad .winlayout .btn {
+  justify-content: space-between;
+  height: 32px;
+  font-size: var(--fs-sm);
+}
+.deck-pad .winlayout {
+  display: grid;
+}
+.deck-pad .winlayout svg {
+  display: none;
+}
+.deck-pad .winlayout .btn {
+  width: 100%;
+  padding: 0 var(--space-5);
+  font-weight: 500;
+  color: var(--text-secondary);
+}
+
+/* Background tasks. */
+.deck-rows {
+  display: grid;
+  gap: var(--space-1);
+}
+.deck-row {
+  display: grid;
+  grid-template-columns: minmax(0, 1fr) auto auto;
+  align-items: center;
+  gap: var(--space-4);
+  min-height: 30px;
+  padding: 0 var(--space-4);
+  font-size: var(--fs-sm);
+}
+.row-main {
+  min-width: 0;
+  overflow: hidden;
+  text-overflow: ellipsis;
+  white-space: nowrap;
+  color: var(--text);
+}
+.row-end {
+  color: var(--text-muted);
+  font-size: var(--fs-xs);
+  font-variant-numeric: tabular-nums;
+}
+.row-end.bad {
+  color: var(--error);
+}
+/* Background tasks read like the command menu: compact washed rows whose text
+   sits on the panel's 12px gutter (6px list inset + 6px), and one shared
+   column grid so every row's time and Stop line up. */
+.bg-tasks {
+  grid-template-columns: minmax(0, 1fr) auto auto;
+  column-gap: var(--space-4);
+}
+.bg-tasks .deck-row {
+  grid-column: 1 / -1;
+  grid-template-columns: subgrid;
+  min-height: 28px;
+  padding: 0 var(--space-3);
+  border-radius: var(--radius-button);
+  font-size: var(--fs-base);
+  line-height: 1.3;
+  transition: background-color var(--t-fast);
+}
+.bg-tasks .deck-row:hover {
+  background: var(--wash-strong);
+}
+.bg-tasks .row-main {
+  font-weight: 500;
+}
+.bg-tasks .deck-row:hover .row-main {
+  color: var(--bright);
+}
+.bg-tasks .row-end {
+  font-size: var(--fs-base);
+  color: var(--text-dim);
+  text-align: right;
+}
+.bg-tasks .row-end.bad {
+  color: var(--error);
+}
+.deck .bg-tasks .key {
+  background: transparent;
+  box-shadow: none;
+  color: var(--text-dim);
+  line-height: 1.3;
+}
+.deck .bg-tasks .key:hover:not(:disabled) {
+  background: var(--wash);
+  color: var(--text);
+}
+
+/* Usage. */
+/* Usage: context, the 5-hour and the weekly limit side by side, each one
+   line (label, bar, value, reset), wrapping whole meters when narrow. */
+.usage-row {
+  flex-wrap: wrap;
+  column-gap: var(--space-8);
+  row-gap: var(--space-3);
+}
+.meter {
+  display: inline-flex;
+  align-items: center;
+  gap: var(--space-3);
+  white-space: nowrap;
+}
+.meter-k {
+  color: var(--text-muted);
+  font-size: var(--fs-xs);
+  font-weight: 600;
+}
+.meter-v {
+  min-width: 3ch;
+  color: var(--text);
+  font-size: var(--fs-sm);
+  font-weight: 600;
+  font-variant-numeric: tabular-nums;
+}
+.meter-d {
+  color: var(--text-muted);
+  font-size: var(--fs-xs);
+  font-variant-numeric: tabular-nums;
+}
+.meter .cbar.wide {
+  width: 64px;
+}
+.level-row {
+  flex-wrap: wrap;
+  row-gap: var(--space-3);
+}
+/* Project Health in Usage: the same meter as the others, a key to its tool. */
+.meter-link {
+  height: 26px;
+  margin: 0 calc(-1 * var(--space-3));
+  padding: 0 var(--space-3);
+  border: 0;
+  border-radius: var(--radius-button);
+  background: transparent;
+  font: inherit;
+  cursor: pointer;
+  transition: background-color var(--t-fast);
+}
+.meter-link:hover {
+  background: rgb(var(--ink-rgb) / 0.05);
+}
+.health-panel {
+  display: flex;
+  flex-direction: column;
+  gap: var(--space-5);
+}
+.health-panel .health-list {
+  margin: 0;
+  padding: 0;
+}
+.health-panel .health-category {
+  padding: var(--space-6) 0;
+  border-top: 1px solid var(--hairline);
+}
+/* The summary's bar: a fixed run of cells between "Score" and the number. */
+.health-summary-bar {
+  width: 112px;
+}
+.health-foot {
+  position: sticky;
+  bottom: calc(-1 * var(--space-5));
+  display: flex;
+  align-items: center;
+  gap: var(--space-4);
+  margin: 0 calc(-1 * var(--space-6)) calc(-1 * var(--space-5));
+  padding: var(--space-4) var(--space-6);
+  border-top: 1px solid var(--hairline);
+  background: var(--surface-1);
+}
+.level-key {
+  padding-left: 3px;
+}
+.level-name {
+  font-weight: 600;
+}
+/* Nearly full reads in the brightest ink, not amber. */
+.meter[data-hot] .meter-v {
+  color: var(--bright);
+}
+.meter[data-hot] .cbar::before {
+  background: var(--bright);
+}
+
+/* Radio player. */
+.radio-list .deck-option {
+  grid-template-columns: auto minmax(0, 1fr);
+}
+.player {
+  flex-wrap: nowrap;
+  border-top: 1px dashed var(--border-strong);
+}
+/* Play/pause is a key like every other: same size, corner and raised edge.
+   Its accent fill is what marks it as the main control. */
+.player .key-icon {
+  flex: none;
+  width: 30px;
+  height: 28px;
+}
+.now {
+  display: flex;
+  flex-direction: column;
+  flex: 1 1 auto;
+  min-width: 0;
+  line-height: 1.3;
+}
+.now b {
+  color: var(--text);
+  font-size: var(--fs-base);
+}
+.now span {
+  color: var(--text-muted);
+  font-size: var(--fs-xs);
+}
+.vol {
+  display: flex;
+  align-items: center;
+  gap: var(--space-3);
+  flex: none;
+  color: var(--text-muted);
+}
+/* A thin grey track, the level in a step brighter grey, and a small bright
+   knob that's easy to find. */
+.vol input {
+  width: 88px;
+  height: 4px;
+  appearance: none;
+  border-radius: var(--radius-pill);
+  background: linear-gradient(
+    90deg,
+    var(--text-secondary) var(--v),
+    rgb(var(--ink-rgb) / 0.14) var(--v)
+  );
+  cursor: pointer;
+}
+.vol input::-webkit-slider-thumb {
+  appearance: none;
+  width: 12px;
+  height: 12px;
+  border-radius: 50%;
+  background: var(--bright);
+  box-shadow: 0 1px 3px rgb(0 0 0 / 0.35);
+  transition: transform var(--t-fast);
+}
+.vol input:hover::-webkit-slider-thumb {
+  transform: scale(1.15);
+}
+.vol input:focus-visible {
+  outline: 2px solid var(--bright);
+  outline-offset: 4px;
+}
+.vol-v {
+  width: 4ch;
+  font-size: var(--fs-xs);
+  font-variant-numeric: tabular-nums;
+  text-align: right;
+}
+
+/* ── Tools (Notes, Tasks, Brain): in the message box's place, taller ── */
+/* Title and close key on the panel's 12px gutter, the same as its body. */
+.tool-head {
+  flex-wrap: nowrap;
+  padding: var(--space-3) var(--space-6);
+  border-bottom: 1px dashed var(--border);
+}
+.tool-title {
+  margin: 0;
+  color: var(--text);
+  font-size: var(--fs-xs);
+  font-weight: 700;
+  letter-spacing: 0.08em;
+  text-transform: uppercase;
+}
+.tool-body:focus {
+  outline: none;
+}
+.tool-body {
+  /* Named, so a sticky bar inside (the checklist's tabs) can cancel exactly
+     this padding and sit flush with the top. */
+  --tool-pad-top: var(--space-5);
+  --tool-pad-x: var(--space-6);
+  height: min(52vh, 460px);
+  overflow-y: auto;
+  overscroll-behavior: contain;
+  padding: var(--tool-pad-top) var(--tool-pad-x);
+}
+.tool-body.fit {
+  height: auto;
+  max-height: min(52vh, 460px);
+}
+.tool-body > .settings-panel {
+  min-height: 100%;
+  display: flex;
+  flex-direction: column;
+}
+/* Goal settings reuses the dialog's form, sized for a floating card (520px,
+   its own inner scroller). In the deck it takes the panel's width and
+   scrolls with the tool body. */
+.tool-body > .goal-modal {
+  width: auto;
+  max-height: none;
+}
+.tool-body > .goal-modal .goal-modal-body {
+  overflow: visible;
+  margin: 0;
+  padding: 0;
+}
+/* The notes dialog's 900px width would overflow the panel, so long lines ran
+   off sideways instead of wrapping. */
+.tool-body > .notes-modal {
+  width: auto;
+}
+.tool-body .notes-input {
+  flex: 1 1 auto;
+  height: auto;
+  min-height: 100%;
+  border: 0;
+  padding: 0;
+  background: transparent;
+  color: var(--text);
+}
+
+/* ── Alloy across the app ──
+   The pickers, settings and smaller controls take the same parts as the
+   workspace: one title row level with the traffic lights, keys instead of
+   pills, wells instead of glossy badges. */
+
+/* Pickers (projects, chats, goals): one row beside the traffic lights. */
+.picker-head {
+  min-height: 40px;
+  padding: var(--space-3) var(--space-4) var(--space-3) var(--page-pad);
+  gap: var(--space-5);
+  border-bottom: 1px dashed var(--border);
+}
+.platform-macos .picker-head {
+  padding: var(--space-3) var(--space-4) var(--space-3) 84px;
+}
+.picker-head > .btn-icon {
+  width: 26px;
+  height: 24px;
+}
+.picker-title {
+  font-size: var(--fs-sm);
+  font-weight: 700;
+  letter-spacing: 0.08em;
+  text-transform: uppercase;
+  color: var(--text-secondary);
+}
+.picker-head-actions {
+  gap: var(--space-3);
+}
+.picker-head-actions > .btn,
+.picker-head-actions .btn {
+  height: 26px;
+}
+.picker-search {
+  height: 26px;
+  border: 0;
+  background: var(--well);
+  box-shadow: inset 0 1px 1.5px var(--well-shadow);
+  font-size: var(--fs-sm);
+}
+.picker-search:focus {
+  background: var(--well);
+  box-shadow:
+    inset 0 1px 1.5px var(--well-shadow),
+    0 0 0 2px var(--primary);
+}
+.picker-item {
+  border-radius: 10px;
+}
+.picker-item:hover {
+  background: var(--surface-1);
+  border-color: transparent;
+  box-shadow:
+    inset 0 1px 0 var(--key-hi),
+    0 1px 0 var(--key-edge);
+}
+
+/* Badges: a well, never a glossy pill. */
+.badge {
+  gap: var(--space-3);
+  padding: var(--space-1) var(--space-4);
+  border: 0;
+  border-radius: 5px;
+  background: var(--well);
+  box-shadow: inset 0 1px 1.5px var(--well-shadow);
+  color: var(--text-secondary);
+}
+.picker-row > .badge {
+  box-shadow: none;
+}
+
+/* Tabs and segmented controls: a well holding keys. */
+/* Segmented controls: keys inside a well. The well's corner is the keys'
+   corner plus the gap around them, so the two curves run parallel instead of
+   a round pill wrapped around squarer keys. Only the chosen key is raised. */
+.settings-tabs,
+.brain-tabs,
+.goal-view-switch {
+  --seg-inset: var(--space-1);
+  gap: var(--space-1);
+  padding: var(--seg-inset);
+  border: 0;
+  border-radius: calc(var(--radius-button) + var(--seg-inset));
+  background: var(--well);
+  box-shadow: inset 0 1px 2px var(--well-shadow);
+}
+/* Settings' tab bar keeps its height: 54px around 42px tabs. */
+.settings-tabs {
+  --seg-inset: var(--space-3);
+}
+.goal-view-switch .key {
+  height: 24px;
+  background: transparent;
+  box-shadow: none;
+}
+.goal-view-switch .key:hover:not([aria-pressed="true"]) {
+  background: rgb(var(--ink-rgb) / 0.05);
+}
+.goal-view-switch .key[aria-pressed="true"] {
+  background: var(--key);
+  color: var(--text);
+  box-shadow:
+    inset 0 1px 0 var(--key-hi),
+    0 1px 0 var(--key-edge);
+}
+.settings-tab,
+.brain-tabs button {
+  border-radius: var(--radius-button);
+}
+.settings-tabs-pill {
+  border: 0;
+  border-radius: var(--radius-button);
+  background: var(--key);
+  box-shadow:
+    inset 0 1px 0 var(--key-hi),
+    0 1px 0 var(--key-edge),
+    0 2px 4px -2px var(--key-shadow);
+}
+.brain-tabs button[aria-selected="true"],
+.brain-tabs button[aria-pressed="true"] {
+  background: var(--key);
+  color: var(--text);
+  box-shadow:
+    inset 0 1px 0 var(--key-hi),
+    0 1px 0 var(--key-edge);
+}
+
+/* Small actions that were outlined pills become keys. */
+.pop-item-action,
+.schedule-preset,
+.motion-starter,
+.transcript-to-bottom,
+.memory-category {
+  border: 0;
+  border-radius: var(--radius-button);
+  background: var(--key);
+  box-shadow:
+    inset 0 1px 0 var(--key-hi),
+    0 1px 0 var(--key-edge),
+    0 2px 4px -2px var(--key-shadow);
+}
+.modal-close {
+  border-radius: var(--radius-button);
+}
+
+/* Dialogs and menus: the deck's surface and edge. */
+.modal,
+.pop-panel,
+.dropdown-menu,
+.winlayout-menu,
+.slash-menu,
+.model-menu {
+  border-color: var(--border);
+  border-radius: var(--radius-card);
+  box-shadow:
+    inset 0 1px 0 var(--key-hi),
+    var(--deck-shadow);
+}
+
+/* ── Small windows ── */
+@container deck (max-width: 560px) {
+  .rail-label {
+    max-width: 9ch;
+  }
+  .ctx-key .cbar,
+  .onair-key .rail-label,
+  .thinking-keys .lb {
+    display: none;
+  }
+  .deck .plan-steps-bar {
+    display: none;
+  }
+}
+@container deck (max-width: 420px) {
+  .branch-key .rail-label {
+    max-width: 6ch;
+  }
+  .deck-hint {
+    display: none;
+  }
+}
+/* When the row gets tight the counts go first; the mark still says what the
+   goal is doing, and the pause key stays. */
+@media (max-width: 760px) {
+  .goal-tally > :not(.g) {
+    display: none;
+  }
+}
+
+@media (prefers-reduced-motion: reduce) {
+  .deck-main,
+  .deck-panel-host {
+    animation: none;
+    transition: none;
+  }
+  .onair-key .eq i {
+    animation: none;
+  }
+}
+
+/* Light theme: the modal scrim is a cool wash, not a black one. */
+:root[data-theme="light"] .modal-backdrop {
+  background: rgb(var(--ink-rgb) / 0.32);
+}
+
+/* ── Git panel (the branch key) ── */
+.git-tabs {
+  flex-wrap: wrap;
+  row-gap: var(--space-3);
+  border-bottom: 1px dashed var(--border);
+}
+.git-tabs .tab-n {
+  margin-left: var(--space-3);
+  color: var(--text-muted);
+  font-variant-numeric: tabular-nums;
+}
+.git-tabs [aria-selected="true"] .tab-n {
+  color: var(--text-secondary);
+}
+/* The CI indicator was drawn for the title bar, whose text set its size: its
+   link inherits its font. Here it would inherit the page's 16px, so it takes
+   the row's keys' type instead and sits level with Open on GitHub. Its leading
+   divider split title-bar segments; in this row it divides nothing. */
+.git-tabs .chat-head-ci {
+  align-items: center;
+  font-family: var(--sans);
+  font-size: 11.5px;
+  font-weight: 500;
+}
+.git-tabs .chat-head-ci > .chat-head-sep {
+  display: none;
+}
+/* Blocked ship key: reads as disabled, but stays focusable so a click explains why. */
+.git-ship[aria-disabled="true"] {
+  opacity: 0.45;
+}
+.git-ship[aria-disabled="true"]:hover {
+  background: var(--key);
+  color: var(--text-secondary);
+}
+/* The commit message field, with the "writing" line laid over it while empty. */
+.git-ship-msg {
+  position: relative;
+}
+.git-ship-writing {
+  position: absolute;
+  inset: 0;
+  padding: var(--space-5) var(--space-6);
+  font-size: var(--fs-base);
+  line-height: 1.45;
+  pointer-events: none;
+}
+/* Git's own output in the ship modal: verbatim, scrollable, on a quiet fill. */
+.git-ship-detail {
+  margin: var(--space-5) 0 0;
+  max-height: 180px;
+  overflow: auto;
+  padding: var(--space-5) var(--space-6);
+  border-radius: var(--radius-button);
+  background: var(--surface-1);
+  color: var(--text-secondary);
+  font-family: var(--mono);
+  font-size: var(--fs-sm);
+  line-height: 1.45;
+  white-space: pre-wrap;
+  overflow-wrap: anywhere;
+}
+.git-panel .git-list {
+  list-style: none;
+  margin: calc(-1 * var(--space-3)) calc(-1 * var(--space-4));
+  padding: 0;
+}
+.git-panel .git-row {
+  display: grid;
+  grid-template-columns: auto minmax(0, 1fr) auto;
+  align-items: baseline;
+  gap: var(--space-5);
+  width: 100%;
+  padding: var(--space-3) var(--space-4);
+  border: 0;
+  border-radius: var(--radius-sm);
+  background: transparent;
+  color: var(--text);
+  font: inherit;
+  font-size: var(--fs-sm);
+  line-height: 1.35;
+  text-align: left;
+}
+.git-link {
+  cursor: pointer;
+  transition: background-color var(--t-fast);
+}
+.git-link:hover {
+  background: rgb(var(--ink-rgb) / 0.05);
+}
+/* The status letter is a mark in the Studio's greys (its tooltip names it);
+   a deleted file's reads a step brighter. */
+.git-st,
+.git-num {
+  min-width: 2.2em;
+  color: var(--text-dim);
+  font-size: var(--fs-xs);
+  font-weight: 500;
+  font-variant-numeric: tabular-nums;
+}
+.git-st {
+  font-family: var(--ascii);
+}
+/* Loading rows keep the status column's width, so names line up with paths. */
+.git-body .skeleton-row {
+  grid-template-columns: calc(2.2 * var(--fs-xs)) minmax(0, 1fr) auto;
+}
+.git-st[data-st="D"] {
+  color: var(--text-secondary);
+}
+.git-dir {
+  color: var(--text-muted);
+}
+.git-delta {
+  display: inline-flex;
+  gap: var(--space-3);
+  font-size: var(--fs-xs);
+  font-variant-numeric: tabular-nums;
+}
+/* Line counts keep the diff's green and red, softened toward the ink so they
+   read as data, not alarms. */
+.git-add {
+  color: color-mix(in srgb, var(--success) 70%, var(--text-secondary));
+}
+.git-del {
+  color: color-mix(in srgb, var(--error) 70%, var(--text-secondary));
+}
+.git-bin,
+.git-meta {
+  color: var(--text-muted);
+  font-size: var(--fs-xs);
+}
+.git-more {
+  grid-template-columns: 1fr;
+  color: var(--text-secondary);
+  text-decoration: underline;
+  text-underline-offset: 2px;
+}
+/* Branch picker: the filter doubles as the new-branch name, so it sits above
+   the list in the list's own type size. */
+.branch-picker .branch-filter {
+  font-size: var(--fs-sm);
+  padding: var(--space-3) var(--space-5);
+  margin-bottom: var(--space-4);
+}
+.branch-picker .deck-note {
+  margin-bottom: var(--space-4);
+}
+.git-panel .branch-row {
+  grid-template-columns: minmax(0, 1fr) auto;
+}
+.git-panel .branch-row:disabled {
+  cursor: default;
+}
+.git-panel .branch-row:disabled:hover {
+  background: transparent;
+}
+.branch-placement {
+  border: 0;
+  margin: 0 0 var(--space-4);
+  padding: 0;
+  display: grid;
+  gap: var(--space-2);
+}
+.branch-placement legend {
+  padding: 0;
+  margin-bottom: var(--space-2);
+}
+.branch-placement .branch-setup {
+  margin: var(--space-2) 0 0;
+}
+.branch-placement code {
+  font-family: var(--mono);
+  font-size: var(--fs-xs);
+}
+.git-panel .branch-row:not(:disabled):active {
+  background: rgb(var(--ink-rgb) / 0.08);
+}
+.git-panel .branch-row:disabled:not([aria-current]) {
+  color: var(--text-muted);
+}
+.git-panel .branch-row[aria-current] .git-meta {
+  color: var(--text-secondary);
+}
+
+/* ── Scorecard ──
+   The Studio's character card: the level as a big number beside the rank
+   name, in the window's own ink, then the XP to the next level and a column
+   per stat, each with an ASCII bar toward its next milestone. */
+.scorecard {
+  display: flex;
+  flex-direction: column;
+  gap: var(--space-9);
+}
+.sc-hero {
+  display: grid;
+  grid-template-columns: auto minmax(0, 1fr);
+  grid-template-areas:
+    "level id"
+    "xp xp";
+  align-items: end;
+  column-gap: var(--space-8);
+  row-gap: var(--space-7);
+}
+.sc-level {
+  grid-area: level;
+  display: grid;
+  gap: var(--space-2);
+}
+.sc-level-k {
+  color: var(--text-secondary);
+  font-size: var(--fs-sm);
+}
+.sc-level-n {
+  color: var(--bright);
+  font-size: 44px;
+  font-weight: 600;
+  line-height: 1;
+  letter-spacing: -0.02em;
+  font-variant-numeric: tabular-nums;
+}
+.sc-id {
+  grid-area: id;
+  min-width: 0;
+}
+.sc-rank {
+  display: block;
+  margin: 0;
+  color: var(--text);
+  font-size: 26px;
+  font-weight: 600;
+  line-height: 1.15;
+  letter-spacing: -0.01em;
+  overflow: hidden;
+  text-overflow: ellipsis;
+  white-space: nowrap;
+}
+.sc-tier {
+  display: flex;
+  align-items: center;
+  gap: var(--space-3);
+  margin: var(--space-2) 0 0;
+  color: var(--text-secondary);
+  font-size: var(--fs-sm);
+}
+.sc-glyph {
+  color: var(--text-secondary);
+  line-height: 1;
+}
+.sc-xp {
+  grid-area: xp;
+  display: grid;
+  gap: var(--space-3);
+}
+.sc-xp-row {
+  display: flex;
+  align-items: baseline;
+  justify-content: space-between;
+  gap: var(--space-5);
+}
+.sc-xp-k {
+  color: var(--text-secondary);
+  font-size: var(--fs-sm);
+}
+.sc-xp-v {
+  color: var(--text);
+  font-size: var(--fs-sm);
+  font-variant-numeric: tabular-nums;
+}
+.sc-of {
+  color: var(--text-dim);
+}
+.sc-xp-note {
+  margin: 0;
+  color: var(--text-secondary);
+  font-size: var(--fs-sm);
+}
+.sc-next {
+  color: var(--text);
+  font-weight: 500;
+}
+
+/* Bars: a row of ░ with the done part printed over it in ▓ (the dust's
+   grain), cut to whole cells (1ch) so no cell is ever split. */
+.sc-bar {
+  position: relative;
+  display: block;
+  overflow: hidden;
+  color: var(--text-dim);
+  font-family: var(--ascii);
+  /* A whole 7px cell (Cascadia's advance is 1200/2048 em): fractional cells
+     leave seams between the blocks. */
+  font-size: calc(7px / 0.5859375);
+  line-height: 1;
+  white-space: nowrap;
+  user-select: none;
+}
+.sc-bar::after {
+  content: "░░░░░░░░░░░░░░░░░░░░░░░░░░░░░░░░░░░░░░░░░░░░░░░░░░░░░░░░░░░░░░░░░░░░░░░░░░░░░░░░░░░░░░░░░░░░░░░░░░░░░░░░░░░░░░░░░░░░░░░░░░░░░░░░░░░░░░░░░░░░░░░░░░░░░░░░░░░░░░░░";
+  display: block;
+  opacity: 0.6;
+}
+.sc-bar::before {
+  content: "▓▓▓▓▓▓▓▓▓▓▓▓▓▓▓▓▓▓▓▓▓▓▓▓▓▓▓▓▓▓▓▓▓▓▓▓▓▓▓▓▓▓▓▓▓▓▓▓▓▓▓▓▓▓▓▓▓▓▓▓▓▓▓▓▓▓▓▓▓▓▓▓▓▓▓▓▓▓▓▓▓▓▓▓▓▓▓▓▓▓▓▓▓▓▓▓▓▓▓▓▓▓▓▓▓▓▓▓▓▓▓▓▓▓▓▓▓▓▓▓▓▓▓▓▓▓▓▓▓▓▓▓▓▓▓▓▓▓▓▓▓▓▓▓▓▓▓▓▓▓▓▓▓▓▓▓▓▓▓▓";
+  position: absolute;
+  inset: 0 auto 0 0;
+  overflow: hidden;
+  color: var(--text);
+  width: calc(100% * var(--p, 0) / 100);
+  width: round(down, calc(100% * var(--p, 0) / 100), 1ch);
+  transition: width var(--t-out);
+}
+.sc-bar-xp::before {
+  color: var(--bright);
+}
+
+/* Stats: as many columns as fit at ~140px each (four in a normal deck, two
+   in a small window), under a hairline, no cards. */
+.sc-tiles {
+  list-style: none;
+  margin: 0;
+  padding: var(--space-8) 0 0;
+  display: grid;
+  grid-template-columns: repeat(auto-fit, minmax(140px, 1fr));
+  gap: var(--space-8);
+  border-top: 1px solid var(--hairline);
+}
+.sc-tile {
+  display: flex;
+  flex-direction: column;
+  gap: var(--space-3);
+  min-width: 0;
+}
+.sc-tile-k {
+  color: var(--text-secondary);
+  font-size: var(--fs-sm);
+}
+.sc-tile-v {
+  color: var(--bright);
+  font-size: 22px;
+  font-weight: 600;
+  line-height: 1.15;
+  letter-spacing: -0.01em;
+  font-variant-numeric: tabular-nums;
+  overflow: hidden;
+  text-overflow: ellipsis;
+  white-space: nowrap;
+}
+.sc-tile-goal {
+  display: flex;
+  justify-content: space-between;
+  gap: var(--space-3);
+  color: var(--text-secondary);
+  font-size: var(--fs-xs);
+  font-variant-numeric: tabular-nums;
+  white-space: nowrap;
+}
+.sc-tile-note {
+  color: var(--text-dim);
+  font-size: var(--fs-xs);
+}
+
+.sc-foot {
+  display: flex;
+  flex-wrap: wrap;
+  gap: var(--space-2) var(--space-8);
+  padding-top: var(--space-6);
+  border-top: 1px solid var(--hairline);
+  color: var(--text-secondary);
+  font-size: var(--fs-sm);
+}

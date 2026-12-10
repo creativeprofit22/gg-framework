@@ -22,7 +22,7 @@ describe("Appearance settings", () => {
   it("shows dark's two-stop selectors and switches, with plain names, and saves live", () => {
     render(<AppearanceSettings />);
     expect(screen.queryAllByRole("combobox")).toHaveLength(0);
-    expect(screen.getAllByRole("radiogroup")).toHaveLength(5);
+    expect(screen.getAllByRole("radiogroup")).toHaveLength(7);
     expect(screen.getAllByRole("switch")).toHaveLength(2);
     expect(screen.getByRole("region", { name: "Appearance and reading" }).textContent).toContain(
       "Changes apply right away in both themes.",
@@ -157,5 +157,112 @@ describe("Appearance settings", () => {
     view.unmount();
     expect(document.activeElement).toBe(opener);
     opener.remove();
+  });
+});
+
+describe("Motion regulator", () => {
+  function mockReduced(matches: boolean) {
+    vi.spyOn(window, "matchMedia").mockImplementation(
+      (query: string) =>
+        ({
+          matches: query === "(prefers-reduced-motion: reduce)" && matches,
+          media: query,
+          addEventListener: () => {},
+          removeEventListener: () => {},
+        }) as unknown as MediaQueryList,
+    );
+  }
+  beforeEach(() => {
+    if (typeof window.matchMedia !== "function") {
+      Object.defineProperty(window, "matchMedia", {
+        configurable: true,
+        writable: true,
+        value: () => ({ matches: false }),
+      });
+    }
+    vi.spyOn(document, "hasFocus").mockReturnValue(true);
+  });
+  afterEach(() => {
+    vi.useRealTimers();
+  });
+  const preview = () => document.querySelector<HTMLElement>(".motion-regulator-preview")!;
+  const panel = () => document.querySelector<HTMLElement>(".motion-regulator-panel")!;
+
+  it("saves amount and speed live, turns the knob and replays the preview on every change", () => {
+    mockReduced(false);
+    vi.useFakeTimers();
+    render(<AppearanceSettings />);
+    expect(preview().getAttribute("aria-hidden")).toBe("true");
+    expect(preview().dataset.at).toBe("0");
+    act(() => vi.advanceTimersByTime(480 * 6));
+    expect(preview().dataset.at).toBe("5");
+    expect(preview().querySelectorAll(".motion-regulator-line")).toHaveLength(3);
+    expect(panel().dataset.replay).toBe("0");
+
+    const amount = screen.getByRole("radiogroup", { name: "Motion" });
+    fireEvent.click(within(amount).getByRole("radio", { name: "Gentle" }));
+    expect(JSON.parse(localStorage.getItem(APPEARANCE_STORAGE_KEY)!).motion).toBe("gentle");
+    expect(document.documentElement.dataset.appearanceMotion).toBe("gentle");
+    expect(panel().dataset.replay).toBe("1");
+    expect(preview().dataset.at).toBe("0");
+    expect(preview().querySelector(".motion-regulator-knob")!.getAttribute("data-amount")).toBe(
+      "gentle",
+    );
+
+    const speed = screen.getByRole("radiogroup", { name: "Motion speed" });
+    const normal = within(speed).getByRole("radio", { name: "Normal" });
+    normal.focus();
+    fireEvent.keyDown(normal, { key: "ArrowLeft" });
+    expect(appearance.getSnapshot().preferences.speed).toBe("slow");
+    expect(document.documentElement.dataset.appearanceSpeed).toBe("slow");
+    expect(panel().dataset.replay).toBe("2");
+    // Slow steps 1.6 times apart: one normal step in, the hand hasn't moved yet.
+    act(() => vi.advanceTimersByTime(480));
+    expect(preview().dataset.at).toBe("0");
+    act(() => vi.advanceTimersByTime(480 * 0.6));
+    expect(preview().dataset.at).toBe("1");
+  });
+
+  it("clears its timers when Settings closes", () => {
+    mockReduced(false);
+    vi.useFakeTimers();
+    const view = render(<AppearanceSettings />);
+    expect(vi.getTimerCount()).toBeGreaterThan(0);
+    view.unmount();
+    expect(vi.getTimerCount()).toBe(0);
+  });
+
+  it("shows the still final state at Still, with no timers", () => {
+    mockReduced(false);
+    vi.useFakeTimers();
+    act(() => appearance.update({ motion: "still" }));
+    render(<AppearanceSettings />);
+    expect(preview().dataset.at).toBe("5");
+    expect(vi.getTimerCount()).toBe(0);
+    expect(panel().textContent).toContain("Still: the dial jumps");
+  });
+
+  it("lets system reduced motion win: still preview, the reason, controls still usable", () => {
+    mockReduced(true);
+    vi.useFakeTimers();
+    render(<AppearanceSettings />);
+    expect(preview().dataset.at).toBe("5");
+    expect(vi.getTimerCount()).toBe(0);
+    expect(panel().textContent).toContain(
+      "Your system asks for reduced motion, so the app stays still.",
+    );
+    const amount = screen.getByRole("radiogroup", { name: "Motion" });
+    fireEvent.click(within(amount).getByRole("radio", { name: "Gentle" }));
+    expect(appearance.getSnapshot().preferences.motion).toBe("gentle");
+    expect(panel().dataset.replay).toBe("1");
+    expect(preview().dataset.at).toBe("5");
+    expect(vi.getTimerCount()).toBe(0);
+  });
+
+  it("is not in the light theme", () => {
+    act(() => appearance.update({ theme: "light" }));
+    render(<AppearanceSettings />);
+    expect(document.querySelector(".motion-regulator-panel")).toBeNull();
+    expect(screen.queryByText("Motion speed")).toBeNull();
   });
 });

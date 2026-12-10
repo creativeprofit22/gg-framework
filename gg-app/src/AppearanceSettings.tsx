@@ -1,5 +1,6 @@
 import { useId, useSyncExternalStore } from "react";
 import { appearance, type Appearance } from "./appearance";
+import { MotionRegulator } from "./MotionRegulator";
 import { Choice, Pill, SetActions, SetRow, SetSection, Switch } from "./settings-ui";
 
 type Field = keyof Appearance;
@@ -115,6 +116,7 @@ export function AppearanceSettings(): React.ReactElement {
             )}
           </SetRow>
         ))}
+        <MotionRegulator motion={preferences.motion} speed={preferences.speed} />
         {warning}
         <SetActions>
           <Pill onClick={appearance.reset}>Reset appearance defaults</Pill>

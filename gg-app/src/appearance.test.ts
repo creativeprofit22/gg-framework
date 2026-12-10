@@ -69,6 +69,30 @@ describe("appearance preferences", () => {
       streaming: "crisp",
     });
   });
+  it("parses, saves, rejects and resets the motion regulator's amount and speed", () => {
+    expect(DEFAULT_APPEARANCE).toMatchObject({ motion: "full", speed: "normal" });
+    expect(parseAppearance(JSON.stringify({ motion: "gentle", speed: "slow" }))).toEqual({
+      ...DEFAULT_APPEARANCE,
+      motion: "gentle",
+      speed: "slow",
+    });
+    expect(parseAppearance(JSON.stringify({ motion: "wild", speed: 2 }))).toEqual(
+      DEFAULT_APPEARANCE,
+    );
+    const a = owner();
+    a.update({ motion: "still", speed: "fast" });
+    expect(a.root.dataset.appearanceMotion).toBe("still");
+    expect(a.root.dataset.appearanceSpeed).toBe("fast");
+    expect(JSON.parse(localStorage.getItem(key)!)).toMatchObject({
+      motion: "still",
+      speed: "fast",
+    });
+    a.update({ motion: "bouncy" as never });
+    expect(a.getSnapshot().preferences.motion).toBe("still");
+    a.reset();
+    expect(a.root.dataset.appearanceMotion).toBe("full");
+    expect(a.root.dataset.appearanceSpeed).toBe("normal");
+  });
   it("saves, reloads and resets only its dedicated preference record", () => {
     localStorage.setItem("gg-app:zoom", "1.5");
     const a = owner();

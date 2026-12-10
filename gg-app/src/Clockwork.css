@@ -1397,6 +1397,41 @@
   }
 }
 
+/* ── Motion regulator tokens (CLOCK-11) ──
+   Settings › Appearance's Motion and Motion speed set data-appearance-motion
+   and data-appearance-speed on the root; these turn them into one speed
+   factor, one curve and one travel factor. The escapement's tick and the
+   ticker's print are computed from them, app-wide. Slow stays under the
+   520ms "frequent" ceiling (220ms x 1.6 = 352ms). Reduced motion and the
+   window's Still/Off levels still win: their overrides come after. */
+:root[data-theme="dark"] {
+  --regulator-speed: 1;
+  --regulator-ease: var(--ease-spring);
+  --regulator-travel: 1;
+  --ticker-print-duration: calc(var(--dur-row) * var(--regulator-speed));
+  --ticker-print-ease: var(--regulator-ease);
+  --ticker-print-distance: calc(8px * var(--regulator-travel));
+}
+:root[data-theme="dark"][data-appearance-speed="slow"] {
+  --regulator-speed: 1.6;
+}
+:root[data-theme="dark"][data-appearance-speed="fast"] {
+  --regulator-speed: 0.6;
+}
+:root[data-theme="dark"][data-appearance-motion="gentle"] {
+  --regulator-ease: var(--ease-out);
+  --regulator-travel: 0.5;
+}
+:root[data-theme="dark"][data-appearance-motion="still"] {
+  --regulator-speed: 0;
+  --regulator-travel: 0;
+}
+:root[data-theme="dark"] .escapement {
+  --escapement-tick-duration: calc(var(--dur-row) * var(--regulator-speed));
+  --escapement-tick-ease: var(--regulator-ease);
+  --escapement-angle: 235deg;
+}
+
 /* ── Agent status: the escapement (CLOCK-8) ──
    The status row's ring and state word give way to the pack's escapement
    (redesign-map line 2): the handless face (.clk-escapement-face), its baked
@@ -1405,8 +1440,8 @@
    stage word as live text. The Plan bar goes too; the Fixes badge stays.
    Stops sit on the face's own marks, 9, 10, 12, 2 and 3 o'clock (the angles
    the pack measured; rotate = clock angle less 90deg); idle and error rest on
-   11 o'clock as sheet 08 draws it. CLOCK-11 tunes the tick through
-   --escapement-tick-duration and --escapement-tick-ease. */
+   11 o'clock as sheet 08 draws it. The tick's --escapement-tick-duration and
+   --escapement-tick-ease come from the motion regulator tokens above. */
 :root[data-theme="dark"] .statusrow-left:has(> .escapement) > .g,
 :root[data-theme="dark"]
   .statusrow-left:has(> .escapement)
@@ -1417,9 +1452,6 @@
 }
 :root[data-theme="dark"] .statusrow-left > .escapement {
   --escapement-size: 44px;
-  --escapement-tick-duration: var(--dur-row);
-  --escapement-tick-ease: var(--ease-spring);
-  --escapement-angle: 235deg;
   display: inline-flex;
   align-items: center;
   gap: var(--space-3);
@@ -1666,8 +1698,102 @@
   }
 }
 
+/* ── Motion regulator panel (CLOCK-11) ──
+   Appearance's regulator: the pack's knob (clk-regulator, 44 x 66 as
+   manual.png draws it) on the pack's brass plate, as the reference sets it,
+   turned by `rotate` to the chosen amount, the
+   escapement and a strip of ticker tape (clk-ticker-tape) with three tool
+   lines behind their baked kind stamps. Layout and live ink only; the parts
+   paint themselves. The knob turns at the regulator's own speed. */
+:root[data-theme="dark"] .motion-regulator-preview {
+  display: flex;
+  flex-wrap: wrap;
+  align-items: center;
+  gap: var(--space-6);
+  margin: var(--space-4) 0 0;
+  padding: 0;
+}
+:root[data-theme="dark"] .motion-regulator {
+  display: grid;
+  flex: none;
+  place-items: center;
+  inline-size: 44px;
+  block-size: 66px;
+  margin-inline: var(--space-4);
+  border-radius: 4px;
+}
+:root[data-theme="dark"] .motion-regulator-knob {
+  --regulator-knob-angle: 50deg;
+  display: block;
+  inline-size: 44px;
+  block-size: 66px;
+  rotate: var(--regulator-knob-angle);
+  transition: rotate calc(var(--dur-row) * var(--regulator-speed)) var(--regulator-ease);
+}
+:root[data-theme="dark"] .motion-regulator-knob[data-amount="gentle"] {
+  --regulator-knob-angle: 0deg;
+}
+:root[data-theme="dark"] .motion-regulator-knob[data-amount="still"] {
+  --regulator-knob-angle: -50deg;
+}
+:root[data-theme="dark"] .motion-regulator-preview > .escapement {
+  --escapement-size: 44px;
+  display: inline-flex;
+  flex: 1 0 auto;
+  align-items: center;
+  gap: var(--space-3);
+  min-inline-size: 0;
+  color: var(--text);
+  font-weight: 600;
+  white-space: nowrap;
+}
+/* Room for all three lines from the start, so printing never moves the page. */
+:root[data-theme="dark"] .motion-regulator-tape {
+  flex: none;
+  block-size: 185px;
+}
+:root[data-theme="dark"] .motion-regulator-line {
+  display: flex;
+  align-items: center;
+  gap: 4px;
+  margin: 0;
+  block-size: 24px;
+  font-family: var(--mono);
+  font-size: var(--fs-sm);
+  line-height: 24px;
+  animation: cw-ticker-print var(--ticker-print-duration) var(--ticker-print-ease) both;
+}
+:root[data-theme="dark"] .motion-regulator-line > span {
+  flex: none;
+}
+:root[data-theme="dark"] .motion-regulator-caption {
+  margin-top: var(--space-3);
+}
+@keyframes cw-ticker-print {
+  from {
+    translate: 0 var(--ticker-print-distance);
+  }
+}
+
 @media (forced-colors: active) {
   :root[data-theme="dark"] .settings-manual .cs-sec {
     border-bottom-color: CanvasText;
   }
+}
+
+/* Reduced motion and the window's Still/Off levels win over the regulator:
+   the knob jumps and tape lines appear in place. */
+@media (prefers-reduced-motion: reduce) {
+  :root[data-theme="dark"] .motion-regulator-knob {
+    transition: none;
+  }
+  :root[data-theme="dark"] .motion-regulator-line {
+    animation: none;
+  }
+}
+:root[data-theme="dark"]:is([data-motion="still"], [data-motion="off"]) .motion-regulator-knob {
+  transition: none;
+}
+:root[data-theme="dark"]:is([data-motion="still"], [data-motion="off"]) .motion-regulator-line {
+  animation: none;
 }

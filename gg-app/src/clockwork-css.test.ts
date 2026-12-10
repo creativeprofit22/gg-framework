@@ -59,6 +59,48 @@ describe("Clockwork.css", () => {
     expect(rule?.[1]).toMatch(/padding-top:\s*var\(--space-10\)/);
   });
 
+  it("drives the escapement and ticker from the motion regulator, and lets stillness win last", () => {
+    const top = blocks(css);
+    const at = (selector: string): number =>
+      top.findIndex(
+        ([prelude, rules]) =>
+          prelude.replace(/\s+/g, " ") === selector &&
+          (selector !== DARK || rules.includes("--regulator-speed")),
+      );
+    const body = (selector: string): string => top[at(selector)]?.[1] ?? "";
+    expect(body(DARK)).toMatch(/--regulator-speed: 1;/);
+    expect(body(DARK)).toMatch(/--regulator-ease: var\(--ease-spring\);/);
+    expect(body(DARK)).toMatch(
+      /--ticker-print-duration: calc\(var\(--dur-row\) \* var\(--regulator-speed\)\);/,
+    );
+    expect(body(DARK)).toMatch(/--ticker-print-ease: var\(--regulator-ease\);/);
+    expect(body(`${DARK}[data-appearance-speed="slow"]`)).toMatch(/--regulator-speed: 1\.6;/);
+    expect(body(`${DARK}[data-appearance-speed="fast"]`)).toMatch(/--regulator-speed: 0\.6;/);
+    expect(body(`${DARK}[data-appearance-motion="gentle"]`)).toMatch(
+      /--regulator-ease: var\(--ease-out\);/,
+    );
+    expect(body(`${DARK}[data-appearance-motion="still"]`)).toMatch(/--regulator-speed: 0;/);
+    const escapement = body(`${DARK} .escapement`);
+    expect(escapement).toMatch(
+      /--escapement-tick-duration: calc\(var\(--dur-row\) \* var\(--regulator-speed\)\);/,
+    );
+    expect(escapement).toMatch(/--escapement-tick-ease: var\(--regulator-ease\);/);
+    // Nothing later pins the tick back to a fixed duration.
+    expect(css.match(/--escapement-tick-duration:/g)).toHaveLength(1);
+    const tokens = at(DARK);
+    const reduced = top
+      .map(([prelude, rules], index) => ({ prelude, rules, index }))
+      .filter(({ prelude }) => prelude === "@media (prefers-reduced-motion: reduce)");
+    for (const part of [".escapement-hand", ".motion-regulator", ".motion-regulator-line"]) {
+      const media = reduced.find(({ rules }) => rules.includes(part));
+      expect(media?.index, part).toBeGreaterThan(tokens);
+      const focus = top.findIndex(
+        ([prelude]) => prelude.includes('[data-motion="off"]') && prelude.includes(part),
+      );
+      expect(focus, part).toBeGreaterThan(tokens);
+    }
+  });
+
   it("never reaches the light theme", () => {
     expect(css).not.toMatch(/data-theme="light"|data-appearance-theme/);
   });

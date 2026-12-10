@@ -9,6 +9,9 @@ const choices = {
   cap: ["off", "on"],
   markers: ["off", "on"],
   streaming: ["current", "crisp"],
+  // Motion regulator (dark): how much the clockwork moves, and how fast.
+  motion: ["full", "gentle", "still"],
+  speed: ["normal", "slow", "fast"],
 } as const;
 export type Appearance = { [K in keyof typeof choices]: (typeof choices)[K][number] };
 export const DEFAULT_APPEARANCE: Readonly<Appearance> = Object.freeze({
@@ -19,6 +22,8 @@ export const DEFAULT_APPEARANCE: Readonly<Appearance> = Object.freeze({
   cap: "off",
   markers: "off",
   streaming: "current",
+  motion: "full",
+  speed: "normal",
 });
 const fields = Object.keys(choices) as (keyof Appearance)[];
 export interface AppearanceSnapshot {

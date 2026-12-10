@@ -360,6 +360,62 @@
       "source": "ticker-tape"
     },
     {
+      "id": "ticker-stamp-read",
+      "note": "Sheet 08: the ticker tape's first eye (read) kind stamp, dark ink on the cream paper, with 3 px of paper round the ink. CLOCKBAKE-18 (2026-12-10): baked as ticker-kind-read from part sheet 17 (sheet 08's marks redrawn about 11x); clk-ticker-kind-read is not used in gg-app yet (CLOCK-9 adopts it). Owner, 2026-12-10: \"accept\" (sheet 17 attempt 1 and this region box), after \"create the 4x\". Small region: read its change as a direction. Scratch world-fidelity before locking: \u0394E 0.009, \u0394L +0.002, SSIM 0.70.",
+      "reference": {
+        "x": 1771,
+        "y": 233,
+        "width": 39,
+        "height": 27
+      },
+      "target": {
+        "selector": ".clk-ticker-kind-read"
+      },
+      "source": "ticker-kind-read"
+    },
+    {
+      "id": "ticker-stamp-edit",
+      "note": "Sheet 08: the ticker tape's first pen nib (edit) kind stamp, dark ink on the cream paper, with 3 px of paper round the ink. CLOCKBAKE-18 (2026-12-10): baked as ticker-kind-edit from part sheet 17 (sheet 08's marks redrawn about 11x); clk-ticker-kind-edit is not used in gg-app yet (CLOCK-9 adopts it). Owner, 2026-12-10: \"accept\" (sheet 17 attempt 1 and this region box), after \"create the 4x\". Small region: read its change as a direction. Scratch world-fidelity before locking: \u0394E 0.013, \u0394L +0.010, SSIM 0.79.",
+      "reference": {
+        "x": 1776,
+        "y": 278,
+        "width": 33,
+        "height": 36
+      },
+      "target": {
+        "selector": ".clk-ticker-kind-edit"
+      },
+      "source": "ticker-kind-edit"
+    },
+    {
+      "id": "ticker-stamp-run",
+      "note": "Sheet 08: the ticker tape's first play triangle (run) kind stamp, dark ink on the cream paper, with 3 px of paper round the ink. CLOCKBAKE-18 (2026-12-10): baked as ticker-kind-run from part sheet 17 (sheet 08's marks redrawn about 11x); clk-ticker-kind-run is not used in gg-app yet (CLOCK-9 adopts it). Owner, 2026-12-10: \"accept\" (sheet 17 attempt 1 and this region box), after \"create the 4x\". Small region: read its change as a direction. Scratch world-fidelity before locking: \u0394E 0.043, \u0394L +0.042, SSIM 0.67.",
+      "reference": {
+        "x": 1776,
+        "y": 332,
+        "width": 30,
+        "height": 32
+      },
+      "target": {
+        "selector": ".clk-ticker-kind-run"
+      },
+      "source": "ticker-kind-run"
+    },
+    {
+      "id": "ticker-stamp-search",
+      "note": "Sheet 08: the ticker tape's first magnifier (search) kind stamp, dark ink on the cream paper, with 3 px of paper round the ink. CLOCKBAKE-18 (2026-12-10): baked as ticker-kind-search from part sheet 17 (sheet 08's marks redrawn about 11x); clk-ticker-kind-search is not used in gg-app yet (CLOCK-9 adopts it). Owner, 2026-12-10: \"accept\" (sheet 17 attempt 1 and this region box), after \"create the 4x\". Small region: read its change as a direction. Scratch world-fidelity before locking: \u0394E 0.026, \u0394L +0.024, SSIM 0.94.",
+      "reference": {
+        "x": 1774,
+        "y": 381,
+        "width": 34,
+        "height": 34
+      },
+      "target": {
+        "selector": ".clk-ticker-kind-search"
+      },
+      "source": "ticker-kind-search"
+    },
+    {
       "id": "escapement",
       "note": "Sheet 08: brass bezel of the escapement dial, left side. Planned: the clk-escapement pack face is not used in gg-app yet (status lives in .statusrow). Small region: read its change as a direction. WORLDGATE-4 (2026-12-04): reference widened to the whole component (was 559,900,9,30). CLOCK-8 (2026-12-06): target moved to the handless face from CLOCKBAKE-16 (clk-escapement-face, source escapement-face), which passed world-fidelity on this box (SSIM 0.319); owner, 2026-12-06: \"fucking change it yourself lmao\".",
       "reference": {

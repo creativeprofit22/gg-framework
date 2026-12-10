@@ -1,3 +1,4 @@
+import { createContext, useContext, useRef, useSyncExternalStore } from "react";
 import type {
   ButtonHTMLAttributes,
   InputHTMLAttributes,
@@ -12,6 +13,7 @@ async function openUrl(href: string): Promise<void> {
   await (await import("./agent")).openUrl(href);
 }
 import { PixelCheck } from "./PixelCheck";
+import { appearance } from "./appearance";
 
 /*
  * The parts every Settings page is built from, as in the Studio mockup's
@@ -20,14 +22,33 @@ import { PixelCheck } from "./PixelCheck";
  * fields the only inputs, switches the only on/off.
  */
 
+/**
+ * Inside Settings (page and dialog), in the dark theme, switches and choices
+ * wear the clockwork pack's baked faces; light and other dialogs keep Studio's look.
+ */
+const SettingsManual = createContext(false);
+
+export function SettingsManualProvider({
+  children,
+}: {
+  readonly children: ReactNode;
+}): React.ReactElement {
+  const dark =
+    useSyncExternalStore(appearance.subscribe, appearance.getSnapshot).preferences.theme === "dark";
+  return <SettingsManual.Provider value={dark}>{children}</SettingsManual.Provider>;
+}
+
 export function SetSection({
   title,
   count,
+  lede,
   children,
 }: {
   readonly title: string;
   /** Quiet text after the title, e.g. "2 of 3". */
   readonly count?: string;
+  /** One plain sentence on what the group is for, under its heading. */
+  readonly lede?: string;
   readonly children: ReactNode;
 }): React.ReactElement {
   return (
@@ -36,6 +57,7 @@ export function SetSection({
         {title}
         {count && <small>{count}</small>}
       </h3>
+      {lede && <p className="cs-lede">{lede}</p>}
       {children}
     </section>
   );
@@ -185,10 +207,11 @@ export function Switch({
   readonly disabled?: boolean;
   readonly onChange: (next: boolean) => void;
 }): React.ReactElement {
+  const manual = useContext(SettingsManual);
   return (
     <button
       type="button"
-      className="toggle"
+      className={manual ? "toggle clk-switch" : "toggle"}
       role="switch"
       aria-checked={checked}
       aria-label={label}
@@ -210,18 +233,37 @@ export function Choice<T extends string>({
   readonly options: readonly (readonly [T, string])[];
   readonly onChange: (next: T) => void;
 }): React.ReactElement {
+  const manual = useContext(SettingsManual);
+  const group = useRef<HTMLDivElement>(null);
+  const held = options.some(([id]) => id === value);
+  // A radio group is one tab stop; the arrow keys move the choice (WAI-ARIA radio group).
+  function step(from: number, by: number): void {
+    const next = options[(from + by + options.length) % options.length];
+    if (!next) return;
+    onChange(next[0]);
+    group.current
+      ?.querySelectorAll<HTMLButtonElement>('[role="radio"]')
+      [options.indexOf(next)]?.focus();
+  }
   return (
-    <div className="cs-choice" role="radiogroup" aria-label={label}>
-      {options.map(([id, name]) => (
+    <div className="cs-choice" role="radiogroup" aria-label={label} ref={group}>
+      {options.map(([id, name], at) => (
         <button
           key={id}
           type="button"
           role="radio"
-          className="cs-pill"
+          className={manual ? "clk-theme-selector-stop" : "cs-pill"}
           // A plain fill says which is chosen; dust on both read as noise.
           data-dust="off"
           aria-checked={id === value}
+          tabIndex={id === value || (!held && at === 0) ? 0 : -1}
           onClick={() => onChange(id)}
+          onKeyDown={(e) => {
+            if (e.key === "ArrowRight" || e.key === "ArrowDown") step(at, 1);
+            else if (e.key === "ArrowLeft" || e.key === "ArrowUp") step(at, -1);
+            else return;
+            e.preventDefault();
+          }}
         >
           {name}
         </button>

@@ -240,6 +240,35 @@ describe("SettingsModal", () => {
     expect(document.querySelector(".badge")).toBeNull();
   });
 
+  it("gives each group one plain sentence and writes the dialog on the manual's paper", async () => {
+    mocks.getPermissionsStatus.mockResolvedValue({ applicable: true, granted: true });
+    renderModal();
+    await folderInput();
+    await screen.findByRole("region", { name: "Permissions" });
+    const ledes = [...document.querySelectorAll(".cs-sec")].map((sec) => [
+      sec.querySelector(":scope > h3")?.textContent,
+      sec.querySelector(":scope > .cs-lede")?.textContent,
+    ]);
+    expect(ledes).toEqual([
+      ["Permissions", "What the app may reach on this Mac."],
+      ["Effects", "Sounds, alerts and the home screen's animation."],
+      ["Power", "Keeps long tasks running while you're away."],
+      ["Files", "Where your new projects go."],
+    ]);
+    const page = document.querySelector(".modal > .settings-dialog-page");
+    expect([...(page?.classList ?? [])]).toEqual([
+      "settings-manual",
+      "settings-dialog-page",
+      "clk-paper",
+    ]);
+    // Dark is the default theme: the baked switch and the cancel key.
+    expect(screen.getByRole("switch", { name: "Sound" }).className).toBe("toggle clk-switch");
+    const close = screen
+      .getAllByRole("button", { name: "Close" })
+      .find((b) => b.closest(".cs-form-actions"));
+    expect(close?.className).toBe("cs-pill clk-cancel-key");
+  });
+
   it("asks for Full Disk Access with a button until it's granted", async () => {
     mocks.getPermissionsStatus.mockResolvedValue({ applicable: true, granted: false });
     renderModal();

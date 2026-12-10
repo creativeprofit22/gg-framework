@@ -2246,9 +2246,12 @@ button.ilink {
   padding: 0;
   border: 0;
   border-radius: var(--radius-pill);
-  background: var(--wash-strong);
   cursor: pointer;
   transition: background-color var(--t-fast);
+}
+/* Local Fork: the Settings manual's baked switch (clk-switch) is painted by the pack alone. */
+.toggle:not(.clk-switch) {
+  background: var(--wash-strong);
 }
 .toggle::after {
   content: "";
@@ -2263,7 +2266,7 @@ button.ilink {
     transform var(--t-fast),
     background-color var(--t-fast);
 }
-.toggle[aria-checked="true"] {
+.toggle[aria-checked="true"]:not(.clk-switch) {
   background: rgb(var(--ink-rgb) / 0.32);
 }
 .toggle[aria-checked="true"]::after {

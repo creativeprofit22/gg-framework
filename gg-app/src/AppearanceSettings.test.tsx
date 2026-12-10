@@ -1,9 +1,10 @@
 // @vitest-environment jsdom
 import { afterEach, beforeEach, describe, expect, it, vi } from "vitest";
-import { act, cleanup, fireEvent, render, screen } from "@testing-library/react";
+import { act, cleanup, fireEvent, render, screen, within } from "@testing-library/react";
 import { AppearanceSettings } from "./AppearanceSettings";
 import { appearance, APPEARANCE_STORAGE_KEY, DEFAULT_APPEARANCE } from "./appearance";
 import { Modal } from "./Modal";
+import { SettingsManualProvider } from "./settings-ui";
 
 let stop: () => void;
 beforeEach(() => {
@@ -18,11 +19,75 @@ afterEach(() => {
 });
 
 describe("Appearance settings", () => {
-  it("labels all seven independent controls and saves live", () => {
+  it("shows dark's two-stop selectors and switches, with plain names, and saves live", () => {
+    render(<AppearanceSettings />);
+    expect(screen.queryAllByRole("combobox")).toHaveLength(0);
+    expect(screen.getAllByRole("radiogroup")).toHaveLength(5);
+    expect(screen.getAllByRole("switch")).toHaveLength(2);
+    expect(screen.getByRole("region", { name: "Appearance and reading" }).textContent).toContain(
+      "Changes apply right away in both themes.",
+    );
+    expect(document.body.textContent).not.toMatch(/Current/);
+    const stops = [
+      ["Prose size", "16 px", "size", "16"],
+      ["Letter spacing", "Normal", "tracking", "normal"],
+      ["Paragraph spacing", "Roomy", "paragraphs", "roomy"],
+      ["Streamed words", "Instant", "streaming", "crisp"],
+    ] as const;
+    for (const [group, stop, field, value] of stops) {
+      const radios = screen.getByRole("radiogroup", { name: group });
+      fireEvent.click(within(radios).getByRole("radio", { name: stop }));
+      expect(JSON.parse(localStorage.getItem(APPEARANCE_STORAGE_KEY)!)[field]).toBe(value);
+      expect(within(radios).getByRole("radio", { name: stop }).getAttribute("aria-checked")).toBe(
+        "true",
+      );
+    }
+    for (const [label, field] of [
+      ["Wide-pane reading width", "cap"],
+      ["Identity markers", "markers"],
+    ] as const) {
+      fireEvent.click(screen.getByRole("switch", { name: label }));
+      expect(JSON.parse(localStorage.getItem(APPEARANCE_STORAGE_KEY)!)[field]).toBe("on");
+      fireEvent.click(screen.getByRole("switch", { name: label }));
+      expect(JSON.parse(localStorage.getItem(APPEARANCE_STORAGE_KEY)!)[field]).toBe("off");
+    }
+  });
+  it("moves a selector with the arrow keys as one tab stop", () => {
+    render(<AppearanceSettings />);
+    const size = screen.getByRole("radiogroup", { name: "Letter spacing" });
+    const [snug, normal] = within(size).getAllByRole("radio");
+    expect([snug!.tabIndex, normal!.tabIndex]).toEqual([0, -1]);
+    snug!.focus();
+    fireEvent.keyDown(snug!, { key: "ArrowRight" });
+    expect(appearance.getSnapshot().preferences.tracking).toBe("normal");
+    expect(document.activeElement).toBe(normal);
+    expect([snug!.tabIndex, normal!.tabIndex]).toEqual([-1, 0]);
+    fireEvent.keyDown(normal!, { key: "ArrowLeft" });
+    expect(appearance.getSnapshot().preferences.tracking).toBe("current");
+  });
+  it("wears the pack's baked parts only inside Settings in the dark theme", () => {
+    const view = render(
+      <SettingsManualProvider>
+        <AppearanceSettings />
+      </SettingsManualProvider>,
+    );
+    for (const radio of screen.getAllByRole("radio")) {
+      expect(radio.className).toBe("clk-theme-selector-stop");
+    }
+    for (const toggle of screen.getAllByRole("switch")) {
+      expect(toggle.className).toBe("toggle clk-switch");
+    }
+    view.unmount();
+    render(<AppearanceSettings />);
+    expect(screen.getAllByRole("radio")[0]!.className).toBe("cs-pill");
+    expect(screen.getAllByRole("switch")[0]!.className).toBe("toggle");
+  });
+  it("labels all seven independent controls in light and saves live", () => {
+    act(() => appearance.update({ theme: "light" }));
     render(<AppearanceSettings />);
     expect(screen.getAllByRole("combobox")).toHaveLength(7);
+    expect(document.body.textContent).not.toMatch(/Current/);
     const values = [
-      ["Theme", "light", "theme"],
       ["Prose size", "16", "size"],
       ["Letter spacing", "normal", "tracking"],
       ["Paragraph spacing", "roomy", "paragraphs"],
@@ -38,7 +103,10 @@ describe("Appearance settings", () => {
     }
     expect(document.documentElement.dataset.appearanceTheme).toBe("light");
     fireEvent.change(screen.getByLabelText("Theme"), { target: { value: "dark" } });
-    expect((screen.getByLabelText("Prose size") as HTMLSelectElement).value).toBe("16");
+    const size = screen.getByRole("radiogroup", { name: "Prose size" });
+    expect(within(size).getByRole("radio", { name: "16 px" }).getAttribute("aria-checked")).toBe(
+      "true",
+    );
   });
   it("updates after a storage event and resets only appearance", () => {
     localStorage.setItem("unrelated", "keep");
@@ -62,7 +130,7 @@ describe("Appearance settings", () => {
     vi.spyOn(Storage.prototype, "setItem").mockImplementation(() => {
       throw new Error("quota");
     });
-    fireEvent.change(screen.getByLabelText("Theme"), { target: { value: "light" } });
+    fireEvent.click(screen.getByRole("radio", { name: "Light" }));
     expect(screen.getByRole("status").textContent).toContain("could not be saved");
     expect((screen.getByLabelText("Theme") as HTMLSelectElement).value).toBe("light");
   });

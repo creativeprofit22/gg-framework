@@ -55,7 +55,7 @@ export function EffectsSection(): React.ReactElement {
   const [notifications, setNotifications] = useState(isNotificationsEnabled);
   const homeAnimation = useHomeBackgroundEnabled();
   return (
-    <SetSection title="Effects">
+    <SetSection title="Effects" lede="Sounds, alerts and the home screen's animation.">
       <SetRow name="Sound" desc="Chimes when a session finishes or needs you">
         <Switch
           label="Sound"
@@ -91,7 +91,7 @@ export function EffectsSection(): React.ReactElement {
 export function PowerSection(): React.ReactElement {
   const keepAwake = useKeepAwake();
   return (
-    <SetSection title="Power">
+    <SetSection title="Power" lede="Keeps long tasks running while you're away.">
       <SetRow
         name="Keep awake"
         desc="Stop your computer sleeping mid-task. The screen can still turn off"

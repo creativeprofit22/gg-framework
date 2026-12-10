@@ -1486,3 +1486,188 @@
   .escapement-hand {
   transition: none;
 }
+
+/* ── Settings manual (CLOCK-10) ──
+   Settings, page and dialog, reads as sheet 07's workshop manual: each page is
+   written on the pack's ledger paper (clk-paper) in dark ink, groups are ruled
+   off with a double rule under a heading and one plain sentence, and the
+   controls are the pack's baked slide switch (clk-switch) and selector stops
+   (clk-theme-selector-stop), the dialog's Close the cancel key. This section
+   lays them out and sets ink only: it paints nothing over or instead of a part. */
+:root[data-theme="dark"] .settings-manual {
+  --text: var(--cw-ink);
+  --text-secondary: var(--cw-ink-2);
+  --text-muted: var(--cw-ink-2);
+  --text-dim: var(--cw-ink-2);
+  --bright: var(--cw-ink);
+  --on-bright: #f3e8cf;
+  --ink-rgb: var(--cw-ink-rgb);
+  --border: rgb(42 25 18 / 0.16);
+  --border-strong: rgb(42 25 18 / 0.45);
+  --hairline: rgb(42 25 18 / 0.16);
+  --wash: rgb(42 25 18 / 0.05);
+  --wash-strong: rgb(42 25 18 / 0.09);
+  --surface-1: transparent;
+  --primary: #7a4a1a;
+  --primary-hi: #5e3812;
+  --primary-fill: #7a4a1a;
+  --on-primary: #f3e8cf;
+  --on-primary-fill: #f3e8cf;
+  --error: #8f2a1c;
+  --warning: #7a4a1a;
+  color-scheme: light;
+  color: var(--text);
+  container: settings-manual / inline-size;
+}
+/* The page's paper starts at the title's edge; text sits clear of the sheet's sides. */
+:root[data-theme="dark"] .cs-col .settings-page.settings-manual {
+  padding: var(--space-12) var(--space-12) 96px;
+}
+/* General is laid out in two columns as sheet 07 draws it: room for them. */
+:root[data-theme="dark"] .settings-screen .cs-col:has(.settings-manual .settings-modal) {
+  width: min(100% - 48px, 1000px);
+}
+/* The dialog's own sheet reaches the drawer's sides and foot, under the rail. */
+:root[data-theme="dark"] .modal > .settings-dialog-page {
+  margin: calc(-1 * var(--space-8)) calc(-1 * var(--modal-pad-inline, var(--space-11)))
+    calc(-1 * var(--modal-pad-bottom, var(--space-11)));
+  padding: var(--space-12) max(24px, var(--modal-pad-inline, var(--space-11))) 24px;
+}
+:root[data-theme="dark"] .settings-manual :focus-visible {
+  outline-color: var(--text);
+}
+
+/* Groups: no cards, a heading and its sentence, rows, then a double rule. */
+:root[data-theme="dark"] .settings-manual .cs-sec {
+  margin-top: 0;
+  padding-bottom: var(--space-6);
+  border-bottom: 3px double var(--border-strong);
+}
+:root[data-theme="dark"] .settings-manual .cs-sec + .cs-sec {
+  margin-top: 24px;
+}
+:root[data-theme="dark"] .settings-manual .cs-sec h3 {
+  padding-bottom: 0;
+  border-bottom: 0;
+  color: var(--text);
+  font-size: var(--fs-xl);
+  font-weight: 650;
+  line-height: 24px;
+  /* Engraved: a lit lower lip on the paper, as on Notes. */
+  text-shadow: 0 1px 0 rgb(255 252 242 / 0.7);
+}
+:root[data-theme="dark"] .settings-manual .cs-lede {
+  display: block;
+  margin: 0 0 var(--space-3);
+  color: var(--text-secondary);
+  font-size: var(--fs-base);
+  line-height: 24px;
+}
+:root[data-theme="dark"] .settings-manual .cs-row {
+  min-height: 48px;
+  border-bottom-color: var(--hairline);
+}
+:root[data-theme="dark"] .settings-manual .cs-row:last-child,
+:root[data-theme="dark"] .settings-manual .cs-row.stack {
+  border-bottom: 0;
+}
+:root[data-theme="dark"] .settings-manual .cs-txt b {
+  color: var(--text);
+  font-weight: 600;
+}
+:root[data-theme="dark"] .settings-manual .cs-note[data-tone="bad"] {
+  color: var(--error);
+}
+
+/* Fields are written on the page: no box, an ink line to write on. */
+:root[data-theme="dark"] .settings-manual .cs-field {
+  border-radius: 0;
+  background: transparent;
+  box-shadow: inset 0 -1px 0 var(--border-strong);
+  padding-inline: var(--space-2);
+}
+:root[data-theme="dark"] .settings-manual .cs-field:hover {
+  box-shadow: inset 0 -1px 0 var(--text-secondary);
+}
+:root[data-theme="dark"] .settings-manual .cs-field:focus-visible {
+  box-shadow: inset 0 -2px 0 var(--text);
+  outline: 2px solid var(--text);
+  outline-offset: 2px;
+}
+:root[data-theme="dark"] .settings-manual .cs-field::placeholder {
+  color: var(--text-secondary);
+}
+
+/* The slide switch is the pack's face at its 62 x 20 size: Studio's dot is not drawn. */
+:root[data-theme="dark"] .settings-manual .toggle.clk-switch {
+  width: 62px;
+  height: 20px;
+  border-radius: 0;
+}
+:root[data-theme="dark"] .settings-manual .toggle.clk-switch::after {
+  content: none;
+}
+
+/* Two-stop selectors: the pack's stops side by side in their groove. */
+:root[data-theme="dark"] .settings-manual .cs-choice {
+  flex-wrap: nowrap;
+  gap: var(--space-2);
+}
+:root[data-theme="dark"] .settings-manual .clk-theme-selector-stop {
+  flex: none;
+  min-inline-size: 72px;
+  padding-inline: 14px;
+  border-radius: 8px;
+  font-family: var(--sans);
+  font-size: var(--fs-base);
+  font-weight: 600;
+  white-space: nowrap;
+  cursor: pointer;
+}
+:root[data-theme="dark"] .settings-manual :is(.clk-theme-selector-stop, .clk-switch):focus-visible {
+  outline: 2px solid var(--text);
+  outline-offset: 2px;
+}
+
+/* The dialog's Close is the cancel key: no Studio ring, the 8px baked corner. */
+:root[data-theme="dark"] .settings-dialog-page .clk-cancel-key {
+  padding-inline: 18px;
+  border-radius: 8px;
+  box-shadow: none;
+  font-weight: 600;
+}
+:root[data-theme="dark"] .settings-dialog-page .cs-form-actions {
+  margin-top: 24px;
+}
+
+/* Wide pages: General's groups in two columns, the short switch groups on the
+   left and Appearance and reading on the right; the rest runs across. */
+@container settings-manual (min-width: 720px) {
+  :root[data-theme="dark"] .settings-manual > .settings-modal {
+    display: grid;
+    grid-template-columns: minmax(0, 1fr) minmax(0, 1fr);
+    grid-auto-flow: row dense;
+    align-items: start;
+    column-gap: 48px;
+    row-gap: 24px;
+  }
+  :root[data-theme="dark"] .settings-manual > .settings-modal > * {
+    grid-column: 1 / -1;
+  }
+  :root[data-theme="dark"] .settings-manual > .settings-modal > .cs-sec {
+    grid-column: 1;
+  }
+  :root[data-theme="dark"] .settings-manual > .settings-modal > .cs-sec:has(.cs-choice) {
+    grid-column: 2;
+    grid-row: span 3;
+  }
+  :root[data-theme="dark"] .settings-manual > .settings-modal > .cs-sec + .cs-sec {
+    margin-top: 0;
+  }
+}
+
+@media (forced-colors: active) {
+  :root[data-theme="dark"] .settings-manual .cs-sec {
+    border-bottom-color: CanvasText;
+  }
+}

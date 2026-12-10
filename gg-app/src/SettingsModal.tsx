@@ -9,7 +9,16 @@ import { AzureConnectionSettings } from "./AzureConnectionSettings";
 import { AppearanceSettings } from "./AppearanceSettings";
 import { EffectsSection, FullDiskAccessRow, PowerSection } from "./GeneralPage";
 import { useSettingsPageReady } from "./settings-ready";
-import { Field, FormActions, Pill, SetActions, SetRow, SetSection, SetWide } from "./settings-ui";
+import {
+  Field,
+  FormActions,
+  Pill,
+  SetActions,
+  SetRow,
+  SetSection,
+  SetWide,
+  SettingsManualProvider,
+} from "./settings-ui";
 
 const FOLDER_COPY =
   "New projects are created inside this folder. Choose Save folder to keep a change.";
@@ -133,19 +142,20 @@ export function SettingsModal({ onClose, onSaved }: Props): React.ReactElement {
     .filter(Boolean)
     .join(" ");
 
-  return (
-    <Modal title={embedded ? "General" : "Settings"} onClose={onClose} className="settings-modal">
+  const page = (
+    <>
       {permissions?.applicable && (
-        <SetSection title="Permissions">
+        <SetSection title="Permissions" lede="What the app may reach on this Mac.">
           <FullDiskAccessRow granted={permissions.granted} />
         </SetSection>
       )}
+      {/* Sheet 07's order: the short switch groups, then Appearance and reading. */}
+      <EffectsSection />
+      <PowerSection />
       {/* Local Fork: one theme setting (appearance.ts) plus the reading
           controls, in place of upstream's Light/Dark/Auto thumbnails. */}
       <AppearanceSettings />
-      <EffectsSection />
-      <PowerSection />
-      <SetSection title="Files">
+      <SetSection title="Files" lede="Where your new projects go.">
         <SetRow name="Project folder" desc={<span id={folderHintId}>{FOLDER_COPY}</span>} stack>
           <Pill onClick={() => void browse()}>{"Choose…"}</Pill>
           {/* Local Fork: an explicit save, beside the field, on the page and
@@ -199,9 +209,24 @@ export function SettingsModal({ onClose, onSaved }: Props): React.ReactElement {
           which the "Not saved yet." hint warns about. */}
       {!embedded && (
         <FormActions>
-          <ModalDismissButton onClick={onClose}>Close</ModalDismissButton>
+          <ModalDismissButton className="clk-cancel-key" onClick={onClose}>
+            Close
+          </ModalDismissButton>
         </FormActions>
       )}
+    </>
+  );
+
+  return (
+    <Modal title={embedded ? "General" : "Settings"} onClose={onClose} className="settings-modal">
+      <SettingsManualProvider>
+        {/* On the page the screen's own paper holds this; the dialog writes on its own sheet. */}
+        {embedded ? (
+          page
+        ) : (
+          <div className="settings-manual settings-dialog-page clk-paper">{page}</div>
+        )}
+      </SettingsManualProvider>
     </Modal>
   );
 }

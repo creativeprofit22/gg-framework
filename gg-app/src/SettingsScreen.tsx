@@ -12,6 +12,7 @@ import { SettingsReadyProvider, useSettingsPageGate } from "./settings-ready";
 import { waitForReady, getSteroidsStatus, onSteroidsChange, type SteroidsStatus } from "./agent";
 import { PRODUCT_DISPLAY_NAME } from "./brand";
 import { formatVersionLabel } from "./build-info";
+import { SettingsManualProvider } from "./settings-ui";
 
 // The About page carries the whole changelog, so it loads on demand: it adds
 // nothing to the app's start-up bundle and is only needed once it is opened.
@@ -293,25 +294,30 @@ export function SettingsScreen({
           </div>
           <p className="cs-sub">{current?.sub}</p>
           <SettingsReadyProvider hold={gate.hold}>
-            <div className={`settings-page ${switched ? "is-switching" : "is-entering"}`}>
-              {tab === "general" && (
-                // Local Fork: the General panel keeps the fork's explicit Save
-                // folder, reading controls and Azure (see SettingsModal).
-                <EmbeddedModal>
-                  <SettingsModal onClose={stayOnPage} />
-                </EmbeddedModal>
-              )}
-              {tab === "providers" && <LoginScreen />}
-              {tab === "remote" && <RemotePage />}
-              {tab === "mcp" && <McpPage client={mcpClient} />}
-              {tab === "steroids" && <SteroidsPage status={steroids} onStatus={setSteroids} />}
-              {tab === "about" && (
-                <Suspense fallback={null}>
-                  <AboutPage />
-                  <ChunkMounted onMounted={aboutChunkMounted} />
-                </Suspense>
-              )}
-            </div>
+            {/* Dark theme: every page is written on the manual's ledger paper (clockwork pack). */}
+            <SettingsManualProvider>
+              <div
+                className={`settings-page settings-manual clk-paper ${switched ? "is-switching" : "is-entering"}`}
+              >
+                {tab === "general" && (
+                  // Local Fork: the General panel keeps the fork's explicit Save
+                  // folder, reading controls and Azure (see SettingsModal).
+                  <EmbeddedModal>
+                    <SettingsModal onClose={stayOnPage} />
+                  </EmbeddedModal>
+                )}
+                {tab === "providers" && <LoginScreen />}
+                {tab === "remote" && <RemotePage />}
+                {tab === "mcp" && <McpPage client={mcpClient} />}
+                {tab === "steroids" && <SteroidsPage status={steroids} onStatus={setSteroids} />}
+                {tab === "about" && (
+                  <Suspense fallback={null}>
+                    <AboutPage />
+                    <ChunkMounted onMounted={aboutChunkMounted} />
+                  </Suspense>
+                )}
+              </div>
+            </SettingsManualProvider>
           </SettingsReadyProvider>
         </div>
       </div>

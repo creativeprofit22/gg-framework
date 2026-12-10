@@ -3890,3 +3890,8 @@
     display: none;
   }
 }
+
+/* A Settings group's one-line sentence is the dark manual's (Clockwork.css); light keeps its look. */
+.cs-lede {
+  display: none;
+}

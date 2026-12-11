@@ -291,7 +291,7 @@
     },
     {
       "id": "stamp-row",
-      "note": "Sheet 08: brass rim of the fourth margin stamp, left of its dark centre. The stamp row is planned (reply actions). Small region: read its change as a direction. WORLDGATE-4 (2026-12-04): reference widened to the whole component (was 595,409,9,14); source ticker-stamp is not baked yet (planned raster id). CLOCKBAKE-10 (2026-12-05): ticker-stamp baked from part sheet 12; the whole-component box (588,244,52,192) failed world-fidelity (\u0394L 0.141, SSIM 0.16) because it holds four stamps and the raster is one, and sheet 08's own fourth stamp fails it too (SSIM 0.15). Owner decision 2026-12-05: \"Narrow each region to one part\" (the second stamp, 589,296,48,46: \u0394E 0.055, SSIM 0.41). CLOCK-13 (2026-12-10): target moved from the whole reply (.assistant-msg) to the stamps of the reply stamp row (.reply-stamp), since code plates inside replies were read as wrong rasters. Owner decision 2026-12-10: \"Point stamp-row at the stamp row itself and re-lock\".",
+      "note": "Sheet 08: brass rim of the fourth margin stamp, left of its dark centre. The stamp row is planned (reply actions). Small region: read its change as a direction. WORLDGATE-4 (2026-12-04): reference widened to the whole component (was 595,409,9,14); source ticker-stamp is not baked yet (planned raster id). CLOCKBAKE-10 (2026-12-05): ticker-stamp baked from part sheet 12; the whole-component box (588,244,52,192) failed world-fidelity (\u0394L 0.141, SSIM 0.16) because it holds four stamps and the raster is one, and sheet 08's own fourth stamp fails it too (SSIM 0.15). Owner decision 2026-12-05: \"Narrow each region to one part\" (the second stamp, 589,296,48,46: \u0394E 0.055, SSIM 0.41). CLOCK-13 (2026-12-10): target moved from the whole reply (.assistant-msg) to the stamps of the reply stamp row (.reply-stamp), since code plates inside replies were read as wrong rasters. Owner decision 2026-12-10: \"Point stamp-row at the stamp row itself and re-lock\". CLOCK-13 (2026-12-10): the stamps are hidden until the reply is hovered or focused, so a rest run found no stamp; the gate now holds hover on the reply. Owner decision 2026-12-10: \"Yes: add the hover, re-lock and commit\".",
       "reference": {
         "x": 589,
         "y": 296,
@@ -300,6 +300,10 @@
       },
       "target": {
         "selector": ".reply-stamp"
+      },
+      "state": {
+        "name": "hover",
+        "selector": ".assistant-msg"
       },
       "source": "ticker-stamp"
     },

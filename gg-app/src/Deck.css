@@ -456,8 +456,11 @@
   padding: var(--space-3) var(--space-4) var(--space-2) var(--deck-gutter);
   border: 0;
   border-radius: 0;
-  background: transparent;
   box-shadow: none;
+}
+/* Local Fork: CLOCK-14 leaves the dispatch bar's baked parts to the pack in dark. */
+.deck .inputwrap:where(:not(.world-clockwork .clk-gunmetal-plate)) {
+  background: transparent;
 }
 .deck .inputwrap:focus-within {
   border-color: transparent;
@@ -466,29 +469,31 @@
 .deck .inputactions-trailing > .working-beam {
   display: none;
 }
-.deck .icon-circle {
+/* Local Fork: CLOCK-14 leaves the dispatch bar's baked parts to the pack in dark. */
+.deck .icon-circle:where(:not(.world-clockwork .clk-lever)) {
   background: transparent;
   box-shadow: none;
 }
 /* Attach: its glyph's left edge sits on the gutter, where the status line's
    and the notice's words start. The 30px hit area keeps its size; only where
    it sits moves (the glyph is 15px, centred). */
-.deck .inputrow > .icon-circle:first-of-type {
+/* Local Fork: the first round key, since CLOCK-14's selector plate now leads the row. */
+.deck .inputrow > :nth-child(1 of .icon-circle) {
   margin-left: calc(-1 * (30px - 15px) / 2);
 }
-.deck .icon-circle:hover:not(:disabled) {
+.deck .icon-circle:hover:not(:disabled):where(:not(.world-clockwork .clk-lever)) {
   background: rgb(var(--ink-rgb) / 0.06);
   color: var(--text);
 }
-.deck .icon-circle-primary,
-.deck .icon-circle-primary:hover:not(:disabled) {
+.deck .icon-circle-primary:where(:not(.world-clockwork .clk-lever)),
+.deck .icon-circle-primary:hover:not(:disabled):where(:not(.world-clockwork .clk-lever)) {
   background: var(--primary-fill);
   color: var(--on-primary-fill);
   box-shadow:
     inset 0 1px 0 rgb(255 255 255 / 0.25),
     0 1px 0 var(--key-edge);
 }
-.deck .icon-circle-primary:disabled {
+.deck .icon-circle-primary:disabled:where(:not(.world-clockwork .clk-lever)) {
   background: var(--key);
   color: var(--text-dim);
 }

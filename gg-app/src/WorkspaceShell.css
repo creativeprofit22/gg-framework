@@ -908,7 +908,9 @@
 .action-metal-surface {
   border-radius: var(--radius-pill);
 }
-.inputactions-trailing:has(> .action-metal.metal-fx-root) > .icon-circle-primary,
+/* Local Fork: CLOCK-14 leaves the dispatch bar's baked parts to the pack in dark. */
+.inputactions-trailing:has(> .action-metal.metal-fx-root)
+  > .icon-circle-primary:where(:not(.world-clockwork .clk-lever)),
 .enhance-pill-host:has(> .action-metal.metal-fx-root) > .enhance-pill {
   position: relative;
   z-index: 1;

@@ -1314,6 +1314,50 @@ describe("enhancement composer outcomes (mocked native transport)", () => {
     expect(pane.prewarmCache).toHaveBeenCalledTimes(2);
   });
 
+  it("dresses the composer as the dispatch bar and opens the model panel from its plate", async () => {
+    const pane = client("dispatch-bar", 1);
+    await renderHydratedComposer(pane);
+    const input = screen.getByRole("textbox");
+    expect(input.closest(".inputwrap")?.classList.contains("clk-gunmetal-plate")).toBe(true);
+    expect(input.classList.contains("clk-dispatch-field")).toBe(true);
+    expect(input.classList.contains("clk-dispatch-enamel")).toBe(true);
+    const send = screen.getByRole("button", { name: "Send message" });
+    expect(send.classList.contains("clk-lever")).toBe(true);
+    expect(document.querySelector(".dispatch-stop-word")).toBeNull();
+    expect(document.querySelector(".inputrow > .dispatch-gauge-slot")).not.toBeNull();
+    const plate = screen.getByRole("button", { name: /^Change model/ });
+    expect(plate.closest(".inputrow")?.firstElementChild).toBe(plate);
+    expect(plate.getAttribute("aria-expanded")).toBe("false");
+    fireEvent.click(plate);
+    expect(
+      document.querySelector('.deck-panel-host[aria-label="Model and thinking"]'),
+    ).not.toBeNull();
+    expect(plate.getAttribute("aria-expanded")).toBe("true");
+    // Opened from the keyboard (no click count), Escape hands focus back to the plate.
+    fireEvent.keyDown(window, { key: "Escape" });
+    await waitFor(() => expect(document.activeElement).toBe(plate));
+    expect(document.querySelector(".deck-panel-host")).toBeNull();
+  });
+
+  it("sends a typed draft from the lever", async () => {
+    const pane = client("dispatch-send", 1);
+    await renderHydratedComposer(pane);
+    fireEvent.change(screen.getByRole("textbox"), { target: { value: "Ship the bar" } });
+    fireEvent.click(screen.getByRole("button", { name: "Send message" }));
+    await waitFor(() => expect(pane.sendPrompt).toHaveBeenCalled());
+  });
+
+  it("says Stop beside the lever while a run can be stopped", async () => {
+    const pane = client("dispatch-stop", 1);
+    await renderHydratedComposer(pane, true);
+    const stop = screen.getByRole("button", { name: "Stop response" });
+    expect(stop.classList.contains("clk-lever")).toBe(true);
+    const word = document.querySelector(".dispatch-stop-word");
+    expect(word?.textContent).toBe("Stop");
+    expect(word?.getAttribute("aria-hidden")).toBe("true");
+    expect(word?.nextElementSibling).toBe(stop);
+  });
+
   it("does not prewarm the prompt cache while a run is active", async () => {
     const pane = client("prewarm-running", 1);
     await renderHydratedComposer(pane, true);

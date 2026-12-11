@@ -177,6 +177,44 @@ describe("deck Escape across split panes", () => {
   });
 });
 
+describe("deck focus return from the dispatch plate", () => {
+  function setup(): {
+    plate: HTMLButtonElement;
+    input: () => HTMLElement;
+    show: (over: Partial<DeckProps>) => void;
+  } {
+    vi.mocked(getRadioState).mockResolvedValue({ stations: [], current: null, volume: 1 });
+    const plate = document.createElement("button");
+    document.body.appendChild(plate);
+    const composer = <textarea data-composer-input="" aria-label="Message" />;
+    const { rerender } = render(<Deck {...deckProps({ panel: null, composer })} />);
+    return {
+      plate,
+      input: () => screen.getByRole("textbox", { name: "Message" }),
+      show: (over) => rerender(<Deck {...deckProps({ composer, ...over })} />),
+    };
+  }
+
+  afterEach(() => document.body.replaceChildren());
+
+  it("ignores a plate opener left over when another panel opens", () => {
+    const { plate, input, show } = setup();
+    show({ panel: "more", panelOpener: plate });
+    show({ panel: null, panelOpener: plate });
+    expect(document.activeElement).toBe(input());
+  });
+
+  it("returns focus to the plate after a rail key closed the previous panel", () => {
+    const { plate, show } = setup();
+    show({ panel: "model" });
+    fireEvent.click(screen.getByRole("button", { name: /\. Change$/ }));
+    show({ panel: null });
+    show({ panel: "model", panelOpener: plate });
+    show({ panel: null, panelOpener: plate });
+    expect(document.activeElement).toBe(plate);
+  });
+});
+
 describe("Open on GitHub", () => {
   const repo = "https://github.com/o/r";
   const branchUrl = "https://github.com/o/r/tree/feat/x";

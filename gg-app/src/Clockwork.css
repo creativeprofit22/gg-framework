@@ -2085,3 +2085,195 @@
 :root[data-theme="dark"].world-clockwork .markdown pre :is(.hljs-addition, .hljs-deletion) {
   background: transparent;
 }
+
+/* ── Dispatch bar (CLOCK-14): the composer as sheet 08's rail. The pack paints
+   the rail (clk-gunmetal-plate), the selector plate (clk-selector-plate +
+   clk-selector-face), the field (clk-dispatch-field + clk-dispatch-enamel) and
+   the send lever (clk-lever); these rules only lay out, ink, ring and move.
+   Nothing inside the rail paints over them. Light keeps its own composer. ── */
+.dispatch-selector,
+.dispatch-gauge-slot,
+.dispatch-stop-word {
+  display: none;
+}
+:root[data-theme="dark"] .deck .inputwrap.clk-gunmetal-plate {
+  padding: var(--space-3) var(--space-4);
+  border: 0;
+  border-radius: 0;
+  box-shadow: none;
+}
+/* One row at rest; a multi-line draft takes the whole row as in light. Narrow decks
+   keep the field and lever on the top line. */
+:root[data-theme="dark"] .inputwrap.clk-gunmetal-plate .inputrow {
+  gap: var(--space-4);
+  align-items: center;
+  padding: 0;
+}
+/* The framed field takes only the room the plate and keys leave, never its own
+   textarea width (that pushed the lever onto a line of its own). */
+:root[data-theme="dark"] .inputwrap.clk-gunmetal-plate .input-stack {
+  width: 0;
+  min-width: 8rem;
+}
+@container deck (max-width: 560px) {
+  :root[data-theme="dark"] .inputwrap.clk-gunmetal-plate .inputrow {
+    flex-wrap: wrap;
+  }
+  /* Field and lever share the top line (room left for the lever and a Stop word);
+     the plate and the other keys wrap beneath. */
+  :root[data-theme="dark"] .inputwrap.clk-gunmetal-plate .inputrow .input-stack {
+    flex-basis: calc(100% - 140px);
+    order: -2;
+  }
+  :root[data-theme="dark"] .inputwrap.clk-gunmetal-plate .inputrow > .inputactions-trailing {
+    order: -1;
+  }
+}
+
+/* Selector plate: sheet 08's 148 x 44 plate, the pack's engraved ink; the model name
+   truncates first and narrow decks drop the thinking word. */
+:root[data-theme="dark"] .inputrow > .dispatch-selector {
+  position: relative;
+  display: inline-flex;
+  flex: 0 1 148px;
+  align-items: center;
+  min-width: 88px;
+  min-height: 44px;
+  margin: 0;
+  padding: 0 6px;
+  font: 600 var(--fs-sm) / 1.2 var(--sans);
+  white-space: nowrap;
+  opacity: 1;
+  cursor: pointer;
+  transition: translate var(--t-fast) var(--ease-out);
+}
+/* A shade darker than the face's own ink: the grain under small text needs it for AA. */
+:root[data-theme="dark"] .inputrow > .dispatch-selector {
+  color: #1a0e08;
+}
+:root[data-theme="dark"] .dispatch-selector-model {
+  min-width: 0;
+  overflow: hidden;
+  text-overflow: ellipsis;
+}
+:root[data-theme="dark"] .dispatch-selector-thinking {
+  flex: none;
+}
+:root[data-theme="dark"] .dispatch-selector:focus-visible {
+  outline: 2px solid var(--cw-warning);
+  outline-offset: 2px;
+}
+:root[data-theme="dark"] .dispatch-selector:active {
+  translate: 0 1px;
+}
+@container deck (max-width: 480px) {
+  :root[data-theme="dark"] .dispatch-selector-thinking {
+    display: none;
+  }
+}
+
+/* Field: the framed enamel, 44px for one line (rim + padding, no min-height, which
+   would read as a second line to the autosizer); autosize grows it. The @Ken and
+   enhance overlays mirror its rim and padding so their glyphs stay under the caret. */
+:root[data-theme="dark"] .input-stack .input.clk-dispatch-field {
+  padding: 7px 12px;
+}
+/* A wrapped hint counts as a second line to the autosizer, which then widens the
+   field and lets the long hint fit again: keep the hint on one line. */
+:root[data-theme="dark"] .input.clk-dispatch-field::placeholder {
+  overflow: hidden;
+  text-overflow: ellipsis;
+  white-space: nowrap;
+}
+:root[data-theme="dark"] .input-stack .input.clk-dispatch-field:focus-visible {
+  outline: 2px solid var(--cw-warning);
+  outline-offset: 2px;
+}
+:root[data-theme="dark"] .inputwrap.clk-gunmetal-plate :is(.ken-input-highlight, .enh-diss) {
+  padding: 7px 12px;
+  border: 4px solid transparent;
+}
+
+/* CLOCK-15's context gauge sits here, between the field and the lever. */
+:root[data-theme="dark"] .inputrow > .dispatch-gauge-slot {
+  display: block;
+  flex: none;
+  width: 0;
+}
+
+/* Send lever: the baked key at 48px tall; the glyph is drawn on the face, so the
+   live icon steps aside. Stop keeps the face and says so in words beside it. */
+:root[data-theme="dark"] .deck .inputactions-trailing {
+  align-items: center;
+}
+:root[data-theme="dark"] .deck .inputrow .icon-circle.clk-lever {
+  width: auto;
+  height: 48px;
+  border-radius: 0;
+  box-shadow: none;
+  transition:
+    translate var(--t-fast) var(--ease-out),
+    scale var(--t-fast) var(--ease-out),
+    opacity var(--t-fast);
+}
+:root[data-theme="dark"] .clk-lever .composer-send-glyph {
+  display: none;
+}
+:root[data-theme="dark"] .clk-lever:focus-visible {
+  outline: 2px solid var(--cw-warning);
+  outline-offset: 2px;
+}
+:root[data-theme="dark"] .clk-lever:active:not(:disabled) {
+  translate: 0 1px;
+  scale: 0.96;
+}
+:root[data-theme="dark"] .deck .inputrow .icon-circle.clk-lever:disabled {
+  opacity: 0.55;
+  cursor: not-allowed;
+}
+:root[data-theme="dark"] .inputactions-trailing > .dispatch-stop-word {
+  display: inline;
+  align-self: center;
+  color: inherit;
+  font: 600 var(--fs-sm) / 1 var(--sans);
+  letter-spacing: 0.04em;
+  text-transform: uppercase;
+}
+@media (prefers-reduced-motion: reduce) {
+  :root[data-theme="dark"] .deck .inputrow .icon-circle.clk-lever,
+  :root[data-theme="dark"] .inputrow > .dispatch-selector {
+    transition: none;
+  }
+}
+
+/* The plate replaces the rail's model key, and the rail's other keys paint
+   nothing over the gunmetal: live glyphs and words only. */
+:root[data-theme="dark"] .deck .deck-rail .model-key {
+  display: none;
+}
+:root[data-theme="dark"] .inputwrap.clk-gunmetal-plate .inputactions-trailing > .action-metal {
+  display: none;
+}
+:root[data-theme="dark"] .deck .inputrow .icon-circle:not(.clk-lever),
+:root[data-theme="dark"] .deck .inputrow .icon-circle:not(.clk-lever):hover:not(:disabled),
+:root[data-theme="dark"] .inputwrap.clk-gunmetal-plate .ken-next-pill,
+:root[data-theme="dark"] .inputwrap.clk-gunmetal-plate .ken-next-pill:hover:not(:disabled),
+:root[data-theme="dark"] .inputwrap.clk-gunmetal-plate .action-dial-hub,
+:root[data-theme="dark"] .inputwrap.clk-gunmetal-plate .action-dial-orb,
+:root[data-theme="dark"] .inputwrap.clk-gunmetal-plate .action-dial-halo {
+  background: none;
+  box-shadow: none;
+}
+:root[data-theme="dark"] .deck .inputrow .icon-circle:not(.clk-lever) {
+  color: inherit;
+}
+:root[data-theme="dark"] .inputwrap.clk-gunmetal-plate .ken-next-pill {
+  color: color-mix(in srgb, var(--ken) 55%, var(--cw-text));
+}
+
+/* Touch: plate and lever reach 44px through the space round their faces. */
+@media (pointer: coarse) {
+  :root[data-theme="dark"] .deck .inputrow .icon-circle.clk-lever {
+    min-width: 66px;
+  }
+}

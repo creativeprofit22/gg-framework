@@ -112,6 +112,8 @@ export interface DeckProps {
   onCommitFirst?: () => void;
   /** Attach files to the next message: the footer's first key. */
   onAttach?: () => void;
+  /** A key outside the deck that opened the panel from the keyboard, so closing returns focus to it. */
+  panelOpener?: HTMLElement | null;
 }
 
 /**
@@ -132,6 +134,8 @@ export function Deck(props: DeckProps): React.ReactElement {
   const radio = useRadio();
   const deckRef = useRef<HTMLDivElement>(null);
   const openerRef = useRef<HTMLElement | null>(null);
+  const toggledRef = useRef(false);
+  const panelOpener = props.panelOpener ?? null;
 
   // Another window may have started or stopped the (app-wide) radio.
   useEffect(() => {
@@ -151,6 +155,15 @@ export function Deck(props: DeckProps): React.ReactElement {
   // the next Escape could no longer stop a run.
   const wasOpen = useRef(false);
   const refreshRadio = radio.refresh;
+  // A panel opened from outside the deck (the dispatch bar's plate) names its own opener.
+  // The plate only opens the model panel, so any other panel opened from outside the
+  // deck hands focus back to the message box.
+  useEffect(() => {
+    const toggled = toggledRef.current;
+    toggledRef.current = false;
+    if (!panel || toggled) return;
+    openerRef.current = panel === "model" ? panelOpener : null;
+  }, [panel, panelOpener]);
   useEffect(() => {
     if (panel) {
       wasOpen.current = true;
@@ -170,6 +183,7 @@ export function Deck(props: DeckProps): React.ReactElement {
   function toggle(id: DeckPanelId, event: React.MouseEvent<HTMLElement>): void {
     // A click from the keyboard (Enter/Space) has no click count.
     openerRef.current = event.detail === 0 ? event.currentTarget : null;
+    toggledRef.current = true;
     onPanelChange(panel === id ? null : id);
   }
 

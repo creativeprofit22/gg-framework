@@ -1190,19 +1190,26 @@ html.pin-grabbing * {
 .plan-steps-count {
   background: transparent;
 }
-.deck .icon-circle-primary,
-.deck .icon-circle-primary:hover:not(:disabled) {
+/* Local Fork: CLOCK-14 leaves the dispatch bar's baked parts to the pack in dark. */
+.deck .icon-circle-primary:where(:not(.world-clockwork .clk-lever)),
+.deck .icon-circle-primary:hover:not(:disabled):where(:not(.world-clockwork .clk-lever)) {
   background: var(--wash-strong);
   color: var(--bright);
   box-shadow: none;
 }
-.deck .icon-circle-primary:disabled {
+.deck .icon-circle-primary:disabled:where(:not(.world-clockwork .clk-lever)) {
   background: var(--wash);
   color: var(--text-dim);
 }
 /* Something to send: the key goes coral. A Stop, or an empty box, stays grey. */
-.deck .icon-circle-primary:not(:disabled):not(.icon-circle-stop),
-.deck .icon-circle-primary:not(:disabled):not(.icon-circle-stop):hover {
+.deck
+  .icon-circle-primary:not(:disabled):not(.icon-circle-stop):where(
+    :not(.world-clockwork .clk-lever)
+  ),
+.deck
+  .icon-circle-primary:not(:disabled):not(.icon-circle-stop):not(
+    .world-clockwork .clk-lever
+  ):hover {
   background: var(--heat);
   color: var(--on-heat);
 }
@@ -1511,16 +1518,17 @@ html.pin-grabbing * {
   color: var(--text-secondary);
 }
 /* Stop: no red key; the bright square on the field's grey, its rings in ink. */
-.icon-circle-stop,
-.icon-circle-stop:hover:not(:disabled),
-.deck .icon-circle-stop,
-.deck .icon-circle-stop:hover:not(:disabled) {
+/* Local Fork: CLOCK-14 leaves the dispatch bar's baked parts to the pack in dark. */
+.icon-circle-stop:where(:not(.world-clockwork .clk-lever)),
+.icon-circle-stop:hover:not(:disabled):where(:not(.world-clockwork .clk-lever)),
+.deck .icon-circle-stop:where(:not(.world-clockwork .clk-lever)),
+.deck .icon-circle-stop:hover:not(:disabled):where(:not(.world-clockwork .clk-lever)) {
   background: var(--wash-strong);
   color: var(--bright);
   box-shadow: none;
 }
-.icon-circle-stop::before,
-.icon-circle-stop::after {
+.icon-circle-stop:where(:not(.world-clockwork .clk-lever))::before,
+.icon-circle-stop:where(:not(.world-clockwork .clk-lever))::after {
   box-shadow: 0 0 0 2px rgb(var(--ink-rgb) / 0.35);
 }
 
@@ -3053,7 +3061,8 @@ textarea.modal-input {
 .mention-chip-name {
   color: var(--text);
 }
-.inputwrap.dragover {
+/* Local Fork: CLOCK-14 leaves the dispatch bar's baked parts to the pack in dark. */
+.inputwrap.dragover:where(:not(.world-clockwork .clk-gunmetal-plate)) {
   border-color: transparent;
   background: var(--wash-strong);
 }

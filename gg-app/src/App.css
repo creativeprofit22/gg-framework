@@ -4356,12 +4356,15 @@ select {
   gap: var(--space-4);
   margin: 0 var(--rail);
   padding: 9px;
-  background: var(--surface-1);
   border: 1px solid var(--border);
   border-radius: var(--radius-input);
-  box-shadow: 0 2px 8px 0 rgba(0, 0, 0, 0.12);
   position: relative;
   transition: border-color var(--t-fast);
+}
+/* Local Fork: CLOCK-14 leaves the dispatch bar's baked parts to the pack in dark. */
+.inputwrap:where(:not(.world-clockwork .clk-gunmetal-plate)) {
+  background: var(--surface-1);
+  box-shadow: 0 2px 8px 0 rgba(0, 0, 0, 0.12);
 }
 .inputwrap:focus-within {
   border-color: var(--border-strong);
@@ -4404,7 +4407,8 @@ select {
     animation: none !important;
   }
 }
-.inputwrap.dragover {
+/* Local Fork: CLOCK-14 leaves the dispatch bar's baked parts to the pack in dark. */
+.inputwrap.dragover:where(:not(.world-clockwork .clk-gunmetal-plate)) {
   border-color: var(--primary);
   background: color-mix(in srgb, var(--primary) 8%, var(--surface-1));
 }
@@ -4448,7 +4452,6 @@ select {
   height: 30px;
   padding: 0;
   color: var(--text-muted);
-  background: var(--surface-2);
   border: 0;
   border-radius: 50%;
   cursor: pointer;
@@ -4456,6 +4459,10 @@ select {
     color var(--t-out),
     background-color var(--t-out),
     filter var(--t-out);
+}
+/* Local Fork: CLOCK-14 leaves the dispatch bar's baked parts to the pack in dark. */
+.icon-circle:where(:not(.world-clockwork .clk-lever)) {
+  background: var(--surface-2);
 }
 .icon-circle:hover:not(:disabled) {
   transition:
@@ -4468,10 +4475,13 @@ select {
    action whether it is sending or stopping the run. */
 .icon-circle-primary {
   color: var(--on-primary-fill);
+}
+.icon-circle-primary:where(:not(.world-clockwork .clk-lever)) {
   background: var(--primary-fill);
   box-shadow: none;
 }
-.icon-circle-primary:hover:not(:disabled) {
+/* Local Fork: CLOCK-14 leaves the dispatch bar's baked parts to the pack in dark. */
+.icon-circle-primary:hover:not(:disabled):where(:not(.world-clockwork .clk-lever)) {
   color: var(--on-primary-fill);
   background: var(--primary-fill-hi);
 }
@@ -4484,14 +4494,17 @@ select {
 .icon-circle-stop {
   position: relative;
   color: #ffffff;
+}
+.icon-circle-stop:where(:not(.world-clockwork .clk-lever)) {
   background: var(--stop-fill);
 }
-.icon-circle-stop:hover:not(:disabled) {
+.icon-circle-stop:hover:not(:disabled):where(:not(.world-clockwork .clk-lever)) {
   color: #ffffff;
   background: var(--stop-fill-hi);
 }
-.icon-circle-stop::before,
-.icon-circle-stop::after {
+/* Local Fork: CLOCK-14 leaves the dispatch bar's baked parts to the pack in dark. */
+.icon-circle-stop:where(:not(.world-clockwork .clk-lever))::before,
+.icon-circle-stop:where(:not(.world-clockwork .clk-lever))::after {
   content: "";
   position: absolute;
   inset: 0;
@@ -4555,6 +4568,9 @@ select {
 .input-stack .input {
   position: relative;
   z-index: 1;
+}
+/* Local Fork: CLOCK-14 leaves the dispatch bar's baked parts to the pack in dark. */
+.input-stack .input:where(:not(.world-clockwork .clk-dispatch-enamel)) {
   background: transparent;
 }
 
@@ -5713,7 +5729,8 @@ select {
 .model-picker:has(.model-select:not(:disabled)):hover .model-select-text {
   filter: brightness(1.25);
 }
-.model-select {
+/* Local Fork: CLOCK-14 leaves the dispatch bar's baked parts to the pack in dark. */
+.model-select:where(:not(.dispatch-selector)) {
   position: absolute;
   inset: 0;
   width: 100%;

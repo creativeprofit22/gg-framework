@@ -282,6 +282,7 @@ import {
 } from "./phosphor-icons";
 import { replyMarkKey, useReplyMark } from "./reply-marks";
 import { ActionDial, type DialOption } from "./ActionDial";
+import { DispatchSelector } from "./DispatchSelector";
 import {
   COMPOSER_ACTION_IDS,
   COMPOSER_ACTION_LABELS,
@@ -1378,6 +1379,7 @@ export function AgentPane(props: AgentPaneProps): React.ReactElement {
   // What has taken the message box's place in the deck, if anything (upstream
   // 0.91): Tasks, Checklist, Brain, Scorecard, Goal settings, Git, Model…
   const [deckPanel, setDeckPanel] = useState<DeckPanelId | null>(null);
+  const [deckOpener, setDeckOpener] = useState<HTMLElement | null>(null);
   const showTasks = deckPanel === "todo";
   // The checklist is a deck tool like Tasks: open while the deck shows it.
   const showChecklist = deckPanel === "checklist";
@@ -6263,6 +6265,7 @@ export function AgentPane(props: AgentPaneProps): React.ReactElement {
           showGit={workspaceMode === "code"}
           panel={deckPanel}
           onPanelChange={setDeckPanel}
+          panelOpener={deckOpener}
           onCommitFirst={
             commitCommand
               ? () =>
@@ -6577,7 +6580,7 @@ export function AgentPane(props: AgentPaneProps): React.ReactElement {
           composer={
             <>
               <div
-                className={`inputwrap${isFileDragOver ? " dragover" : ""}${
+                className={`inputwrap clk-gunmetal-plate${isFileDragOver ? " dragover" : ""}${
                   scheduleInvalid ? " schedule-invalid" : ""
                 }${shellMode ? " shell-mode" : ""}`}
               >
@@ -6648,6 +6651,17 @@ export function AgentPane(props: AgentPaneProps): React.ReactElement {
                 <ReferencedFiles paths={mentionedPaths} onRemove={removeMentionChip} />
                 <QueuedBar messages={strayQueuedMessages} onCancel={cancelQueuedMessage} />
                 <div className="inputrow">
+                  <DispatchSelector
+                    models={models}
+                    state={state}
+                    modelsFailed={modelsFailed}
+                    expanded={deckPanel === "model"}
+                    onToggle={(event) => {
+                      // A click from the keyboard (Enter/Space) has no click count.
+                      setDeckOpener(event.detail === 0 ? event.currentTarget : null);
+                      setDeckPanel((open) => (open === "model" ? null : "model"));
+                    }}
+                  />
                   <input
                     ref={fileInputRef}
                     type="file"
@@ -6697,8 +6711,10 @@ export function AgentPane(props: AgentPaneProps): React.ReactElement {
                     )}
                     <textarea
                       ref={attachInput}
-                      className={`input${enhanceAnim ? " input-anim" : ""}${kenActive ? " input-ken" : ""}${shellMode ? " input-shell" : ""}`}
+                      className={`input clk-dispatch-field clk-dispatch-enamel${enhanceAnim ? " input-anim" : ""}${kenActive ? " input-ken" : ""}${shellMode ? " input-shell" : ""}`}
                       rows={1}
+                      aria-label="Message"
+                      data-composer-input=""
                       // No-input commands stay keyboard-submittable while preventing edits.
                       readOnly={enhanceAnim !== null || noInputSlashCommand !== null}
                       disabled={planReview !== null}
@@ -6869,6 +6885,8 @@ export function AgentPane(props: AgentPaneProps): React.ReactElement {
                       Ken, next?
                     </button>
                   )}
+                  {/* CLOCK-15 seats the context gauge here. */}
+                  <span className="dispatch-gauge-slot" aria-hidden="true" />
                   <div className="inputactions-trailing">
                     <ActionMetal
                       active={
@@ -6882,9 +6900,14 @@ export function AgentPane(props: AgentPaneProps): React.ReactElement {
                         windowFocused && props.windowFocused !== false && props.focused !== false
                       }
                     />
+                    {sendStopping && (
+                      <span className="dispatch-stop-word" aria-hidden="true">
+                        Stop
+                      </span>
+                    )}
                     <button
                       type="button"
-                      className={`icon-circle icon-circle-primary composer-send-icon${sendStopping ? " is-stop icon-circle-stop" : ""}`}
+                      className={`icon-circle icon-circle-primary composer-send-icon clk-lever${sendStopping ? " is-stop icon-circle-stop" : ""}`}
                       aria-label={
                         shellMode
                           ? "Run command"
@@ -6930,9 +6953,9 @@ export function AgentPane(props: AgentPaneProps): React.ReactElement {
                       }}
                     >
                       {sendStopping ? (
-                        <SquareIcon size={12} weight="fill" />
+                        <SquareIcon className="composer-send-glyph" size={12} weight="fill" />
                       ) : (
-                        <ArrowUpIcon size={16} />
+                        <ArrowUpIcon className="composer-send-glyph" size={16} />
                       )}
                     </button>
                   </div>

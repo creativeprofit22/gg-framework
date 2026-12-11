@@ -177,7 +177,7 @@ export function Composer({
   return (
     <div
       ref={composerRef}
-      className={`inputwrap${isFileDragOver ? " dragover" : ""}${
+      className={`inputwrap clk-gunmetal-plate${isFileDragOver ? " dragover" : ""}${
         scheduleInvalid ? " schedule-invalid" : ""
       }${shellMode ? " shell-mode" : ""}`}
     >
@@ -260,10 +260,11 @@ export function Composer({
             </div>
           )}
           <textarea
+            aria-label="Message"
             ref={attachInput}
             // AskBand's number keys still pick an option while this is empty.
             data-composer-input=""
-            className={`input${enhanceAnim ? " input-anim" : ""}${kenActive ? " input-ken" : ""}${
+            className={`input clk-dispatch-field clk-dispatch-enamel${enhanceAnim ? " input-anim" : ""}${kenActive ? " input-ken" : ""}${
               shellMode ? " input-shell" : ""
             }`}
             rows={1}
@@ -396,9 +397,14 @@ export function Composer({
               {enhancing ? "Enhancing\u2026" : "Enhance"}
             </button>
           )}
+          {stopping && (
+            <span className="dispatch-stop-word" aria-hidden="true">
+              Stop
+            </span>
+          )}
           {/* A command runs alongside the agent, so mid-run this is Run, not Stop. */}
           <button
-            className={`icon-circle icon-circle-primary${stopping ? " icon-circle-stop" : ""}`}
+            className={`icon-circle icon-circle-primary clk-lever${stopping ? " icon-circle-stop" : ""}`}
             title={
               shellMode
                 ? "Run command"
@@ -419,7 +425,11 @@ export function Composer({
               else submit();
             }}
           >
-            {stopping ? <SquareIcon size={12} weight="fill" /> : <ArrowUpIcon size={16} />}
+            {stopping ? (
+              <SquareIcon className="composer-send-glyph" size={12} weight="fill" />
+            ) : (
+              <ArrowUpIcon className="composer-send-glyph" size={16} />
+            )}
           </button>
         </div>
       </div>

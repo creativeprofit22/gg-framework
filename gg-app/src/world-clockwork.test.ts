@@ -117,12 +117,11 @@ describe("clockwork world pack", () => {
     }
   });
 
-  it("leaves the gunmetal, enamel and mahogany tiles, the other sheet-10 parts, the ticker kind stamps, the sheet-08 ribbon bookmark, and the focus plate unused until a component adopts them", () => {
+  it("leaves the enamel and mahogany tiles, the other sheet-10 parts, the ticker kind stamps, the sheet-08 ribbon bookmark, and the focus plate unused until a component adopts them", () => {
     const tokens = read("world/clockwork/tokens.css");
     // Read each project file once: re-reading per recipe ran past the 5 s test limit.
     const sources = projectFiles().map((file) => [relative(SRC, file), readFileSync(file, "utf8")]);
     for (const recipe of [
-      "clk-gunmetal-plate",
       "clk-new-lever",
       "clk-name-plate",
       "clk-clock-face",
@@ -145,6 +144,41 @@ describe("clockwork world pack", () => {
       for (const [name, text] of sources) {
         expect(used.test(text), `${name}: ${recipe}`).toBe(false);
       }
+    }
+  });
+
+  it("puts the gunmetal rail, selector plate, field and lever on the dispatch bar only (CLOCK-14)", () => {
+    const tokens = read("world/clockwork/tokens.css");
+    const sources = projectFiles().map((file) => [file, readFileSync(file, "utf8")] as const);
+    // The upstream sheets name the rail and lever only to leave them to the pack in dark.
+    const owners: Record<string, string[]> = {
+      "clk-gunmetal-plate": [
+        "AgentPane.tsx",
+        "App.css",
+        "Clockwork.css",
+        "Composer.tsx",
+        "Deck.css",
+        "Studio.css",
+      ],
+      "clk-selector-plate": ["Clockwork.css", "DispatchSelector.tsx"],
+      "clk-selector-face": ["Clockwork.css", "DispatchSelector.tsx"],
+      "clk-dispatch-field": ["AgentPane.tsx", "Clockwork.css", "Composer.tsx"],
+      "clk-dispatch-enamel": ["AgentPane.tsx", "App.css", "Clockwork.css", "Composer.tsx"],
+      "clk-lever": [
+        "AgentPane.tsx",
+        "App.css",
+        "Clockwork.css",
+        "Composer.tsx",
+        "Deck.css",
+        "Studio.css",
+        "WorkspaceShell.css",
+      ],
+    };
+    for (const [recipe, owner] of Object.entries(owners)) {
+      expect(tokens).toContain(`.world-clockwork .${recipe} {`);
+      const used = new RegExp(`${recipe}(?![\\w-])`);
+      const users = sources.filter(([, text]) => used.test(text));
+      expect(users.map(([file]) => relative(SRC, file).replace(/\\/g, "/")).sort()).toEqual(owner);
     }
   });
 

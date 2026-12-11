@@ -59,8 +59,8 @@
   --clk-selector-face: #b4793f;
   --clk-selector-face-text: #2a1912;
   --clk-dispatch-enamel: #1f130d;
-  /* The lamp's warm light on the conversation face (clk-enamel-face). */
-  --clk-enamel-glow: 130 72 38;
+  /* The conversation enamel tile's mean (clk-enamel-face). */
+  --clk-conversation-enamel: #200b04;
 }
 
 .world-clockwork .clk-case {
@@ -1412,27 +1412,22 @@
   }
 }
 
-/* The conversation face: the enamel tile under the lamp's warm pool of
-   light from 12 o'clock, brightest under the top edge and gone 290px down
-   and 270px either side (workspace-v2.png's conversation, 1.6 ref px per
-   CSS px). The glow is CSS light, not texture, so the tile repeats
-   unseen. Cream text holds 7.8:1 at the glow's brightest. */
+/* The conversation face (0.24.0): sheet 08's plain conversation enamel
+   (an 80px cut shown at 50px, rendered at 2x) under the lamp's pool of
+   light from 12 o'clock, baked from the falloff measured on the sheet's
+   clean enamel: one layer 740 x 672 CSS px hung from the top edge's
+   centre, its alpha gone well inside its edges. The solid colour is the
+   tile's mean. */
 .world-clockwork .clk-enamel-face {
   color: var(--clk-enamel-text);
-  background-color: var(--clk-enamel);
-  background-image:
-    radial-gradient(
-      270px 290px at 50% 0,
-      rgb(var(--clk-enamel-glow) / 0.64),
-      rgb(var(--clk-enamel-glow) / 0.48) 30%,
-      rgb(var(--clk-enamel-glow) / 0.29) 62%,
-      rgb(var(--clk-enamel-glow) / 0.1) 80%,
-      transparent
-    ),
-    url('smoky-enamel.avif');
+  background-color: var(--clk-conversation-enamel);
+  background-image: url('conversation-lamp.avif'), url('conversation-enamel.avif');
   background-size:
-    auto,
-    60px 60px;
+    740px 672px,
+    50px 50px;
+  background-position:
+    50% 0,
+    0 0;
   background-repeat: no-repeat, repeat;
 }
 

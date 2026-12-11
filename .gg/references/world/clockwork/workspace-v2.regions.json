@@ -263,17 +263,17 @@
     },
     {
       "id": "conversation",
-      "note": "Sheet 08: plain smoky enamel of the conversation between the code plate and the ticker tape. WORLDGATE-4 (2026-12-04): reference widened to the whole component (was 1625,300,70,350).",
+      "note": "Sheet 08: plain smoky enamel of the conversation between the code plate and the ticker tape. WORLDGATE-4 (2026-12-04): reference widened to the whole component (was 1625,300,70,350). CLOCKBAKE-20 (2026-12-11): the whole box (540,156,1440,724) takes its tone and texture from the drawn slips, text, code plate and tape (L 0.36, fine 0.046, coarse 0.116), so no plain face can pass it; its clean enamel is 32% of the box. Owner decisions 2026-12-11: \"Narrow the box to clean lamp-lit enamel, then bake\", then \"Plain tile + baked lamp light\" (the tile judged on the clean floor left of the tape, 1625,223,110,657, past the lamp's reach; the baked lamp layer conversation-lamp spans the whole face, so no clean box can judge it and it is not a source here). conversation-enamel there: \u0394E 0.0149, SSIM 0.954.",
       "reference": {
-        "x": 540,
-        "y": 156,
-        "width": 1440,
-        "height": 724
+        "x": 1625,
+        "y": 223,
+        "width": 110,
+        "height": 657
       },
       "target": {
         "selector": ".transcript"
       },
-      "source": "smoky-enamel"
+      "source": "conversation-enamel"
     },
     {
       "id": "order-slip",

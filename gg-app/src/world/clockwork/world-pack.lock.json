@@ -2,10 +2,10 @@
   "version": 1,
   "pack": {
     "id": "clockwork",
-    "version": "0.23.0"
+    "version": "0.24.0"
   },
   "source": {
-    "commit": "0fe1d55701545f333c6035da7a986ab4729ad0a0",
+    "commit": "d74b12dec6a8db793345e889e2e3917ea16c8b8f",
     "dirty": false
   },
   "light": {
@@ -18,8 +18,8 @@
   "files": [
     {
       "path": "README.md",
-      "sha256": "1ddecc74ef6d38b8b36f1721edff00b0823ff1f6bc3ecbeb9db1e76f91c5e61c",
-      "bytes": 132955,
+      "sha256": "0c86226aae326ca9fa8d431415d87487222e45a0372f640dd08bfe7ddc0b1b49",
+      "bytes": 137306,
       "from": "pack"
     },
     {
@@ -104,6 +104,18 @@
       "path": "context-gauge.webp",
       "sha256": "ba5d1c79e9660b6aa430e8e177bb194e69fdd2373a4cc7cd7991dcbc08084401",
       "bytes": 4890,
+      "from": "pack"
+    },
+    {
+      "path": "conversation-enamel.avif",
+      "sha256": "1f70c5195e50115f9b95e97036cb967f2c06a4a089185a8aea87c2ec306b33b4",
+      "bytes": 1005,
+      "from": "pack"
+    },
+    {
+      "path": "conversation-lamp.avif",
+      "sha256": "dea9a0be06bfb1a74d3bde1010af26377dc9ac107599625d9d03b1de4a626176",
+      "bytes": 2387,
       "from": "pack"
     },
     {
@@ -354,8 +366,8 @@
     },
     {
       "path": "pack.json",
-      "sha256": "4a8a818e08fe914b703b05d19f6719e2e4ea121bbe6fbc4a7c19f99c7753618a",
-      "bytes": 454953,
+      "sha256": "5df7d1fc5f173fb7a35be7e125cbd9414ab9e03e7d760f7a8d3bfca3c8607a28",
+      "bytes": 459398,
       "from": "pack"
     },
     {
@@ -474,8 +486,8 @@
     },
     {
       "path": "tokens.css",
-      "sha256": "971122c5805f8524dd0d2315e5da825a994654fa9214f11b62d549a192c6a270",
-      "bytes": 69206,
+      "sha256": "4f3adf8194387a3c4483bdeab63e66a536ddaa63077a812427006ca71737f592",
+      "bytes": 69072,
       "from": "pack"
     }
   ]

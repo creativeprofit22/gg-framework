@@ -1,7 +1,7 @@
 {
   "id": "clockwork",
   "title": "Clockwork: a Victorian horologist's study",
-  "version": "0.23.0",
+  "version": "0.24.0",
   "materials": [
     {
       "id": "gunmetal",
@@ -530,7 +530,7 @@
     },
     {
       "id": "clk-enamel-face",
-      "description": "Conversation face: the smoky enamel tile under a CSS pool of the lamp's warm light from 12 o'clock (brightest under the top edge, gone 290px down); cream text. Solid enamel colour fallback.",
+      "description": "Conversation face: sheet 08's plain enamel tile under the lamp's pool of light from 12 o'clock, baked as one layer measured on sheet 08; cream text. Solid enamel colour fallback.",
       "depth": "flat",
       "roles": ["surface"]
     }
@@ -553,7 +553,7 @@
   },
   "controls": "native",
   "bake": {
-    "budgetBytes": 344064,
+    "budgetBytes": 352256,
     "rasters": [
       {
         "id": "case-frame",
@@ -16418,6 +16418,153 @@
           "encode": {
             "format": "avif",
             "quality": 50
+          }
+        }
+      },
+      {
+        "id": "conversation-enamel",
+        "material": "enamel",
+        "kind": "tile",
+        "file": "conversation-enamel.avif",
+        "width": 100,
+        "height": 100,
+        "provenance": {
+          "source": ".gg/references/world/clockwork/clockwork-workspace.png",
+          "sourceSha256": "1f1eb93d0cb05f6f6da63f95b7cb9361a67af7281f39781bb6d30672199919b2",
+          "ownerDecision": "CLOCKBAKE-20, owner decisions 2026-12-11: \"Narrow the box to clean lamp-lit enamel, then bake\", \"Plain tile + baked lamp light\", \"Raise to 344 KiB\"",
+          "estimator": "dacpp",
+          "blender": "5.2.2",
+          "scene": "tools/world/bake/scenes/clockwork-tiles.py",
+          "sceneSha256": "5918f8377a540a2998fd163f644f0fd6eb61efd17e12f218a9cc7546b5581274",
+          "seed": 0,
+          "samples": 16,
+          "light": {
+            "azimuth": 0,
+            "elevation": 62,
+            "intensity": 0.5,
+            "temperature": 3000
+          },
+          "maps": {
+            "rect": {
+              "x": 1643,
+              "y": 523,
+              "width": 80,
+              "height": 80
+            },
+            "recolour": [
+              {
+                "hue": [10, 90],
+                "to": "#210f08",
+                "strength": 1,
+                "minChroma": 0.001,
+                "feather": 10
+              }
+            ],
+            "scale": 1.25,
+            "params": {
+              "seamless": {
+                "size": 80,
+                "keepGrain": 0.1,
+                "evenGrain": 0.5,
+                "feather": 0.45
+              },
+              "flatten": {
+                "radius": 0.12
+              },
+              "detail": {
+                "weight": 0.35,
+                "radius": 0.02
+              }
+            },
+            "tile": {
+              "rect": {
+                "x": 0,
+                "y": 0,
+                "width": 80,
+                "height": 80
+              },
+              "size": 80
+            },
+            "relight": {
+              "normalStrength": 1,
+              "bumpStrength": 0.5,
+              "bumpDistance": 2,
+              "aoMix": 0.5,
+              "sunStrength": 2.84,
+              "fill": {
+                "strength": 0.58,
+                "rgb": [255, 255, 255]
+              },
+              "roughness": 0.6,
+              "metallic": 0,
+              "specular": 0,
+              "wrap": true,
+              "interpolation": "Linear",
+              "alpha": null,
+              "slab": null
+            }
+          },
+          "encode": {
+            "format": "avif",
+            "quality": 90
+          }
+        }
+      },
+      {
+        "id": "conversation-lamp",
+        "material": "enamel",
+        "kind": "plate",
+        "file": "conversation-lamp.avif",
+        "width": 1480,
+        "height": 1344,
+        "display": {
+          "width": 740,
+          "height": 672
+        },
+        "provenance": {
+          "source": ".gg/references/world/clockwork/clockwork-workspace.png",
+          "sourceSha256": "1f1eb93d0cb05f6f6da63f95b7cb9361a67af7281f39781bb6d30672199919b2",
+          "ownerDecision": "CLOCKBAKE-20, owner decisions 2026-12-11: \"Narrow the box to clean lamp-lit enamel, then bake\", \"Plain tile + baked lamp light\", \"Raise to 344 KiB\"",
+          "estimator": "measured",
+          "scene": "tools/world/bake/scenes/_lamp.mjs",
+          "sceneSha256": "597cbb687b6b45fc2cffafea71ee76f5f49346ed4a4320d26b6eb4062082dbc2",
+          "light": {
+            "azimuth": 0,
+            "elevation": 62,
+            "intensity": 0.5,
+            "temperature": 3000
+          },
+          "maps": {
+            "lamp": {
+              "measured": {
+                "x": 540,
+                "y": 156,
+                "width": 1440,
+                "height": 724
+              },
+              "centre": {
+                "x": 1264,
+                "y": 156
+              },
+              "floor": {
+                "rgb": "#210f08",
+                "luma": 18.68
+              },
+              "model": {
+                "p": 1.5,
+                "y0": 40,
+                "a": 200,
+                "b": 350,
+                "lift": 49.54
+              },
+              "alphaPeak": 0.3188,
+              "colour": "#ff9f5a"
+            },
+            "scale": 1.25
+          },
+          "encode": {
+            "format": "avif",
+            "quality": 90
           }
         }
       }

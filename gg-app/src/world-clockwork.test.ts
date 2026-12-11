@@ -218,6 +218,22 @@ describe("clockwork world pack", () => {
     }
   });
 
+  it("paints the conversation face with the baked sheet-08 enamel and lamp layer, not CSS light (CLOCKBAKE-20)", () => {
+    const tokens = read("world/clockwork/tokens.css");
+    const rule = tokens.match(/\.world-clockwork \.clk-enamel-face \{([^}]*)\}/)?.[1] ?? "";
+    expect(rule).toMatch(
+      /background-image:\s*url\('conversation-lamp\.avif'\),\s*url\('conversation-enamel\.avif'\);/,
+    );
+    expect(rule).toMatch(/background-color:\s*var\(--clk-conversation-enamel\);/);
+    expect(rule).not.toMatch(/gradient|smoky-enamel/);
+    expect(tokens).not.toMatch(/--clk-enamel-glow/);
+    for (const file of projectFiles()) {
+      expect(readFileSync(file, "utf8"), relative(SRC, file)).not.toMatch(
+        /conversation-(lamp|enamel)\.avif/,
+      );
+    }
+  });
+
   it("keeps the project's case band equal to the pack's", () => {
     const band = (text: string, name: string) =>
       text.match(new RegExp(`${name}:\\s*(\\d+px);`))?.[1];

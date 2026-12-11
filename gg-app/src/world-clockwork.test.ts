@@ -117,7 +117,7 @@ describe("clockwork world pack", () => {
     }
   });
 
-  it("leaves the gunmetal and mahogany tiles, the other sheet-10 parts, the ticker kind stamps, the sheet-08 ribbon bookmark, and the focus plate unused until a component adopts them", () => {
+  it("leaves the gunmetal, enamel and mahogany tiles, the other sheet-10 parts, the ticker kind stamps, the sheet-08 ribbon bookmark, and the focus plate unused until a component adopts them", () => {
     const tokens = read("world/clockwork/tokens.css");
     // Read each project file once: re-reading per recipe ran past the 5 s test limit.
     const sources = projectFiles().map((file) => [relative(SRC, file), readFileSync(file, "utf8")]);
@@ -137,6 +137,7 @@ describe("clockwork world pack", () => {
       "clk-ticker-kind-search",
       "clk-ribbon-bookmark",
       "clk-focus-plate",
+      "clk-enamel",
     ]) {
       expect(tokens).toContain(`.world-clockwork .${recipe} {`);
       // Whole class names only: "clk-enamel" must not match "clk-enamel-face".
@@ -150,7 +151,12 @@ describe("clockwork world pack", () => {
   it("puts the enamel, plate rim, file tab and diff marks on code plates only (CLOCK-13)", () => {
     const tokens = read("world/clockwork/tokens.css");
     const sources = projectFiles().map((file) => [file, readFileSync(file, "utf8")] as const);
-    for (const recipe of ["clk-enamel", "clk-code-plate-rim", "clk-code-tab", "clk-diff-mark"]) {
+    for (const recipe of [
+      "clk-code-plate-enamel",
+      "clk-code-plate-rim",
+      "clk-code-tab",
+      "clk-diff-mark",
+    ]) {
       expect(tokens).toContain(`.world-clockwork .${recipe} {`);
       const used = new RegExp(`${recipe}(?![\\w-])`);
       const users = sources.filter(([, text]) => used.test(text));

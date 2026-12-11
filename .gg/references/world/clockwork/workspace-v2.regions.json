@@ -291,7 +291,7 @@
     },
     {
       "id": "stamp-row",
-      "note": "Sheet 08: brass rim of the fourth margin stamp, left of its dark centre. The stamp row is planned (reply actions). Small region: read its change as a direction. WORLDGATE-4 (2026-12-04): reference widened to the whole component (was 595,409,9,14); source ticker-stamp is not baked yet (planned raster id). CLOCKBAKE-10 (2026-12-05): ticker-stamp baked from part sheet 12; the whole-component box (588,244,52,192) failed world-fidelity (\u0394L 0.141, SSIM 0.16) because it holds four stamps and the raster is one, and sheet 08's own fourth stamp fails it too (SSIM 0.15). Owner decision 2026-12-05: \"Narrow each region to one part\" (the second stamp, 589,296,48,46: \u0394E 0.055, SSIM 0.41).",
+      "note": "Sheet 08: brass rim of the fourth margin stamp, left of its dark centre. The stamp row is planned (reply actions). Small region: read its change as a direction. WORLDGATE-4 (2026-12-04): reference widened to the whole component (was 595,409,9,14); source ticker-stamp is not baked yet (planned raster id). CLOCKBAKE-10 (2026-12-05): ticker-stamp baked from part sheet 12; the whole-component box (588,244,52,192) failed world-fidelity (\u0394L 0.141, SSIM 0.16) because it holds four stamps and the raster is one, and sheet 08's own fourth stamp fails it too (SSIM 0.15). Owner decision 2026-12-05: \"Narrow each region to one part\" (the second stamp, 589,296,48,46: \u0394E 0.055, SSIM 0.41). CLOCK-13 (2026-12-10): target moved from the whole reply (.assistant-msg) to the stamps of the reply stamp row (.reply-stamp), since code plates inside replies were read as wrong rasters. Owner decision 2026-12-10: \"Point stamp-row at the stamp row itself and re-lock\".",
       "reference": {
         "x": 589,
         "y": 296,
@@ -299,23 +299,23 @@
         "height": 46
       },
       "target": {
-        "selector": ".assistant-msg"
+        "selector": ".reply-stamp"
       },
       "source": "ticker-stamp"
     },
     {
       "id": "code-plate",
-      "note": "Sheet 08: dark enamel inside the brass-edged code plate, right of the code lines. WORLDGATE-4 (2026-12-04): reference widened to the whole component (was 1420,470,170,200).",
+      "note": "Sheet 08: dark enamel inside the brass-edged code plate, right of the code lines. WORLDGATE-4 (2026-12-04): reference widened to the whole component (was 1420,470,170,200). CLOCK-13 (2026-12-10): source moved to the code-plate enamel CLOCKBAKE-22 cut from this sheet. Owner decision 2026-12-10: \"Yes, point code-plate at code-plate-enamel and re-lock\". CLOCK-13 (2026-12-10): the whole-plate box (666,436,946,280) holds code lines and rim, so any plain enamel cut fails its texture (fine log2 -4.73, coarse -5.01); narrowed to the plain enamel right of the code lines, where CLOCKBAKE-22 passed (ΔE 0.012, SSIM 0.936). Owner decision 2026-12-10: \"Narrow it to 1385,452,195,234 and re-lock\".",
       "reference": {
-        "x": 666,
-        "y": 436,
-        "width": 946,
-        "height": 280
+        "x": 1385,
+        "y": 452,
+        "width": 195,
+        "height": 234
       },
       "target": {
         "selector": ".code-block"
       },
-      "source": "smoky-enamel"
+      "source": "code-plate-enamel"
     },
     {
       "id": "code-tab",

@@ -1343,7 +1343,7 @@ function CodeBlock({
   return (
     <div
       ref={blockRef}
-      className={`code-block clk-enamel clk-code-plate-rim${folded ? " folded" : ""}${label ? " has-tab" : ""}${diff ? " code-diff" : ""}`}
+      className={`code-block clk-code-plate-enamel clk-code-plate-rim${folded ? " folded" : ""}${label ? " has-tab" : ""}${diff ? " code-diff" : ""}`}
     >
       {label && <span className="code-tab clk-code-tab">{label}</span>}
       <button

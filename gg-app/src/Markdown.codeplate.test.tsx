@@ -20,7 +20,7 @@ const block = (): HTMLElement => {
 describe("code plates", () => {
   it("wears the clockwork plate classes", () => {
     render(<Markdown>{"```ts\nconst a = 1;\n```"}</Markdown>);
-    expect(block().classList).toContain("clk-enamel");
+    expect(block().classList).toContain("clk-code-plate-enamel");
     expect(block().classList).toContain("clk-code-plate-rim");
   });
 

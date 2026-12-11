@@ -55,6 +55,10 @@
   --clk-enamel-text: #e9dcc4;
   /* The code-plate enamel tile's mean (clk-code-plate-enamel). */
   --clk-code-plate-enamel: #210f08;
+  /* The dispatch bar's tiles' means (clk-selector-face, clk-dispatch-enamel). */
+  --clk-selector-face: #b4793f;
+  --clk-selector-face-text: #2a1912;
+  --clk-dispatch-enamel: #1f130d;
   /* The lamp's warm light on the conversation face (clk-enamel-face). */
   --clk-enamel-glow: 130 72 38;
 }
@@ -195,7 +199,9 @@
     .clk-logbook-ribbon,
     .clk-escapement-face,
     .clk-escapement-hand,
-    .clk-code-plate-rim
+    .clk-code-plate-rim,
+    .clk-selector-plate,
+    .clk-dispatch-field
   ) {
   --world-bake-azimuth: 0;
 }
@@ -246,12 +252,14 @@
     linear-gradient(#7a5b3c, #7a5b3c) 50% 50% / 92% 30% no-repeat;
 }
 
-/* Send lever key, 40 x 34: brass dome, gunmetal collar, two screw ears. */
+/* Send lever key, 82 x 54 (re-cut from sheet 08's dispatch bar in 0.23.0;
+   was 40 x 34): brass dome with an engraved arrow, gunmetal collar, two
+   screw ears, shown at 80% of its drawn size. */
 .world-clockwork .clk-lever {
-  aspect-ratio: 40 / 34;
+  aspect-ratio: 82 / 54;
   background:
     url('lever-key.webp') center / 100% 100% no-repeat,
-    radial-gradient(41% 48% at 50% 50%, #684628 99%, transparent 100%);
+    radial-gradient(28% 42% at 52% 50%, #784c25 99%, transparent 100%);
 }
 
 /* Mode rotary switch, 56 x 56: every lamp dark, or the top lamp lit with
@@ -977,6 +985,41 @@
   background-clip: padding-box;
 }
 
+/* Dispatch bar rims (0.23.0), any size, cut straight from sheet 08's
+   dispatch bar and shown at 80% of their drawn depth. Each middle is left
+   empty for its tile (clk-selector-face, clk-dispatch-enamel) and live
+   content; the edges repeat round. Under each, a solid border in the rim's
+   shape (the raster's mean), drawn when the image is missing, blocked or
+   slow. */
+
+/* Selector plate rim: the brass model and thinking plate's chamfered edge,
+   its left screw (16 px border) and its right end (4 px). */
+.world-clockwork .clk-selector-plate {
+  box-sizing: border-box;
+  border-style: solid;
+  border-width: 8px 4px 8px 16px;
+  border-color: #a7703a;
+  border-radius: 3px;
+  border-image-source: url('selector-plate.webp');
+  border-image-slice: 16 8 16 32;
+  border-image-width: 8px 4px 8px 16px;
+  border-image-repeat: round;
+  background-clip: padding-box;
+}
+
+/* Message field rim: the thin rounded brass rim round the field's enamel,
+   4 px. */
+.world-clockwork .clk-dispatch-field {
+  box-sizing: border-box;
+  border: 4px solid #7d5839;
+  border-radius: 3px;
+  border-image-source: url('dispatch-field.webp');
+  border-image-slice: 8;
+  border-image-width: 4px;
+  border-image-repeat: round;
+  background-clip: padding-box;
+}
+
 /* Conversation and ticker parts (0.12.0), cut from part sheet 12 in sheet
    08's look. The pin, stamp and marks are plates drawn over their whole box;
    the tape is a 9-slice frame whose ruled middle repeats. */
@@ -1220,6 +1263,8 @@
     .clk-gunmetal-plate,
     .clk-enamel,
     .clk-code-plate-enamel,
+    .clk-selector-face,
+    .clk-dispatch-enamel,
     .clk-enamel-face
   ) {
   --world-bake-azimuth: 0;
@@ -1299,6 +1344,30 @@
   background-color: var(--clk-code-plate-enamel);
   background-image: url('code-plate-enamel.avif');
   background-size: 60px 60px;
+  background-repeat: repeat;
+}
+
+/* Selector face (0.23.0), the plain bright brass between the selector
+   plate's strokes on sheet 08, with its own grain: one tile is 10px. Inside
+   clk-selector-plate; dark engraved ink (4.6:1). The solid colour under it
+   is the tile's mean. */
+.world-clockwork .clk-selector-face {
+  color: var(--clk-selector-face-text);
+  background-color: var(--clk-selector-face);
+  background-image: url('selector-face.avif');
+  background-size: 10px 10px;
+  background-repeat: repeat;
+}
+
+/* Dispatch enamel (0.23.0), the calm enamel of sheet 08's message field
+   right of the placeholder, with its own grain: one tile is 24px. Inside
+   clk-dispatch-field; cream text. The solid colour under it is the tile's
+   mean. */
+.world-clockwork .clk-dispatch-enamel {
+  color: var(--clk-enamel-text);
+  background-color: var(--clk-dispatch-enamel);
+  background-image: url('dispatch-enamel.avif');
+  background-size: 24px 24px;
   background-repeat: repeat;
 }
 
@@ -1432,7 +1501,7 @@
     border-color: CanvasText;
   }
 
-  .world-clockwork .clk-code-plate-rim {
+  .world-clockwork :is(.clk-code-plate-rim, .clk-selector-plate, .clk-dispatch-field) {
     border-image: none;
     border-width: 1px;
     border-color: CanvasText;
@@ -1520,6 +1589,8 @@
       .clk-gunmetal-plate,
       .clk-enamel,
       .clk-code-plate-enamel,
+      .clk-selector-face,
+      .clk-dispatch-enamel,
       .clk-enamel-face
     ) {
     background: Canvas;
@@ -1682,7 +1753,7 @@
     border-color: #000;
   }
 
-  .world-clockwork .clk-code-plate-rim {
+  .world-clockwork :is(.clk-code-plate-rim, .clk-selector-plate, .clk-dispatch-field) {
     border-image: none;
     border-width: 1px;
     border-color: #000;
@@ -1734,6 +1805,8 @@
       .clk-gunmetal-plate,
       .clk-enamel,
       .clk-code-plate-enamel,
+      .clk-selector-face,
+      .clk-dispatch-enamel,
       .clk-enamel-face
     ) {
     background: none;
@@ -1841,6 +1914,8 @@
       .clk-gunmetal-plate,
       .clk-enamel,
       .clk-code-plate-enamel,
+      .clk-selector-face,
+      .clk-dispatch-enamel,
       .clk-enamel-face
     ) {
     background-image: none;
@@ -1855,7 +1930,7 @@
   }
 
   .world-clockwork .clk-lever {
-    background-image: radial-gradient(41% 48% at 50% 50%, #684628 99%, transparent 100%);
+    background-image: radial-gradient(28% 42% at 52% 50%, #784c25 99%, transparent 100%);
   }
 
   .world-clockwork .clk-rotary,
@@ -1935,8 +2010,8 @@
     border-color: #43403e;
   }
 
-  /* The solid 5 px brass border alone. */
-  .world-clockwork .clk-code-plate-rim {
+  /* The solid brass borders alone. */
+  .world-clockwork :is(.clk-code-plate-rim, .clk-selector-plate, .clk-dispatch-field) {
     border-image: none;
   }
 
@@ -2111,6 +2186,8 @@
       .clk-gunmetal-plate,
       .clk-enamel,
       .clk-code-plate-enamel,
+      .clk-selector-face,
+      .clk-dispatch-enamel,
       .clk-enamel-face
     ) {
     transition: none;

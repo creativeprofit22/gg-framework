@@ -1,7 +1,7 @@
 {
   "id": "clockwork",
   "title": "Clockwork: a Victorian horologist's study",
-  "version": "0.22.0",
+  "version": "0.23.0",
   "materials": [
     {
       "id": "gunmetal",
@@ -62,7 +62,7 @@
     },
     {
       "id": "clk-lever",
-      "description": "Send lever key face: baked brass dome with an engraved arrow in a gunmetal collar with screw ears; 40 x 34 px.",
+      "description": "Send lever key face: sheet 08's baked brass dome with an engraved arrow in a gunmetal collar with screw ears; 82 x 54 px (re-cut in 0.23.0, was 40 x 34).",
       "depth": "raised",
       "roles": ["control"]
     },
@@ -463,6 +463,18 @@
       "roles": ["surface"]
     },
     {
+      "id": "clk-selector-plate",
+      "description": "Selector plate rim: sheet 08's baked chamfered brass plate edge with its left screw; 9-slice, empty middle, 8/4/8/16 px border, any size, on clk-selector-face. Solid brass border fallback.",
+      "depth": "raised",
+      "roles": ["surface"]
+    },
+    {
+      "id": "clk-dispatch-field",
+      "description": "Message field rim: sheet 08's baked thin rounded brass rim of the dispatch bar's field; 9-slice, empty middle, 4 px border, any size, on clk-dispatch-enamel. Solid brass border fallback.",
+      "depth": "raised",
+      "roles": ["surface"]
+    },
+    {
       "id": "clk-paper",
       "description": "Ledger paper: baked seamless cream paper tile cut from the logbook sheet, ruled every 24px (48px tile) under the pack light; dark ink. Solid paper colour fallback.",
       "depth": "flat",
@@ -501,6 +513,18 @@
     {
       "id": "clk-code-plate-enamel",
       "description": "Code-plate enamel: baked seamless smoky enamel tile (60px) cut from sheet 08's code plate with its grain, for code plates in clk-code-plate-rim; cream text. Solid enamel colour fallback.",
+      "depth": "flat",
+      "roles": ["surface"]
+    },
+    {
+      "id": "clk-selector-face",
+      "description": "Selector face: baked seamless bright brass tile (10px) cut from between sheet 08's selector strokes with its grain, inside clk-selector-plate; dark ink. Solid brass colour fallback.",
+      "depth": "flat",
+      "roles": ["surface"]
+    },
+    {
+      "id": "clk-dispatch-enamel",
+      "description": "Dispatch enamel: baked seamless calm enamel tile (24px) cut from sheet 08's message field right of the placeholder with its grain, inside clk-dispatch-field; cream text. Solid enamel colour fallback.",
       "depth": "flat",
       "roles": ["surface"]
     },
@@ -1585,15 +1609,16 @@
         "material": "brass",
         "kind": "plate",
         "file": "lever-key.webp",
-        "width": 120,
-        "height": 102,
+        "width": 164,
+        "height": 108,
         "display": {
-          "width": 40,
-          "height": 34
+          "width": 82,
+          "height": 54
         },
         "provenance": {
-          "source": ".gg/references/world/clockwork/clockwork-parts.png",
-          "sourceSha256": "2be0423028ee4b92e94da00a6acb56613983c60c77fc2e741496e80dee6dc808",
+          "source": ".gg/references/world/clockwork/clockwork-workspace.png",
+          "sourceSha256": "1f1eb93d0cb05f6f6da63f95b7cb9361a67af7281f39781bb6d30672199919b2",
+          "ownerDecision": "CLOCKBAKE-23, owner decision 2026-12-11: \"We need to achieve whatever gives us the highest quality, so if you need to edit the face to do whatever you need to, go ahead.\"",
           "estimator": "dacpp",
           "blender": "5.2.2",
           "scene": "tools/world/bake/scenes/clockwork.py",
@@ -1608,12 +1633,12 @@
           },
           "maps": {
             "rect": {
-              "x": 1104,
-              "y": 75,
-              "width": 328,
-              "height": 279
+              "x": 1768,
+              "y": 972,
+              "width": 164,
+              "height": 108
             },
-            "scale": 0.3659,
+            "scale": 1,
             "params": {
               "flatten": {
                 "radius": 0,
@@ -1646,80 +1671,48 @@
               "slab": null
             },
             "mask": [
-              [162.5, 3.5],
-              [182.5, 4.5],
-              [208.5, 10.5],
-              [232.5, 21.5],
-              [245.5, 30.5],
-              [269.5, 54.5],
-              [283.5, 76.5],
-              [291.5, 94.5],
-              [298.5, 100.5],
-              [300.5, 100.5],
-              [311.5, 106.5],
-              [318.5, 113.5],
-              [323.5, 122.5],
-              [326.5, 135.5],
-              [324.5, 148.5],
-              [318.5, 160.5],
-              [310.5, 168.5],
-              [297.5, 174.5],
-              [292.5, 179.5],
-              [286.5, 196.5],
-              [274.5, 218.5],
-              [263.5, 232.5],
-              [254.5, 241.5],
-              [236.5, 255.5],
-              [219.5, 264.5],
-              [206.5, 269.5],
-              [201.5, 269.5],
-              [199.5, 271.5],
-              [195.5, 272.5],
-              [192.5, 271.5],
-              [190.5, 273.5],
-              [185.5, 272.5],
-              [184.5, 274.5],
-              [177.5, 273.5],
-              [176.5, 274.5],
-              [178.5, 275.5],
-              [170.5, 275.5],
-              [165.5, 273.5],
-              [164.5, 274.5],
-              [152.5, 274.5],
-              [144.5, 272.5],
-              [135.5, 273.5],
-              [139.5, 273.5],
-              [140.5, 272.5],
-              [139.5, 271.5],
-              [130.5, 272.5],
-              [109.5, 265.5],
-              [88.5, 253.5],
-              [80.5, 247.5],
-              [60.5, 227.5],
-              [48.5, 209.5],
-              [40.5, 191.5],
-              [37.5, 181.5],
-              [34.5, 179.5],
-              [31.5, 173.5],
-              [19.5, 166.5],
-              [17.5, 167.5],
-              [12.5, 163.5],
-              [7.5, 156.5],
-              [2.5, 143.5],
-              [3.5, 127.5],
-              [5.5, 121.5],
-              [10.5, 113.5],
-              [22.5, 103.5],
-              [33.5, 98.5],
-              [40.5, 91.5],
-              [47.5, 75.5],
-              [55.5, 62.5],
-              [65.5, 49.5],
-              [77.5, 37.5],
-              [93.5, 25.5],
-              [116.5, 13.5],
-              [144.5, 5.5],
-              [161.5, 4.5]
+              [0.5, 48.5],
+              [0.5, 60.5],
+              [2.5, 60.5],
+              [6.5, 65.5],
+              [14.5, 69.5],
+              [28.5, 69.5],
+              [35.5, 72.5],
+              [42.5, 79.5],
+              [45.5, 85.5],
+              [54.5, 93.5],
+              [58.5, 93.5],
+              [64.5, 98.5],
+              [69.5, 100.5],
+              [73.5, 99.5],
+              [102.5, 99.5],
+              [112.5, 94.5],
+              [134.5, 70.5],
+              [153.5, 68.5],
+              [157.5, 63.5],
+              [161.5, 60.5],
+              [163.5, 60.5],
+              [163.5, 44.5],
+              [161.5, 44.5],
+              [158.5, 41.5],
+              [152.5, 38.5],
+              [137.5, 38.5],
+              [133.5, 36.5],
+              [124.5, 28.5],
+              [122.5, 23.5],
+              [109.5, 11.5],
+              [99.5, 6.5],
+              [86.5, 3.5],
+              [78.5, 3.5],
+              [68.5, 5.5],
+              [55.5, 11.5],
+              [43.5, 22.5],
+              [39.5, 30.5],
+              [33.5, 36.5],
+              [24.5, 39.5],
+              [10.5, 39.5],
+              [4.5, 44.5],
+              [2.5, 48.5]
             ]
           },
           "encode": {
@@ -15378,6 +15371,404 @@
           "encode": {
             "format": "webp",
             "quality": 80
+          }
+        }
+      },
+      {
+        "id": "selector-plate",
+        "material": "brass",
+        "kind": "frame",
+        "file": "selector-plate.webp",
+        "width": 236,
+        "height": 76,
+        "slice": {
+          "top": 16,
+          "right": 8,
+          "bottom": 16,
+          "left": 32,
+          "repeat": "round"
+        },
+        "display": {
+          "border": {
+            "top": 8,
+            "right": 4,
+            "bottom": 8,
+            "left": 16
+          }
+        },
+        "provenance": {
+          "source": ".gg/references/world/clockwork/clockwork-workspace.png",
+          "sourceSha256": "1f1eb93d0cb05f6f6da63f95b7cb9361a67af7281f39781bb6d30672199919b2",
+          "ownerDecision": "CLOCKBAKE-23, owner decisions 2026-12-11: \"We need to achieve whatever gives us the highest quality, so if you need to edit the face to do whatever you need to, go ahead.\", \"narrow\"",
+          "estimator": "dacpp",
+          "blender": "5.2.2",
+          "scene": "tools/world/bake/scenes/clockwork.py",
+          "sceneSha256": "dd17d527a35ced91851f0f9c3e74ab579616e76dae2f3a38939cc1f532ec66df",
+          "seed": 0,
+          "samples": 16,
+          "light": {
+            "azimuth": 0,
+            "elevation": 62,
+            "intensity": 0.5,
+            "temperature": 3000
+          },
+          "maps": {
+            "rect": {
+              "x": 552,
+              "y": 988,
+              "width": 236,
+              "height": 76
+            },
+            "scale": 1,
+            "params": {
+              "flatten": {
+                "radius": 0,
+                "trend": false
+              },
+              "detail": {
+                "weight": 0.35,
+                "radius": 0.02
+              }
+            },
+            "relight": {
+              "normalStrength": 1,
+              "bumpStrength": 0.5,
+              "bumpDistance": 2,
+              "aoMix": 0.5,
+              "sunStrength": 2.84,
+              "fill": {
+                "strength": 0.58,
+                "rgb": [255, 255, 255]
+              },
+              "roughness": 0.6,
+              "metallic": 0,
+              "specular": 0,
+              "wrap": false,
+              "interpolation": "Linear",
+              "alpha": {
+                "threshold": -1,
+                "soft": 0.01
+              },
+              "slab": null
+            },
+            "mask": [
+              [0.5, 14.5],
+              [0.5, 21.5],
+              [3.5, 22.5],
+              [3.5, 37.5],
+              [0.5, 38.5],
+              [0.5, 63.5],
+              [3.5, 64.5],
+              [3.5, 68.5],
+              [8.5, 73.5],
+              [8.5, 75.5],
+              [232.5, 75.5],
+              [232.5, 73.5],
+              [235.5, 72.5],
+              [235.5, 6.5],
+              [233.5, 6.5],
+              [230.5, 3.5],
+              [230.5, 0.5],
+              [12.5, 0.5],
+              [12.5, 2.5],
+              [3.5, 11.5],
+              [3.5, 13.5]
+            ],
+            "fill": false
+          },
+          "encode": {
+            "format": "webp",
+            "quality": 90
+          }
+        }
+      },
+      {
+        "id": "selector-face",
+        "material": "brass",
+        "kind": "tile",
+        "file": "selector-face.avif",
+        "width": 20,
+        "height": 20,
+        "provenance": {
+          "source": ".gg/references/world/clockwork/clockwork-workspace.png",
+          "sourceSha256": "1f1eb93d0cb05f6f6da63f95b7cb9361a67af7281f39781bb6d30672199919b2",
+          "ownerDecision": "CLOCKBAKE-23, owner decisions 2026-12-11: \"We need to achieve whatever gives us the highest quality, so if you need to edit the face to do whatever you need to, go ahead.\", \"narrow\"",
+          "estimator": "dacpp",
+          "blender": "5.2.2",
+          "scene": "tools/world/bake/scenes/clockwork-tiles.py",
+          "sceneSha256": "5918f8377a540a2998fd163f644f0fd6eb61efd17e12f218a9cc7546b5581274",
+          "seed": 0,
+          "samples": 16,
+          "light": {
+            "azimuth": 0,
+            "elevation": 62,
+            "intensity": 0.5,
+            "temperature": 3000
+          },
+          "maps": {
+            "rect": {
+              "x": 654,
+              "y": 1017,
+              "width": 20,
+              "height": 20
+            },
+            "scale": 1,
+            "params": {
+              "seamless": {
+                "size": 20,
+                "keepGrain": 0.2
+              },
+              "flatten": {
+                "radius": 0,
+                "trend": false
+              },
+              "detail": {
+                "weight": 0.35,
+                "radius": 0.02
+              }
+            },
+            "tile": {
+              "rect": {
+                "x": 0,
+                "y": 0,
+                "width": 20,
+                "height": 20
+              },
+              "size": 20
+            },
+            "relight": {
+              "normalStrength": 1,
+              "bumpStrength": 0.5,
+              "bumpDistance": 2,
+              "aoMix": 0.5,
+              "sunStrength": 2.84,
+              "fill": {
+                "strength": 0.58,
+                "rgb": [255, 255, 255]
+              },
+              "roughness": 0.6,
+              "metallic": 0,
+              "specular": 0,
+              "wrap": true,
+              "interpolation": "Linear",
+              "alpha": null,
+              "slab": null
+            }
+          },
+          "encode": {
+            "format": "avif",
+            "quality": 90
+          }
+        }
+      },
+      {
+        "id": "dispatch-field",
+        "material": "brass",
+        "kind": "frame",
+        "file": "dispatch-field.webp",
+        "width": 700,
+        "height": 76,
+        "slice": {
+          "top": 8,
+          "right": 8,
+          "bottom": 8,
+          "left": 8,
+          "repeat": "round"
+        },
+        "display": {
+          "border": 4
+        },
+        "provenance": {
+          "source": ".gg/references/world/clockwork/clockwork-workspace.png",
+          "sourceSha256": "1f1eb93d0cb05f6f6da63f95b7cb9361a67af7281f39781bb6d30672199919b2",
+          "ownerDecision": "CLOCKBAKE-23, owner decisions 2026-12-11: \"We need to achieve whatever gives us the highest quality, so if you need to edit the face to do whatever you need to, go ahead.\", \"narrow\"",
+          "estimator": "dacpp",
+          "blender": "5.2.2",
+          "scene": "tools/world/bake/scenes/clockwork.py",
+          "sceneSha256": "dd17d527a35ced91851f0f9c3e74ab579616e76dae2f3a38939cc1f532ec66df",
+          "seed": 0,
+          "samples": 16,
+          "light": {
+            "azimuth": 0,
+            "elevation": 62,
+            "intensity": 0.5,
+            "temperature": 3000
+          },
+          "maps": {
+            "rect": {
+              "x": 808,
+              "y": 988,
+              "width": 700,
+              "height": 76
+            },
+            "scale": 1,
+            "params": {
+              "flatten": {
+                "radius": 0,
+                "trend": false
+              },
+              "detail": {
+                "weight": 0.35,
+                "radius": 0.02
+              }
+            },
+            "relight": {
+              "normalStrength": 1,
+              "bumpStrength": 0.5,
+              "bumpDistance": 2,
+              "aoMix": 0.5,
+              "sunStrength": 2.84,
+              "fill": {
+                "strength": 0.58,
+                "rgb": [255, 255, 255]
+              },
+              "roughness": 0.6,
+              "metallic": 0,
+              "specular": 0,
+              "wrap": false,
+              "interpolation": "Linear",
+              "alpha": {
+                "threshold": -1,
+                "soft": 0.01
+              },
+              "slab": null
+            },
+            "mask": [
+              [694, 0],
+              [694.78, 0.05],
+              [695.55, 0.2],
+              [696.3, 0.46],
+              [697, 0.8],
+              [697.65, 1.24],
+              [698.24, 1.76],
+              [698.76, 2.35],
+              [699.2, 3],
+              [699.54, 3.7],
+              [699.8, 4.45],
+              [699.95, 5.22],
+              [700, 6],
+              [700, 70],
+              [699.95, 70.78],
+              [699.8, 71.55],
+              [699.54, 72.3],
+              [699.2, 73],
+              [698.76, 73.65],
+              [698.24, 74.24],
+              [697.65, 74.76],
+              [697, 75.2],
+              [696.3, 75.54],
+              [695.55, 75.8],
+              [694.78, 75.95],
+              [694, 76],
+              [6, 76],
+              [5.22, 75.95],
+              [4.45, 75.8],
+              [3.7, 75.54],
+              [3, 75.2],
+              [2.35, 74.76],
+              [1.76, 74.24],
+              [1.24, 73.65],
+              [0.8, 73],
+              [0.46, 72.3],
+              [0.2, 71.55],
+              [0.05, 70.78],
+              [0, 70],
+              [0, 6],
+              [0.05, 5.22],
+              [0.2, 4.45],
+              [0.46, 3.7],
+              [0.8, 3],
+              [1.24, 2.35],
+              [1.76, 1.76],
+              [2.35, 1.24],
+              [3, 0.8],
+              [3.7, 0.46],
+              [4.45, 0.2],
+              [5.22, 0.05],
+              [6, 0]
+            ],
+            "fill": false
+          },
+          "encode": {
+            "format": "webp",
+            "quality": 90
+          }
+        }
+      },
+      {
+        "id": "dispatch-enamel",
+        "material": "enamel",
+        "kind": "tile",
+        "file": "dispatch-enamel.avif",
+        "width": 48,
+        "height": 48,
+        "provenance": {
+          "source": ".gg/references/world/clockwork/clockwork-workspace.png",
+          "sourceSha256": "1f1eb93d0cb05f6f6da63f95b7cb9361a67af7281f39781bb6d30672199919b2",
+          "ownerDecision": "CLOCKBAKE-23, owner decisions 2026-12-11: \"We need to achieve whatever gives us the highest quality, so if you need to edit the face to do whatever you need to, go ahead.\", \"narrow\"",
+          "estimator": "dacpp",
+          "blender": "5.2.2",
+          "scene": "tools/world/bake/scenes/clockwork-tiles.py",
+          "sceneSha256": "5918f8377a540a2998fd163f644f0fd6eb61efd17e12f218a9cc7546b5581274",
+          "seed": 0,
+          "samples": 16,
+          "light": {
+            "azimuth": 0,
+            "elevation": 62,
+            "intensity": 0.5,
+            "temperature": 3000
+          },
+          "maps": {
+            "rect": {
+              "x": 1376,
+              "y": 1000,
+              "width": 48,
+              "height": 48
+            },
+            "scale": 1,
+            "params": {
+              "seamless": {
+                "size": 48,
+                "keepGrain": 0.1,
+                "evenGrain": 0.5,
+                "feather": 0.45
+              },
+              "detail": {
+                "weight": 0.35,
+                "radius": 0.02
+              }
+            },
+            "tile": {
+              "rect": {
+                "x": 0,
+                "y": 0,
+                "width": 48,
+                "height": 48
+              },
+              "size": 48
+            },
+            "relight": {
+              "normalStrength": 1,
+              "bumpStrength": 0.5,
+              "bumpDistance": 2,
+              "aoMix": 0.5,
+              "sunStrength": 2.84,
+              "fill": {
+                "strength": 0.58,
+                "rgb": [255, 255, 255]
+              },
+              "roughness": 0.6,
+              "metallic": 0,
+              "specular": 0,
+              "wrap": true,
+              "interpolation": "Linear",
+              "alpha": null,
+              "slab": null
+            }
+          },
+          "encode": {
+            "format": "avif",
+            "quality": 90
           }
         }
       },

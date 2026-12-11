@@ -2159,6 +2159,19 @@
 :root[data-theme="dark"] .dispatch-selector-thinking {
   flex: none;
 }
+/* A real-money model says so on the plate. Engraved ink, not amber: amber on the
+   copper face measures about 1.6:1; the word carries the meaning, not the colour. */
+:root[data-theme="dark"] .dispatch-selector-paid {
+  flex: none;
+  margin-left: 4px;
+  letter-spacing: 0.04em;
+  text-transform: uppercase;
+}
+/* The 148px plate can't hold name, thinking and cost: cost wins; thinking stays in
+   the title, the accessible name and the panel. */
+:root[data-theme="dark"] .dispatch-selector[data-paid] .dispatch-selector-thinking {
+  display: none;
+}
 :root[data-theme="dark"] .dispatch-selector:focus-visible {
   outline: 2px solid var(--cw-warning);
   outline-offset: 2px;

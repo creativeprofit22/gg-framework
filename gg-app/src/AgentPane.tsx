@@ -283,6 +283,7 @@ import {
 import { replyMarkKey, useReplyMark } from "./reply-marks";
 import { ActionDial, type DialOption } from "./ActionDial";
 import { DispatchSelector } from "./DispatchSelector";
+import type { SecondAgent } from "./ModelPanel";
 import {
   COMPOSER_ACTION_IDS,
   COMPOSER_ACTION_LABELS,
@@ -5885,6 +5886,32 @@ export function AgentPane(props: AgentPaneProps): React.ReactElement {
       ? Math.min(100, Math.round((contextTokens / state.contextWindow) * 100))
       : 0;
 
+  // Ken (code) or the Critters (a Goal): the deck and the dark-theme selector plate both name it.
+  const secondAgent: SecondAgent | null = state?.goal
+    ? {
+        name: "Critters",
+        followLabel: "GG Goals",
+        model: state.goal.critterModel ?? state.model,
+        following: !state.goal.critterModel,
+        disabled: false,
+        onSelect: onSelectCritterModel,
+      }
+    : workspaceMode === "code" && state
+      ? {
+          name: MENTOR_DISPLAY_NAME,
+          followLabel: PRODUCT_DISPLAY_NAME,
+          model: state.kenModel ?? state.model,
+          following: !state.kenModelOverride,
+          disabled: running || kenRunning || autopilotReviewing,
+          onSelect: onSelectKenModel,
+          title: state.kenModelOverride
+            ? `${MENTOR_DISPLAY_NAME} is pinned to a separate model — click to change`
+            : `${MENTOR_DISPLAY_NAME} follows ${PRODUCT_DISPLAY_NAME}'s model — click to pin one`,
+          role: KEN_MODEL_ROLE,
+          primaryTitle: `Switch ${workspaceProductName(workspaceMode)}'s model`,
+          primaryRole: ggModelRole(workspaceMode),
+        }
+      : null;
   const content = (
     <div
       className={`app studio-main agent-pane${props.focused !== false ? " pane-focused" : ""}${isFileDragOver ? " app-file-dragover" : ""}${windowFocused && props.windowFocused !== false ? " window-focused" : ""}${workspaceMode === "code" && showChecklist ? " checklist-open" : ""}`}
@@ -6284,33 +6311,7 @@ export function AgentPane(props: AgentPaneProps): React.ReactElement {
           models={models}
           modelsFailed={modelsFailed}
           onSelectModel={onSelectModel}
-          second={
-            state?.goal
-              ? {
-                  name: "Critters",
-                  followLabel: "GG Goals",
-                  model: state.goal.critterModel ?? state.model,
-                  following: !state.goal.critterModel,
-                  disabled: false,
-                  onSelect: onSelectCritterModel,
-                }
-              : workspaceMode === "code" && state
-                ? {
-                    name: MENTOR_DISPLAY_NAME,
-                    followLabel: PRODUCT_DISPLAY_NAME,
-                    model: state.kenModel ?? state.model,
-                    following: !state.kenModelOverride,
-                    disabled: running || kenRunning || autopilotReviewing,
-                    onSelect: onSelectKenModel,
-                    title: state.kenModelOverride
-                      ? `${MENTOR_DISPLAY_NAME} is pinned to a separate model — click to change`
-                      : `${MENTOR_DISPLAY_NAME} follows ${PRODUCT_DISPLAY_NAME}'s model — click to pin one`,
-                    role: KEN_MODEL_ROLE,
-                    primaryTitle: `Switch ${workspaceProductName(workspaceMode)}'s model`,
-                    primaryRole: ggModelRole(workspaceMode),
-                  }
-                : null
-          }
+          second={secondAgent}
           tasks={tasks}
           schedules={schedules}
           onStopSchedule={stopSchedule}
@@ -6659,6 +6660,7 @@ export function AgentPane(props: AgentPaneProps): React.ReactElement {
                     models={models}
                     state={state}
                     modelsFailed={modelsFailed}
+                    second={secondAgent}
                     expanded={deckPanel === "model"}
                     onToggle={(event) => {
                       // A click from the keyboard (Enter/Space) has no click count.

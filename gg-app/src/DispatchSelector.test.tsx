@@ -59,9 +59,48 @@ describe("DispatchSelector", () => {
     const plate = screen.getByRole("button", {
       name: "Change model (Claude Opus Fast, Fast mode)",
     });
-    expect(plate.textContent).toBe("Claude Opus Fast");
+    expect(plate.textContent).toBe("Claude Opus Fastpaid");
+    expect(screen.getByText("paid").className).toBe("dispatch-selector-paid");
     expect(plate.getAttribute("aria-expanded")).toBe("true");
     expect(plate.dataset.paid).toBe("true");
+  });
+
+  it("shows no paid word for a free model", () => {
+    render(
+      <DispatchSelector
+        models={models}
+        state={state()}
+        modelsFailed={false}
+        expanded={false}
+        onToggle={() => {}}
+      />,
+    );
+    expect(screen.queryByText("paid")).toBeNull();
+  });
+
+  it("names the second agent in the title, and Model when none is set", () => {
+    const { rerender } = render(
+      <DispatchSelector
+        models={models}
+        state={state()}
+        modelsFailed={false}
+        second={{ name: "Ken", followLabel: "GG", model: "opus", following: true }}
+        expanded={false}
+        onToggle={() => {}}
+      />,
+    );
+    expect(screen.getByRole("button").title).toBe("Claude Opus · thinking high · Ken: follows GG");
+    rerender(
+      <DispatchSelector
+        models={models}
+        state={state({ model: "", supportedThinkingLevels: [] })}
+        modelsFailed={false}
+        second={{ name: "Critters", followLabel: "GG Goals", model: "opus-fast", following: false }}
+        expanded={false}
+        onToggle={() => {}}
+      />,
+    );
+    expect(screen.getByRole("button").title).toBe("Model · Critters: Claude Opus Fast");
   });
 
   it("explains why no model is listed yet", () => {

@@ -1971,6 +1971,21 @@
   inline-size: 13px;
   margin-inline-end: 19px;
 }
+/* Narrow windows give the code the width: tighter text inset and mark margin. */
+@media (max-width: 600px) {
+  :root[data-theme="dark"].world-clockwork .markdown .code-block pre {
+    padding-inline-start: 12px;
+  }
+  :root[data-theme="dark"].world-clockwork .markdown .code-block.code-diff pre {
+    padding-inline-start: 32px;
+  }
+  :root[data-theme="dark"].world-clockwork .markdown .diff-mark {
+    margin-inline: -24px 12px;
+  }
+  :root[data-theme="dark"].world-clockwork .markdown .diff-mark.clk-diff-mark-minus {
+    margin-inline-end: 11px;
+  }
+}
 /* Copy and expand sit on the enamel as plain ink. */
 :root[data-theme="dark"].world-clockwork .markdown .code-copy {
   inset-block-start: 8px;

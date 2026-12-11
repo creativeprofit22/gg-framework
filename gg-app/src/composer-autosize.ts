@@ -132,8 +132,14 @@ export function autosizeComposer(
   }
   // Now that the row layout is settled, measure the content at the width the
   // field will actually keep.
-  const max = parseFloat(getComputedStyle(el).maxHeight) || Infinity;
-  const content = el.scrollHeight;
+  const sized = getComputedStyle(el);
+  const max = parseFloat(sized.maxHeight) || Infinity;
+  // scrollHeight leaves out the border, which a border-box field's height includes.
+  const rim =
+    sized.boxSizing === "border-box"
+      ? (parseFloat(sized.borderTopWidth) || 0) + (parseFloat(sized.borderBottomWidth) || 0)
+      : 0;
+  const content = el.scrollHeight + rim;
   const next = `${Math.min(content, max)}px`;
   if (snap && written !== next) {
     // Land at the new height in this frame: suspend the transition, commit the

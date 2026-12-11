@@ -204,6 +204,17 @@ describe("growth animation", () => {
     expect(seen).toEqual(["auto", "40px", "60px"]);
   });
 
+  it("counts a framed field's rim in its height", () => {
+    const el = document.createElement("textarea");
+    el.style.boxSizing = "border-box";
+    el.style.borderTop = "4px solid";
+    el.style.borderBottom = "4px solid";
+    document.body.appendChild(el);
+    Object.defineProperty(el, "scrollHeight", { get: () => 36 });
+    autosizeComposer(el, null);
+    expect(el.style.height).toBe("44px");
+  });
+
   it("does not rewrite the height when the content has not changed", () => {
     const el = document.createElement("textarea");
     document.body.appendChild(el);

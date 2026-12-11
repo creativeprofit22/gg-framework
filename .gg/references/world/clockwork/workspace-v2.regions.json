@@ -463,7 +463,7 @@
     },
     {
       "id": "selector-plate",
-      "note": "Sheet 08: brass face of the model and thinking selector plate below its strokes. WORLDGATE-4 (2026-12-04): reference widened to the whole component (was 590,1047,150,9).",
+      "note": "Sheet 08: brass face of the model and thinking selector plate below its strokes. WORLDGATE-4 (2026-12-04): reference widened to the whole component (was 590,1047,150,9). CLOCKBAKE-23 (2026-12-11): source moved to the selector-plate rim cut from this sheet, a frame with an empty middle judged on this whole box (the strokes and chevron are live text). Owner decision 2026-12-11: \"We need to achieve whatever gives us the highest quality, so if you need to edit the face to do whatever you need to, go ahead.\" The plain brass inside is judged on selector-face. Owner decision 2026-12-11: \"narrow\".",
       "reference": {
         "x": 552,
         "y": 988,
@@ -473,11 +473,25 @@
       "target": {
         "selector": ".model-select"
       },
-      "source": "brass-plate"
+      "source": "selector-plate"
+    },
+    {
+      "id": "selector-face",
+      "note": "Sheet 08: plain brass of the selector plate between its two stroke rows. CLOCKBAKE-23 (2026-12-11): added to judge the selector-face tile cut from this sheet, because the whole selector-plate box holds live strokes and chevron that no plain tile can match. Owner decision 2026-12-11: \"narrow\".",
+      "reference": {
+        "x": 596,
+        "y": 1016,
+        "width": 148,
+        "height": 21
+      },
+      "target": {
+        "selector": ".model-select"
+      },
+      "source": "selector-face"
     },
     {
       "id": "composer-field",
-      "note": "Sheet 08: calm enamel of the message field right of the placeholder. WORLDGATE-4 (2026-12-04): reference widened to the whole component (was 1380,1000,110,50).",
+      "note": "Sheet 08: calm enamel of the message field right of the placeholder. WORLDGATE-4 (2026-12-04): reference widened to the whole component (was 1380,1000,110,50). CLOCKBAKE-23 (2026-12-11): source moved to the dispatch-field rim cut from this sheet, a frame with an empty middle judged on this whole box (the caret and placeholder are live text). Owner decision 2026-12-11: \"We need to achieve whatever gives us the highest quality, so if you need to edit the face to do whatever you need to, go ahead.\" The plain enamel inside is judged on composer-enamel. Owner decision 2026-12-11: \"narrow\".",
       "reference": {
         "x": 808,
         "y": 988,
@@ -487,7 +501,21 @@
       "target": {
         "selector": ".input"
       },
-      "source": "smoky-enamel"
+      "source": "dispatch-field"
+    },
+    {
+      "id": "composer-enamel",
+      "note": "Sheet 08: plain enamel of the message field right of the placeholder. CLOCKBAKE-23 (2026-12-11): added to judge the dispatch-enamel tile cut from this sheet, because the whole composer-field box holds a live caret and placeholder that no plain tile can match. Owner decision 2026-12-11: \"narrow\".",
+      "reference": {
+        "x": 1360,
+        "y": 1000,
+        "width": 140,
+        "height": 52
+      },
+      "target": {
+        "selector": ".input"
+      },
+      "source": "dispatch-enamel"
     },
     {
       "id": "gauge",
@@ -505,7 +533,7 @@
     },
     {
       "id": "lever-key",
-      "note": "Sheet 08: brass dome of the send key left of its arrow. Planned: the clk-lever pack face is not used in gg-app yet. Small region: read its change as a direction. WORLDGATE-4 (2026-12-04): reference widened to the whole component (was 1815,1010,18,40).",
+      "note": "Sheet 08: brass dome of the send key left of its arrow. Planned: the clk-lever pack face is not used in gg-app yet. Small region: read its change as a direction. WORLDGATE-4 (2026-12-04): reference widened to the whole component (was 1815,1010,18,40). CLOCKBAKE-23 (2026-12-11): lever-key re-cut from this sheet's send key (the whole box), same source name. Owner decision 2026-12-11: \"We need to achieve whatever gives us the highest quality, so if you need to edit the face to do whatever you need to, go ahead.\"",
       "reference": {
         "x": 1768,
         "y": 972,

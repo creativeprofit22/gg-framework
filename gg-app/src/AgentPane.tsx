@@ -1379,7 +1379,11 @@ export function AgentPane(props: AgentPaneProps): React.ReactElement {
   // What has taken the message box's place in the deck, if anything (upstream
   // 0.91): Tasks, Checklist, Brain, Scorecard, Goal settings, Git, Model…
   const [deckPanel, setDeckPanel] = useState<DeckPanelId | null>(null);
-  const [deckOpener, setDeckOpener] = useState<HTMLElement | null>(null);
+  // The key that opened a panel from the keyboard, tied to that panel so a later
+  // panel opened elsewhere never inherits it.
+  const [deckOpener, setDeckOpener] = useState<{ panel: DeckPanelId; el: HTMLElement } | null>(
+    null,
+  );
   const showTasks = deckPanel === "todo";
   // The checklist is a deck tool like Tasks: open while the deck shows it.
   const showChecklist = deckPanel === "checklist";
@@ -6265,7 +6269,7 @@ export function AgentPane(props: AgentPaneProps): React.ReactElement {
           showGit={workspaceMode === "code"}
           panel={deckPanel}
           onPanelChange={setDeckPanel}
-          panelOpener={deckOpener}
+          panelOpener={deckOpener?.panel === deckPanel ? deckOpener.el : null}
           onCommitFirst={
             commitCommand
               ? () =>
@@ -6658,7 +6662,9 @@ export function AgentPane(props: AgentPaneProps): React.ReactElement {
                     expanded={deckPanel === "model"}
                     onToggle={(event) => {
                       // A click from the keyboard (Enter/Space) has no click count.
-                      setDeckOpener(event.detail === 0 ? event.currentTarget : null);
+                      setDeckOpener(
+                        event.detail === 0 ? { panel: "model", el: event.currentTarget } : null,
+                      );
                       setDeckPanel((open) => (open === "model" ? null : "model"));
                     }}
                   />

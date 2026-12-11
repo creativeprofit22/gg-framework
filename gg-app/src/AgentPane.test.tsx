@@ -35,6 +35,7 @@ import {
   setHydrationCleanupObserver,
   installAgentPaneHooks,
   openPlanReview,
+  findTasksPanel,
 } from "./test-support/agent-pane-harness";
 
 // Vitest hoists vi.mock only from the test file itself; the factories live in the harness.
@@ -1337,6 +1338,22 @@ describe("enhancement composer outcomes (mocked native transport)", () => {
     fireEvent.keyDown(window, { key: "Escape" });
     await waitFor(() => expect(document.activeElement).toBe(plate));
     expect(document.querySelector(".deck-panel-host")).toBeNull();
+  });
+
+  it("returns focus to the message box from a panel opened after a keyboard-opened plate", async () => {
+    const pane = client("dispatch-stale-opener", 1);
+    await renderHydratedComposer(pane);
+    const input = screen.getByRole("textbox");
+    const plate = screen.getByRole("button", { name: /^Change model/ });
+    fireEvent.click(plate, { detail: 0 });
+    fireEvent.keyDown(window, { key: "Escape" });
+    await waitFor(() => expect(document.activeElement).toBe(plate));
+    // A panel opened from outside the deck never inherits the plate as its opener.
+    fireEvent.click(await screen.findByRole("button", { name: /^Tasks/ }));
+    await findTasksPanel();
+    fireEvent.keyDown(window, { key: "Escape" });
+    await waitFor(() => expect(document.activeElement).toBe(input));
+    expect(input.hasAttribute("data-composer-input")).toBe(true);
   });
 
   it("sends a typed draft from the lever", async () => {

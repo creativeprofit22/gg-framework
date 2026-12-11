@@ -1606,3 +1606,70 @@ describe("enhancement composer outcomes (mocked native transport)", () => {
     expect(interval.mock.calls.some(([, delay]) => delay === 12000)).toBe(true);
   });
 });
+
+describe("reply stamp row (mocked native transport)", () => {
+  afterEach(() => {
+    localStorage.clear();
+    vi.unstubAllGlobals();
+  });
+
+  const history = [
+    { role: "user" as const, text: "Fix the bug" },
+    { role: "assistant" as const, text: "Fixed the off-by-one." },
+  ];
+
+  it("keeps copy, retry and mark helpful in the accessibility tree and working", async () => {
+    const writeText = vi.fn(() => Promise.resolve());
+    vi.stubGlobal("navigator", { ...navigator, clipboard: { writeText } });
+    const pane = client("reply-stamps", 1);
+    vi.mocked(pane.listHistory).mockResolvedValue(history);
+    render(<AgentPane client={pane} target={target} workspaceOwnsSessionLifecycle />);
+    const group = await screen.findByRole("group", { name: "Reply actions" });
+    expect(group.closest("[aria-hidden='true']")).toBeNull();
+    const copy = within(group).getByRole("button", { name: "Copy reply" });
+    const retry = within(group).getByRole("button", { name: "Retry this prompt" });
+    const mark = within(group).getByRole("button", { name: "Mark helpful" });
+
+    fireEvent.click(copy);
+    expect(writeText).toHaveBeenCalledWith("Fixed the off-by-one.");
+
+    expect(mark.getAttribute("aria-pressed")).toBe("false");
+    fireEvent.click(mark);
+    expect(mark.getAttribute("aria-pressed")).toBe("true");
+    expect(localStorage.getItem("gg.replyMarks")).toContain("#");
+
+    fireEvent.click(retry);
+    await waitFor(() => expect(pane.sendPrompt).toHaveBeenCalledOnce());
+    expect(vi.mocked(pane.sendPrompt).mock.calls[0]?.[0]).toBe("Fix the bug");
+  });
+
+  it("offers no retry while a run is going", async () => {
+    const pane = client("reply-stamps-running", 1);
+    vi.mocked(pane.getState).mockResolvedValue({
+      ...agentState("test"),
+      running: true,
+      runState: "running",
+    });
+    vi.mocked(pane.listHistory).mockResolvedValue([
+      ...history,
+      { role: "user" as const, text: "And the tests" },
+      { role: "assistant" as const, text: "Working on it." },
+    ]);
+    render(<AgentPane client={pane} target={target} workspaceOwnsSessionLifecycle />);
+    await screen.findByText("Working on it.");
+    expect(screen.getAllByRole("button", { name: "Copy reply" }).length).toBeGreaterThan(0);
+    expect(screen.queryByRole("button", { name: "Retry this prompt" })).toBeNull();
+  });
+
+  it("pins plain prompts as order slips and leaves the pin out of their text", async () => {
+    const pane = client("reply-stamps-slip", 1);
+    vi.mocked(pane.listHistory).mockResolvedValue(history);
+    const view = render(<AgentPane client={pane} target={target} workspaceOwnsSessionLifecycle />);
+    const prompt = await screen.findByText("Fix the bug");
+    const slip = prompt.closest(".user-msg");
+    expect(slip?.classList.contains("clk-index-card")).toBe(true);
+    expect(slip?.querySelector(".clk-order-slip-pin")?.getAttribute("aria-hidden")).toBe("true");
+    expect(slip?.textContent).toBe("Fix the bug");
+    expect(view.container.querySelector(".transcript.clk-enamel-face")).toBeTruthy();
+  });
+});

@@ -1766,6 +1766,17 @@
 :root[data-theme="dark"] .motion-regulator-line > span {
   flex: none;
 }
+:root[data-theme="dark"] .settings-manual .motion-regulator-panel .cs-choice {
+  display: flex;
+  inline-size: 100%;
+  max-inline-size: 18rem;
+}
+/* Three stops share the row so they stay on the paper in a phone-width window. */
+:root[data-theme="dark"] .settings-manual .motion-regulator-panel .clk-theme-selector-stop {
+  flex: 1 1 0;
+  min-inline-size: 0;
+  padding-inline: var(--space-2);
+}
 :root[data-theme="dark"] .motion-regulator-caption {
   margin-top: var(--space-3);
 }
@@ -1796,4 +1807,266 @@
 }
 :root[data-theme="dark"]:is([data-motion="still"], [data-motion="off"]) .motion-regulator-line {
   animation: none;
+}
+
+/* ── Conversation on the dial face (CLOCK-12) ──
+   The transcript wears the pack's enamel face (clk-enamel-face, set in
+   markup) and replies print straight on it. Each plain prompt is an order
+   slip: the pack's index card with its baked pin at the top-left, set to
+   the left above its reply. A finished reply carries a stamp row of the
+   pack's ticker stamps in its left margin, faded out until hover or keyboard
+   focus but always focusable and announced (never display: none here).
+   Layout and live ink only; the parts paint themselves. */
+:root[data-theme="dark"] .user-turn:has(> .user-msg.clk-index-card, > .user-line .clk-index-card) {
+  align-items: flex-start;
+}
+:root[data-theme="dark"] .user-turn > .user-line:has(> .user-msg.clk-index-card) {
+  flex-direction: row-reverse;
+  justify-content: flex-end;
+}
+:root[data-theme="dark"] .user-msg.clk-index-card {
+  position: relative;
+  width: fit-content;
+  max-width: min(28em, 70%);
+  margin-inline: 0 auto;
+  padding: 12px 16px 12px 30px;
+  border-radius: 0;
+  box-shadow: none;
+}
+:root[data-theme="dark"] :is(.user-turn, .user-line) > .user-msg.clk-index-card {
+  margin-inline: 0 auto;
+}
+:root[data-theme="dark"] .user-line > .user-msg.clk-index-card {
+  margin: 0;
+}
+:root[data-theme="dark"] .user-msg.clk-index-card .command-shimmer {
+  --primary: #140d0a;
+  --shimmer-peak: #6b3d12;
+}
+:root[data-theme="dark"] .order-slip-pin {
+  position: absolute;
+  inset: 4px auto auto 4px;
+  inline-size: 17px;
+  pointer-events: none;
+}
+
+:root[data-theme="dark"] .assistant-dot {
+  flex: none;
+  inline-size: 1em;
+  margin-inline-end: var(--space-3);
+}
+:root[data-theme="dark"] .assistant-msg:has(> .reply-stamps) {
+  position: relative;
+  /* Room for the stamp column, so it never hangs over the next row. */
+  min-block-size: calc(var(--space-2) * 2 + 30px * 3 + 4px * 2);
+  padding-inline-start: 44px;
+}
+:root[data-theme="dark"] .reply-stamps {
+  position: absolute;
+  inset: var(--space-2) auto auto 0;
+  display: flex;
+  flex-direction: column;
+  gap: 4px;
+  opacity: 0;
+  pointer-events: none;
+  transition: opacity calc(var(--dur-enter) * var(--regulator-speed)) var(--regulator-ease);
+}
+:root[data-theme="dark"] .assistant-msg:is(:hover, :focus-within) > .reply-stamps {
+  opacity: 1;
+  pointer-events: auto;
+}
+:root[data-theme="dark"] .reply-stamp {
+  inline-size: 30px;
+  cursor: pointer;
+}
+:root[data-theme="dark"] .reply-stamp[aria-pressed="true"] {
+  color: #140d0a;
+}
+@media (hover: none) {
+  :root[data-theme="dark"] .reply-stamps {
+    opacity: 1;
+    pointer-events: auto;
+  }
+}
+/* Narrow windows: the stamps sit in a row under the reply. */
+@media (max-width: 600px) {
+  :root[data-theme="dark"] .assistant-msg:has(> .reply-stamps) {
+    display: grid;
+    grid-template-columns: auto minmax(0, 1fr);
+    min-block-size: 0;
+    padding-inline-start: 0;
+  }
+  :root[data-theme="dark"] .reply-stamps {
+    position: static;
+    grid-column: 2;
+    flex-direction: row;
+    margin-block-start: var(--space-2);
+  }
+}
+@media (prefers-reduced-motion: reduce) {
+  :root[data-theme="dark"] .reply-stamps {
+    transition: none;
+  }
+}
+:root[data-theme="dark"]:is([data-motion="still"], [data-motion="off"]) .reply-stamps {
+  transition: none;
+}
+@media (forced-colors: active) {
+  :root[data-theme="dark"] .reply-stamp {
+    border: 1px solid ButtonText;
+  }
+}
+
+/* ── Code plates (CLOCK-13) ──
+   Sheet 08's code plate: the baked smoky enamel (clk-enamel) framed by the
+   baked brass rim (clk-code-plate-rim), the baked file tab (clk-code-tab)
+   carrying the name as live text over the plate's top-left, and the baked
+   plus and minus (clk-diff-mark) down the left margin. Layout and solid ink
+   only: the pack paints every surface. */
+:root[data-theme="dark"].world-clockwork .markdown .code-block {
+  margin-block: 0.6em;
+}
+/* The tab rides 12px above the plate's top edge. */
+:root[data-theme="dark"].world-clockwork .markdown .code-block.has-tab {
+  margin-block-start: calc(0.6em + 12px);
+}
+:root[data-theme="dark"].world-clockwork .markdown .code-tab {
+  position: absolute;
+  inset-block-start: -17px;
+  inset-inline-start: 6px;
+  z-index: 1;
+  display: block;
+  max-inline-size: calc(100% - 96px);
+  overflow: hidden;
+  font-family: var(--mono);
+  font-size: 12px;
+  font-weight: 600;
+  white-space: nowrap;
+  text-overflow: ellipsis;
+  pointer-events: none;
+}
+:root[data-theme="dark"].world-clockwork .markdown .code-block pre {
+  padding: 14px 72px 14px 14px;
+  background: transparent;
+  border: 0;
+  border-radius: 0;
+  box-shadow: none;
+  color: var(--cw-text);
+  font-family: var(--mono);
+}
+:root[data-theme="dark"].world-clockwork .markdown .code-block.has-tab pre {
+  padding-block-start: 20px;
+}
+/* Diff plates keep a left margin for the marks. */
+:root[data-theme="dark"].world-clockwork .markdown .code-block.code-diff pre {
+  padding-inline-start: 44px;
+}
+:root[data-theme="dark"].world-clockwork .markdown .diff-mark {
+  display: inline-block;
+  inline-size: 12px;
+  margin-inline: -32px 20px;
+  vertical-align: middle;
+}
+:root[data-theme="dark"].world-clockwork .markdown .diff-mark.clk-diff-mark-minus {
+  inline-size: 13px;
+  margin-inline-end: 19px;
+}
+/* Copy and expand sit on the enamel as plain ink. */
+:root[data-theme="dark"].world-clockwork .markdown .code-copy {
+  inset-block-start: 8px;
+  inset-inline-end: 8px;
+  background: transparent;
+  border: 0;
+  box-shadow: none;
+  color: var(--cw-text);
+}
+:root[data-theme="dark"].world-clockwork .markdown .code-copy:hover {
+  background: transparent;
+  color: var(--cw-brass-lit);
+}
+:root[data-theme="dark"].world-clockwork .markdown .code-copy:focus-visible,
+:root[data-theme="dark"].world-clockwork .markdown .code-expand:focus-visible {
+  outline: 2px solid var(--cw-brass);
+  outline-offset: 2px;
+}
+:root[data-theme="dark"].world-clockwork .markdown .code-expand {
+  margin: 0 14px 6px;
+  background: transparent;
+  border: 0;
+  color: var(--cw-text);
+}
+:root[data-theme="dark"].world-clockwork .markdown .code-expand:hover {
+  color: var(--cw-brass-lit);
+}
+/* Token ink from the clockwork palette, each at least 6:1 on the enamel. */
+:root[data-theme="dark"]
+  .world-clockwork
+  .markdown
+  pre
+  :is(
+    .hljs-keyword,
+    .hljs-doctype,
+    .hljs-template-tag,
+    .hljs-template-variable,
+    .hljs-variable.language_
+  ) {
+  color: var(--cw-brass);
+}
+:root[data-theme="dark"]
+  .world-clockwork
+  .markdown
+  pre
+  :is(.hljs-title, .hljs-section, .hljs-name, .hljs-selector-tag, .hljs-selector-pseudo) {
+  color: var(--cw-brass-lit);
+}
+:root[data-theme="dark"]
+  .world-clockwork
+  .markdown
+  pre
+  :is(
+    .hljs-attr,
+    .hljs-attribute,
+    .hljs-operator,
+    .hljs-variable,
+    .hljs-meta,
+    .hljs-selector-attr,
+    .hljs-selector-class,
+    .hljs-selector-id,
+    .hljs-property
+  ) {
+  color: var(--cw-info-text);
+}
+:root[data-theme="dark"].world-clockwork .markdown pre :is(.hljs-number, .hljs-literal) {
+  color: var(--cw-gem);
+}
+:root[data-theme="dark"]
+  .world-clockwork
+  .markdown
+  pre
+  :is(.hljs-string, .hljs-regexp, .hljs-meta .hljs-string, .hljs-addition) {
+  color: var(--cw-success);
+}
+:root[data-theme="dark"]
+  .world-clockwork
+  .markdown
+  pre
+  :is(.hljs-built_in, .hljs-symbol, .hljs-type, .hljs-bullet) {
+  color: var(--cw-warning);
+}
+:root[data-theme="dark"]
+  .world-clockwork
+  .markdown
+  pre
+  :is(.hljs-comment, .hljs-code, .hljs-formula, .hljs-quote) {
+  color: var(--cw-muted);
+  font-style: italic;
+}
+:root[data-theme="dark"].world-clockwork .markdown pre :is(.hljs-subst, .hljs-params) {
+  color: var(--cw-text);
+}
+:root[data-theme="dark"].world-clockwork .markdown pre .hljs-deletion {
+  color: var(--cw-danger-text);
+}
+:root[data-theme="dark"].world-clockwork .markdown pre :is(.hljs-addition, .hljs-deletion) {
+  background: transparent;
 }

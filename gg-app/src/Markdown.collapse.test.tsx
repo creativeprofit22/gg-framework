@@ -81,7 +81,7 @@ describe("oversized output folding", () => {
     expect(screen.getByRole("button", { name: /Show full output/ })).toBeTruthy();
 
     const pre = document.querySelector(".code-block.folded pre");
-    const kinds = [...(pre?.querySelectorAll("span") ?? [])].map((s) => [
+    const kinds = [...(pre?.querySelectorAll("span:not(.diff-mark)") ?? [])].map((s) => [
       s.className,
       s.textContent,
     ]);
@@ -114,7 +114,7 @@ describe("oversized output folding", () => {
     expect(screen.getByRole("button", { name: /Show full output/ })).toBeTruthy();
 
     const pre = document.querySelector(".code-block.folded pre");
-    const kinds = [...(pre?.querySelectorAll("span") ?? [])].map((s) => [
+    const kinds = [...(pre?.querySelectorAll("span:not(.diff-mark)") ?? [])].map((s) => [
       s.className,
       s.textContent,
     ]);

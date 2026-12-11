@@ -1226,18 +1226,45 @@ function KenPromptBlock({ body }: { body: string }): React.ReactElement {
  * a ```prompt fence (Ken's runnable-prompt contract) renders as a PromptBlock
  * with a "Send to GG Coder" button; everything else is a normal CodeBlock.
  */
-function PreBlock({ children }: { children?: React.ReactNode }): React.ReactElement {
-  if (codeLanguage(children) === "prompt") {
+function PreBlock({
+  children,
+  node,
+}: { children?: React.ReactNode } & ExtraProps): React.ReactElement {
+  const language = codeLanguage(children);
+  if (language === "prompt") {
     return <PromptBlock body={codeNodeText(children)} />;
   }
-  return <CodeBlock>{children}</CodeBlock>;
+  return <CodeBlock label={fenceFileName(node) ?? language ?? undefined}>{children}</CodeBlock>;
+}
+
+/** The file name from a fence's info string (```ts src/index.ts), if any. */
+function fenceFileName(node: ExtraProps["node"]): string | null {
+  const code = node?.children.find((child) => child.type === "element" && child.tagName === "code");
+  const meta = (code?.data as { meta?: unknown } | undefined)?.meta;
+  if (typeof meta !== "string") return null;
+  const name = meta.trim().split(/\s+/)[0];
+  return name ? name : null;
+}
+
+/** The margin mark for an added, changed or removed diff line. */
+function DiffMark({ line }: { line: string }): React.ReactElement {
+  const removed = line.startsWith("-");
+  const label = removed ? "Removed line" : line.startsWith("!") ? "Changed line" : "Added line";
+  return (
+    <span
+      className={`diff-mark clk-diff-mark${removed ? " clk-diff-mark-minus" : ""}`}
+      role="img"
+      aria-label={label}
+    />
+  );
 }
 
 /**
- * A folded `diff` preview with one span per coloured line, so added/removed
- * lines keep their tint while the hidden lines stay unmounted.
+ * A `diff` block with one span per coloured line, so added/removed lines keep
+ * their tint (and a folded preview leaves the hidden lines unmounted). Added
+ * and removed lines also get a margin mark, so colour is never the only cue.
  */
-function DiffPreview({ text }: { text: string }): React.ReactElement {
+function DiffLines({ text }: { text: string }): React.ReactElement {
   const lines = text.split("\n");
   return (
     <code className="hljs language-diff">
@@ -1257,6 +1284,7 @@ function DiffPreview({ text }: { text: string }): React.ReactElement {
         }
         return kind ? (
           <Fragment key={index}>
+            {(kind === "addition" || kind === "deletion") && <DiffMark line={line} />}
             <span className={`hljs-${kind}`}>{line}</span>
             {newline}
           </Fragment>
@@ -1274,7 +1302,13 @@ function DiffPreview({ text }: { text: string }): React.ReactElement {
  * syntax-highlight markup). Double-click is handled manually (see
  * `selectWordAtPoint`) so it grabs one word, not the whole block.
  */
-function CodeBlock({ children }: { children?: React.ReactNode }): React.ReactElement {
+function CodeBlock({
+  children,
+  label,
+}: {
+  children?: React.ReactNode;
+  label?: string;
+}): React.ReactElement {
   const preRef = useRef<HTMLPreElement>(null);
   const [copied, setCopied] = useState(false);
   const [expanded, setExpanded] = useState(false);
@@ -1289,6 +1323,7 @@ function CodeBlock({ children }: { children?: React.ReactNode }): React.ReactEle
   const collapsible = shouldCollapseCode(text);
   const folded = collapsible && !expanded;
   const { preview, hiddenLines } = collapsedCode(text);
+  const diff = isDiffLanguage(codeLanguage(children));
 
   const copy = useCallback(() => {
     // Read the full source, not the folded preview, so copying a collapsed
@@ -1306,7 +1341,11 @@ function CodeBlock({ children }: { children?: React.ReactNode }): React.ReactEle
   }, [text]);
 
   return (
-    <div ref={blockRef} className={`code-block${folded ? " folded" : ""}`}>
+    <div
+      ref={blockRef}
+      className={`code-block clk-enamel clk-code-plate-rim${folded ? " folded" : ""}${label ? " has-tab" : ""}${diff ? " code-diff" : ""}`}
+    >
+      {label && <span className="code-tab clk-code-tab">{label}</span>}
       <button
         type="button"
         className="code-copy"
@@ -1323,12 +1362,10 @@ function CodeBlock({ children }: { children?: React.ReactNode }): React.ReactEle
           if (selectWordAtPoint(e.clientX, e.clientY)) e.preventDefault();
         }}
       >
-        {folded ? (
-          isDiffLanguage(codeLanguage(children)) ? (
-            <DiffPreview text={preview} />
-          ) : (
-            preview
-          )
+        {diff ? (
+          <DiffLines text={(folded ? preview : text).replace(/\n$/, "")} />
+        ) : folded ? (
+          preview
         ) : (
           children
         )}

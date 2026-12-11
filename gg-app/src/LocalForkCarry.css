@@ -3895,3 +3895,16 @@
 .cs-lede {
   display: none;
 }
+
+/* Reply stamp row (CLOCK-12): a dark-theme feature; Clockwork.css shows it there. */
+.reply-stamps {
+  display: none;
+}
+
+/* Code plate parts (CLOCK-13) belong to dark clockwork only: outside it the
+   file tab and diff margin marks stay hidden, so light code blocks look as
+   before (the +/- characters still mark each line). */
+.markdown .code-tab,
+.markdown .diff-mark {
+  display: none;
+}

@@ -276,7 +276,11 @@ import {
   SparkleIcon,
   SquareIcon,
   XIcon,
+  CopyIcon,
+  ArrowClockwiseIcon,
+  ThumbsUpIcon,
 } from "./phosphor-icons";
+import { replyMarkKey, useReplyMark } from "./reply-marks";
 import { ActionDial, type DialOption } from "./ActionDial";
 import {
   COMPOSER_ACTION_IDS,
@@ -4174,6 +4178,33 @@ export function AgentPane(props: AgentPaneProps): React.ReactElement {
   const planOutcomeById = useMemo(() => planOutcomes(items), [items]);
   const timeMarkerById = useTimeMarkers(items);
   const finalReplyIds = useFinalReplies(items, running);
+  // Retry is offered only on a turn-ending reply to a plain typed prompt.
+  const retryPromptById = useMemo(() => {
+    const byId = new Map<number, string>();
+    let prompt: string | undefined;
+    for (const it of items) {
+      if (it.kind === "user") {
+        const plain =
+          !it.command &&
+          !it.ken &&
+          !it.kenSent &&
+          !it.queued &&
+          !it.images?.length &&
+          !it.attachments?.length &&
+          !it.files?.length &&
+          it.text.trim() !== "";
+        prompt = plain ? it.text : undefined;
+      } else if (it.kind === "assistant" && prompt !== undefined && finalReplyIds.has(it.id)) {
+        byId.set(it.id, prompt);
+      }
+    }
+    return byId;
+  }, [items, finalReplyIds]);
+  const retryReply = useCallback(
+    (prompt: string) => void submitTextRef.current(prompt, undefined, { keepInput: true }),
+    [],
+  );
+  const replyMarkScope = state?.sessionPath || state?.cwd || "";
   const prAnswerById = useMemo(() => prCardAnswers(items), [items]);
 
   const hasOpenAsk = useCallback((): boolean => {
@@ -6019,7 +6050,7 @@ export function AgentPane(props: AgentPaneProps): React.ReactElement {
             )
           )}
           <div
-            className="transcript"
+            className="transcript clk-enamel-face"
             ref={attachTranscript}
             onScroll={onTranscriptScroll}
             onWheel={onTranscriptWheel}
@@ -6100,6 +6131,13 @@ export function AgentPane(props: AgentPaneProps): React.ReactElement {
                         onCancelQueued: cancelQueuedMessage,
                         shellActions,
                         planOutcome: it.kind === "plan" ? planOutcomeById.get(it.id) : undefined,
+                        ...(it.kind === "assistant"
+                          ? {
+                              markScope: replyMarkScope,
+                              retryPrompt: running ? undefined : retryPromptById.get(it.id),
+                              onRetry: retryReply,
+                            }
+                          : {}),
                         ...(it.kind === "pr_card"
                           ? {
                               prAnswer: prAnswerById.get(it.id),
@@ -7076,17 +7114,80 @@ export function AgentPane(props: AgentPaneProps): React.ReactElement {
  * A GG Coder reply. While it streams, its text comes from the live-text store
  * (`useLiveText`), so new chunks re-render this row alone, not the pane.
  */
+/** A finished reply's stamp row: copy, retry (when offered) and mark helpful. */
+function ReplyStamps({
+  text,
+  markScope,
+  retryPrompt,
+  onRetry,
+}: {
+  text: string;
+  markScope: string;
+  retryPrompt?: string;
+  onRetry?: (prompt: string) => void;
+}): React.ReactElement {
+  const [marked, toggleMarked] = useReplyMark(replyMarkKey(markScope, text));
+  const copy = (): void => {
+    void navigator.clipboard
+      .writeText(text)
+      .then(() => toast("Copied", "success", 1500))
+      .catch(() => toast("Couldn't copy to the clipboard.", "error"));
+  };
+  return (
+    <div className="reply-stamps" role="group" aria-label="Reply actions">
+      <button
+        type="button"
+        className="reply-stamp clk-ticker-stamp"
+        aria-label="Copy reply"
+        title="Copy reply"
+        onClick={copy}
+      >
+        <CopyIcon size={14} weight="bold" aria-hidden="true" />
+      </button>
+      {retryPrompt !== undefined && onRetry && (
+        <button
+          type="button"
+          className="reply-stamp clk-ticker-stamp"
+          aria-label="Retry this prompt"
+          title="Retry this prompt"
+          onClick={() => onRetry(retryPrompt)}
+        >
+          <ArrowClockwiseIcon size={14} weight="bold" aria-hidden="true" />
+        </button>
+      )}
+      <button
+        type="button"
+        className="reply-stamp clk-ticker-stamp"
+        aria-label="Mark helpful"
+        aria-pressed={marked}
+        title={marked ? "Marked helpful (kept on this computer)" : "Mark helpful"}
+        onClick={toggleMarked}
+      >
+        <ThumbsUpIcon size={14} weight={marked ? "fill" : "bold"} aria-hidden="true" />
+      </button>
+    </div>
+  );
+}
+
 function AssistantReply({
   id,
   text: stored,
   at,
   onGrow,
+  markScope,
+  retryPrompt,
+  onRetry,
 }: {
   id: number;
   text: string;
   /** When the reply arrived; shown on hover under its last text. */
   at?: number;
   onGrow?: () => void;
+  /** Set to show the stamp row; marks are kept per this scope (the session). */
+  markScope?: string;
+  /** The prompt to resend, when this reply offers Retry. */
+  retryPrompt?: string;
+  onRetry?: (prompt: string) => void;
 }): React.ReactElement {
   const { text, streaming } = useLiveText(id, stored);
   // Split out [DONE:n] plan-step markers so each renders as a "✓ Step n"
@@ -7101,6 +7202,11 @@ function AssistantReply({
   segments.forEach((seg, i) => {
     if (seg.kind === "text") lastText = i;
   });
+  const copyText = segments
+    .flatMap((seg) => (seg.kind === "text" ? [seg.text.trim()] : []))
+    .filter(Boolean)
+    .join("\n\n");
+  const showStamps = markScope !== undefined && !streaming && copyText !== "";
   return (
     <>
       {segments.map((seg, i) =>
@@ -7124,6 +7230,14 @@ function AssistantReply({
               <StreamingMarkdown text={seg.text} streaming={streaming} onGrow={onGrow} />
               {at !== undefined && i === lastText && <MessageTime at={at} />}
             </div>
+            {showStamps && i === lastText && (
+              <ReplyStamps
+                text={copyText}
+                markScope={markScope}
+                retryPrompt={retryPrompt}
+                onRetry={onRetry}
+              />
+            )}
           </div>
         ),
       )}
@@ -7227,6 +7341,9 @@ const TranscriptRowBody = memo(function TranscriptRowBody({
   onPrRequestChanges,
   timeMarker,
   replyTime = false,
+  markScope,
+  retryPrompt,
+  onRetry,
   animateIn = false,
 }: {
   item: Item;
@@ -7257,6 +7374,11 @@ const TranscriptRowBody = memo(function TranscriptRowBody({
   timeMarker?: TimeLabel;
   /** For a reply: it ends its turn, so it shows its time. */
   replyTime?: boolean;
+  /** For a reply: where its helpful mark is kept (shows the stamp row). */
+  markScope?: string;
+  /** For a turn-ending reply to a plain prompt while idle: the prompt Retry resends. */
+  retryPrompt?: string;
+  onRetry?: (prompt: string) => void;
   /** A row that just arrived (its time marker decodes in). */
   animateIn?: boolean;
 }): React.ReactElement | null {
@@ -7284,7 +7406,11 @@ const TranscriptRowBody = memo(function TranscriptRowBody({
       // phrase) with a highlight + shimmer sweep. The full expanded prompt
       // was sent to the agent. Labels read as prose, so drop the mono font.
       return (
-        <div data-swap-row={item.id} className={`user-msg command${item.label ? " labelled" : ""}`}>
+        <div
+          data-swap-row={item.id}
+          className={`user-msg command clk-index-card${item.label ? " labelled" : ""}`}
+        >
+          <span className="order-slip-pin clk-order-slip-pin" aria-hidden="true" />
           <span className="command-shimmer" style={{ color: theme.commandColor }}>
             {item.label ?? item.text}
           </span>
@@ -7294,8 +7420,9 @@ const TranscriptRowBody = memo(function TranscriptRowBody({
     return (
       <div
         data-swap-row={item.id}
-        className={`user-msg${item.queued ? " queued" : ""}${item.promoted ? " promoted" : ""}${item.ken ? " user-ken" : ""}`}
+        className={`user-msg${item.ken ? " user-ken" : " clk-index-card"}${item.queued ? " queued" : ""}${item.promoted ? " promoted" : ""}`}
       >
+        {!item.ken && <span className="order-slip-pin clk-order-slip-pin" aria-hidden="true" />}
         {/* Kept mounted through the promotion beat so it can fade out; hidden
                 from screen readers once the message stops actually being queued. */}
         {(item.queued || item.promoted) && (
@@ -7390,6 +7517,9 @@ const TranscriptRowBody = memo(function TranscriptRowBody({
           text={item.text}
           at={replyTime ? item.at : undefined}
           onGrow={onImageLoad}
+          markScope={markScope}
+          retryPrompt={retryPrompt}
+          onRetry={onRetry}
         />
       );
     case "ken":

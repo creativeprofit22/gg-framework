@@ -39,7 +39,7 @@ describe("clockwork world pack", () => {
       "clk-drawer-rail": ["Clockwork.css", "Modal.tsx"],
       "clk-close-pull": ["Clockwork.css", "Modal.tsx"],
       "clk-drawer-page": ["Clockwork.css", "ConfirmModal.tsx"],
-      "clk-cancel-key": ["Clockwork.css", "ConfirmModal.tsx"],
+      "clk-cancel-key": ["Clockwork.css", "ConfirmModal.tsx", "SettingsModal.tsx"],
       "clk-new-session-plate": ["Clockwork.css", "ConfirmModal.tsx"],
     };
     const sources = projectFiles().map((file) => [file, readFileSync(file, "utf8")] as const);
@@ -54,7 +54,6 @@ describe("clockwork world pack", () => {
     const tokens = read("world/clockwork/tokens.css");
     const sources = projectFiles().map((file) => [file, readFileSync(file, "utf8")] as const);
     for (const recipe of [
-      "clk-paper",
       "clk-logbook-spine",
       "clk-corner-guard",
       "clk-logbook-cover-border",
@@ -67,6 +66,32 @@ describe("clockwork world pack", () => {
         "Clockwork.css",
         "NotesModal.tsx",
       ]);
+    }
+    // The Settings manual (CLOCK-10) shares the logbook paper.
+    const paper = sources.filter(([, text]) => text.includes("clk-paper"));
+    expect(paper.map(([file]) => relative(SRC, file).replace(/\\/g, "/")).sort()).toEqual([
+      "Clockwork.css",
+      "NotesModal.tsx",
+      "SettingsModal.tsx",
+      "SettingsScreen.tsx",
+    ]);
+  });
+
+  it("puts the regulator, switch, theme selector stop, brass plate and ticker tape on the Settings manual only (CLOCK-10)", () => {
+    const tokens = read("world/clockwork/tokens.css");
+    const sources = projectFiles().map((file) => [file, readFileSync(file, "utf8")] as const);
+    const owners: Record<string, string[]> = {
+      "clk-regulator": ["Clockwork.css", "MotionRegulator.tsx"],
+      "clk-switch": ["Clockwork.css", "Studio.css", "settings-ui.tsx"],
+      "clk-theme-selector-stop": ["Clockwork.css", "settings-ui.tsx"],
+      "clk-brass-plate": ["MotionRegulator.tsx"],
+      "clk-ticker-tape": ["Clockwork.css", "MotionRegulator.tsx"],
+    };
+    for (const [recipe, owner] of Object.entries(owners)) {
+      expect(tokens).toContain(`.world-clockwork .${recipe} {`);
+      const used = new RegExp(`${recipe}(?![\\w-])`);
+      const users = sources.filter(([, text]) => used.test(text));
+      expect(users.map(([file]) => relative(SRC, file).replace(/\\/g, "/")).sort()).toEqual(owner);
     }
   });
 
@@ -92,42 +117,64 @@ describe("clockwork world pack", () => {
     }
   });
 
-  it("leaves the gunmetal, enamel, mahogany and brass plate tiles, the other sheet-10 parts, the theme selector stop and the conversation and ticker parts, the sheet-08 ribbon bookmark, and the focus plate unused until a component adopts them", () => {
+  it("leaves the gunmetal and mahogany tiles, the other sheet-10 parts, the ticker kind stamps, the sheet-08 ribbon bookmark, and the focus plate unused until a component adopts them", () => {
     const tokens = read("world/clockwork/tokens.css");
     // Read each project file once: re-reading per recipe ran past the 5 s test limit.
     const sources = projectFiles().map((file) => [relative(SRC, file), readFileSync(file, "utf8")]);
     for (const recipe of [
       "clk-gunmetal-plate",
-      "clk-enamel",
-      "clk-enamel-face",
       "clk-new-lever",
       "clk-name-plate",
-      "clk-regulator",
-      "clk-switch",
       "clk-clock-face",
       "clk-clock-hand-minute",
       "clk-clock-hand-hour",
       "clk-clock-hub",
-      "clk-index-card",
       "clk-medal-tray",
       "clk-mahogany",
-      "clk-brass-plate",
-      "clk-theme-selector-stop",
-      "clk-order-slip-pin",
-      "clk-ticker-stamp",
-      "clk-diff-mark",
       "clk-ticker-kind-read",
       "clk-ticker-kind-edit",
       "clk-ticker-kind-run",
       "clk-ticker-kind-search",
-      "clk-ticker-tape",
       "clk-ribbon-bookmark",
       "clk-focus-plate",
     ]) {
       expect(tokens).toContain(`.world-clockwork .${recipe} {`);
+      // Whole class names only: "clk-enamel" must not match "clk-enamel-face".
+      const used = new RegExp(`${recipe}(?![\\w-])`);
       for (const [name, text] of sources) {
-        expect(text, name).not.toContain(recipe);
+        expect(used.test(text), `${name}: ${recipe}`).toBe(false);
       }
+    }
+  });
+
+  it("puts the enamel, plate rim, file tab and diff marks on code plates only (CLOCK-13)", () => {
+    const tokens = read("world/clockwork/tokens.css");
+    const sources = projectFiles().map((file) => [file, readFileSync(file, "utf8")] as const);
+    for (const recipe of ["clk-enamel", "clk-code-plate-rim", "clk-code-tab", "clk-diff-mark"]) {
+      expect(tokens).toContain(`.world-clockwork .${recipe} {`);
+      const used = new RegExp(`${recipe}(?![\\w-])`);
+      const users = sources.filter(([, text]) => used.test(text));
+      expect(users.map(([file]) => relative(SRC, file).replace(/\\/g, "/")).sort()).toEqual([
+        "Clockwork.css",
+        "Markdown.tsx",
+      ]);
+    }
+  });
+
+  it("puts the enamel face, order slip, pin and ticker stamps on the conversation only (CLOCK-12)", () => {
+    const tokens = read("world/clockwork/tokens.css");
+    const sources = projectFiles().map((file) => [file, readFileSync(file, "utf8")] as const);
+    const owners: Record<string, string[]> = {
+      "clk-enamel-face": ["AgentPane.tsx", "Clockwork.css"],
+      "clk-index-card": ["AgentPane.tsx", "Clockwork.css"],
+      "clk-order-slip-pin": ["AgentPane.tsx"],
+      "clk-ticker-stamp": ["AgentPane.tsx"],
+    };
+    for (const [recipe, owner] of Object.entries(owners)) {
+      expect(tokens).toContain(`.world-clockwork .${recipe} {`);
+      const used = new RegExp(`${recipe}(?![\\w-])`);
+      const users = sources.filter(([, text]) => used.test(text));
+      expect(users.map(([file]) => relative(SRC, file).replace(/\\/g, "/")).sort()).toEqual(owner);
     }
   });
 

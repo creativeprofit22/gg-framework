@@ -3,6 +3,7 @@
 export type { Icon } from "@phosphor-icons/react/dist/lib/types";
 export { AppWindowIcon } from "@phosphor-icons/react/AppWindow";
 export { ArchiveIcon } from "@phosphor-icons/react/Archive";
+export { ArrowClockwiseIcon } from "@phosphor-icons/react/ArrowClockwise";
 export { ArrowDownIcon } from "@phosphor-icons/react/ArrowDown";
 export { ArrowElbowDownLeftIcon } from "@phosphor-icons/react/ArrowElbowDownLeft";
 export { ArrowLeftIcon } from "@phosphor-icons/react/ArrowLeft";
@@ -85,6 +86,7 @@ export { SyringeIcon } from "@phosphor-icons/react/Syringe";
 export { TagIcon } from "@phosphor-icons/react/Tag";
 export { TerminalIcon } from "@phosphor-icons/react/Terminal";
 export { TextAlignLeftIcon } from "@phosphor-icons/react/TextAlignLeft";
+export { ThumbsUpIcon } from "@phosphor-icons/react/ThumbsUp";
 export { TrashIcon } from "@phosphor-icons/react/Trash";
 export { WarningCircleIcon } from "@phosphor-icons/react/WarningCircle";
 export { WarningIcon } from "@phosphor-icons/react/Warning";

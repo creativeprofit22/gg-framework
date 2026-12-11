@@ -59,6 +59,15 @@ describe("Clockwork.css", () => {
     expect(rule?.[1]).toMatch(/padding-top:\s*var\(--space-10\)/);
   });
 
+  it("lets the regulator's three selector stops share a narrow row", () => {
+    const selector =
+      ':root[data-theme="dark"] .settings-manual .motion-regulator-panel .clk-theme-selector-stop';
+    const stop =
+      blocks(css).find(([prelude]) => prelude.replace(/\s+/g, " ") === selector)?.[1] ?? "";
+    expect(stop).toMatch(/flex: 1 1 0;/);
+    expect(stop).toMatch(/min-inline-size: 0;/);
+  });
+
   it("drives the escapement and ticker from the motion regulator, and lets stillness win last", () => {
     const top = blocks(css);
     const at = (selector: string): number =>
@@ -249,5 +258,36 @@ describe("Clockwork.css", () => {
     expect(urls.length).toBeGreaterThanOrEqual(5);
     for (const url of urls) expect(existsSync(new URL(url, import.meta.url)), url).toBe(true);
     expect(existsSync(new URL("./assets/fonts/recursive/LICENSE.txt", import.meta.url))).toBe(true);
+  });
+});
+
+describe("Clockwork.css conversation face (CLOCK-12)", () => {
+  const all = blocks(css).flatMap(([prelude, body]) =>
+    /^@(media|container)\b/.test(prelude) ? blocks(body) : [[prelude, body] as const],
+  );
+  const bodiesFor = (pattern: RegExp): string[] =>
+    all.filter(([prelude]) => pattern.test(prelude)).map(([, body]) => body);
+
+  it("never hides the stamp row from keyboard or screen readers in the dark world", () => {
+    const stampRules = bodiesFor(/\.reply-stamps?\b/);
+    expect(stampRules.length).toBeGreaterThan(0);
+    for (const body of stampRules) {
+      expect(body).not.toMatch(/display:\s*none/);
+      expect(body).not.toMatch(/visibility:\s*hidden/);
+    }
+  });
+
+  it("reveals the stamp row on hover and keyboard focus", () => {
+    const reveal = all.find(([prelude]) =>
+      selectorsOf(prelude).some((s) => /:focus-within/.test(s) && /\.reply-stamps/.test(s)),
+    );
+    expect(reveal?.[1]).toMatch(/opacity:\s*1/);
+    expect(reveal?.[0]).toMatch(/:hover/);
+  });
+
+  it("keeps a gap between the reply bullet and its text", () => {
+    const dot = bodiesFor(/\.assistant-dot\s*$/).join("\n");
+    expect(dot).toMatch(/margin-inline-end:\s*var\(--space-3\)/);
+    expect(dot).toMatch(/flex:\s*none/);
   });
 });

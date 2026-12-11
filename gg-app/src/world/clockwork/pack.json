@@ -458,7 +458,7 @@
     },
     {
       "id": "clk-code-plate-rim",
-      "description": "Code plate rim: sheet 08's baked thin raised aged-brass rim with a crisp bevel, 9-slice, empty middle, 10 px border (rim 4.5 px), any size, on a clk-enamel plate. Solid brass border fallback.",
+      "description": "Code plate rim: sheet 08's baked thin raised aged-brass rim with a crisp bevel, 9-slice, empty middle, 10 px border (rim 4.5 px), any size, on clk-code-plate-enamel. Solid brass border fallback.",
       "depth": "raised",
       "roles": ["surface"]
     },
@@ -494,7 +494,7 @@
     },
     {
       "id": "clk-enamel",
-      "description": "Smoky enamel: baked seamless calm enamel tile (60px) under the pack light, for the composer field, code plates and other text-bearing enamel; cream text. Solid enamel colour fallback.",
+      "description": "Smoky enamel: baked seamless calm enamel tile (60px) under the pack light, for the composer field and other text-bearing enamel; cream text. Solid enamel colour fallback.",
       "depth": "flat",
       "roles": ["surface"]
     },

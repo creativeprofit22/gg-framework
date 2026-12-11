@@ -1,7 +1,7 @@
 {
   "id": "clockwork",
   "title": "Clockwork: a Victorian horologist's study",
-  "version": "0.20.0",
+  "version": "0.22.0",
   "materials": [
     {
       "id": "gunmetal",
@@ -457,6 +457,12 @@
       "roles": ["emblem"]
     },
     {
+      "id": "clk-code-plate-rim",
+      "description": "Code plate rim: sheet 08's baked thin raised aged-brass rim with a crisp bevel, 9-slice, empty middle, 10 px border (rim 4.5 px), any size, on a clk-enamel plate. Solid brass border fallback.",
+      "depth": "raised",
+      "roles": ["surface"]
+    },
+    {
       "id": "clk-paper",
       "description": "Ledger paper: baked seamless cream paper tile cut from the logbook sheet, ruled every 24px (48px tile) under the pack light; dark ink. Solid paper colour fallback.",
       "depth": "flat",
@@ -493,6 +499,12 @@
       "roles": ["surface"]
     },
     {
+      "id": "clk-code-plate-enamel",
+      "description": "Code-plate enamel: baked seamless smoky enamel tile (60px) cut from sheet 08's code plate with its grain, for code plates in clk-code-plate-rim; cream text. Solid enamel colour fallback.",
+      "depth": "flat",
+      "roles": ["surface"]
+    },
+    {
       "id": "clk-enamel-face",
       "description": "Conversation face: the smoky enamel tile under a CSS pool of the lamp's warm light from 12 o'clock (brightest under the top edge, gone 290px down); cream text. Solid enamel colour fallback.",
       "depth": "flat",
@@ -517,7 +529,7 @@
   },
   "controls": "native",
   "bake": {
-    "budgetBytes": 331776,
+    "budgetBytes": 344064,
     "rasters": [
       {
         "id": "case-frame",
@@ -15157,6 +15169,219 @@
         }
       },
       {
+        "id": "code-plate-rim",
+        "material": "brass",
+        "kind": "frame",
+        "file": "code-plate-rim.webp",
+        "width": 320,
+        "height": 128,
+        "slice": {
+          "top": 20,
+          "right": 20,
+          "bottom": 20,
+          "left": 20,
+          "repeat": "stretch"
+        },
+        "display": {
+          "border": 10
+        },
+        "provenance": {
+          "source": ".gg/references/world/clockwork/clockwork-workspace-flop.png",
+          "sourceSha256": "b98247ad751d55c46a75075a9437dbb86bfe248a75c86dc2a0bff395efd3ea0c",
+          "ownerDecision": "CLOCKBAKE-21, owner decision 2026-12-10: \"cut the code plate rim from sheet 08\"",
+          "estimator": "dacpp",
+          "blender": "5.2.2",
+          "scene": "tools/world/bake/scenes/clockwork.py",
+          "sceneSha256": "dd17d527a35ced91851f0f9c3e74ab579616e76dae2f3a38939cc1f532ec66df",
+          "seed": 0,
+          "samples": 16,
+          "light": {
+            "azimuth": 0,
+            "elevation": 62,
+            "intensity": 0.5,
+            "temperature": 3000
+          },
+          "maps": {
+            "rect": {
+              "x": 433,
+              "y": 433,
+              "width": 160,
+              "height": 64
+            },
+            "compose": {
+              "mirror": "quad",
+              "arms": {
+                "x": 160,
+                "y": 64
+              },
+              "size": {
+                "width": 320,
+                "height": 128
+              },
+              "bottom": {
+                "source": ".gg/references/world/clockwork/clockwork-workspace.png",
+                "rect": {
+                  "x": 662,
+                  "y": 655,
+                  "width": 160,
+                  "height": 64
+                },
+                "match": {
+                  "band": 16,
+                  "fade": [44, 64]
+                },
+                "sourceSha256": "1f1eb93d0cb05f6f6da63f95b7cb9361a67af7281f39781bb6d30672199919b2"
+              }
+            },
+            "scale": 1,
+            "params": {
+              "flatten": {
+                "radius": 0,
+                "trend": false
+              },
+              "detail": {
+                "weight": 0.35,
+                "radius": 0.02
+              }
+            },
+            "relight": {
+              "normalStrength": 1,
+              "bumpStrength": 0.5,
+              "bumpDistance": 2,
+              "aoMix": 0.5,
+              "sunStrength": 2.84,
+              "fill": {
+                "strength": 0.58,
+                "rgb": [255, 255, 255]
+              },
+              "roughness": 0.6,
+              "metallic": 0,
+              "specular": 0,
+              "wrap": false,
+              "interpolation": "Linear",
+              "alpha": {
+                "threshold": -1,
+                "soft": 0.01
+              },
+              "slab": null
+            },
+            "mask": [
+              [306, 2.5],
+              [307.57, 2.6],
+              [309.11, 2.91],
+              [310.59, 3.41],
+              [312, 4.11],
+              [313.31, 4.98],
+              [314.49, 6.01],
+              [315.52, 7.19],
+              [316.39, 8.5],
+              [317.09, 9.91],
+              [317.59, 11.39],
+              [317.9, 12.93],
+              [318, 14.5],
+              [318, 114],
+              [317.9, 115.57],
+              [317.59, 117.11],
+              [317.09, 118.59],
+              [316.39, 120],
+              [315.52, 121.31],
+              [314.49, 122.49],
+              [313.31, 123.52],
+              [312, 124.39],
+              [310.59, 125.09],
+              [309.11, 125.59],
+              [307.57, 125.9],
+              [306, 126],
+              [14, 126],
+              [12.43, 125.9],
+              [10.89, 125.59],
+              [9.41, 125.09],
+              [8, 124.39],
+              [6.69, 123.52],
+              [5.51, 122.49],
+              [4.48, 121.31],
+              [3.61, 120],
+              [2.91, 118.59],
+              [2.41, 117.11],
+              [2.1, 115.57],
+              [2, 114],
+              [2, 14.5],
+              [2.1, 12.93],
+              [2.41, 11.39],
+              [2.91, 9.91],
+              [3.61, 8.5],
+              [4.48, 7.19],
+              [5.51, 6.01],
+              [6.69, 4.98],
+              [8, 4.11],
+              [9.41, 3.41],
+              [10.89, 2.91],
+              [12.43, 2.6],
+              [14, 2.5],
+              [306, 2.5],
+              [302, 11],
+              [302.91, 11.06],
+              [303.81, 11.24],
+              [304.68, 11.53],
+              [305.5, 11.94],
+              [306.26, 12.45],
+              [306.95, 13.05],
+              [307.55, 13.74],
+              [308.06, 14.5],
+              [308.47, 15.32],
+              [308.76, 16.19],
+              [308.94, 17.09],
+              [309, 18],
+              [309, 110],
+              [308.94, 110.91],
+              [308.76, 111.81],
+              [308.47, 112.68],
+              [308.06, 113.5],
+              [307.55, 114.26],
+              [306.95, 114.95],
+              [306.26, 115.55],
+              [305.5, 116.06],
+              [304.68, 116.47],
+              [303.81, 116.76],
+              [302.91, 116.94],
+              [302, 117],
+              [18, 117],
+              [17.09, 116.94],
+              [16.19, 116.76],
+              [15.32, 116.47],
+              [14.5, 116.06],
+              [13.74, 115.55],
+              [13.05, 114.95],
+              [12.45, 114.26],
+              [11.94, 113.5],
+              [11.53, 112.68],
+              [11.24, 111.81],
+              [11.06, 110.91],
+              [11, 110],
+              [11, 18],
+              [11.06, 17.09],
+              [11.24, 16.19],
+              [11.53, 15.32],
+              [11.94, 14.5],
+              [12.45, 13.74],
+              [13.05, 13.05],
+              [13.74, 12.45],
+              [14.5, 11.94],
+              [15.32, 11.53],
+              [16.19, 11.24],
+              [17.09, 11.06],
+              [18, 11],
+              [302, 11]
+            ],
+            "fill": false
+          },
+          "encode": {
+            "format": "webp",
+            "quality": 80
+          }
+        }
+      },
+      {
         "id": "ledger-paper",
         "material": "paper",
         "kind": "tile",
@@ -15713,6 +15938,95 @@
           "encode": {
             "format": "avif",
             "quality": 90
+          }
+        }
+      },
+      {
+        "id": "code-plate-enamel",
+        "material": "enamel",
+        "kind": "tile",
+        "file": "code-plate-enamel.avif",
+        "width": 120,
+        "height": 120,
+        "provenance": {
+          "source": ".gg/references/world/clockwork/clockwork-workspace.png",
+          "sourceSha256": "1f1eb93d0cb05f6f6da63f95b7cb9361a67af7281f39781bb6d30672199919b2",
+          "ownerDecision": "CLOCKBAKE-22, owner decisions 2026-12-10: \"New part, scratch check\", \"narrow\", \"go\"",
+          "estimator": "dacpp",
+          "blender": "5.2.2",
+          "scene": "tools/world/bake/scenes/clockwork-tiles.py",
+          "sceneSha256": "5918f8377a540a2998fd163f644f0fd6eb61efd17e12f218a9cc7546b5581274",
+          "seed": 0,
+          "samples": 16,
+          "light": {
+            "azimuth": 0,
+            "elevation": 62,
+            "intensity": 0.5,
+            "temperature": 3000
+          },
+          "maps": {
+            "rect": {
+              "x": 1481,
+              "y": 470,
+              "width": 96,
+              "height": 96
+            },
+            "recolour": [
+              {
+                "hue": [10, 90],
+                "to": "#21120c",
+                "strength": 1,
+                "minChroma": 0.001,
+                "feather": 10
+              }
+            ],
+            "scale": 1.25,
+            "params": {
+              "seamless": {
+                "size": 96,
+                "keepGrain": 0.1,
+                "evenGrain": 0.5,
+                "feather": 0.45
+              },
+              "flatten": {
+                "radius": 0.12
+              },
+              "detail": {
+                "weight": 0.35,
+                "radius": 0.02
+              }
+            },
+            "tile": {
+              "rect": {
+                "x": 0,
+                "y": 0,
+                "width": 96,
+                "height": 96
+              },
+              "size": 96
+            },
+            "relight": {
+              "normalStrength": 1,
+              "bumpStrength": 0.5,
+              "bumpDistance": 2,
+              "aoMix": 0.5,
+              "sunStrength": 2.84,
+              "fill": {
+                "strength": 0.58,
+                "rgb": [255, 255, 255]
+              },
+              "roughness": 0.6,
+              "metallic": 0,
+              "specular": 0,
+              "wrap": true,
+              "interpolation": "Linear",
+              "alpha": null,
+              "slab": null
+            }
+          },
+          "encode": {
+            "format": "avif",
+            "quality": 50
           }
         }
       }

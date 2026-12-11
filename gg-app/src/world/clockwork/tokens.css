@@ -53,6 +53,8 @@
   --clk-gunmetal-plate-text: #e9dcc4;
   --clk-enamel: #281004;
   --clk-enamel-text: #e9dcc4;
+  /* The code-plate enamel tile's mean (clk-code-plate-enamel). */
+  --clk-code-plate-enamel: #210f08;
   /* The lamp's warm light on the conversation face (clk-enamel-face). */
   --clk-enamel-glow: 130 72 38;
 }
@@ -192,7 +194,8 @@
     .clk-notes-progress,
     .clk-logbook-ribbon,
     .clk-escapement-face,
-    .clk-escapement-hand
+    .clk-escapement-hand,
+    .clk-code-plate-rim
   ) {
   --world-bake-azimuth: 0;
 }
@@ -954,6 +957,26 @@
   );
 }
 
+/* Code plate rim (0.21.0), any size: sheet 08's thin raised aged-brass rim
+   with a crisp bevel (lit along the top's outer edge and the bottom's inner
+   edge), cut from the code plate and shown at 80% of its drawn depth. The
+   rim is the outer 1-5.5 px of a 10 px border-image, rounded 6 px; the
+   middle is left empty for the clk-code-plate-enamel plate it frames (or
+   clk-enamel), and the edges
+   stretch (never repeat), so the two drawings it joins show no step. Under it, a solid
+   5 px brass border in the rim's shape (the raster's mean), drawn when the
+   image is missing, blocked or slow. */
+.world-clockwork .clk-code-plate-rim {
+  box-sizing: border-box;
+  border: 5px solid #946033;
+  border-radius: 6px;
+  border-image-source: url('code-plate-rim.webp');
+  border-image-slice: 20;
+  border-image-width: 10px;
+  border-image-repeat: stretch;
+  background-clip: padding-box;
+}
+
 /* Conversation and ticker parts (0.12.0), cut from part sheet 12 in sheet
    08's look. The pin, stamp and marks are plates drawn over their whole box;
    the tape is a 9-slice frame whose ruled middle repeats. */
@@ -1196,6 +1219,7 @@
     .clk-brass-plate,
     .clk-gunmetal-plate,
     .clk-enamel,
+    .clk-code-plate-enamel,
     .clk-enamel-face
   ) {
   --world-bake-azimuth: 0;
@@ -1262,6 +1286,18 @@
   color: var(--clk-enamel-text);
   background-color: var(--clk-enamel);
   background-image: url('smoky-enamel.avif');
+  background-size: 60px 60px;
+  background-repeat: repeat;
+}
+
+/* Code-plate enamel (0.22.0), the plain smoky enamel inside sheet 08's code
+   plate, right of the code lines and inside the rim, with the sheet's own
+   grain: one tile is 60px. Code plates, framed by clk-code-plate-rim; the
+   solid colour under it is the tile's mean. */
+.world-clockwork .clk-code-plate-enamel {
+  color: var(--clk-enamel-text);
+  background-color: var(--clk-code-plate-enamel);
+  background-image: url('code-plate-enamel.avif');
   background-size: 60px 60px;
   background-repeat: repeat;
 }
@@ -1396,6 +1432,12 @@
     border-color: CanvasText;
   }
 
+  .world-clockwork .clk-code-plate-rim {
+    border-image: none;
+    border-width: 1px;
+    border-color: CanvasText;
+  }
+
   .world-clockwork .clk-notes-title-strip {
     border-image: none;
     background: Canvas;
@@ -1477,6 +1519,7 @@
       .clk-brass-plate,
       .clk-gunmetal-plate,
       .clk-enamel,
+      .clk-code-plate-enamel,
       .clk-enamel-face
     ) {
     background: Canvas;
@@ -1639,6 +1682,12 @@
     border-color: #000;
   }
 
+  .world-clockwork .clk-code-plate-rim {
+    border-image: none;
+    border-width: 1px;
+    border-color: #000;
+  }
+
   .world-clockwork :is(.clk-notes-title-strip, .clk-notes-close-ring, .clk-logbook-spine-wide) {
     border-image: none;
     background: none;
@@ -1684,6 +1733,7 @@
       .clk-brass-plate,
       .clk-gunmetal-plate,
       .clk-enamel,
+      .clk-code-plate-enamel,
       .clk-enamel-face
     ) {
     background: none;
@@ -1790,6 +1840,7 @@
       .clk-brass-plate,
       .clk-gunmetal-plate,
       .clk-enamel,
+      .clk-code-plate-enamel,
       .clk-enamel-face
     ) {
     background-image: none;
@@ -1882,6 +1933,11 @@
   .world-clockwork .clk-notes-title-frame {
     border-image: none;
     border-color: #43403e;
+  }
+
+  /* The solid 5 px brass border alone. */
+  .world-clockwork .clk-code-plate-rim {
+    border-image: none;
   }
 
   .world-clockwork :is(.clk-notes-title-strip, .clk-logbook-spine-wide) {
@@ -2054,6 +2110,7 @@
       .clk-brass-plate,
       .clk-gunmetal-plate,
       .clk-enamel,
+      .clk-code-plate-enamel,
       .clk-enamel-face
     ) {
     transition: none;

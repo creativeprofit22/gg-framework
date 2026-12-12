@@ -2,10 +2,10 @@
   "version": 1,
   "pack": {
     "id": "clockwork",
-    "version": "0.24.0"
+    "version": "0.25.0"
   },
   "source": {
-    "commit": "d74b12dec6a8db793345e889e2e3917ea16c8b8f",
+    "commit": "ba34f88cd6f410a4a59899c8435601a14a805f3a",
     "dirty": false
   },
   "light": {
@@ -18,8 +18,8 @@
   "files": [
     {
       "path": "README.md",
-      "sha256": "0c86226aae326ca9fa8d431415d87487222e45a0372f640dd08bfe7ddc0b1b49",
-      "bytes": 137306,
+      "sha256": "bba32b55833076feeff661a2e9c417d123a1dd606b3b904a81c19d63797e4af3",
+      "bytes": 143142,
       "from": "pack"
     },
     {
@@ -203,6 +203,18 @@
       "from": "pack"
     },
     {
+      "path": "gauge-face.webp",
+      "sha256": "c9bf1a77168bfedcf24d585811a769fb3129e764f21db2406b3e0084f1642cc3",
+      "bytes": 4832,
+      "from": "pack"
+    },
+    {
+      "path": "gauge-needle.webp",
+      "sha256": "314e0f3343fa1c8dac22a73f4289006cf1d560cbaa7ac391a671429373742dc5",
+      "bytes": 516,
+      "from": "pack"
+    },
+    {
       "path": "gunmetal-plate.avif",
       "sha256": "e280a8c03062dec0cce78179d7ecd90cc8225932ede5190b05ee338cfb4dbb6f",
       "bytes": 3395,
@@ -366,8 +378,8 @@
     },
     {
       "path": "pack.json",
-      "sha256": "5df7d1fc5f173fb7a35be7e125cbd9414ab9e03e7d760f7a8d3bfca3c8607a28",
-      "bytes": 459398,
+      "sha256": "ef9f6869104d195820549eefe891402b6ef30d2135aa47935316f2ece966698e",
+      "bytes": 514593,
       "from": "pack"
     },
     {
@@ -486,8 +498,8 @@
     },
     {
       "path": "tokens.css",
-      "sha256": "4f3adf8194387a3c4483bdeab63e66a536ddaa63077a812427006ca71737f592",
-      "bytes": 69072,
+      "sha256": "4609f1ff531006c693b5c58a4cfc9b5e068e0d5c26e5ff4098e8ca141c91ac61",
+      "bytes": 71293,
       "from": "pack"
     }
   ]

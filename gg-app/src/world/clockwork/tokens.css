@@ -199,6 +199,8 @@
     .clk-logbook-ribbon,
     .clk-escapement-face,
     .clk-escapement-hand,
+    .clk-gauge-face,
+    .clk-gauge-needle,
     .clk-code-plate-rim,
     .clk-selector-plate,
     .clk-dispatch-field
@@ -250,6 +252,39 @@
   background:
     url('escapement-hand.webp') center / 100% 100% no-repeat,
     linear-gradient(#7a5b3c, #7a5b3c) 50% 50% / 92% 30% no-repeat;
+}
+
+/* Gauge face and needle (0.25.0): the context gauge's dial without its
+   needle and the needle alone, cut from the same part-sheet dial as
+   `clk-gauge` (unchanged above), so the needle can move. The face, 40 x 40:
+   cream enamel, green and red scale, brass hub and bezel. Its custom
+   properties place the hub's centre (the needle's pivot, below the dial's
+   centre) and give the scale's ends as clock angles from it: zero (the
+   green end) and full (the red end), clockwise through 12. The fallback is
+   the enamel and the bezel in their sampled colours. */
+.world-clockwork .clk-gauge-face {
+  --clk-gauge-arbor-x: 51.58%;
+  --clk-gauge-arbor-y: 58.04%;
+  --clk-gauge-zero: 246.12deg;
+  --clk-gauge-full: 475.68deg;
+  aspect-ratio: 1;
+  background:
+    url('gauge-face.webp') center / 100% 100% no-repeat,
+    radial-gradient(closest-side, #c39d7c 78%, #744e2e 80% 97%, transparent 97.5%);
+}
+
+/* The needle, 16 x 16 (on a 40 px face): the blued blade drawn pointing to
+   3 o'clock (rotate by the angle less 90deg; the zero-to-full angle is
+   zero + fraction x (full - zero)). It starts at the hub's edge, so its
+   pivot sits just left of the box: put the transform origin on the face's
+   arbor (translate by minus the origin) and turn it live with `rotate`.
+   The fallback is a dark bar along the blade. */
+.world-clockwork .clk-gauge-needle {
+  aspect-ratio: 1;
+  transform-origin: -2.88% 50.4%;
+  background:
+    url('gauge-needle.webp') center / 100% 100% no-repeat,
+    linear-gradient(#383941, #383941) 30% 50% / 70% 3% no-repeat;
 }
 
 /* Send lever key, 82 x 54 (re-cut from sheet 08's dispatch bar in 0.23.0;
@@ -1575,6 +1610,18 @@
     clip-path: polygon(4% 27%, 96% 47%, 96% 53%, 4% 73%);
   }
 
+  /* And the gauge its needle. */
+  .world-clockwork .clk-gauge-face {
+    background: Canvas;
+    border-radius: 50%;
+    outline: 1px solid CanvasText;
+  }
+
+  .world-clockwork .clk-gauge-needle {
+    background: CanvasText;
+    clip-path: polygon(7.5% 45.5%, 92% 50%, 7.5% 55%);
+  }
+
   .world-clockwork
     :is(
       .clk-paper,
@@ -1831,7 +1878,9 @@
       .clk-clock-hand-hour,
       .clk-clock-hub,
       .clk-escapement-face,
-      .clk-escapement-hand
+      .clk-escapement-hand,
+      .clk-gauge-face,
+      .clk-gauge-needle
     ) {
     background: none;
     box-shadow: none;
@@ -2102,6 +2151,15 @@
     background-image: none, linear-gradient(#7a5b3c, #7a5b3c);
   }
 
+  .world-clockwork .clk-gauge-face {
+    background-image:
+      none, radial-gradient(closest-side, #c39d7c 78%, #744e2e 80% 97%, transparent 97.5%);
+  }
+
+  .world-clockwork .clk-gauge-needle {
+    background-image: none, linear-gradient(#383941, #383941);
+  }
+
   .world-clockwork
     :is(
       .clk-selector,
@@ -2151,6 +2209,7 @@
       .clk-clock-hand-minute,
       .clk-clock-hand-hour,
       .clk-escapement-hand,
+      .clk-gauge-needle,
       .clk-close-pull,
       .clk-cancel-key,
       .clk-new-session-plate,

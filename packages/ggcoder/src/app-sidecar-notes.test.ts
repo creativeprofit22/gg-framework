@@ -8,7 +8,11 @@ import { afterEach, beforeEach, describe, expect, it } from "vitest";
 import { createAppSidecarPhaseDeletionCoordinator } from "./app-sidecar-phase-deletion.js";
 import { AppSidecarSessionMutationCoordinator } from "./app-sidecar-session-mutation.js";
 import { AppSidecarRoadmapReconciliationCoordinator } from "./app-sidecar-roadmap-reconciliation.js";
-import { RoadmapPhaseLeaseRepository } from "./roadmap-phase-lease-repository.js";
+import {
+  RoadmapPhaseLeaseRepository,
+  type PhaseLeaseLiveness,
+  type RoadmapPhaseLeaseHolderV1,
+} from "./roadmap-phase-lease-repository.js";
 import { createAppSidecarNotesHandler, NOTES_REQUEST_BODY_MAX_BYTES } from "./app-sidecar-notes.js";
 import { AppSidecarJsonBodyError } from "./app-sidecar-http-json.js";
 import {
@@ -37,6 +41,10 @@ let baseUrl: string;
 let sessions: Map<string, FakeSession>;
 let repository: ProjectNotesRepository;
 let committedSnapshots: Array<{ projectKey: string; revision: number }>;
+let phaseLeases: RoadmapPhaseLeaseRepository;
+let leaseOwnerLiveness: PhaseLeaseLiveness;
+let busyLeaseSessionIds: Set<string>;
+const THIS_DAEMON = "this-daemon";
 
 function isFetchForbiddenPortError(error: unknown): boolean {
   return (
@@ -155,6 +163,11 @@ beforeEach(async () => {
   root = await fs.mkdtemp(path.join(os.tmpdir(), "gg-sidecar-notes-route-"));
   repository = new ProjectNotesRepository(path.join(root, ".gg"));
   committedSnapshots = [];
+  leaseOwnerLiveness = "alive";
+  busyLeaseSessionIds = new Set();
+  phaseLeases = new RoadmapPhaseLeaseRepository(path.join(root, ".gg"), {
+    processLiveness: async () => leaseOwnerLiveness,
+  });
   sessions = new Map([
     ["a", fakeSession("C:\\Work\\Project")],
     ["alias", fakeSession("c:/work/./project")],
@@ -189,6 +202,12 @@ beforeEach(async () => {
       agentDataRoot: path.join(root, ".gg"),
       repository,
     }),
+    isPhaseRunLive: (phase) => busyLeaseSessionIds.has(phase.session?.sessionId ?? ""),
+    fenceManualDone: (cwd, phaseId, operation) =>
+      phaseLeases.withNoConflictingLease(cwd, phaseId, operation, {
+        ignoreHolder: (holder) =>
+          holder.daemonInstanceId === THIS_DAEMON && !busyLeaseSessionIds.has(holder.sessionId),
+      }),
     onCommittedSnapshot,
   });
   server = http.createServer((req, res) => {
@@ -685,6 +704,144 @@ describe("app sidecar Notes routes", () => {
       body: JSON.stringify({ phaseId: "phase-1", status: "done" }),
     });
     expect(invalid.response.status).toBe(400);
+  });
+
+  it("refuses manual Done while another process holds a live lease on the phase", async () => {
+    const cwd = sessions.get("a")!.cwd;
+    const document = notes("leased phase");
+    document.phases[0]!.status = "in-progress";
+    await request("a", "/notes/migrate", { method: "POST", body: JSON.stringify({ document }) });
+    const lease = (
+      holder: RoadmapPhaseLeaseHolderV1,
+      action: "acquire" | "release",
+      token: { leaseId: string; fence: number } | null = null,
+    ) =>
+      phaseLeases.execute({
+        cwd,
+        holder,
+        context: {
+          projectKey: canonicalProjectKey(cwd),
+          roadmapRevision: 1,
+          phaseId: "phase-1",
+          phaseStatus: "in-progress",
+          planId: null,
+        },
+        request: {
+          version: 2,
+          action,
+          phaseId: "phase-1",
+          expectedProjectKey: canonicalProjectKey(cwd),
+          expectedRevision: 1,
+          planId: null,
+          operationId: `${action}:${holder.daemonInstanceId}`,
+          lease: token,
+          confirmTakeover: false,
+          takeoverReason: null,
+          predecessorProof: null,
+        },
+      });
+    const markDone = () =>
+      request("a", "/notes/phase-status", {
+        method: "POST",
+        body: JSON.stringify({
+          version: 1,
+          phaseId: "phase-1",
+          status: "done",
+          expectedRevision: null,
+          timestamp: "2026-07-25T13:00:00.000Z",
+        }),
+      });
+
+    const cli: RoadmapPhaseLeaseHolderV1 = {
+      daemonInstanceId: "cli-process",
+      sessionId: "session-1",
+      sessionPath: "/session",
+      processId: 4242,
+      processStartToken: "cli-start",
+    };
+    const external = await lease(cli, "acquire");
+    expect(external.status).toBe("acquired");
+    const refused = await markDone();
+    expect(refused.response.status).toBe(200);
+    expect(refused.body).toEqual({
+      status: "refused",
+      reason: "active-execution",
+      message:
+        "Another session is still working on this phase. Wait for it to finish or cancel the run first.",
+    });
+    leaseOwnerLiveness = "unknown";
+    expect((await markDone()).body).toMatchObject({
+      status: "refused",
+      reason: "active-execution",
+    });
+    expect(committedSnapshots.at(-1)).toMatchObject({ revision: 1 });
+
+    // The holder releases its lease: the remaining idle session link is stale.
+    leaseOwnerLiveness = "alive";
+    const held = "lease" in external ? external.lease : null;
+    expect(
+      (await lease(cli, "release", { leaseId: held!.leaseId, fence: held!.fence })).status,
+    ).toBe("released");
+    const committed = await markDone();
+    expect(committed.body).toMatchObject({ status: "committed", resultingStatus: "done" });
+    expect(committedSnapshots.at(-1)).toMatchObject({ revision: 2 });
+  });
+
+  it("lets this daemon's idle lease holder through but refuses a busy one", async () => {
+    const cwd = sessions.get("a")!.cwd;
+    const document = notes("own lease");
+    document.phases[0]!.status = "in-progress";
+    await request("a", "/notes/migrate", { method: "POST", body: JSON.stringify({ document }) });
+    const acquired = await phaseLeases.execute({
+      cwd,
+      holder: {
+        daemonInstanceId: THIS_DAEMON,
+        sessionId: "session-1",
+        sessionPath: "/session",
+        processId: process.pid,
+        processStartToken: "own-start",
+      },
+      context: {
+        projectKey: canonicalProjectKey(cwd),
+        roadmapRevision: 1,
+        phaseId: "phase-1",
+        phaseStatus: "in-progress",
+        planId: null,
+      },
+      request: {
+        version: 2,
+        action: "acquire",
+        phaseId: "phase-1",
+        expectedProjectKey: canonicalProjectKey(cwd),
+        expectedRevision: 1,
+        planId: null,
+        operationId: "acquire:own",
+        lease: null,
+        confirmTakeover: false,
+        takeoverReason: null,
+        predecessorProof: null,
+      },
+    });
+    expect(acquired.status).toBe("acquired");
+    const markDone = () =>
+      request("a", "/notes/phase-status", {
+        method: "POST",
+        body: JSON.stringify({
+          version: 1,
+          phaseId: "phase-1",
+          status: "done",
+          expectedRevision: null,
+          timestamp: "2026-07-25T13:00:00.000Z",
+        }),
+      });
+
+    busyLeaseSessionIds.add("session-1");
+    expect((await markDone()).body).toMatchObject({
+      status: "refused",
+      reason: "active-execution",
+    });
+    busyLeaseSessionIds.clear();
+    expect((await markDone()).body).toMatchObject({ status: "committed", resultingStatus: "done" });
   });
 
   it("rejects duplicate occurrence keys at the migration route without persisting or broadcasting", async () => {

@@ -43,6 +43,14 @@ export interface AppSidecarNotesHandlerOptions {
   };
   /** Whether the session linked to this phase is running right now. */
   isPhaseRunLive?(phase: NotesPhase): boolean;
+  /** Runs a manual Done write only while no other process holds a live lease on the phase. */
+  fenceManualDone?<T>(
+    cwd: string,
+    phaseId: string,
+    operation: () => Promise<T>,
+  ): Promise<
+    { status: "executed"; value: T } | { status: "conflicting-lease" | "ambiguous-lease" }
+  >;
   onCommittedSnapshot(snapshot: ProjectNotesSnapshot): void;
   onError?: (error: unknown) => void;
 }
@@ -103,11 +111,23 @@ export function createAppSidecarNotesHandler(
               sendJson(res, 400, invalidBody());
               return;
             }
-            const outcome = await repository.recordUserPhaseStatusOverride(
-              context.cwd,
-              body,
-              options.isPhaseRunLive,
-            );
+            const record = () =>
+              repository.recordUserPhaseStatusOverride(context.cwd, body, options.isPhaseRunLive);
+            let outcome: UserPhaseStatusOverrideOutcome;
+            if (body.status === "done" && options.fenceManualDone) {
+              const fenced = await options.fenceManualDone(context.cwd, body.phaseId, record);
+              outcome =
+                fenced.status === "executed"
+                  ? fenced.value
+                  : {
+                      status: "refused",
+                      reason: "active-execution",
+                      message:
+                        "Another session is still working on this phase. Wait for it to finish or cancel the run first.",
+                    };
+            } else {
+              outcome = await record();
+            }
             if (outcome.status === "committed") onCommittedSnapshot(outcome.snapshot);
             sendPhaseStatusOverrideOutcome(res, outcome);
           })

@@ -158,6 +158,7 @@ export class RoadmapPhaseLeaseRepository {
     cwd: string,
     phaseId: string,
     operation: () => Promise<T>,
+    options: { ignoreHolder?: (holder: RoadmapPhaseLeaseHolderV1) => boolean } = {},
   ): Promise<
     { status: "executed"; value: T } | { status: "conflicting-lease" | "ambiguous-lease" }
   > {
@@ -176,7 +177,7 @@ export class RoadmapPhaseLeaseRepository {
       )
         return { status: "ambiguous-lease" };
       const lease = primary.status === "valid" ? primary.state.leases[phaseId] : undefined;
-      if (lease) {
+      if (lease && !options.ignoreHolder?.(lease.holder)) {
         const liveness = await this.processLiveness(lease.holder).catch(() => "unknown" as const);
         if (liveness === "unknown") return { status: "ambiguous-lease" };
         if (Date.parse(lease.expiresAt) > this.now().getTime() || liveness !== "dead") {

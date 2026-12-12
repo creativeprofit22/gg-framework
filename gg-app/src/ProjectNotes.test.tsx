@@ -562,6 +562,8 @@ class FakeProjectNotesClient implements NotesClient {
 
   readonly phaseStatusCalls: UserPhaseStatusOverrideRequest[] = [];
   phaseStatusOutcome: UserPhaseStatusOverrideOutcome | null = null;
+  /** Phases whose linked session the fake daemon treats as busy (the daemon's isPhaseRunLive). */
+  readonly liveRunPhaseIds = new Set<string>();
 
   /** Mirrors the daemon's manual Done / Reopen rules. */
   async changePhaseStatusOverride(
@@ -577,11 +579,13 @@ class FakeProjectNotesClient implements NotesClient {
     if (!target) return { status: "phase-not-found" };
     if (target.archivedAt !== null) return { status: "phase-archived" };
     const manuallyDone = target.status === "done" && target.overrides.status?.value === "done";
-    if (request.status === "done" && target.session !== null) {
+    const runLink = target.execution?.lastSession ?? target.session;
+    if (request.status === "done" && runLink && this.liveRunPhaseIds.has(target.id)) {
       return {
         status: "refused",
         reason: "active-execution",
-        message: "Cancel the run before marking this phase done.",
+        message:
+          "This phase's session is still running. Wait for it to finish or cancel the run first.",
       };
     }
     if (request.status !== "done" && !manuallyDone) {
@@ -3898,6 +3902,7 @@ describe("ProjectNotes", () => {
       },
     ];
     client.seed(cwd, populated);
+    client.liveRunPhaseIds.add("alpha");
     render(<ProjectNotes cwd={cwd} client={client} />);
 
     fireEvent.click(await screen.findByRole("button", { name: "Notes" }));
@@ -3908,12 +3913,45 @@ describe("ProjectNotes", () => {
     const markDone = screen.getByRole("button", { name: "Mark done" }) as HTMLButtonElement;
     expect(markDone.disabled).toBe(false);
     fireEvent.click(markDone);
-    // The fake daemon treats the link as a live run, like the real one does for a busy session.
-    expect(await screen.findByText("Cancel the run before marking this phase done.")).toBeTruthy();
+    expect(
+      await screen.findByText(
+        "This phase's session is still running. Wait for it to finish or cancel the run first.",
+      ),
+    ).toBeTruthy();
     expect(client.phaseStatusCalls).toHaveLength(1);
+    expect(screen.queryByText("Marked Alpha as Done.")).toBeNull();
     expect(client.snapshots.get(canonicalProjectKey(cwd))!.document.phases[0]!.status).toBe(
       "in-progress",
     );
+  });
+
+  it("marks an in-progress phase Done when its session link is stale, not running", async () => {
+    const cwd = "/work/roadmap-manual-done-stale-link";
+    const client = new FakeProjectNotesClient(cwd);
+    const populated = notes("reference");
+    populated.phases = [
+      {
+        ...phase("alpha", "in-progress"),
+        title: "Alpha",
+        session: { sessionId: "alpha-session", sessionPath: "/alpha-session.jsonl" },
+      },
+    ];
+    client.seed(cwd, populated);
+    render(<ProjectNotes cwd={cwd} client={client} />);
+
+    fireEvent.click(await screen.findByRole("button", { name: "Notes" }));
+    await selectNotesTab("Roadmap");
+    fireEvent.click(screen.getByRole("button", { name: "Inspect phase: Alpha" }));
+    selectPhaseView("More");
+    fireEvent.click(screen.getByRole("button", { name: "Mark done" }));
+
+    await waitFor(() =>
+      expect(client.snapshots.get(canonicalProjectKey(cwd))!.document.phases[0]!.status).toBe(
+        "done",
+      ),
+    );
+    expect(await screen.findByText("Marked Alpha as Done.")).toBeTruthy();
+    expect(client.phaseStatusCalls).toMatchObject([{ phaseId: "alpha", status: "done" }]);
   });
 
   it("creates, edits, reorders, pauses automation, cancels runs, archives, and restores phases", async () => {

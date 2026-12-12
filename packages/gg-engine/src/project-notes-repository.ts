@@ -850,7 +850,7 @@ function validateGenericSaveReminderAuthority(
   return null;
 }
 
-/** Mirrors the desktop rule: a bound session in an active status must be cancelled first. */
+// A stored session link in an active status; the host's isRunLive decides whether that run is actually live.
 function hasLiveUserCancellableRun(phase: NotesPhase): boolean {
   const session = phase.execution?.lastSession ?? phase.session;
   return (

@@ -170,6 +170,10 @@ export function createAppSidecarRoadmapDaemonServices({
     listSessions: () => [...sessions.values()].map((context) => context.phaseDeletionSession),
     onCommittedSnapshot: broadcastNotesSnapshot,
   });
+  const busySessions = () =>
+    Array.from(sessions.values())
+      .filter((context) => isAppSidecarSessionBusy(context.phaseDeletionSession.getBusyState()))
+      .map((context) => context.session);
   const notes = createAppSidecarNotesHandler({
     repository: notesRepository,
     phaseDeletion: {
@@ -187,12 +191,19 @@ export function createAppSidecarRoadmapDaemonServices({
     diagnostics: storageDiagnostics,
     isPhaseRunLive: (phase) => {
       const link = phase.execution?.lastSession ?? phase.session;
-      if (!link) return false;
-      const busy = Array.from(sessions.values())
-        .filter((context) => isAppSidecarSessionBusy(context.phaseDeletionSession.getBusyState()))
-        .map((context) => context.session);
-      return hasLivePhaseLeaseSession(busy, link);
+      return link ? hasLivePhaseLeaseSession(busySessions(), link) : false;
     },
+    // Leases from other processes (CLI, other daemons, external agents) block manual Done.
+    // This daemon's own leases are judged by whether the holding session is busy here,
+    // so an idle bound session does not keep a phase from being marked Done.
+    fenceManualDone: (cwd, phaseId, operation) =>
+      phaseLeaseRepository.withNoConflictingLease(cwd, phaseId, operation, {
+        ignoreHolder: (holder) =>
+          holder.daemonInstanceId === daemonInstanceId &&
+          holder.processId === process.pid &&
+          holder.processStartToken === processStartToken &&
+          !hasLivePhaseLeaseSession(busySessions(), holder),
+      }),
     onCommittedSnapshot: broadcastNotesSnapshot,
     onError: (error) => {
       captureSidecarError(error, "app-sidecar.notes.request");

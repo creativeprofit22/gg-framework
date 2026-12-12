@@ -39,7 +39,7 @@
     },
     {
       "id": "manual-page",
-      "note": "Sheet 07 cell 01: blank cream manual paper in the Effects column below the Home animation row, between the ruled line and the column foot; no text or rule. WORLDGATE-4 (2026-12-04): reference widened to the whole component (was 570,505,350,50).",
+      "note": "Sheet 07 cell 01: blank cream manual paper in the Effects column below the Home animation row, between the ruled line and the column foot; no text or rule. WORLDGATE-4 (2026-12-04): reference widened to the whole component (was 570,505,350,50). Owner decision 2026-12-12 (sheet 19 accepted: \"Accept, build the switch\"; the sliding-switch plan approved the same day): since pack 0.27.0 the switch is three rasters from part sheet 19 (clockwork-switch-layers.png): switch-slot-red on the host, switch-slot-green on ::before (shown when on), switch-slider on ::after (slides right when on).",
       "reference": {
         "x": 535,
         "y": 222,
@@ -51,13 +51,13 @@
       },
       "source": [
         "ledger-paper",
-        "switch-on",
-        "switch-off"
+        "switch-slot-red",
+        "switch-slot-green"
       ]
     },
     {
       "id": "switch",
-      "note": "Sheet 07 cell 03: the recessed gunmetal slot of the Sound slide switch, left of the green window and the brass slider, inside the polished rim. WORLDGATE-4 (2026-12-04): reference widened to the whole component (was 125,955,110,55).",
+      "note": "Sheet 07 cell 03: the recessed gunmetal slot of the Sound slide switch, left of the green window and the brass slider, inside the polished rim. WORLDGATE-4 (2026-12-04): reference widened to the whole component (was 125,955,110,55). Owner decision 2026-12-12 (sheet 19 accepted: \"Accept, build the switch\"; the sliding-switch plan approved the same day): since pack 0.27.0 the switch is three rasters from part sheet 19 (clockwork-switch-layers.png): switch-slot-red on the host, switch-slot-green on ::before (shown when on), switch-slider on ::after (slides right when on). Judged on the green slot (sheet 07 draws the switch on).",
       "reference": {
         "x": 92,
         "y": 928,
@@ -67,11 +67,11 @@
       "target": {
         "selector": ".toggle"
       },
-      "source": "switch-on"
+      "source": "switch-slot-green"
     },
     {
       "id": "selector",
-      "note": "Sheet 07 cell 03: the raised Light stop of the Theme selector, with its groove. WORLDGATE-4 (2026-12-04): reference widened to the whole component (was 760,955,135,17). CLOCKBAKE-8 (2026-12-05): theme-selector-stop baked from part sheet 12; the whole-component box (527,890,431,158) failed world-fidelity on structure (SSIM 0.135) because it holds the wall, lamp, screws and two keys and the raster is one stop. Owner decision 2026-12-05: \"Narrow the selector region to the Light stop\" (740,950,170,84: SSIM 0.40, \u0394E 0.015).",
+      "note": "Sheet 07 cell 03: the raised Light stop of the Theme selector, with its groove. WORLDGATE-4 (2026-12-04): reference widened to the whole component (was 760,955,135,17). CLOCKBAKE-8 (2026-12-05): theme-selector-stop baked from part sheet 12; the whole-component box (527,890,431,158) failed world-fidelity on structure (SSIM 0.135) because it holds the wall, lamp, screws and two keys and the raster is one stop. Owner decision 2026-12-05: \"Narrow the selector region to the Light stop\" (740,950,170,84: SSIM 0.40, ΔE 0.015).",
       "reference": {
         "x": 740,
         "y": 950,

@@ -11,7 +11,7 @@
   "regions": [
     {
       "id": "switch",
-      "note": "Sheet 07 Sound switch (manual.regions.json switch) against the uimaxxxing clockwork gallery's checked clk-switch (62 x 20 button at 110,1521, its 62 x 19 face). Since pack 0.26.0 (uimaxxxing 40c1dbd) switch-on and switch-off are cut from part sheet 18 (clockwork-switch-parts.png, rects 286,97 and 286,606, each 1464 x 457), which redraws sheet 07 cell 03's switch on and off in sheet 07's look; the face is 62 x 19 (owner, 2026-12-12: \"62x19\") inside the unchanged 62 x 20 control. Owner decision 2026-12-12 (answering /trace: \"task\", update the switch entries for part sheet 18): the CLOCKBAKE-6 sheet-10 diverge is withdrawn. Small region: read its change as a direction. WORLDGATE-4 (2026-12-04): reference widened to the whole component (was 125,955,110,55); target was rect 118,1527,18,7, now the whole component's selector.",
+      "note": "Owner decision 2026-12-12 (sheet 19 accepted: \"Accept, build the switch\"; the sliding-switch plan approved the same day): since pack 0.27.0 the switch is three rasters from part sheet 19 (clockwork-switch-layers.png): switch-slot-red on the host, switch-slot-green on ::before (shown when on), switch-slider on ::after (slides right when on). The region is judged on the green slot, which fills the face; the slider is a separate 18 x 13 part drawn over it (world-fidelity would stretch it over the whole box). Sheet 07 Sound switch (manual.regions.json switch) against the uimaxxxing clockwork gallery's checked clk-switch (62 x 20 button at 110,1521, its 62 x 19 face). Since pack 0.26.0 (uimaxxxing 40c1dbd) switch-on and switch-off are cut from part sheet 18 (clockwork-switch-parts.png, rects 286,97 and 286,606, each 1464 x 457), which redraws sheet 07 cell 03's switch on and off in sheet 07's look; the face is 62 x 19 (owner, 2026-12-12: \"62x19\") inside the unchanged 62 x 20 control. Owner decision 2026-12-12 (answering /trace: \"task\", update the switch entries for part sheet 18): the CLOCKBAKE-6 sheet-10 diverge is withdrawn. Small region: read its change as a direction. WORLDGATE-4 (2026-12-04): reference widened to the whole component (was 125,955,110,55); target was rect 118,1527,18,7, now the whole component's selector.",
       "reference": {
         "x": 90,
         "y": 929,
@@ -21,7 +21,7 @@
       "target": {
         "selector": ".manual-parts button.clk-switch[aria-checked='true']"
       },
-      "source": "switch-on"
+      "source": "switch-slot-green"
     },
     {
       "id": "regulator",
@@ -43,6 +43,7 @@
     {
       "id": "switch-on",
       "region": "switch",
+      "diverge": "Owner exception 2026-12-12 (switch shape check, after the slider re-cut sweep topped out at 0.575 against the 0.6 floor): \"Accept sheet 19's switch for the shape check\". Part sheet 19's layered switch (slot, slider) is a deliberate departure from sheet 07's drawing. Scored, not judged.",
       "kind": "emblem",
       "reference": {
         "x": 90,
@@ -56,11 +57,12 @@
       "accents": [
         "#c9953f"
       ],
-      "note": "Sheet 07 Sound switch, on (brief: switch 92,930,340,110): slot, lit green window and knurled brass slider at the right; its bounds read where luma drops under 130 on the paper (x 90-431, y 929-1049, the shadow below included). Target is part sheet 18's on face (rect 286,97, 1464 x 457) at 62 x 19. Accent is the locked palette brass of the slider. Owner decision 2026-12-12 (answering /trace: \"task\", update the switch entries for part sheet 18): the CLOCKBAKE-6 sheet-10 diverge is withdrawn."
+      "note": "Owner decision 2026-12-12 (sheet 19 accepted: \"Accept, build the switch\"; the sliding-switch plan approved the same day): since pack 0.27.0 the switch is three rasters from part sheet 19 (clockwork-switch-layers.png): switch-slot-red on the host, switch-slot-green on ::before (shown when on), switch-slider on ::after (slides right when on). Target is the green slot with the slider at the right. Sheet 07 Sound switch, on (brief: switch 92,930,340,110): slot, lit green window and knurled brass slider at the right; its bounds read where luma drops under 130 on the paper (x 90-431, y 929-1049, the shadow below included). Target is part sheet 18's on face (rect 286,97, 1464 x 457) at 62 x 19. Accent is the locked palette brass of the slider. Owner decision 2026-12-12 (answering /trace: \"task\", update the switch entries for part sheet 18): the CLOCKBAKE-6 sheet-10 diverge is withdrawn."
     },
     {
       "id": "switch-off",
       "region": "switch",
+      "diverge": "Owner exception 2026-12-12 (switch shape check; sheet 07 cell 01 draws the off window dark, sheet 19 red): \"Accept sheet 19's switch for the shape check\". Part sheet 19's layered switch (red slot, slider at the left) is a deliberate departure from sheet 07's drawing. Scored, not judged.",
       "kind": "emblem",
       "reference": {
         "x": 820,
@@ -74,7 +76,7 @@
       "accents": [
         "#c9953f"
       ],
-      "note": "Sheet 07 cell 01 Home animation switch, off: slider at the left, window dark; bounds where luma drops under 120 on the paper (x 821-930, y 436-479). Target is part sheet 18's off face (rect 286,606, 1464 x 457) at 62 x 19, redrawn from sheet 07 cell 03's switch, so cell 01's small switch is only a direction. Accent is the locked palette brass of the slider. Owner decision 2026-12-12 (answering /trace: \"task\", update the switch entries for part sheet 18): the CLOCKBAKE-6 sheet-10 diverge is withdrawn."
+      "note": "Owner decision 2026-12-12 (sheet 19 accepted: \"Accept, build the switch\"; the sliding-switch plan approved the same day): since pack 0.27.0 the switch is three rasters from part sheet 19 (clockwork-switch-layers.png): switch-slot-red on the host, switch-slot-green on ::before (shown when on), switch-slider on ::after (slides right when on). Target is the red slot with the slider at the left; sheet 07 cell 01 draws the window dark, sheet 19 red. Sheet 07 cell 01 Home animation switch, off: slider at the left, window dark; bounds where luma drops under 120 on the paper (x 821-930, y 436-479). Target is part sheet 18's off face (rect 286,606, 1464 x 457) at 62 x 19, redrawn from sheet 07 cell 03's switch, so cell 01's small switch is only a direction. Accent is the locked palette brass of the slider. Owner decision 2026-12-12 (answering /trace: \"task\", update the switch entries for part sheet 18): the CLOCKBAKE-6 sheet-10 diverge is withdrawn."
     },
     {
       "id": "regulator",

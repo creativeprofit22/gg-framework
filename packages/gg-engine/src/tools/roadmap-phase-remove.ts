@@ -105,7 +105,7 @@ export function createRoadmapPhaseRemoveTool(
       'Call roadmap_inspect with scope "roadmap" immediately first and pass its revision as expected_revision. ' +
       "Use it when the user asks to archive or delete phases, or to suggest cleanup (for example long-Done phases) with the reason in summary. " +
       "action archive hides phases (the user can Restore them); action delete removes them recoverably (the user can recover them under Archive, Deleted phases). Done phases may be archived or deleted. " +
-      "Already deleted phases, already archived phases (for archive), phases other phases depend on (unless those are in the same proposal), and phases with a live run or pending completion are refused. " +
+      "Refused: missing or already deleted phases; for archive, already archived phases; for delete, phases other phases depend on (unless those are in the same proposal) and phases with a live run or pending completion. " +
       "Nothing changes until the user approves the card listing every phase. After submitting, stop because the proposal is pending user approval. " +
       "To revise your own pending proposal, call this again; it replaces that proposal in place.",
     parameters: RoadmapPhaseRemoveParams,

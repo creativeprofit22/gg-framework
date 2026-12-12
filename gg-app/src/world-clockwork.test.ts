@@ -117,7 +117,7 @@ describe("clockwork world pack", () => {
     }
   });
 
-  it("leaves the mahogany tile, the other sheet-10 parts, the ticker kind stamps, the sheet-08 ribbon bookmark, the focus plate, and the gauge face and needle unused until a component adopts them", () => {
+  it("leaves the mahogany tile, the other sheet-10 parts, the ticker kind stamps, the sheet-08 ribbon bookmark, and the focus plate unused until a component adopts them", () => {
     const tokens = read("world/clockwork/tokens.css");
     // Read each project file once: re-reading per recipe ran past the 5 s test limit.
     const sources = projectFiles().map((file) => [relative(SRC, file), readFileSync(file, "utf8")]);
@@ -136,8 +136,6 @@ describe("clockwork world pack", () => {
       "clk-ticker-kind-search",
       "clk-ribbon-bookmark",
       "clk-focus-plate",
-      "clk-gauge-face",
-      "clk-gauge-needle",
     ]) {
       expect(tokens).toContain(`.world-clockwork .${recipe} {`);
       // Whole class names only: "clk-enamel" must not match "clk-enamel-face".
@@ -145,6 +143,20 @@ describe("clockwork world pack", () => {
       for (const [name, text] of sources) {
         expect(used.test(text), `${name}: ${recipe}`).toBe(false);
       }
+    }
+  });
+
+  it("puts the gauge face and needle on the context gauge only (CLOCK-15)", () => {
+    const tokens = read("world/clockwork/tokens.css");
+    const sources = projectFiles().map((file) => [file, readFileSync(file, "utf8")] as const);
+    for (const recipe of ["clk-gauge-face", "clk-gauge-needle"]) {
+      expect(tokens).toContain(`.world-clockwork .${recipe} {`);
+      const used = new RegExp(`${recipe}(?![\\w-])`);
+      const users = sources.filter(([, text]) => used.test(text));
+      expect(users.map(([file]) => relative(SRC, file).replace(/\\/g, "/")).sort()).toEqual([
+        "Clockwork.css",
+        "PressureGauge.tsx",
+      ]);
     }
   });
 

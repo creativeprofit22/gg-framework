@@ -26,12 +26,12 @@ describe("contextPressureWord", () => {
 });
 
 describe("contextNeedleAngle", () => {
-  it("sweeps from -120 to 120 degrees and clamps", () => {
-    expect(contextNeedleAngle(0)).toBe(-120);
-    expect(contextNeedleAngle(50)).toBe(0);
-    expect(contextNeedleAngle(100)).toBe(120);
-    expect(contextNeedleAngle(Number.NaN)).toBe(-120);
-    expect(contextNeedleAngle(-5)).toBe(-120);
-    expect(contextNeedleAngle(150)).toBe(120);
+  it("sweeps the pack's scale from 246.12 to 475.68 degrees and clamps", () => {
+    expect(contextNeedleAngle(0)).toBe(246.12);
+    expect(contextNeedleAngle(50)).toBeCloseTo(360.9, 6);
+    expect(contextNeedleAngle(100)).toBeCloseTo(475.68, 6);
+    expect(contextNeedleAngle(Number.NaN)).toBe(246.12);
+    expect(contextNeedleAngle(-5)).toBe(246.12);
+    expect(contextNeedleAngle(150)).toBeCloseTo(475.68, 6);
   });
 });

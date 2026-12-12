@@ -1793,8 +1793,11 @@
   color: var(--text-muted);
   font-weight: 400;
 }
-/* The clockwork escapement (CLOCK-8) is dark-only; Clockwork.css shows it. */
-.escapement {
+/* The clockwork escapement (CLOCK-8) and context gauge (CLOCK-15) are dark-only;
+   Clockwork.css shows them. */
+.escapement,
+.pressure-gauge,
+.ctx-key-word {
   display: none;
 }
 /* The live tool panel's chevron, pinned to the row's right edge. */

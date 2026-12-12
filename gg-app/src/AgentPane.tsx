@@ -34,6 +34,7 @@ import { parseProjectHealth } from "./project-health";
 import { activeChatErrorId, readChatError, type ChatErrorItem } from "./chat-error";
 import { usePaneSwapViewState, type RegisterPaneSwapViewState } from "./usePaneSwapViewState";
 import { ActionMetal } from "./ActionMetal";
+import { PressureGauge } from "./PressureGauge";
 import { menuCommands, paletteCommands } from "./menu-commands";
 import { CommandPalette } from "./CommandPalette";
 import { autosizeComposer } from "./composer-autosize";
@@ -6893,8 +6894,9 @@ export function AgentPane(props: AgentPaneProps): React.ReactElement {
                       Ken, next?
                     </button>
                   )}
-                  {/* CLOCK-15 seats the context gauge here. */}
-                  <span className="dispatch-gauge-slot" aria-hidden="true" />
+                  <span className="dispatch-gauge-slot">
+                    <PressureGauge pct={contextPct} />
+                  </span>
                   <div className="inputactions-trailing">
                     <ActionMetal
                       active={

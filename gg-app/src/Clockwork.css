@@ -2238,11 +2238,73 @@
   border: 4px solid transparent;
 }
 
-/* CLOCK-15's context gauge sits here, between the field and the lever. */
+/* ── Context gauge (CLOCK-15) ──
+   Between the field and the lever: the pack's needle-free face
+   (.clk-gauge-face), its baked needle (.clk-gauge-needle) turned by `rotate`
+   alone, and the pressure word as live text. The arbor (51.58% 58.04%), the
+   needle's 16/40 size and translate, and the 246.12deg–475.68deg scale are the
+   pack README's numbers (0.25.0); project CSS never reads pack custom properties.
+   The word sits under the face so the rail keeps one row at rest. Not a
+   control, so no 44px target. */
 :root[data-theme="dark"] .inputrow > .dispatch-gauge-slot {
+  display: inline-flex;
+  flex: none;
+  align-items: center;
+}
+:root[data-theme="dark"] .dispatch-gauge-slot > .pressure-gauge {
+  --gauge-size: 40px;
+  display: inline-flex;
+  flex-direction: column;
+  align-items: center;
+  gap: 2px;
+  white-space: nowrap;
+}
+:root[data-theme="dark"] .pressure-gauge > .pressure-gauge-face {
+  position: relative;
   display: block;
   flex: none;
-  width: 0;
+  inline-size: var(--gauge-size);
+  block-size: var(--gauge-size);
+}
+:root[data-theme="dark"] .pressure-gauge .pressure-gauge-needle {
+  position: absolute;
+  inset-inline-start: 51.58%;
+  inset-block-start: 58.04%;
+  display: block;
+  inline-size: calc(var(--gauge-size) * 16 / 40);
+  translate: 2.88% -50.4%;
+  rotate: calc(var(--gauge-angle) - 90deg);
+  transition: rotate var(--dur-row) var(--ease-out);
+}
+:root[data-theme="dark"] .pressure-gauge > .pressure-gauge-word {
+  color: inherit;
+  font: 600 var(--fs-sm) / 1 var(--sans);
+}
+:root[data-theme="dark"] .pressure-gauge[data-pressure="nearly-full"] > .pressure-gauge-word {
+  color: var(--cw-warning);
+}
+@container deck (max-width: 480px) {
+  :root[data-theme="dark"] .pressure-gauge > .pressure-gauge-word {
+    display: none;
+  }
+}
+@media (prefers-reduced-motion: reduce) {
+  :root[data-theme="dark"] .pressure-gauge .pressure-gauge-needle {
+    transition: none;
+  }
+}
+:root[data-theme="dark"]:is([data-motion="still"], [data-motion="off"])
+  .pressure-gauge
+  .pressure-gauge-needle {
+  transition: none;
+}
+/* The rail's old meter gives way to the gauge; its key stays as the way to
+   Usage and trophies, named in words. */
+:root[data-theme="dark"] .ctx-key > :is(.cbar, .well) {
+  display: none;
+}
+:root[data-theme="dark"] .ctx-key > .ctx-key-word {
+  display: inline;
 }
 
 /* Send lever: the baked key at 48px tall; the glyph is drawn on the face, so the

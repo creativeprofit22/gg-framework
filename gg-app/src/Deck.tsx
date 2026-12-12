@@ -344,6 +344,7 @@ function Rail({
             style={{ "--p": contextPct } as React.CSSProperties}
           />
           <span className="well">{contextPct}%</span>
+          <span className="ctx-key-word">Usage</span>
         </button>
       )}
       {radio.current !== null && (

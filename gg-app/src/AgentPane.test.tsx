@@ -636,7 +636,9 @@ describe("pane-local opening (mocked native transport)", () => {
         expect(restored.container.querySelectorAll(".line.info")).toHaveLength(warning ? 1 : 0);
         if (warning) expect(screen.getAllByText(warning)).toHaveLength(1);
         else expect(screen.queryByText(/Exact-size verification failed/)).toBeNull();
-        expect(screen.getByRole("img").getAttribute("src")).toBe("data:image/png;base64,AA==");
+        expect(screen.getByRole("img", { name: "/saved/original.png" }).getAttribute("src")).toBe(
+          "data:image/png;base64,AA==",
+        );
         restored.unmount();
       }
     },
@@ -1325,7 +1327,13 @@ describe("enhancement composer outcomes (mocked native transport)", () => {
     const send = screen.getByRole("button", { name: "Send message" });
     expect(send.classList.contains("clk-lever")).toBe(true);
     expect(document.querySelector(".dispatch-stop-word")).toBeNull();
-    expect(document.querySelector(".inputrow > .dispatch-gauge-slot")).not.toBeNull();
+    const slot = document.querySelector(".inputrow > .dispatch-gauge-slot");
+    expect(slot).not.toBeNull();
+    expect(slot?.querySelector(".clk-gauge-face > .clk-gauge-needle")).not.toBeNull();
+    expect(slot?.querySelector(".pressure-gauge-word")?.textContent).toBe("Plenty");
+    expect(slot?.querySelector('[role="img"]')?.getAttribute("aria-label")).toMatch(
+      /^Context \d+% used, /,
+    );
     const plate = screen.getByRole("button", { name: /^Change model/ });
     expect(plate.closest(".inputrow")?.firstElementChild).toBe(plate);
     expect(plate.getAttribute("aria-expanded")).toBe("false");

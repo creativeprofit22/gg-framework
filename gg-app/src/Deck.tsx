@@ -16,6 +16,7 @@ import { EmbeddedModal } from "./modal-embed";
 import { Icon } from "./icons";
 import { PaperclipIcon } from "./phosphor-icons";
 import { modelDisplayName } from "./model-name";
+import { isContextNearlyFull } from "./context-pressure";
 import { ModelPanel, type SecondAgent } from "./ModelPanel";
 import type { ProjectHealth } from "./project-health";
 import { ThinkingDots, thinkingLabel } from "./thinking-display";
@@ -280,7 +281,7 @@ function Rail({
   // just in the picker, for as long as it's active.
   const modelBilling = models.find((model) => model.id === state?.model)?.billing;
   const paid = modelBilling?.paid === true;
-  const hot = contextPct >= 80;
+  const hot = isContextNearlyFull(contextPct);
 
   return (
     <div className="deck-rail" aria-label="Readouts">

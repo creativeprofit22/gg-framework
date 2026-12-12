@@ -626,8 +626,8 @@ export function NotesPhaseDetailProvider({
     },
     runCancellation,
     markPhaseDone: () => {
-      // A live run would keep working on a phase already recorded as finished.
-      if (controlsDisabled || !canMarkDone || canCancelRun) return;
+      // A stored session link is not proof of a live run; the daemon refuses if one is running.
+      if (controlsDisabled || !canMarkDone) return;
       void runRoadmapMutation(
         "mark-done",
         () => onSetPhaseStatusOverride("done"),

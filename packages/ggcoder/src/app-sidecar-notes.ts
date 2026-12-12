@@ -2,6 +2,7 @@ import type http from "node:http";
 import {
   isPhaseDeletionRequest,
   isUserPhaseStatusOverrideRequest,
+  type NotesPhase,
   type PhaseDeletionOutcome,
   type UserPhaseStatusOverrideOutcome,
 } from "@kenkaiiii/gg-core/project-notes";
@@ -40,6 +41,8 @@ export interface AppSidecarNotesHandlerOptions {
   diagnostics: {
     inspect(context: StorageDiagnosticsSessionContext): Promise<ProjectNotesStorageDiagnostics>;
   };
+  /** Whether the session linked to this phase is running right now. */
+  isPhaseRunLive?(phase: NotesPhase): boolean;
   onCommittedSnapshot(snapshot: ProjectNotesSnapshot): void;
   onError?: (error: unknown) => void;
 }
@@ -100,7 +103,11 @@ export function createAppSidecarNotesHandler(
               sendJson(res, 400, invalidBody());
               return;
             }
-            const outcome = await repository.recordUserPhaseStatusOverride(context.cwd, body);
+            const outcome = await repository.recordUserPhaseStatusOverride(
+              context.cwd,
+              body,
+              options.isPhaseRunLive,
+            );
             if (outcome.status === "committed") onCommittedSnapshot(outcome.snapshot);
             sendPhaseStatusOverrideOutcome(res, outcome);
           })

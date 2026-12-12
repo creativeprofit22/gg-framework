@@ -2967,6 +2967,8 @@ export class ProjectNotesRepository {
   async recordUserPhaseStatusOverride(
     cwd: string,
     request: UserPhaseStatusOverrideRequest,
+    // The host knows which sessions are running; a stored link alone is not a live run.
+    isRunLive: (phase: NotesPhase) => boolean = () => true,
   ): Promise<UserPhaseStatusOverrideOutcome> {
     if (!Number.isFinite(Date.parse(request.timestamp))) {
       throw new Error("Cannot change a phase status with an invalid timestamp.");
@@ -3001,11 +3003,12 @@ export class ProjectNotesRepository {
               message: "This phase has already finished.",
             };
           }
-          if (hasLiveUserCancellableRun(currentPhase)) {
+          if (hasLiveUserCancellableRun(currentPhase) && isRunLive(currentPhase)) {
             return {
               status: "refused",
               reason: "active-execution",
-              message: "Cancel the run before marking this phase done.",
+              message:
+                "This phase's session is still running. Wait for it to finish or cancel the run first.",
             };
           }
         } else if (!manuallyDone) {

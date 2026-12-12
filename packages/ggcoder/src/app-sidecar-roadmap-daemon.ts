@@ -25,6 +25,7 @@ import {
 import { AppSidecarRoadmapDraftDecisionService } from "./app-sidecar-roadmap-draft-route.js";
 import { AppSidecarRoadmapDraftCoordinator } from "./app-sidecar-roadmap-drafts.js";
 import { AppSidecarRoadmapReconciliationCoordinator } from "./app-sidecar-roadmap-reconciliation.js";
+import { isAppSidecarSessionBusy } from "./app-sidecar-session-mutation.js";
 import { createAppSidecarStorageDiagnostics } from "./app-sidecar-storage-diagnostics.js";
 import {
   ProjectNotesRepository,
@@ -184,6 +185,14 @@ export function createAppSidecarRoadmapDaemonServices({
       },
     },
     diagnostics: storageDiagnostics,
+    isPhaseRunLive: (phase) => {
+      const link = phase.execution?.lastSession ?? phase.session;
+      if (!link) return false;
+      const busy = Array.from(sessions.values())
+        .filter((context) => isAppSidecarSessionBusy(context.phaseDeletionSession.getBusyState()))
+        .map((context) => context.session);
+      return hasLivePhaseLeaseSession(busy, link);
+    },
     onCommittedSnapshot: broadcastNotesSnapshot,
     onError: (error) => {
       captureSidecarError(error, "app-sidecar.notes.request");

@@ -2,7 +2,7 @@ import { createHash } from "node:crypto";
 import fs from "node:fs/promises";
 import os from "node:os";
 import path from "node:path";
-import { afterEach, describe, expect, it } from "vitest";
+import { afterEach, describe, expect, it, vi } from "vitest";
 import {
   buildRoadmapPhaseInsertionPreview,
   moveRoadmapPhaseOrderEntry,
@@ -954,6 +954,28 @@ describe("ProjectNotesRepository phase launch transaction", () => {
         }),
       ).resolves.toMatchObject({ status: "refused", reason: "active-execution" });
       await expect(repository.load(cwd)).resolves.toEqual(before);
+    });
+
+    it("allows manual Done when the host says the bound session is not running", async () => {
+      const document = reviewWithSuccessor();
+      document.phases[0]!.session = { sessionId: "idle", sessionPath: "/sessions/idle.jsonl" };
+      const { cwd, repository } = await seeded("manual-done-idle-link", document);
+      const isRunLive = vi.fn(() => false);
+
+      await expect(
+        repository.recordUserPhaseStatusOverride(
+          cwd,
+          {
+            version: 1,
+            phaseId: "phase-1",
+            status: "done",
+            expectedRevision: null,
+            timestamp: LATER,
+          },
+          isRunLive,
+        ),
+      ).resolves.toMatchObject({ status: "committed", resultingStatus: "done" });
+      expect(isRunLive).toHaveBeenCalledWith(expect.objectContaining({ id: "phase-1" }));
     });
 
     it("reopens a manual Done to the requested status and clears completion", async () => {

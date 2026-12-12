@@ -359,11 +359,6 @@ export function NotesPhaseMoreControls(): ReactElement {
                 Paused. Resume returns to {resumedLifecycle.state}.
               </p>
             )}
-            {canMarkDone && canCancelRun && (
-              <p className="notes-phase-status-help" id={`notes-phase-mark-done-help-${phase.id}`}>
-                Cancel the run before marking this phase done.
-              </p>
-            )}
           </div>
           <div className="notes-phase-lifecycle-actions">
             {canPauseAutomation && (
@@ -381,15 +376,7 @@ export function NotesPhaseMoreControls(): ReactElement {
               </button>
             )}
             {canMarkDone && (
-              <button
-                type="button"
-                disabled={controlsDisabled || canCancelRun}
-                aria-describedby={
-                  canCancelRun ? `notes-phase-mark-done-help-${phase.id}` : undefined
-                }
-                title={canCancelRun ? "Cancel the run before marking this phase done." : undefined}
-                onClick={markPhaseDone}
-              >
+              <button type="button" disabled={controlsDisabled} onClick={markPhaseDone}>
                 {pendingRoadmapAction === "mark-done" ? "Marking…" : "Mark done"}
               </button>
             )}

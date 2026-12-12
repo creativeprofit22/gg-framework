@@ -3886,7 +3886,7 @@ describe("ProjectNotes", () => {
     );
   });
 
-  it("disables Mark done while a run is active on the phase", async () => {
+  it("lets Mark done reach the daemon for a linked phase and shows its live-run refusal", async () => {
     const cwd = "/work/roadmap-manual-done-running";
     const client = new FakeProjectNotesClient(cwd);
     const populated = notes("reference");
@@ -3906,10 +3906,11 @@ describe("ProjectNotes", () => {
     selectPhaseView("More");
 
     const markDone = screen.getByRole("button", { name: "Mark done" }) as HTMLButtonElement;
-    expect(markDone.disabled).toBe(true);
-    expect(markDone.title).toBe("Cancel the run before marking this phase done.");
-    expect(screen.getByText("Cancel the run before marking this phase done.")).toBeTruthy();
+    expect(markDone.disabled).toBe(false);
     fireEvent.click(markDone);
+    // The fake daemon treats the link as a live run, like the real one does for a busy session.
+    expect(await screen.findByText("Cancel the run before marking this phase done.")).toBeTruthy();
+    expect(client.phaseStatusCalls).toHaveLength(1);
     expect(client.snapshots.get(canonicalProjectKey(cwd))!.document.phases[0]!.status).toBe(
       "in-progress",
     );

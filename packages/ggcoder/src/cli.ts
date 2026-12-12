@@ -101,6 +101,7 @@ import { PROMPT_COMMANDS } from "@kenkaiiii/gg-engine/internal/core/prompt-comma
 import { UI_SLASH_COMMANDS } from "./ui/submit-slash-commands.js";
 import { detectPromptCommand } from "@kenkaiiii/gg-engine/internal/core/session-history.js";
 import { createTools } from "@kenkaiiii/gg-engine/internal/tools/index.js";
+import { guardProjectNotesTools } from "./cli-project-notes-guard.js";
 import { cleanupToolOutputs } from "@kenkaiiii/gg-engine/internal/tools/overflow.js";
 import { pruneDiagnosticsRecords } from "@kenkaiiii/gg-engine/internal/core/internal-diagnostics.js";
 import {
@@ -815,6 +816,7 @@ async function runInkTUI(opts: {
     getConcurrencySettings: () => concurrencySettingsFrom(savedSettings),
     getDefaultImageModel: () => savedSettings.defaultImageModel,
   });
+  guardProjectNotesTools(tools, cwd);
 
   // MCP startup can involve `npx` installing/booting servers. Do it after the
   // TUI paints so a slow network or npm cache never looks like "nothing happens".

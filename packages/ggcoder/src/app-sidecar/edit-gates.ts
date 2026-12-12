@@ -44,15 +44,18 @@ export function handleEditGatesRoute(
       daemonJson(res, 400, { error: "enabled must be a boolean" });
       return;
     }
-    editGates.setEnabled(next);
     try {
-      // Sub-agent workers read this at start, so the next worker follows the switch.
+      // Save first: sub-agent workers and the next launch read the saved value, not the live flag.
       const sm = new SettingsManager(settingsFile);
       await sm.load();
       await sm.set("projectEditGates", next);
     } catch (err) {
-      log("WARN", "app-sidecar", "failed to persist projectEditGates", { err: String(err) });
+      const reason = err instanceof Error ? err.message : String(err);
+      log("WARN", "app-sidecar", "failed to persist projectEditGates", { err: reason });
+      daemonJson(res, 500, { error: `Couldn't save the edit gate setting: ${reason}` });
+      return;
     }
+    editGates.setEnabled(next);
     daemonJson(res, 200, { enabled: next });
   });
   return true;

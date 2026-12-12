@@ -13,7 +13,11 @@ interface Reply {
   body: unknown;
 }
 
-function call(method: string, body?: string): { handled: boolean; reply: Promise<Reply> } {
+function call(
+  method: string,
+  body?: string,
+  file = settingsFile,
+): { handled: boolean; reply: Promise<Reply> } {
   let resolve: (reply: Reply) => void = () => {};
   const reply = new Promise<Reply>((r) => (resolve = r));
   let status = 0;
@@ -30,7 +34,7 @@ function call(method: string, body?: string): { handled: boolean; reply: Promise
   };
   const res = fake as unknown as http.ServerResponse;
   const req = Readable.from(body === undefined ? [] : [Buffer.from(body)]) as http.IncomingMessage;
-  const handled = handleEditGatesRoute(req, res, "/edit-gates", method, settingsFile);
+  const handled = handleEditGatesRoute(req, res, "/edit-gates", method, file);
   return { handled, reply };
 }
 
@@ -48,6 +52,21 @@ describe("/edit-gates", () => {
     expect(editGates.isEnabled).toBe(false);
     const saved = JSON.parse(fs.readFileSync(settingsFile, "utf8")) as Record<string, unknown>;
     expect(saved.projectEditGates).toBe(false);
+  });
+
+  it("keeps the flag and reports an error when the setting can't be saved", async () => {
+    const blocker = path.join(dir, "not-a-dir");
+    fs.writeFileSync(blocker, "");
+    const reply = await call(
+      "POST",
+      JSON.stringify({ enabled: false }),
+      path.join(blocker, "settings.json"),
+    ).reply;
+    expect(reply.status).toBe(500);
+    expect((reply.body as { error: string }).error).toMatch(
+      /^Couldn't save the edit gate setting: /,
+    );
+    expect(editGates.isEnabled).toBe(true);
   });
 
   it("rejects a non-boolean body and ignores other routes", async () => {

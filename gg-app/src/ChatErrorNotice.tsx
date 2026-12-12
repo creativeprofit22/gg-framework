@@ -15,11 +15,19 @@ const DETAILS_FOLLOW_MS = 260;
  * which floats over the transcript's bottom (its height is --dock-h). Never
  * scrolls up, and never further than needed.
  */
-function keepBottomInView(el: HTMLElement | null): void {
+export function keepBottomInView(el: HTMLElement | null): void {
   const scroller = el?.closest<HTMLElement>(".transcript");
   if (!el || !scroller) return;
   const frame = scroller.closest<HTMLElement>(".transcript-frame");
-  const dock = frame ? parseFloat(getComputedStyle(frame).getPropertyValue("--dock-h")) || 0 : 0;
+  const frameStyle = frame ? getComputedStyle(frame) : null;
+  // A frame that already ends above the dock (clockwork dark) has nothing covered.
+  const dock = frameStyle
+    ? Math.max(
+        0,
+        (parseFloat(frameStyle.getPropertyValue("--dock-h")) || 0) -
+          (parseFloat(frameStyle.marginBottom) || 0),
+      )
+    : 0;
   // --dock-h and the 12px are layout pixels; the rects are zoomed viewport
   // pixels under the app's CSS zoom, so scale the former into rect space.
   const view = scroller.getBoundingClientRect();

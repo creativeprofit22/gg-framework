@@ -1916,6 +1916,42 @@
     border: 1px solid ButtonText;
   }
 }
+/* Inline code is printed on the face like the words round it: set apart by
+   its typewriter face, with no chip painted over the enamel. */
+:root[data-theme="dark"].world-clockwork .markdown :not(pre) > code {
+  padding-inline: 0.1em;
+}
+/* The face ends where the dock begins, under a cream rule, as sheet 08
+   draws it: the transcript stops at the dock's top edge instead of running
+   on beneath it, and the dock sits on the pack's calm enamel. The deck
+   keeps its rows and plan-mode dashes but lays no card of its own. */
+:root[data-theme="dark"].world-clockwork .studio-main .transcript-frame {
+  margin-block-end: var(--dock-h, 0px);
+}
+:root[data-theme="dark"].world-clockwork .studio-main .transcript {
+  padding-block-end: var(--space-4);
+  scroll-padding-block-end: 0;
+}
+:root[data-theme="dark"].world-clockwork .studio-main > .dock {
+  border-block-start: 1px solid rgb(233 220 196 / 0.22);
+}
+/* The frame already ends above the dock, so the jump pills sit on its edge. */
+:root[data-theme="dark"].world-clockwork .studio-main .transcript-new-pill,
+:root[data-theme="dark"].world-clockwork .studio-main .transcript-to-bottom {
+  bottom: 12px;
+}
+:root[data-theme="dark"].world-clockwork .studio-main > .dock > .deck {
+  background: none;
+  box-shadow: none;
+}
+:root[data-theme="dark"].world-clockwork .studio-main > .dock > .deck:not([data-plan-mode]) {
+  border-color: transparent;
+}
+@media (forced-colors: active) {
+  :root[data-theme="dark"].world-clockwork .studio-main > .dock {
+    border-block-start-color: CanvasText;
+  }
+}
 
 /* ── Code plates (CLOCK-13) ──
    Sheet 08's code plate: the baked code-plate enamel (clk-code-plate-enamel) framed by the
@@ -2091,11 +2127,6 @@
    clk-selector-face), the field (clk-dispatch-field + clk-dispatch-enamel) and
    the send lever (clk-lever); these rules only lay out, ink, ring and move.
    Nothing inside the rail paints over them. Light keeps its own composer. ── */
-.dispatch-selector,
-.dispatch-gauge-slot,
-.dispatch-stop-word {
-  display: none;
-}
 :root[data-theme="dark"] .deck .inputwrap.clk-gunmetal-plate {
   padding: var(--space-3) var(--space-4);
   border: 0;

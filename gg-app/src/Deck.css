@@ -148,8 +148,8 @@
    a touch wider than the deck below), and its terrain fades out at both
    ends instead of stopping on a hard edge. */
 
-.studio-main > .dock::before,
-.studio-main > .dock::after {
+.studio-main > .dock:where(:not(.world-clockwork .dock))::before,
+.studio-main > .dock:where(:not(.world-clockwork .dock))::after {
   content: "";
   position: absolute;
   left: 0;
@@ -162,7 +162,7 @@
 .studio-main > .dock {
   --dock-rise: var(--space-12);
 }
-.studio-main > .dock::before {
+.studio-main > .dock:where(:not(.world-clockwork .dock))::before {
   background: linear-gradient(
     to top,
     color-mix(in srgb, var(--bg) 82%, transparent),
@@ -174,14 +174,14 @@
   -webkit-mask-image: linear-gradient(to top, rgb(0 0 0) 75%, transparent);
   mask-image: linear-gradient(to top, rgb(0 0 0) 75%, transparent);
 }
-.studio-main > .dock::after {
+.studio-main > .dock:where(:not(.world-clockwork .dock))::after {
   -webkit-backdrop-filter: blur(6px);
   backdrop-filter: blur(6px);
   -webkit-mask-image: linear-gradient(to top, rgb(0 0 0) 60%, transparent 95%);
   mask-image: linear-gradient(to top, rgb(0 0 0) 60%, transparent 95%);
 }
 @media (prefers-reduced-transparency: reduce) {
-  .studio-main > .dock::before {
+  .studio-main > .dock:where(:not(.world-clockwork .dock))::before {
     background: var(--bg);
     -webkit-backdrop-filter: none;
     backdrop-filter: none;
@@ -189,7 +189,7 @@
     mask-image: none;
     top: 0;
   }
-  .studio-main > .dock::after {
+  .studio-main > .dock:where(:not(.world-clockwork .dock))::after {
     display: none;
   }
 }

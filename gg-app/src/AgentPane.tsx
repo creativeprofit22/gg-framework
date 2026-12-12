@@ -6226,7 +6226,7 @@ export function AgentPane(props: AgentPaneProps): React.ReactElement {
           the dock paints over its siblings, so a sibling placed after or
           beside it is hidden underneath (scripts/check-dock-layering.mjs
           fails the build on that). */}
-      <div ref={dockRef} className="dock">
+      <div ref={dockRef} className="dock clk-enamel">
         {/* Until history replay applies (readyRef, the submission gate), say
             so — the removed footer used to carry this connecting status. */}
         {!readyRef.current && (

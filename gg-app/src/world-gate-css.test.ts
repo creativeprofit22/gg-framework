@@ -129,7 +129,9 @@ export function offenders(file: string, source: string, locked: Set<string>): Of
   const out: Offender[] = [];
   for (const [prelude, body] of rules(source)) {
     for (const selector of selectorsOf(prelude)) {
-      if (!selector.includes(':root[data-theme="dark"]') && !selector.includes(".world-clockwork"))
+      // A world named only inside :not() excludes the dark world rather than styling it.
+      const scope = selector.replace(/:not\((?:[^()]|\([^()]*\))*\)/g, "");
+      if (!scope.includes(':root[data-theme="dark"]') && !scope.includes(".world-clockwork"))
         continue;
       if (!hitsLock(selector, locked)) continue;
       const reasons = paintReasons(selector, body);
@@ -184,6 +186,18 @@ describe("world gate CSS guard", () => {
     }`;
     expect(offenders("synthetic.css", sheet, new Set())).toEqual([
       { key: 'synthetic.css: :root[data-theme="dark"] .clk-x', reasons: ["gradient"] },
+    ]);
+  });
+
+  it("passes paint whose selector excludes the dark world, but not paint inside it", () => {
+    const sheet = `
+      .dock:where(:not(.world-clockwork .dock))::before { background: linear-gradient(red, blue); }
+      .world-clockwork .dock:not(.open)::before { background: linear-gradient(red, blue); }`;
+    expect(offenders("synthetic.css", sheet, new Set(["dock"]))).toEqual([
+      {
+        key: "synthetic.css: .world-clockwork .dock:not(.open)::before",
+        reasons: ["gradient", "painted pseudo-element"],
+      },
     ]);
   });
 

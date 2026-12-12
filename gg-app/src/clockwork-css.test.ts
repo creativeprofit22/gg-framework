@@ -290,4 +290,51 @@ describe("Clockwork.css conversation face (CLOCK-12)", () => {
     expect(dot).toMatch(/margin-inline-end:\s*var\(--space-3\)/);
     expect(dot).toMatch(/flex:\s*none/);
   });
+
+  it("ends the conversation at the dock's top edge instead of running on beneath it", () => {
+    // The frame sits inside .conversation-stack, so a child combinator from .studio-main never matches.
+    const frame = bodiesFor(/\.studio-main \.transcript-frame\s*$/).join("\n");
+    expect(frame).toMatch(/margin-block-end:\s*var\(--dock-h, 0px\)/);
+  });
+
+  it("drops the dock height from the jump pills once the frame ends above the dock", () => {
+    for (const pill of [/\.transcript-new-pill\b/, /\.transcript-to-bottom\b/]) {
+      expect(bodiesFor(pill).join("\n")).toMatch(/bottom:\s*12px/);
+    }
+  });
+
+  it("keeps the slip fill, inline-code chip and dock frost off the clockwork face", () => {
+    const sheet = (name: string): Array<readonly [string, string]> =>
+      blocks(readFileSync(new URL(`./${name}`, import.meta.url), "utf8")).flatMap(
+        ([prelude, body]) =>
+          /^@(media|container|supports)\b/.test(prelude)
+            ? blocks(body)
+            : [[prelude, body] as const],
+      );
+    const painting = (name: string, subject: RegExp, paint: RegExp): string[] =>
+      sheet(name)
+        .filter(
+          ([prelude, body]) =>
+            paint.test(body) && selectorsOf(prelude).some((s) => subject.test(s)),
+        )
+        .flatMap(([prelude]) => selectorsOf(prelude).filter((s) => subject.test(s)));
+    const BG = /(^|[;{\s])background(-color)?:/;
+    for (const name of ["App.css", "LocalForkCarry.css"]) {
+      for (const s of painting(name, /^\.user-msg(:where\(|\s*$)/, BG)) {
+        expect(s).toMatch(/\.world-clockwork \.clk-index-card/);
+      }
+    }
+    for (const name of ["App.css", "Studio.css"]) {
+      for (const s of painting(name, /^\.markdown :not\(pre\) > code/, BG)) {
+        expect(s).toMatch(/:where\(:not\(\.world-clockwork code\)\)/);
+      }
+    }
+    for (const name of ["Deck.css", "Studio.css"]) {
+      const frost = sheet(name).flatMap(([prelude]) =>
+        selectorsOf(prelude).filter((s) => /\.dock[^\s]*::(before|after)/.test(s)),
+      );
+      expect(frost.length).toBeGreaterThan(0);
+      for (const s of frost) expect(s).toMatch(/:where\(:not\(\.world-clockwork \.dock\)\)/);
+    }
+  });
 });

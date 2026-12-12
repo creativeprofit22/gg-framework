@@ -117,7 +117,7 @@ describe("clockwork world pack", () => {
     }
   });
 
-  it("leaves the enamel and mahogany tiles, the other sheet-10 parts, the ticker kind stamps, the sheet-08 ribbon bookmark, and the focus plate unused until a component adopts them", () => {
+  it("leaves the mahogany tile, the other sheet-10 parts, the ticker kind stamps, the sheet-08 ribbon bookmark, and the focus plate unused until a component adopts them", () => {
     const tokens = read("world/clockwork/tokens.css");
     // Read each project file once: re-reading per recipe ran past the 5 s test limit.
     const sources = projectFiles().map((file) => [relative(SRC, file), readFileSync(file, "utf8")]);
@@ -136,7 +136,6 @@ describe("clockwork world pack", () => {
       "clk-ticker-kind-search",
       "clk-ribbon-bookmark",
       "clk-focus-plate",
-      "clk-enamel",
     ]) {
       expect(tokens).toContain(`.world-clockwork .${recipe} {`);
       // Whole class names only: "clk-enamel" must not match "clk-enamel-face".
@@ -201,12 +200,14 @@ describe("clockwork world pack", () => {
     }
   });
 
-  it("puts the enamel face, order slip, pin and ticker stamps on the conversation only (CLOCK-12)", () => {
+  it("puts the enamel face, dock enamel, order slip, pin and ticker stamps on the conversation only (CLOCK-12)", () => {
     const tokens = read("world/clockwork/tokens.css");
     const sources = projectFiles().map((file) => [file, readFileSync(file, "utf8")] as const);
+    // App.css and LocalForkCarry.css name the slip only to keep the bubble fill off it in dark.
     const owners: Record<string, string[]> = {
       "clk-enamel-face": ["AgentPane.tsx", "Clockwork.css"],
-      "clk-index-card": ["AgentPane.tsx", "Clockwork.css"],
+      "clk-enamel": ["AgentPane.tsx"],
+      "clk-index-card": ["AgentPane.tsx", "App.css", "Clockwork.css", "LocalForkCarry.css"],
       "clk-order-slip-pin": ["AgentPane.tsx"],
       "clk-ticker-stamp": ["AgentPane.tsx"],
     };

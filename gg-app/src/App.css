@@ -3585,13 +3585,15 @@ select {
 }
 
 /* ── User message chip (the TUI's UserMessage bubble; fill is --user-bg) ── */
+/* The clockwork order slip is painted by its baked card, so the fill skips it. */
+.user-msg:where(:not(.world-clockwork .clk-index-card)) {
+  background: var(--user-bg);
+}
 .user-msg {
   /* Hug the text, but never span the whole pane: the same reading measure as
      a reply (about 72 characters), narrower on small windows. */
   width: fit-content;
   max-width: min(36em, 82%);
-  /* Push the bubble to the right edge (user on right, assistant on left). */
-  background: var(--user-bg);
   color: var(--user-text);
   border-radius: var(--radius-bubble);
   padding: var(--space-5) var(--space-7);
@@ -3894,11 +3896,13 @@ select {
   /* Zero hue: the chip already says "code", so it does not need a colour to
      say it again. */
   color: var(--text);
-  background: rgb(var(--ink-rgb) / 0.08);
   border: 0;
   border-radius: var(--radius-sm);
   padding: 0.08em 0.4em;
   word-break: break-word;
+}
+.markdown :not(pre) > code:where(:not(.world-clockwork code)) {
+  background: rgb(var(--ink-rgb) / 0.08);
 }
 /* Code blocks: deeper inset surface + border so the block reads as a distinct
    panel against the message background. The wrapper hosts the hover copy

@@ -1101,7 +1101,7 @@ html.pin-grabbing * {
 }
 
 /* The dock's frost tints toward the panel it floats on, not the old page. */
-.studio-main > .dock::before {
+.studio-main > .dock:where(:not(.world-clockwork .dock))::before {
   background: linear-gradient(
     to top,
     color-mix(in srgb, var(--panel-solid) 86%, transparent),
@@ -3093,6 +3093,9 @@ textarea.modal-input {
   font-family: var(--ascii);
   font-size: 0.86em;
   font-weight: 400;
+}
+/* The clockwork face shows code by its type, not a chip over the enamel. */
+.markdown :not(pre) > code:where(:not(.world-clockwork code)) {
   background: var(--wash-strong);
 }
 .markdown pre {

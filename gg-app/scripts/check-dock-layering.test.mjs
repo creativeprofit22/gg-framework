@@ -77,6 +77,12 @@ describe("dock layering build gate", () => {
     expect(problems.join("\n")).not.toMatch(/NewThingModal/);
   });
 
+  it("finds the dock when it also wears a material class", () => {
+    expect(
+      checkDockLayering(pane().replace('className="dock"', 'className="dock clk-enamel"')),
+    ).toEqual([]);
+  });
+
   it("fails closed when the dock can't be found", () => {
     expect(checkDockLayering(pane().replace('className="dock"', 'className="bottom"'))).toEqual([
       expect.stringMatching(/expected exactly one floating dock/),

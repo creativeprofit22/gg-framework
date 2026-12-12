@@ -10,7 +10,7 @@ beforeEach(() => {
 const openUrl = vi.hoisted(() => vi.fn(async () => {}));
 vi.mock("./agent", () => ({ openUrl }));
 import { act, cleanup, fireEvent, render, screen } from "@testing-library/react";
-import { ChatErrorNotice } from "./ChatErrorNotice";
+import { ChatErrorNotice, keepBottomInView } from "./ChatErrorNotice";
 import {
   activeChatErrorId,
   chatErrorCopy,
@@ -229,5 +229,38 @@ describe("ChatGPT plan usage limit", () => {
       undefined,
     );
     expect(readChatError({ headline: "x", manageUsage: "chatgpt" }).manageUsage).toBe("chatgpt");
+  });
+});
+
+describe("keepBottomInView", () => {
+  const rect = (top: number, bottom: number): DOMRect =>
+    ({ top, bottom, left: 0, right: 100, width: 100, height: bottom - top }) as DOMRect;
+  const setup = (frameStyle: string): { scroller: HTMLElement; el: HTMLElement } => {
+    const frame = document.createElement("div");
+    frame.className = "transcript-frame";
+    frame.setAttribute("style", frameStyle);
+    const scroller = document.createElement("div");
+    scroller.className = "transcript";
+    scroller.style.width = "100px";
+    const el = document.createElement("div");
+    scroller.append(el);
+    frame.append(scroller);
+    document.body.append(frame);
+    scroller.getBoundingClientRect = () => rect(0, 500);
+    el.getBoundingClientRect = () => rect(400, 480);
+    return { scroller, el };
+  };
+  afterEach(() => document.body.replaceChildren());
+
+  it("clears the dock that floats over the frame's bottom", () => {
+    const { scroller, el } = setup("--dock-h: 100px");
+    keepBottomInView(el);
+    expect(scroller.scrollTop).toBe(92);
+  });
+
+  it("ignores the dock when the frame already ends above it", () => {
+    const { scroller, el } = setup("--dock-h: 100px; margin-bottom: 100px");
+    keepBottomInView(el);
+    expect(scroller.scrollTop).toBe(0);
   });
 });

@@ -53,7 +53,7 @@ const allowedRootChildren = [
   (el) => el.tag === "PaneHeader",
   // The conversation fills the pane; the dock floats over its bottom.
   (el) => el.classes.includes("conversation-stack"),
-  (el) => el.classes.length === 1 && el.classes[0] === "dock",
+  (el) => el.classes.includes("dock"),
   (el) => el.tag === "Toaster",
   (el) => /Modal$/.test(el.tag),
   // Fix all's Fixes panel renders through Modal, which portals out of the pane.
@@ -164,7 +164,8 @@ export function checkDockLayering(source, fileName = "AgentPane.tsx") {
   const problems = [];
   const at = (el) => `${fileName}:${el.line}`;
 
-  const docks = elements.filter((el) => el.classes.length === 1 && el.classes[0] === "dock");
+  // The dock may also wear a material class (clockwork dark: clk-enamel).
+  const docks = elements.filter((el) => el.classes.includes("dock"));
   if (docks.length !== 1) {
     return [
       `${fileName}: expected exactly one floating dock (className="dock"), found ${docks.length}. ` +

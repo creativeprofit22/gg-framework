@@ -1653,7 +1653,16 @@
 }
 
 /* Sent prompts get their own identity without changing the composer or special states. */
-.user-msg:where(:not(.user-ken-sent, .user-ken, .ask-answered-bubble, .queued, .promoted)) {
+.user-msg:where(
+  :not(
+    .user-ken-sent,
+    .user-ken,
+    .ask-answered-bubble,
+    .queued,
+    .promoted,
+    .world-clockwork .clk-index-card
+  )
+) {
   color: var(--sent-user-text);
   background: var(--sent-user-bg);
   border-color: var(--sent-user-border);
@@ -3906,5 +3915,13 @@
    before (the +/- characters still mark each line). */
 .markdown .code-tab,
 .markdown .diff-mark {
+  display: none;
+}
+
+/* The clockwork dispatch bar's selector plate, gauge slot and stop word exist only
+   in the dark world (Clockwork.css shows them); light keeps its own composer. */
+.dispatch-selector,
+.dispatch-gauge-slot,
+.dispatch-stop-word {
   display: none;
 }

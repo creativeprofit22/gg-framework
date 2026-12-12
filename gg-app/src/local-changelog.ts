@@ -53,10 +53,21 @@ export const CURRENT_LOCAL_RELEASE_NOTES = requireCurrentReleaseNotes(releaseNot
 /** Newest first. Maintained only by the Local Fork release flow. */
 export const LOCAL_CHANGELOG: LocalChangelogEntry[] = [
   {
-    id: "local-2026-12-12-clockwork-edit-gates",
+    id: "local-2026-12-12-roadmap-removal-mark-done",
     label: CURRENT_LOCAL_RELEASE_NOTES.label,
     date: CURRENT_LOCAL_RELEASE_NOTES.date,
     items: CURRENT_LOCAL_RELEASE_NOTES.sections.flatMap(({ items }) => items),
+  },
+  {
+    id: "local-2026-12-12-clockwork-edit-gates",
+    label: "A clockwork workshop for the dark theme, and edit gates for your projects",
+    date: "2026-12-12",
+    items: [
+      "The dark theme is now a clockwork workshop. The window sits in a brass and gunmetal case, dialogs slide out as mahogany drawers with a brass close pull, `Notes` opens as a leather logbook with a ribbon on your bookmarked chapter, `Settings` reads like a workshop manual with real switches, and code in your chats sits on brass-edged enamel plates. The light theme stays exactly as it was.",
+      "You can see your agent working at a glance. A small escapement in the status row ticks through each stage of a run and lights a cyan gem while it works, and the message box now has a dispatch bar with the model picker, a send lever and a gauge that shows how full the conversation's memory is (hover it for `Context used`). Turn the movement down or off with `Motion` and `Motion speed` in `Settings`.",
+      "Projects can now protect their own files. If a project has its own check you've approved for edits, your agent runs it before changing the files it guards, and a short note in the chat tells you while it waits. Switch it off any time with `Project edit gates` in `Settings`; if that setting can't be saved, the switch now says so instead of pretending it worked.",
+      "A Roadmap phase that got stuck because its link to a session came apart can be picked back up again: confirm a takeover and the link is repaired, instead of the phase staying locked.",
+    ],
   },
   {
     id: "local-2026-12-03-upstream-01330-fix-all-panes",

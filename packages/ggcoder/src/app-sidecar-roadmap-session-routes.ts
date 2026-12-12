@@ -149,7 +149,8 @@ export function createAppSidecarRoadmapSessionRoutes(
       }
       if (draftRoute.route.action === "approve") {
         void roadmapDraftDecisions
-          .approve(cwd, draftRoute.route.draftId)
+          // The approving pane authorizes deletions, never the proposing agent's session.
+          .approve(cwd, draftRoute.route.draftId, logicalSessionId)
           .then((result) => json(res, roadmapPhaseDraftApprovalHttpStatus(result), result))
           .catch((error) => {
             captureSidecarError(error, "app-sidecar.roadmap-draft.approve");

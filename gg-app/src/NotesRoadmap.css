@@ -3416,6 +3416,23 @@ button.notes-btn-quiet.notes-btn-danger:is(:hover, :focus-visible):not(:disabled
 .roadmap-draft-order {
   margin-block: var(--space-10) 0;
 }
+/* Removal proposals: how to undo sits under the list; delete takes the bordered
+   destructive treatment (.plan-reject's hover) instead of the filled primary. */
+.roadmap-remove-undo {
+  margin: var(--space-6) 0 0;
+  color: var(--text-muted);
+  font-size: var(--fs-base);
+  line-height: 1.5;
+}
+.modal-btn.primary.roadmap-remove-delete {
+  color: var(--error);
+  border-color: color-mix(in srgb, var(--error) 55%, var(--border));
+  background: color-mix(in srgb, var(--error) 10%, var(--surface-1));
+  box-shadow: none;
+}
+.modal-btn.primary.roadmap-remove-delete:hover:not(:disabled) {
+  background: color-mix(in srgb, var(--error) 16%, var(--surface-1));
+}
 .roadmap-order-list {
   display: grid;
   gap: var(--space-2);

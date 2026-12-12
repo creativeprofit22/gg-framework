@@ -39,7 +39,10 @@ const busy = (): Extract<PhaseDeletionOutcome, { status: "refused" }> => ({
     "A project session is running or accepting a new action. Wait for it to finish, or use Cancel run separately.",
 });
 
-/** Native authenticated Notes route only. No model-callable deletion tool. */
+/**
+ * Native authenticated callers only: the Notes delete route, and a user-approved
+ * roadmap_phase_remove proposal (authorized by the approving pane). Models can only propose.
+ */
 export function createAppSidecarPhaseDeletionCoordinator(options: AppSidecarPhaseDeletionOptions) {
   return {
     async execute(

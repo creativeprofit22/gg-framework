@@ -30,6 +30,8 @@ import { createAppSidecarStorageDiagnostics } from "./app-sidecar-storage-diagno
 import {
   ProjectNotesRepository,
   canonicalProjectKey,
+  type NotesPhase,
+  type PhaseDeletionOutcome,
   type ProjectNotesSnapshot,
 } from "@kenkaiiii/gg-engine/internal/project-notes-repository.js";
 import {
@@ -142,6 +144,8 @@ export function createAppSidecarRoadmapDaemonServices({
     repository: notesRepository,
     reconciliations: roadmapReconciliations,
     onCommittedSnapshot: broadcastNotesSnapshot,
+    deletePhase: (cwd, request, approvingSessionId) =>
+      deleteForSession(cwd, request, approvingSessionId),
   });
   const phaseCancellations = new AppSidecarPhaseCancellationCoordinator({
     repository: notesRepository,
@@ -170,29 +174,35 @@ export function createAppSidecarRoadmapDaemonServices({
     listSessions: () => [...sessions.values()].map((context) => context.phaseDeletionSession),
     onCommittedSnapshot: broadcastNotesSnapshot,
   });
+  const deleteForSession = async (
+    cwd: string,
+    input: unknown,
+    logicalSessionId: string,
+  ): Promise<PhaseDeletionOutcome> => {
+    const owner = sessions.get(logicalSessionId);
+    if (!owner || canonicalProjectKey(owner.cwd) !== canonicalProjectKey(cwd)) {
+      return {
+        status: "unavailable",
+        message: "The authenticated project session is unavailable.",
+      };
+    }
+    return phaseDeletion.execute(input, owner.phaseDeletionSession);
+  };
   const busySessions = () =>
     Array.from(sessions.values())
       .filter((context) => isAppSidecarSessionBusy(context.phaseDeletionSession.getBusyState()))
       .map((context) => context.session);
+  const isPhaseRunLive = (phase: NotesPhase): boolean => {
+    const link = phase.execution?.lastSession ?? phase.session;
+    return link ? hasLivePhaseLeaseSession(busySessions(), link) : false;
+  };
   const notes = createAppSidecarNotesHandler({
     repository: notesRepository,
     phaseDeletion: {
-      execute: async (input, context) => {
-        const owner = sessions.get(context.logicalSessionId);
-        if (!owner || canonicalProjectKey(owner.cwd) !== canonicalProjectKey(context.cwd)) {
-          return {
-            status: "unavailable",
-            message: "The authenticated project session is unavailable.",
-          };
-        }
-        return phaseDeletion.execute(input, owner.phaseDeletionSession);
-      },
+      execute: (input, context) => deleteForSession(context.cwd, input, context.logicalSessionId),
     },
     diagnostics: storageDiagnostics,
-    isPhaseRunLive: (phase) => {
-      const link = phase.execution?.lastSession ?? phase.session;
-      return link ? hasLivePhaseLeaseSession(busySessions(), link) : false;
-    },
+    isPhaseRunLive,
     // Leases from other processes (CLI, other daemons, external agents) block manual Done.
     // This daemon's own leases are judged by whether the holding session is busy here,
     // so an idle bound session does not keep a phase from being marked Done.
@@ -226,6 +236,7 @@ export function createAppSidecarRoadmapDaemonServices({
     reminderCoordinator,
     reminders,
     notes,
+    isPhaseRunLive,
   };
 }
 

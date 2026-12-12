@@ -16,6 +16,7 @@ import {
   type NotesReviewDecision,
   type NotesRoadmapReviewer,
   type NotesVerificationStatus,
+  type PhaseDeletionRefusal,
   type ProjectNotesCorruption,
   type ProjectNotesUnsupportedFormat,
   isProjectNotesUnsupportedFormat,
@@ -309,12 +310,63 @@ export interface RoadmapPhaseMoveBatchDraft {
   status: "pending" | "stale";
 }
 
+export type RoadmapPhaseRemoveAction = "archive" | "delete";
+
+/** One phase as listed on a remove approval card. */
+export interface RoadmapPhaseRemoveItem {
+  phaseId: string;
+  /** Copied from Notes for display only. */
+  phaseTitle: string;
+  /** The phase's `updatedAt` when proposed; any later phase change makes the proposal stale. */
+  basedOnUpdatedAt: string;
+  /** The phase status when proposed, for display only. */
+  status: NotesPhaseStatus;
+}
+
+/** A pending proposal to archive or (recoverably) delete one or more existing phases. */
+export interface RoadmapPhaseRemoveDraft {
+  kind: "remove";
+  id: string;
+  projectKey: string;
+  basedOnRevision: number;
+  createdAt: string;
+  createdBySessionId: string;
+  summary: string;
+  action: RoadmapPhaseRemoveAction;
+  /** 1..ROADMAP_PHASE_BATCH_MAX_ITEMS phases with unique IDs, in the order they are applied. */
+  phases: RoadmapPhaseRemoveItem[];
+  status: "pending" | "stale";
+}
+
+export interface RoadmapPhaseRemoveRequest {
+  expectedRevision: number;
+  summary: string;
+  action: RoadmapPhaseRemoveAction;
+  /** 1..ROADMAP_PHASE_BATCH_MAX_ITEMS unique phase IDs. */
+  phaseIds: string[];
+}
+
+/** Why a phase cannot be proposed for removal. */
+export type RoadmapPhaseRemoveRefusalReason =
+  "missing" | "deleted" | "archived" | "dependency-links" | "recovery-required" | "active-run";
+
+export interface RoadmapPhaseRemoveRefusal {
+  phaseId: string;
+  reason: RoadmapPhaseRemoveRefusalReason;
+  message: string;
+}
+
+/** Why an approved deletion stopped at one phase. */
+export type RoadmapPhaseDeleteStopReason =
+  PhaseDeletionRefusal | "missing" | "conflict" | "unavailable" | "uncertain";
+
 export type RoadmapPhaseDraft =
   | RoadmapPhaseCreateDraft
   | RoadmapPhaseEditDraft
   | RoadmapPhaseMoveDraft
   | RoadmapPhaseEditBatchDraft
-  | RoadmapPhaseMoveBatchDraft;
+  | RoadmapPhaseMoveBatchDraft
+  | RoadmapPhaseRemoveDraft;
 
 export interface RoadmapPhaseMoveRequest {
   expectedRevision: number;
@@ -378,6 +430,24 @@ export type RoadmapPhaseDraftApprovalResult =
   /** Batch approvals add `phaseIds` (every changed phase, `phaseId` first). */
   | { status: "edited"; revision: number; phaseId: string; phaseIds?: string[] }
   | { status: "moved"; revision: number; phaseId: string; phaseIds?: string[] }
+  | { status: "archived"; revision: number; phaseIds: string[] }
+  | { status: "deleted"; revision: number; phaseIds: string[] }
+  /** Some phases were deleted (recoverably), then one was refused and the rest were left alone. */
+  | {
+      status: "partially-deleted";
+      revision: number;
+      deletedPhaseIds: string[];
+      phaseId: string;
+      reason: RoadmapPhaseDeleteStopReason;
+      message: string;
+    }
+  /** Nothing was deleted; the proposal stays pending so the user can approve again later. */
+  | {
+      status: "delete-refused";
+      phaseId: string;
+      reason: RoadmapPhaseDeleteStopReason;
+      message: string;
+    }
   | { status: "phase-changed"; phaseId: string }
   | { status: "phase-not-editable"; phaseId: string; reason: RoadmapPhaseNotEditableReason }
   | { status: "already-decided"; decision: "approved" | "rejected" }
@@ -513,6 +583,9 @@ const MOVE_BATCH_STEP_KEYS = [
   "targetPhaseTitle",
 ] as const;
 const MOVE_BATCH_DRAFT_KEYS = [...BATCH_DRAFT_BASE_KEYS, "moves", "orderPreview"] as const;
+const REMOVE_REQUEST_KEYS = ["expectedRevision", "summary", "action", "phaseIds"] as const;
+const REMOVE_ITEM_KEYS = ["phaseId", "phaseTitle", "basedOnUpdatedAt", "status"] as const;
+const REMOVE_DRAFT_KEYS = [...BATCH_DRAFT_BASE_KEYS, "action", "phases"] as const;
 const ORDER_PREVIEW_KEYS = ["before", "after"] as const;
 const ORDER_ENTRY_KEYS = ["phaseId", "title"] as const;
 const DEPENDENCY_PHASE_ENTRY_KEYS = ["phaseId", "title", "archived"] as const;
@@ -607,7 +680,14 @@ export function validateRoadmapPhaseDraft(
   if (isRecord(value) && value.kind === "move-batch") {
     return validateRoadmapPhaseMoveBatchDraft(value);
   }
+  if (isRecord(value) && value.kind === "remove") return validateRoadmapPhaseRemoveDraft(value);
   return validateRoadmapPhaseCreateDraft(value);
+}
+
+export function isRoadmapPhaseRemoveDraft(
+  value: RoadmapPhaseDraft,
+): value is RoadmapPhaseRemoveDraft {
+  return "kind" in value && value.kind === "remove";
 }
 
 export function isRoadmapPhaseEditBatchDraft(
@@ -1663,6 +1743,225 @@ export function applyRoadmapPhaseMoveBatch(
   };
 }
 
+function isRemoveAction(value: unknown): value is RoadmapPhaseRemoveAction {
+  return value === "archive" || value === "delete";
+}
+
+export function validateRoadmapPhaseRemoveRequest(
+  value: unknown,
+): RoadmapWorkflowValidationResult<RoadmapPhaseRemoveRequest> {
+  if (!isRecordWithExactKeys(value, REMOVE_REQUEST_KEYS)) {
+    return invalid("$", `expected exactly: ${REMOVE_REQUEST_KEYS.join(", ")}`);
+  }
+  if (!isNonNegativeInteger(value.expectedRevision)) {
+    return invalid("expectedRevision", "expected a non-negative integer");
+  }
+  const summary = normalizedBoundedString(
+    value.summary,
+    ROADMAP_PHASE_DRAFT_SUMMARY_MAX_LENGTH,
+    "summary",
+  );
+  if (!summary.ok) return summary;
+  if (!isRemoveAction(value.action)) return invalid("action", 'expected "archive" or "delete"');
+  if (
+    !Array.isArray(value.phaseIds) ||
+    value.phaseIds.length < 1 ||
+    value.phaseIds.length > ROADMAP_PHASE_BATCH_MAX_ITEMS
+  ) {
+    return invalid("phaseIds", `expected 1..${ROADMAP_PHASE_BATCH_MAX_ITEMS} phase IDs`);
+  }
+  const phaseIds: string[] = [];
+  for (let index = 0; index < value.phaseIds.length; index += 1) {
+    const phaseId = boundedIdentifier(value.phaseIds[index], `phaseIds[${index}]`);
+    if (!phaseId.ok) return phaseId;
+    if (phaseIds.includes(phaseId.value)) {
+      return invalid(`phaseIds[${index}]`, "expected each phase at most once");
+    }
+    phaseIds.push(phaseId.value);
+  }
+  return {
+    ok: true,
+    value: {
+      expectedRevision: value.expectedRevision,
+      summary: summary.value,
+      action: value.action,
+      phaseIds,
+    },
+  };
+}
+
+export function validateRoadmapPhaseRemoveDraft(
+  value: unknown,
+): RoadmapWorkflowValidationResult<RoadmapPhaseRemoveDraft> {
+  if (!isRecordWithExactKeys(value, REMOVE_DRAFT_KEYS)) {
+    return invalid("$", `expected exactly: ${REMOVE_DRAFT_KEYS.join(", ")}`);
+  }
+  if (value.kind !== "remove") return invalid("kind", 'expected "remove"');
+  const header = validateBatchDraftHeader(value);
+  if (!header.ok) return header;
+  if (!isRemoveAction(value.action)) return invalid("action", 'expected "archive" or "delete"');
+  if (
+    !Array.isArray(value.phases) ||
+    value.phases.length < 1 ||
+    value.phases.length > ROADMAP_PHASE_BATCH_MAX_ITEMS
+  ) {
+    return invalid("phases", `expected 1..${ROADMAP_PHASE_BATCH_MAX_ITEMS} phases`);
+  }
+  const phases: RoadmapPhaseRemoveItem[] = [];
+  for (let index = 0; index < value.phases.length; index += 1) {
+    const path = `phases[${index}]`;
+    const item: unknown = value.phases[index];
+    if (!isRecordWithExactKeys(item, REMOVE_ITEM_KEYS)) {
+      return invalid(path, `expected exactly: ${REMOVE_ITEM_KEYS.join(", ")}`);
+    }
+    const phaseId = boundedIdentifier(item.phaseId, `${path}.phaseId`);
+    if (!phaseId.ok) return phaseId;
+    if (phases.some((phase) => phase.phaseId === phaseId.value)) {
+      return invalid(`${path}.phaseId`, "expected each phase at most once");
+    }
+    const phaseTitle = looseBeforeString(item.phaseTitle, `${path}.phaseTitle`);
+    if (!phaseTitle.ok) return phaseTitle;
+    if (!isIsoTimestamp(item.basedOnUpdatedAt)) {
+      return invalid(`${path}.basedOnUpdatedAt`, "expected an ISO timestamp");
+    }
+    if (!isNotesPhaseStatus(item.status)) return invalid(`${path}.status`, "expected a status");
+    phases.push({
+      phaseId: phaseId.value,
+      phaseTitle: phaseTitle.value,
+      basedOnUpdatedAt: item.basedOnUpdatedAt,
+      status: item.status,
+    });
+  }
+  const { status, ...fields } = header.value;
+  return { ok: true, value: { kind: "remove", ...fields, action: value.action, phases, status } };
+}
+
+type RemovablePhase = Pick<
+  NotesPhase,
+  "id" | "title" | "status" | "archivedAt" | "deletion" | "dependsOn" | "execution"
+>;
+
+/**
+ * Checks every phase a remove proposal names and returns them in the order they must be
+ * applied: listed order for archive; dependents before their prerequisites for delete.
+ * Done phases may be archived and deleted.
+ */
+export function planRoadmapPhaseRemoval<T extends RemovablePhase>(
+  phases: readonly T[],
+  action: RoadmapPhaseRemoveAction,
+  phaseIds: readonly string[],
+): { ok: true; phases: T[] } | { ok: false; refusal: RoadmapPhaseRemoveRefusal } {
+  const selected: T[] = [];
+  for (const phaseId of phaseIds) {
+    const phase = phases.find((candidate) => candidate.id === phaseId);
+    if (!phase) {
+      return { ok: false, refusal: { phaseId, reason: "missing", message: "No such phase." } };
+    }
+    if (!isNotesPhasePresent(phase)) {
+      return {
+        ok: false,
+        refusal: { phaseId, reason: "deleted", message: "This phase is already deleted." },
+      };
+    }
+    if (action === "archive" && phase.archivedAt !== null) {
+      return {
+        ok: false,
+        refusal: { phaseId, reason: "archived", message: "This phase is already archived." },
+      };
+    }
+    if (
+      action === "delete" &&
+      (phase.execution?.state === "needs-reconciliation" ||
+        phase.execution?.state === "completion-pending" ||
+        phase.execution?.pendingCompletion != null)
+    ) {
+      return {
+        ok: false,
+        refusal: {
+          phaseId,
+          reason: "recovery-required",
+          message: "Resolve execution recovery or pending completion before deleting this phase.",
+        },
+      };
+    }
+    selected.push(phase);
+  }
+  if (action === "archive") return { ok: true, phases: selected };
+  const chosen = new Set(phaseIds);
+  for (const phase of selected) {
+    const dependents = phases.filter(
+      (candidate) =>
+        !chosen.has(candidate.id) &&
+        isNotesPhasePresent(candidate) &&
+        candidate.dependsOn?.includes(phase.id) === true,
+    );
+    if (dependents.length > 0) {
+      return {
+        ok: false,
+        refusal: {
+          phaseId: phase.id,
+          reason: "dependency-links",
+          message: `Other phases depend on it: ${dependents
+            .map((dependent) => `"${dependent.title}"`)
+            .join(", ")}. Remove those links or include those phases.`.slice(0, 1_024),
+        },
+      };
+    }
+  }
+  // Deleting a dependent first lets its prerequisite pass the repository's dependency check.
+  const ordered: T[] = [];
+  const remaining = [...selected];
+  while (remaining.length > 0) {
+    const index = remaining.findIndex(
+      (phase) => !remaining.some((other) => other.dependsOn?.includes(phase.id) === true),
+    );
+    // Links are validated acyclic on save; a cycle would only keep listed order.
+    ordered.push(...remaining.splice(index === -1 ? 0 : index, 1));
+  }
+  return { ok: true, phases: ordered };
+}
+
+/**
+ * Archives every phase of an approved proposal all-or-nothing, exactly as the app's Archive
+ * button does (`archivedAt` and `updatedAt` set). Any phase changed since the proposal refuses.
+ */
+export function applyRoadmapPhaseArchive(
+  document: NotesDocumentV3,
+  draft: RoadmapPhaseRemoveDraft,
+  timestamp: string,
+): RoadmapPhaseEditApplication {
+  const indexes: number[] = [];
+  let archivedAt = timestamp;
+  for (const item of draft.phases) {
+    const index = document.phases.findIndex((candidate) => candidate.id === item.phaseId);
+    const phase = document.phases[index];
+    if (!phase) return { status: "phase-not-editable", phaseId: item.phaseId, reason: "missing" };
+    if (!isNotesPhasePresent(phase)) {
+      return { status: "phase-not-editable", phaseId: item.phaseId, reason: "deleted" };
+    }
+    if (phase.archivedAt !== null) {
+      return { status: "phase-not-editable", phaseId: item.phaseId, reason: "archived" };
+    }
+    if (phase.updatedAt !== item.basedOnUpdatedAt) {
+      return { status: "phase-changed", phaseId: item.phaseId };
+    }
+    indexes.push(index);
+    archivedAt = strictlyLaterTimestamp(archivedAt, phase.updatedAt);
+  }
+  const phases = [...document.phases];
+  for (const index of indexes) {
+    phases[index] = { ...phases[index]!, archivedAt, updatedAt: archivedAt };
+  }
+  return {
+    status: "ok",
+    document: {
+      ...document,
+      phases,
+      updatedAt: strictlyLaterTimestamp(archivedAt, document.updatedAt),
+    },
+  };
+}
+
 /** Builds the approval-card order lists for a create draft that inserts phases. */
 export function buildRoadmapPhaseInsertionPreview(
   phases: readonly Pick<NotesPhase, "id" | "title" | "deletion" | "archivedAt">[],
@@ -1956,6 +2255,37 @@ export function isRoadmapPhaseDraftApprovalResult(
             value.phaseIds[0] === value.phaseId &&
             value.phaseIds.every(isNonEmptyString) &&
             new Set(value.phaseIds).size === value.phaseIds.length))
+      );
+    case "archived":
+    case "deleted":
+      return (
+        isRecordWithExactKeys(value, ["status", "revision", "phaseIds"]) &&
+        isNonNegativeInteger(value.revision) &&
+        isUniqueIdList(value.phaseIds)
+      );
+    case "partially-deleted":
+      return (
+        isRecordWithExactKeys(value, [
+          "status",
+          "revision",
+          "deletedPhaseIds",
+          "phaseId",
+          "reason",
+          "message",
+        ]) &&
+        isNonNegativeInteger(value.revision) &&
+        isUniqueIdList(value.deletedPhaseIds) &&
+        isNonEmptyString(value.phaseId) &&
+        !value.deletedPhaseIds.includes(value.phaseId) &&
+        isDeleteStopReason(value.reason) &&
+        isNonEmptyString(value.message)
+      );
+    case "delete-refused":
+      return (
+        isRecordWithExactKeys(value, ["status", "phaseId", "reason", "message"]) &&
+        isNonEmptyString(value.phaseId) &&
+        isDeleteStopReason(value.reason) &&
+        isNonEmptyString(value.message)
       );
     case "phase-changed":
       return isRecordWithExactKeys(value, ["status", "phaseId"]) && isNonEmptyString(value.phaseId);
@@ -2471,6 +2801,36 @@ function strictlyLaterTimestamp(candidate: string, previous: string): string {
   const previousMs = Date.parse(previous);
   if (Number.isNaN(previousMs) || candidateMs > previousMs) return candidate;
   return new Date(previousMs + 1).toISOString();
+}
+
+function isUniqueIdList(value: unknown): value is string[] {
+  return (
+    Array.isArray(value) &&
+    value.length > 0 &&
+    value.every(isNonEmptyString) &&
+    new Set(value).size === value.length
+  );
+}
+
+const DELETE_STOP_REASONS: ReadonlySet<string> = new Set<RoadmapPhaseDeleteStopReason>([
+  "active-execution",
+  "conflicting-lease",
+  "ambiguous-lease",
+  "recovery-required",
+  "protected-advancement",
+  "stale-generation",
+  "already-deleted",
+  "not-deleted",
+  "operation-id-reused",
+  "dependency-links",
+  "missing",
+  "conflict",
+  "unavailable",
+  "uncertain",
+]);
+
+function isDeleteStopReason(value: unknown): value is RoadmapPhaseDeleteStopReason {
+  return typeof value === "string" && DELETE_STOP_REASONS.has(value);
 }
 
 function isNotEditableReason(value: unknown): value is RoadmapPhaseNotEditableReason {

@@ -12,6 +12,7 @@ import {
   isRoadmapPhaseEditDraft,
   isRoadmapPhaseMoveBatchDraft,
   isRoadmapPhaseMoveDraft,
+  isRoadmapPhaseRemoveDraft,
   type RoadmapPhaseDraft,
 } from "@kenkaiiii/gg-core/roadmap-workflow";
 import { openReferenceUrl } from "./notes-open-source";
@@ -21,6 +22,7 @@ import { RoadmapPhaseEditReview } from "./RoadmapPhaseEditReview";
 import { RoadmapPhaseMoveBatchReview } from "./RoadmapPhaseMoveBatchReview";
 import { RoadmapPhaseMoveReview } from "./RoadmapPhaseMoveReview";
 import { RoadmapPhaseOrderComparison } from "./RoadmapPhaseOrderComparison";
+import { RoadmapPhaseRemoveReview } from "./RoadmapPhaseRemoveReview";
 
 interface RoadmapPhaseDraftReviewModalProps {
   draft: RoadmapPhaseDraft | null;
@@ -42,6 +44,18 @@ export function RoadmapPhaseDraftReviewModal({
   onReject,
 }: RoadmapPhaseDraftReviewModalProps) {
   if (!draft || !open) return null;
+  if (isRoadmapPhaseRemoveDraft(draft)) {
+    return (
+      <RoadmapPhaseRemoveReview
+        draft={draft}
+        decision={decision}
+        error={error}
+        announcement={announcement}
+        onApprove={onApprove}
+        onReject={onReject}
+      />
+    );
+  }
   if (isRoadmapPhaseEditBatchDraft(draft)) {
     return (
       <RoadmapPhaseEditBatchReview

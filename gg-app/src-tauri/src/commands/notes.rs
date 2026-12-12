@@ -1343,6 +1343,7 @@ pub(crate) fn is_roadmap_phase_draft(value: &serde_json::Value) -> bool {
             Some("move") => is_roadmap_phase_move_draft(object),
             Some("edit-batch") => is_roadmap_phase_edit_batch_draft(object),
             Some("move-batch") => is_roadmap_phase_move_batch_draft(object),
+            Some("remove") => is_roadmap_phase_remove_draft(object),
             _ => false,
         };
     }
@@ -1663,6 +1664,107 @@ pub(crate) fn is_roadmap_phase_move_batch_draft(
     order == after && after != before
 }
 
+pub(crate) const ROADMAP_PHASE_REMOVE_DRAFT_KEYS: [&str; 10] = [
+    "kind",
+    "id",
+    "projectKey",
+    "basedOnRevision",
+    "createdAt",
+    "createdBySessionId",
+    "summary",
+    "action",
+    "phases",
+    "status",
+];
+
+pub(crate) const ROADMAP_PHASE_STATUSES: [&str; 8] = [
+    "not-started",
+    "planning",
+    "waiting-for-approval",
+    "in-progress",
+    "review",
+    "done",
+    "needs-attention",
+    "cancelled",
+];
+
+/// Mirrors gg-core `validateRoadmapPhaseRemoveDraft`: archive or delete, 1..20 unique phases.
+pub(crate) fn is_roadmap_phase_remove_draft(
+    object: &serde_json::Map<String, serde_json::Value>,
+) -> bool {
+    if !has_exact_keys(object, &ROADMAP_PHASE_REMOVE_DRAFT_KEYS)
+        || object.get("kind").and_then(serde_json::Value::as_str) != Some("remove")
+        || !is_roadmap_draft_header(object)
+        || !matches!(
+            object.get("action").and_then(serde_json::Value::as_str),
+            Some("archive" | "delete")
+        )
+    {
+        return false;
+    }
+    let Some(phases) = object.get("phases").and_then(serde_json::Value::as_array) else {
+        return false;
+    };
+    if !(1..=ROADMAP_PHASE_BATCH_MAX_ITEMS).contains(&phases.len()) {
+        return false;
+    }
+    let mut seen = HashSet::new();
+    phases.iter().all(|phase| {
+        let Some(item) = phase.as_object() else {
+            return false;
+        };
+        has_exact_keys(
+            item,
+            &["phaseId", "phaseTitle", "basedOnUpdatedAt", "status"],
+        ) && roadmap_edit_before_string(item.get("phaseTitle")).is_some()
+            && is_roadmap_timestamp(item.get("basedOnUpdatedAt"))
+            && item
+                .get("status")
+                .and_then(serde_json::Value::as_str)
+                .is_some_and(|status| ROADMAP_PHASE_STATUSES.contains(&status))
+            && normalized_bounded_code_points(item.get("phaseId"), 512)
+                .is_some_and(|id| seen.insert(id))
+    })
+}
+
+pub(crate) const ROADMAP_PHASE_DELETE_STOP_REASONS: [&str; 14] = [
+    "active-execution",
+    "conflicting-lease",
+    "ambiguous-lease",
+    "recovery-required",
+    "protected-advancement",
+    "stale-generation",
+    "already-deleted",
+    "not-deleted",
+    "operation-id-reused",
+    "dependency-links",
+    "missing",
+    "conflict",
+    "unavailable",
+    "uncertain",
+];
+
+pub(crate) fn is_roadmap_unique_phase_ids(value: Option<&serde_json::Value>) -> bool {
+    let Some(ids) = value.and_then(serde_json::Value::as_array) else {
+        return false;
+    };
+    let mut seen = HashSet::new();
+    !ids.is_empty()
+        && ids.iter().all(|id| {
+            id.as_str()
+                .is_some_and(|id| !id.is_empty() && seen.insert(id.to_string()))
+        })
+}
+
+pub(crate) fn is_roadmap_delete_stop(value: &serde_json::Value) -> bool {
+    is_non_empty_string(value.get("phaseId"))
+        && is_non_empty_string(value.get("message"))
+        && value
+            .get("reason")
+            .and_then(serde_json::Value::as_str)
+            .is_some_and(|reason| ROADMAP_PHASE_DELETE_STOP_REASONS.contains(&reason))
+}
+
 pub(crate) fn is_roadmap_phase_draft_get_outcome(value: &serde_json::Value, outcome: &str) -> bool {
     let Some(object) = value.as_object() else {
         return false;
@@ -1704,6 +1806,20 @@ pub(crate) fn is_roadmap_phase_draft_approval_outcome(
                 && is_non_empty_string(value.get("phaseId"))
                 && is_roadmap_batch_phase_ids(value.get("phaseIds"), value.get("phaseId"))
         }
+        "archived" | "deleted" => {
+            is_non_negative_integer(value.get("revision"))
+                && is_roadmap_unique_phase_ids(value.get("phaseIds"))
+        }
+        "partially-deleted" => {
+            is_non_negative_integer(value.get("revision"))
+                && is_roadmap_unique_phase_ids(value.get("deletedPhaseIds"))
+                && is_roadmap_delete_stop(value)
+                && !value
+                    .get("deletedPhaseIds")
+                    .and_then(serde_json::Value::as_array)
+                    .is_some_and(|ids| ids.contains(&value["phaseId"]))
+        }
+        "delete-refused" => is_roadmap_delete_stop(value),
         "phase-changed" => is_non_empty_string(value.get("phaseId")),
         "phase-not-editable" => {
             is_non_empty_string(value.get("phaseId"))
@@ -3226,6 +3342,98 @@ mod tests {
                 "accepted malformed move batch: {malformed}"
             );
         }
+    }
+
+    /// Same shape gg-core's `createRemove` produces (see roadmap-workflow.test.ts `removeDraft`).
+    fn pending_roadmap_remove_draft() -> serde_json::Value {
+        serde_json::json!({
+            "status": "ok",
+            "draft": {
+                "kind": "remove",
+                "id": "draft-remove",
+                "projectKey": "project-1",
+                "basedOnRevision": 4,
+                "createdAt": "2026-01-01T00:00:00.000Z",
+                "createdBySessionId": "session-1",
+                "summary": "Clean up finished phases",
+                "action": "delete",
+                "phases": [
+                    {
+                        "phaseId": "b",
+                        "phaseTitle": "Phase b",
+                        "basedOnUpdatedAt": "2026-01-01T00:00:00.000Z",
+                        "status": "done",
+                    },
+                    {
+                        "phaseId": "a",
+                        "phaseTitle": "Phase a",
+                        "basedOnUpdatedAt": "2026-01-01T00:00:00.000Z",
+                        "status": "not-started",
+                    },
+                ],
+                "status": "pending",
+            },
+        })
+    }
+
+    #[test]
+    fn roadmap_phase_remove_drafts_and_outcomes_match_gg_core() {
+        let pending = pending_roadmap_remove_draft();
+        assert!(get_draft(&pending).is_ok());
+        let mut archive = pending.clone();
+        archive["draft"]["action"] = serde_json::json!("archive");
+        archive["draft"]["status"] = serde_json::json!("stale");
+        assert!(get_draft(&archive).is_ok());
+        let mutate = |apply: &dyn Fn(&mut serde_json::Value)| {
+            let mut draft = pending.clone();
+            apply(&mut draft["draft"]);
+            draft
+        };
+        for malformed in [
+            mutate(&|draft| draft["action"] = serde_json::json!("purge")),
+            mutate(&|draft| draft["phases"] = serde_json::json!([])),
+            mutate(&|draft| draft["phases"][1]["phaseId"] = serde_json::json!("b")),
+            mutate(&|draft| draft["phases"][0]["status"] = serde_json::json!("gone")),
+            mutate(&|draft| draft["phases"][0]["extra"] = serde_json::json!(1)),
+            mutate(&|draft| draft["extra"] = serde_json::json!(1)),
+            mutate(&|draft| {
+                draft.as_object_mut().unwrap().remove("action");
+            }),
+        ] {
+            assert!(
+                get_draft(&malformed).is_err(),
+                "accepted malformed remove: {malformed}"
+            );
+        }
+
+        let approve = |body: &str| {
+            normalize_roadmap_phase_draft_response(
+                reqwest::StatusCode::OK,
+                body,
+                RoadmapPhaseDraftResponseKind::Approve,
+            )
+        };
+        assert!(approve(r#"{"status":"archived","revision":5,"phaseIds":["a","b"]}"#).is_ok());
+        assert!(approve(r#"{"status":"deleted","revision":6,"phaseIds":["b","a"]}"#).is_ok());
+        assert!(approve(r#"{"status":"deleted","revision":6,"phaseIds":[]}"#).is_err());
+        assert!(approve(
+            r#"{"status":"partially-deleted","revision":5,"deletedPhaseIds":["b"],"phaseId":"a","reason":"active-execution","message":"Busy"}"#
+        )
+        .is_ok());
+        assert!(approve(
+            r#"{"status":"partially-deleted","revision":5,"deletedPhaseIds":["a"],"phaseId":"a","reason":"active-execution","message":"Busy"}"#
+        )
+        .is_err());
+        let refused = normalize_roadmap_phase_draft_response(
+            reqwest::StatusCode::CONFLICT,
+            r#"{"status":"delete-refused","phaseId":"a","reason":"active-execution","message":"Busy"}"#,
+            RoadmapPhaseDraftResponseKind::Approve,
+        );
+        assert!(refused.is_ok());
+        assert!(approve(
+            r#"{"status":"delete-refused","phaseId":"a","reason":"made-up","message":"Busy"}"#
+        )
+        .is_err());
     }
 
     #[test]

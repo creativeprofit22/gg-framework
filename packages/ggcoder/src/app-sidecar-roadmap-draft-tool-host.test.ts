@@ -396,6 +396,7 @@ describe("AppSidecarRoadmapDraftToolHost", () => {
       "roadmap_phase_draft",
       "roadmap_phase_edit",
       "roadmap_phase_move",
+      "roadmap_phase_remove",
     ]);
   });
 
@@ -516,6 +517,9 @@ describe("AppSidecarRoadmapDraftToolHost", () => {
     expect(APP_SIDECAR_ROADMAP_DRAFT_SYSTEM_PROMPT).toContain("roadmap_status");
     expect(APP_SIDECAR_ROADMAP_DRAFT_SYSTEM_PROMPT).toContain("ordinary coding requests");
     expect(APP_SIDECAR_ROADMAP_DRAFT_SYSTEM_PROMPT).toContain("proposed_references");
+    expect(APP_SIDECAR_ROADMAP_DRAFT_SYSTEM_PROMPT).toContain("roadmap_phase_remove");
+    expect(APP_SIDECAR_ROADMAP_PHASE_SYSTEM_PROMPT).toContain("roadmap_phase_remove");
+    expect(APP_SIDECAR_ROADMAP_DRAFT_SYSTEM_PROMPT).toContain("never remove phases any other way");
   });
 });
 
@@ -1135,5 +1139,93 @@ describe("phase dependency links in the agent's Roadmap tools", () => {
       expect(prompt).toContain("depends_on");
       expect(prompt).toContain("start it from the app");
     }
+  });
+});
+
+describe("roadmap_phase_remove proposals", () => {
+  const two = (overrides: Partial<NotesPhase> = {}) => [
+    phase({ id: "a", title: "Phase A", status: "done", session: null }),
+    phase({ id: "b", title: "Phase B", order: 2, session: null, ...overrides }),
+  ];
+  const remove = (action: "archive" | "delete", phaseIds: string[]) => ({
+    expectedRevision: 4,
+    summary: "These shipped long ago",
+    action,
+    phaseIds,
+  });
+
+  it("drafts only after a full-Roadmap inspection and lists every phase", async () => {
+    const { value, drafts } = host(async () => loaded(4, two()));
+    await expect(value.proposeRemove(remove("archive", ["a", "b"]))).resolves.toMatchObject({
+      status: "inspection-required",
+    });
+    await value.inspect({ phase_id: "a" });
+    await expect(value.proposeRemove(remove("archive", ["a"]))).resolves.toMatchObject({
+      status: "inspection-required",
+    });
+    await value.inspect({ scope: "roadmap" });
+    await expect(value.proposeRemove(remove("archive", ["a", "b"]))).resolves.toEqual({
+      status: "drafted",
+      draft: {
+        kind: "remove",
+        id: "generated-1",
+        projectKey: "/work/app",
+        basedOnRevision: 4,
+        createdAt: timestamp,
+        createdBySessionId: "session-1",
+        summary: "These shipped long ago",
+        action: "archive",
+        phases: [
+          { phaseId: "a", phaseTitle: "Phase A", basedOnUpdatedAt: timestamp, status: "done" },
+          { phaseId: "b", phaseTitle: "Phase B", basedOnUpdatedAt: timestamp, status: "review" },
+        ],
+        status: "pending",
+      },
+    });
+    expect(drafts.pending("/work/app")).toMatchObject({ kind: "remove", action: "archive" });
+  });
+
+  it("refuses dependency links, archived phases and live runs", async () => {
+    let phases = two({ dependsOn: ["a"] });
+    const live = vi.fn((candidate: NotesPhase) => candidate.id === "b");
+    let sequence = 0;
+    const drafts = new AppSidecarRoadmapDraftCoordinator({
+      createId: () => `generated-${++sequence}`,
+      now: () => timestamp,
+    });
+    const value = new AppSidecarRoadmapDraftToolHost({
+      cwd: "/work/app",
+      repository: { load: async () => loaded(4, phases) },
+      drafts,
+      getOwningSession: () => ({ getState: () => ({ sessionId: "session-1" }) }),
+      isPhaseRunLive: live,
+    });
+    await value.inspect({ scope: "roadmap" });
+    await expect(value.proposeRemove(remove("delete", ["a"]))).resolves.toMatchObject({
+      status: "phase-not-removable",
+      phaseId: "a",
+      reason: "dependency-links",
+    });
+    await expect(value.proposeRemove(remove("delete", ["a", "b"]))).resolves.toMatchObject({
+      status: "phase-not-removable",
+      phaseId: "b",
+      reason: "active-run",
+    });
+    phases = two({ archivedAt: timestamp });
+    await expect(value.proposeRemove(remove("archive", ["b"]))).resolves.toMatchObject({
+      status: "phase-not-removable",
+      reason: "archived",
+    });
+    expect(drafts.pending("/work/app")).toBeNull();
+  });
+
+  it("puts dependents first in a delete proposal", async () => {
+    const { value } = host(async () => loaded(4, two({ dependsOn: ["a"] })));
+    await value.inspect({ scope: "roadmap" });
+    const result = await value.proposeRemove(remove("delete", ["a", "b"]));
+    expect(result.status === "drafted" && result.draft.phases.map((p) => p.phaseId)).toEqual([
+      "b",
+      "a",
+    ]);
   });
 });

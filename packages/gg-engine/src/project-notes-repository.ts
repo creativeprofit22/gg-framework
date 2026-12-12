@@ -86,6 +86,7 @@ import {
   applyRoadmapPhaseEditBatch,
   applyRoadmapPhaseMove,
   applyRoadmapPhaseMoveBatch,
+  applyRoadmapPhaseArchive,
   describeRoadmapPhaseOrderRefusal,
   insertRoadmapPhases,
   reindexRoadmapPhaseOrder,
@@ -94,6 +95,7 @@ import {
   validateRoadmapPhaseEditDraft,
   validateRoadmapPhaseInsertionTarget,
   validateRoadmapPhaseMoveBatchDraft,
+  validateRoadmapPhaseRemoveDraft,
   validateRoadmapPhaseMoveDraft,
   type RoadmapPhaseCreateDraft,
   type RoadmapPhaseDraftApprovalResult,
@@ -102,6 +104,7 @@ import {
   type RoadmapPhaseEditDraft,
   type RoadmapPhaseMoveApplication,
   type RoadmapPhaseMoveBatchDraft,
+  type RoadmapPhaseRemoveDraft,
   type RoadmapPhaseMoveDraft,
 } from "@kenkaiiii/gg-core/roadmap-workflow";
 
@@ -1866,6 +1869,36 @@ export class ProjectNotesRepository {
     );
   }
 
+  /**
+   * Archives every phase of a user-approved archive proposal all-or-nothing in one write,
+   * exactly as the app's Archive button does. Any phase changed since the proposal refuses.
+   */
+  async applyApprovedPhaseArchive(
+    cwd: string,
+    request: RoadmapPhaseRemoveDraft,
+    timestamp = new Date().toISOString(),
+  ): Promise<RoadmapPhaseDraftApprovalResult> {
+    const validated = validateRoadmapPhaseRemoveDraft(request);
+    if (!validated.ok) {
+      return {
+        status: "invalid-proposal",
+        message: `${validated.error.path}: ${validated.error.message}`,
+      };
+    }
+    const draft = validated.value;
+    if (draft.action !== "archive") {
+      return { status: "invalid-proposal", message: 'action: expected "archive"' };
+    }
+    const phaseIds = draft.phases.map((phase) => phase.phaseId);
+    return this.commitApprovedBatch(
+      cwd,
+      draft.projectKey,
+      (document) => applyRoadmapPhaseArchive(document, draft, timestamp),
+      "Approved phase archive commit",
+      (revision) => ({ status: "archived", revision, phaseIds }),
+    );
+  }
+
   private async commitApprovedBatch(
     cwd: string,
     projectKey: string,
@@ -1873,13 +1906,13 @@ export class ProjectNotesRepository {
     context: string,
     success: (
       revision: number,
-    ) => Extract<RoadmapPhaseDraftApprovalResult, { status: "edited" | "moved" }>,
+    ) => Extract<RoadmapPhaseDraftApprovalResult, { status: "edited" | "moved" | "archived" }>,
   ): Promise<RoadmapPhaseDraftApprovalResult> {
     if (canonicalProjectKey(projectKey) !== canonicalProjectKey(cwd)) {
       return { status: "proposal-project-mismatch" };
     }
     const outcome = await this.withLockedCurrent<
-      | Extract<RoadmapPhaseDraftApprovalResult, { status: "edited" | "moved" }>
+      | Extract<RoadmapPhaseDraftApprovalResult, { status: "edited" | "moved" | "archived" }>
       | Extract<RoadmapPhaseDraftApprovalResult, { status: "phase-changed" }>
       | Extract<RoadmapPhaseDraftApprovalResult, { status: "phase-not-editable" }>
       | Extract<RoadmapPhaseDraftApprovalResult, { status: "invalid-proposal" }>

@@ -9,7 +9,14 @@ import {
   isRoadmapPhaseEditDraft,
   isRoadmapPhaseMoveBatchDraft,
   isRoadmapPhaseMoveDraft,
+  isRoadmapPhaseRemoveDraft,
   moveRoadmapPhaseOrderEntry,
+  planRoadmapPhaseRemoval,
+  validateRoadmapPhaseRemoveDraft,
+  validateRoadmapPhaseRemoveRequest,
+  type RoadmapPhaseRemoveDraft,
+  type RoadmapPhaseRemoveRefusal,
+  type RoadmapPhaseRemoveRequest,
   planRoadmapPhaseMove,
   planRoadmapPhaseMoves,
   validateRoadmapPhaseEditBatchDraft,
@@ -121,6 +128,37 @@ export type RoadmapPhaseMoveBatchDraftCreateResult =
   | Exclude<RoadmapPhaseDraftCreateResult, { status: "drafted" }>
   | { status: "order-refused"; refusal: RoadmapPhaseOrderRefusal; moveIndex: number };
 
+export interface RoadmapPhaseRemoveDraftCreateRequest {
+  cwd: string;
+  sessionId: string;
+  request: RoadmapPhaseRemoveRequest;
+  /** Phases at the inspected revision. */
+  currentPhases: readonly NotesPhase[];
+  /** True when a live run holds the phase; such phases are never proposed for deletion. */
+  isPhaseRunLive?: (phase: NotesPhase) => boolean;
+}
+
+export type RoadmapPhaseRemoveDraftCreateResult =
+  | { status: "drafted"; draft: RoadmapPhaseRemoveDraft }
+  | Exclude<RoadmapPhaseDraftCreateResult, { status: "drafted" }>
+  | ({ status: "phase-not-removable" } & RoadmapPhaseRemoveRefusal);
+
+/** Approval results that end a proposal as approved. */
+type ApprovedResult = Extract<
+  RoadmapPhaseDraftApprovalResult,
+  { status: "created" | "edited" | "moved" | "archived" | "deleted" }
+>;
+
+function isApprovedResult(result: RoadmapPhaseDraftApprovalResult): result is ApprovedResult {
+  return (
+    result.status === "created" ||
+    result.status === "edited" ||
+    result.status === "moved" ||
+    result.status === "archived" ||
+    result.status === "deleted"
+  );
+}
+
 export interface AppSidecarRoadmapDraftCoordinatorOptions {
   createId?: () => string;
   now?: () => string;
@@ -132,7 +170,7 @@ type DecisionTombstone =
   | {
       projectKey: string;
       decision: "approved";
-      result: Extract<RoadmapPhaseDraftApprovalResult, { status: "created" | "edited" | "moved" }>;
+      result: ApprovedResult;
     }
   | {
       projectKey: string;
@@ -576,6 +614,62 @@ export class AppSidecarRoadmapDraftCoordinator {
     };
   }
 
+  /** Proposes archiving or deleting 1+ phases; shares the one-pending-per-project slot. */
+  createRemove(input: RoadmapPhaseRemoveDraftCreateRequest): RoadmapPhaseRemoveDraftCreateResult {
+    const validated = validateRoadmapPhaseRemoveRequest(input.request);
+    if (!validated.ok) {
+      return {
+        status: "invalid-proposal",
+        path: validated.error.path,
+        message: validated.error.message,
+      };
+    }
+    const request = validated.value;
+    const projectKey = canonicalProjectKey(input.cwd);
+    const blocking = this.blockingProposal(projectKey, input.sessionId);
+    if (blocking) return { status: "proposal-pending", draft: blocking };
+    const planned = planRoadmapPhaseRemoval(input.currentPhases, request.action, request.phaseIds);
+    if (!planned.ok) return { status: "phase-not-removable", ...planned.refusal };
+    if (request.action === "delete" && input.isPhaseRunLive) {
+      const live = planned.phases.find((phase) => input.isPhaseRunLive!(phase));
+      if (live) {
+        return {
+          status: "phase-not-removable",
+          phaseId: live.id,
+          reason: "active-run",
+          message: "A run is working on this phase. Wait for it to finish or cancel it first.",
+        };
+      }
+    }
+    const candidate: RoadmapPhaseRemoveDraft = {
+      kind: "remove",
+      id: this.createId(),
+      projectKey,
+      basedOnRevision: request.expectedRevision,
+      createdAt: this.now(),
+      createdBySessionId: input.sessionId,
+      summary: request.summary,
+      action: request.action,
+      phases: planned.phases.map((phase) => ({
+        phaseId: phase.id,
+        phaseTitle: phase.title,
+        basedOnUpdatedAt: phase.updatedAt,
+        status: phase.status,
+      })),
+      status: "pending",
+    };
+    const checked = validateRoadmapPhaseRemoveDraft(candidate);
+    if (!checked.ok) {
+      return {
+        status: "invalid-proposal",
+        path: checked.error.path,
+        message: checked.error.message,
+      };
+    }
+    this.store(projectKey, checked.value);
+    return { status: "drafted", draft: cloneRemoveDraft(checked.value) };
+  }
+
   /**
    * The pending proposal that keeps a new one out, re-announced for a missed
    * notification. The creating session may revise its own proposal in place
@@ -671,14 +765,16 @@ export class AppSidecarRoadmapDraftCoordinator {
     commit: (draft: RoadmapPhaseDraft) => Promise<RoadmapPhaseDraftApprovalResult>,
   ): Promise<RoadmapPhaseDraftApprovalResult> {
     const result = await commit(cloneDraft(draft)!);
-    if (result.status === "created" || result.status === "edited" || result.status === "moved") {
+    if (isApprovedResult(result)) {
       this.removePending(draft);
       this.rememberDecision(draft.id, { projectKey, decision: "approved", result });
       this.emit(projectKey, null);
     } else if (
       result.status === "stale-revision" ||
       result.status === "phase-changed" ||
-      result.status === "phase-not-editable"
+      result.status === "phase-not-editable" ||
+      // Stays on screen (stale, so it can't be approved again) to show what was deleted.
+      result.status === "partially-deleted"
     ) {
       const current = this.pendingByProject.get(projectKey);
       if (current?.id === draft.id && current.status !== "stale") {
@@ -739,7 +835,9 @@ function alreadyDecidedApproval(
   if (decision.projectKey !== projectKey) return { status: "proposal-project-mismatch" };
   if (decision.decision !== "approved") return { status: "already-decided", decision: "rejected" };
   const result = decision.result;
-  return result.phaseIds ? { ...result, phaseIds: [...result.phaseIds] } : { ...result };
+  return result.phaseIds
+    ? ({ ...result, phaseIds: [...result.phaseIds] } as ApprovedResult)
+    : { ...result };
 }
 
 function alreadyDecidedRejection(
@@ -757,6 +855,7 @@ function cloneDraft(draft: RoadmapPhaseDraft | null): RoadmapPhaseDraft | null {
   if (isRoadmapPhaseEditDraft(draft)) return cloneEditDraft(draft);
   if (isRoadmapPhaseEditBatchDraft(draft)) return cloneEditBatchDraft(draft);
   if (isRoadmapPhaseMoveBatchDraft(draft)) return cloneMoveBatchDraft(draft);
+  if (isRoadmapPhaseRemoveDraft(draft)) return cloneRemoveDraft(draft);
   return isRoadmapPhaseMoveDraft(draft) ? cloneMoveDraft(draft) : cloneCreateDraft(draft);
 }
 
@@ -784,6 +883,10 @@ function cloneMoveBatchDraft(draft: RoadmapPhaseMoveBatchDraft): RoadmapPhaseMov
     moves: draft.moves.map((move) => ({ ...move })),
     orderPreview: cloneOrderPreview(draft.orderPreview),
   };
+}
+
+function cloneRemoveDraft(draft: RoadmapPhaseRemoveDraft): RoadmapPhaseRemoveDraft {
+  return { ...draft, phases: draft.phases.map((phase) => ({ ...phase })) };
 }
 
 function cloneOrderPreview(preview: RoadmapPhaseOrderPreview): RoadmapPhaseOrderPreview {

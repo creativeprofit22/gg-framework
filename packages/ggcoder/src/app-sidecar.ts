@@ -583,6 +583,7 @@ import type {
   AppSidecarReminderHandler,
 } from "./app-sidecar-reminders.js";
 import type {
+  NotesPhase,
   ProjectNotesRepository,
   ProjectNotesSnapshot,
 } from "@kenkaiiii/gg-engine/internal/project-notes-repository.js";
@@ -1211,6 +1212,7 @@ async function main(): Promise<void> {
     reminderCoordinator,
     reminders,
     notes,
+    isPhaseRunLive,
   } = createAppSidecarRoadmapDaemonServices({ paths, applicationIdentity, sessions });
   const memoryStore = new MemoryStore({
     onChange: ({ memories }) => {
@@ -1298,6 +1300,7 @@ async function main(): Promise<void> {
         roadmapReconciliations,
         roadmapDrafts,
         roadmapDraftDecisions,
+        isPhaseRunLive,
         projectAutopilot,
         broadcastNotesSnapshot,
         sharedMcpPool,
@@ -1950,6 +1953,8 @@ async function createSession(
     roadmapReconciliations: AppSidecarRoadmapReconciliationCoordinator;
     roadmapDrafts: AppSidecarRoadmapDraftCoordinator;
     roadmapDraftDecisions: AppSidecarRoadmapDraftDecisionService;
+    /** True when a live run holds the phase (Roadmap removal proposals refuse it). */
+    isPhaseRunLive: (phase: NotesPhase) => boolean;
     projectAutopilot: AppSidecarProjectAutopilotState;
     broadcastNotesSnapshot: (snapshot: ProjectNotesSnapshot) => void;
     sharedMcpPool: SharedMcpClientPool;
@@ -2020,6 +2025,7 @@ async function createSession(
     roadmapReconciliations,
     roadmapDrafts,
     roadmapDraftDecisions,
+    isPhaseRunLive,
     projectAutopilot,
     broadcastNotesSnapshot,
     sharedMcpPool,
@@ -2496,6 +2502,7 @@ async function createSession(
     drafts: roadmapDrafts,
     getOwningSession: () => session,
     getActivePhaseId: createPhaseScopedRoadmapWiring(() => session).getActivePhaseId,
+    isPhaseRunLive,
   });
   const createCodingSession = (
     sessionPath?: string,

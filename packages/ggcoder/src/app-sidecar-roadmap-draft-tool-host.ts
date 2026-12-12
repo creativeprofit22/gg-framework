@@ -15,6 +15,7 @@ import {
   type RoadmapPhaseDraftRequest,
   type RoadmapPhaseEditBatchRequest,
   type RoadmapPhaseMoveBatchRequest,
+  type RoadmapPhaseRemoveRequest,
 } from "@kenkaiiii/gg-core/roadmap-workflow";
 import { listUnfinishedPrerequisites } from "@kenkaiiii/gg-core/roadmap-phase-dependencies";
 import type { ProjectNotesRepository } from "@kenkaiiii/gg-engine/internal/project-notes-repository.js";
@@ -25,6 +26,7 @@ import {
   type RoadmapPhaseEditDraftCreateResult,
   type RoadmapPhaseMoveBatchDraftCreateResult,
   type RoadmapPhaseMoveDraftCreateResult,
+  type RoadmapPhaseRemoveDraftCreateResult,
 } from "./app-sidecar-roadmap-drafts.js";
 import {
   createRoadmapInspectTool,
@@ -46,6 +48,10 @@ import {
   type RoadmapPhaseMoveToolResult,
 } from "@kenkaiiii/gg-engine/internal/tools/roadmap-phase-move.js";
 import {
+  createRoadmapPhaseRemoveTool,
+  type RoadmapPhaseRemoveToolResult,
+} from "@kenkaiiii/gg-engine/internal/tools/roadmap-phase-remove.js";
+import {
   checkDraftCitations,
   type ResearchSourceLedger,
 } from "@kenkaiiii/gg-engine/internal/core/research-sources.js";
@@ -53,12 +59,13 @@ import {
 export const APP_SIDECAR_ROADMAP_DRAFT_SYSTEM_PROMPT = `
 ## App Roadmap intent
 
-The app provides roadmap_inspect, roadmap_phase_draft, roadmap_phase_edit, roadmap_phase_move, and roadmap_status for the structured Project Notes Roadmap.
+The app provides roadmap_inspect, roadmap_phase_draft, roadmap_phase_edit, roadmap_phase_move, roadmap_phase_remove, and roadmap_status for the structured Project Notes Roadmap.
 - Treat an unqualified natural-language request to create our roadmap, add work to our roadmap, or extend our roadmap as a request about that structured Roadmap, not a roadmap file.
 - For those requests, call roadmap_inspect first and compare the request with every current phase. Do not propose work already covered by an existing phase. If nothing net-new remains, explain that it is already covered and do not call roadmap_phase_draft.
 - Otherwise call roadmap_phase_draft with only the net-new flat peer phases. Put detail in doneWhen or sourcePrompt; never create nested phases or slices.
 - New phases are added at the end. When a drafted phase must come before existing phases, set its insert_before_phase_id to the id of the existing phase it goes directly before. Nothing can be inserted ahead of a Done phase.
 - To change the order of existing phases, call roadmap_inspect with scope "roadmap", then roadmap_phase_move with phase_id and exactly one of before_phase_id or after_phase_id; to reorder several phases, send one roadmap_phase_move with moves (steps apply in order). Never delete and redraft a phase to reorder it. Done, archived, and deleted phases cannot be moved, and nothing can be moved ahead of a Done phase. After submitting a move, stop and say approval is pending.
+- To archive or delete phases, call roadmap_inspect with scope "roadmap", then roadmap_phase_remove with action "archive" or "delete" and every phase_ids entry in one proposal: when the user asks, or to suggest cleanup (for example long-Done phases) with the reason in summary. It always needs the user's approval; never remove phases any other way (never edit Project Notes files). After submitting, stop and say approval is pending.
 - When external code (steroids corpus, GitHub, documentation) informed a phase, cite it in proposed_references using the commit permalink from the search result as canonical_url, and list its reference_key on that phase. Drafts that omit corpus code retrieved this session are returned for citation.
 - Inspected phases show dependsOn (prerequisite phase ids) and unfinishedPrerequisites. Set links with depends_on_phase_ids (existing phases) or depends_on_draft_phases (0-based indexes of other phases in the same draft) in roadmap_phase_draft, or depends_on in roadmap_phase_edit ([] removes them). Invalid links (missing, deleted, self, cycles) are rejected.
 - You can't attach to or start a phase whose prerequisites aren't Done unless the user already started it from the app; when refused, name the unfinished prerequisites and tell the user they can start it from the app.
@@ -89,6 +96,7 @@ This session is bound to one structured Project Notes Roadmap phase, described i
 - Never substitute a ROADMAP.md edit or a new phase draft for a Notes status update, and do not initiate lifecycle changes for other phases without user authorization.
 - When the user asks to change this phase's title, goal, doneWhen, or sourcePrompt, call roadmap_phase_edit with only the changed fields; never draft a duplicate phase instead. To change several phases at once, call roadmap_inspect with scope "roadmap", then one roadmap_phase_edit with edits. Never loosen completion criteria to satisfy a Done transition. After submitting, stop and say approval is pending.
 - When the user asks to reorder phases, call roadmap_inspect with scope "roadmap", then roadmap_phase_move (use moves for several phases in one proposal); never delete and redraft. After submitting a move, stop and say approval is pending.
+- To archive or delete phases (when the user asks, or to suggest cleanup with the reason in summary), call roadmap_inspect with scope "roadmap", then roadmap_phase_remove. It always needs the user's approval; never remove phases any other way (never edit Project Notes files). After submitting, stop and say approval is pending.
 - Phases may list dependsOn prerequisites; change them with roadmap_phase_edit depends_on ([] removes them). You can't attach to or start another phase whose prerequisites aren't Done unless the user started it from the app; when refused, name them and say the user can start it from the app.
 - To revise your own pending proposal (for example after reviewer feedback), call the proposing tool again with the corrected proposal: it replaces that proposal in place, so never ask the user to reject it first.
 `.trim();
@@ -106,6 +114,8 @@ export interface AppSidecarRoadmapDraftToolHostDependencies {
   getOwningSession: () => AppSidecarRoadmapDraftToolSession;
   /** Phase bound to the owning session; scopes default inspection to that phase. */
   getActivePhaseId?: () => string | undefined;
+  /** True when a live run holds the phase; such phases are never proposed for deletion. */
+  isPhaseRunLive?: (phase: NotesPhase) => boolean;
 }
 
 /** What the last inspection showed: a named scope, or one `phase_id` phase. */
@@ -126,6 +136,7 @@ export class AppSidecarRoadmapDraftToolHost {
       createRoadmapPhaseDraftTool((request) => this.draft(request)),
       createRoadmapPhaseEditTool((request) => this.proposeEdit(request)),
       createRoadmapPhaseMoveTool((request) => this.proposeMove(request)),
+      createRoadmapPhaseRemoveTool((request) => this.proposeRemove(request)),
     ];
   }
 
@@ -383,6 +394,22 @@ export class AppSidecarRoadmapDraftToolHost {
     );
   }
 
+  async proposeRemove(request: RoadmapPhaseRemoveRequest): Promise<RoadmapPhaseRemoveToolResult> {
+    const loaded = await this.loadForBatch(request.expectedRevision, "Removing phases");
+    if (loaded.status !== "ok") return loaded.result;
+    return removeToolResult(
+      this.dependencies.drafts.createRemove({
+        cwd: this.dependencies.cwd,
+        sessionId: loaded.sessionId,
+        request,
+        currentPhases: loaded.phases,
+        ...(this.dependencies.isPhaseRunLive
+          ? { isPhaseRunLive: this.dependencies.isPhaseRunLive }
+          : {}),
+      }),
+    );
+  }
+
   private async proposeEditBatch(
     request: RoadmapPhaseEditBatchRequest,
   ): Promise<RoadmapPhaseEditToolResult> {
@@ -610,6 +637,15 @@ type RoadmapBatchGateResult = Extract<
 function editToolResult(
   result: RoadmapPhaseEditDraftCreateResult | RoadmapPhaseEditBatchDraftCreateResult,
 ): RoadmapPhaseEditToolResult {
+  if (result.status === "proposal-pending") {
+    return { status: "proposal-pending", draftId: result.draft.id };
+  }
+  return result;
+}
+
+function removeToolResult(
+  result: RoadmapPhaseRemoveDraftCreateResult,
+): RoadmapPhaseRemoveToolResult {
   if (result.status === "proposal-pending") {
     return { status: "proposal-pending", draftId: result.draft.id };
   }

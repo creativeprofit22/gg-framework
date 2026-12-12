@@ -1,6 +1,8 @@
 // Local Fork-owned: guarded tool execution for AgentSession. Kept out of
 // agent-session.ts so upstream syncs of that file stay small.
+import path from "node:path";
 import type { AgentTool } from "@kenkaiiii/gg-agent";
+import { getAppPaths } from "../config.js";
 import type { CreateToolsResult } from "../tools/index.js";
 import type { AgentSessionOptions } from "./agent-session.js";
 import { enforceEditGate, type EditGateHooks } from "./edit-gate.js";
@@ -13,6 +15,7 @@ import { renderAdvisorySummary, type ProgrammaticAdvisoryTurn } from "./programm
 import { claimAdvisoryTool, executeAdvisoryTool } from "./programmatic/advisory-tools.js";
 import type { DiscoveryReviewBoundary } from "./programmatic/discovery-review.js";
 import type { ProgrammaticSetupInspection } from "./programmatic/setup-inspection.js";
+import { resolvePath } from "../tools/path-utils.js";
 
 /** Live AgentSession state read by the guard; every member reads the current value. */
 export interface SessionToolGuardHost {
@@ -25,6 +28,8 @@ export interface SessionToolGuardHost {
   advisoryTurn(): ProgrammaticAdvisoryTurn | undefined;
   commandCreation(): CreateToolsResult["commandCreation"] | undefined;
   cwd(): string;
+  /** Project Notes store folder; defaults to `<agent dir>/project-notes`. */
+  projectNotesDir?(): string;
   /** Project `.gg/hooks.json` preEdit gate; absent means no gate. */
   editGate?(): EditGateHooks;
   options(): Pick<
@@ -36,6 +41,61 @@ export interface SessionToolGuardHost {
     text: string;
     signal: AbortSignal;
   }): void;
+}
+
+const PROJECT_NOTES_REFUSAL =
+  "Project Notes files can't be changed directly. Archive or delete Roadmap phases with roadmap_phase_remove, and change them with roadmap_phase_edit, roadmap_phase_move or roadmap_status; the user approves every change.";
+
+function filePathArgs(value: unknown, depth = 0): string[] {
+  if (depth > 3 || value === null || typeof value !== "object") return [];
+  if (Array.isArray(value)) return value.flatMap((item) => filePathArgs(item, depth + 1));
+  return Object.entries(value).flatMap(([key, item]) =>
+    key === "file_path" && typeof item === "string" && item.trim()
+      ? [item]
+      : filePathArgs(item, depth + 1),
+  );
+}
+
+function comparablePath(value: string): string {
+  const normalized = path.resolve(value);
+  return process.platform === "win32" ? normalized.toLowerCase() : normalized;
+}
+
+/**
+ * Agents may read Project Notes but never write the store directly: Roadmap phases change only
+ * through approval proposals. The bash check is best-effort text matching; generic Notes saves
+ * still can't remove phases.
+ */
+export function projectNotesWriteRefusal(
+  toolName: string,
+  args: unknown,
+  cwd: string,
+  notesDir: string = path.join(getAppPaths().agentDir, "project-notes"),
+): string | null {
+  if (toolName === "write" || toolName === "edit") {
+    const root = comparablePath(notesDir);
+    for (const target of filePathArgs(args)) {
+      let resolved: string;
+      try {
+        resolved = comparablePath(resolvePath(cwd, target));
+      } catch {
+        continue;
+      }
+      if (resolved === root || resolved.startsWith(root + path.sep)) return PROJECT_NOTES_REFUSAL;
+    }
+    return null;
+  }
+  if (toolName === "bash") {
+    const command =
+      args && typeof args === "object" ? (args as Record<string, unknown>).command : undefined;
+    if (typeof command !== "string") return null;
+    const text = command.replaceAll("\\", "/").toLowerCase();
+    const named = notesDir.replaceAll("\\", "/").toLowerCase();
+    if (/\.gg\/+project-notes(?![\w-])/.test(text) || text.includes(named)) {
+      return PROJECT_NOTES_REFUSAL;
+    }
+  }
+  return null;
 }
 
 export function guardSessionTool(tool: AgentTool, host: SessionToolGuardHost): AgentTool {
@@ -74,6 +134,13 @@ export function guardSessionTool(tool: AgentTool, host: SessionToolGuardHost): A
             `${tool.name} is unavailable under the active tool capability policy.`,
         );
       }
+      const notesRefusal = projectNotesWriteRefusal(
+        tool.name,
+        args,
+        host.cwd(),
+        host.projectNotesDir?.(),
+      );
+      if (notesRefusal) throw new Error(notesRefusal);
       const review = host.discoveryReview();
       review?.claim(tool.name, args, identity !== undefined);
       const setupInspection = host.setupInspection();

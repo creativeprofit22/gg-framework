@@ -418,3 +418,109 @@ describe("Roadmap phase move draft state", () => {
     ).toMatchObject({ draft: null, announcement: "Roadmap phase move rejected." });
   });
 });
+
+const removeDraft = {
+  kind: "remove" as const,
+  id: "remove-1",
+  projectKey: "/work",
+  basedOnRevision: 3,
+  createdAt: "2026-08-05T12:00:00.000Z",
+  createdBySessionId: "session-1",
+  summary: "These shipped long ago",
+  action: "delete" as const,
+  phases: [
+    {
+      phaseId: "b",
+      phaseTitle: "Polish",
+      basedOnUpdatedAt: "2026-08-05T12:00:00.000Z",
+      status: "done" as const,
+    },
+    {
+      phaseId: "a",
+      phaseTitle: "Foundation",
+      basedOnUpdatedAt: "2026-08-05T12:00:00.000Z",
+      status: "done" as const,
+    },
+  ],
+  status: "pending" as const,
+};
+
+describe("Roadmap phase remove draft state", () => {
+  const received = () =>
+    reduceRoadmapPhaseDraftState(initialRoadmapPhaseDraftState, {
+      type: "event",
+      draft: removeDraft,
+    });
+
+  it("passes valid remove drafts through and describes them", () => {
+    expect(normalizeRoadmapPhaseDraft(removeDraft)).toEqual(removeDraft);
+    expect(normalizeRoadmapPhaseDraft({ ...removeDraft, action: "purge" })).toBeNull();
+    expect(describeRoadmapDraft(removeDraft)).toEqual({
+      label: "Roadmap phase deletion",
+      summary: "Delete 2 phases · Approval required",
+      triggerLabel: "Review proposal to delete 2 phases",
+      count: 2,
+    });
+    expect(
+      describeRoadmapDraft({ ...removeDraft, action: "archive", phases: [removeDraft.phases[0]!] }),
+    ).toMatchObject({
+      label: "Roadmap phase archive",
+      summary: "Archive 1 phase · Approval required",
+    });
+    expect(received().announcement).toBe("A proposal to delete 2 phases is ready for review.");
+  });
+
+  it("clears after deletion and keeps the card pending when nothing was deleted", () => {
+    const deleted = reduceRoadmapPhaseDraftState(received(), {
+      type: "approval-result",
+      result: { status: "deleted", revision: 6, phaseIds: ["b", "a"] },
+    });
+    expect(deleted).toMatchObject({ draft: null, error: null });
+    expect(deleted.announcement).toMatch(/Deleted 2 phases\. Recover/);
+
+    const refused = reduceRoadmapPhaseDraftState(received(), {
+      type: "approval-result",
+      result: {
+        status: "delete-refused",
+        phaseId: "a",
+        reason: "active-execution",
+        message: "A project session is running.",
+      },
+    });
+    expect(refused.draft).toEqual(removeDraft);
+    expect(refused.error).toBe("Nothing was deleted. Foundation: A project session is running.");
+  });
+
+  it("keeps a partial deletion on screen as stale with what was and wasn't deleted", () => {
+    const partial = reduceRoadmapPhaseDraftState(received(), {
+      type: "approval-result",
+      result: {
+        status: "partially-deleted",
+        revision: 5,
+        deletedPhaseIds: ["b"],
+        phaseId: "a",
+        reason: "active-execution",
+        message: "A project session is running.",
+      },
+    });
+    expect(partial.draft?.status).toBe("stale");
+    expect(partial.error).toMatch(/^Deleted Polish\. Stopped at Foundation: A project session/);
+    expect(partial.error).toMatch(/Archive, Deleted phases/);
+  });
+
+  it("marks a changed phase stale and announces rejection", () => {
+    const changed = reduceRoadmapPhaseDraftState(received(), {
+      type: "approval-result",
+      result: { status: "phase-changed", phaseId: "b" },
+    });
+    expect(changed.draft?.status).toBe("stale");
+    expect(changed.announcement).toBe(
+      "Polish changed after this proposal. Nothing was deleted. Ask GG Coder for a fresh proposal.",
+    );
+    const rejected = reduceRoadmapPhaseDraftState(received(), {
+      type: "rejection-result",
+      result: { status: "rejected" },
+    });
+    expect(rejected.announcement).toBe("Proposal to remove Roadmap phases rejected.");
+  });
+});

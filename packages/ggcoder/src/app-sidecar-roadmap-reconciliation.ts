@@ -6,6 +6,7 @@ export type RoadmapReconciliationKind =
   | "phase-create"
   | "phase-edit"
   | "phase-move"
+  | "phase-remove"
   | "phase-start"
   | "status-update"
   | "implementation-checkpoint";

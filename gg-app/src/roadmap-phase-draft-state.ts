@@ -4,7 +4,9 @@ import {
   isRoadmapPhaseEditDraft,
   isRoadmapPhaseMoveBatchDraft,
   isRoadmapPhaseMoveDraft,
+  isRoadmapPhaseRemoveDraft,
   type RoadmapPhaseNotEditableReason,
+  type RoadmapPhaseRemoveDraft,
   type RoadmapPhaseDraft,
   type RoadmapPhaseDraftApprovalResult,
   type RoadmapPhaseDraftRejectionResult,
@@ -48,6 +50,16 @@ export interface RoadmapDraftDescription {
 /** Shared wording for the review dock item and header trigger of either draft kind. */
 export function describeRoadmapDraft(draft: RoadmapPhaseDraft): RoadmapDraftDescription {
   const status = draft.status === "stale" ? "Out of date" : "Approval required";
+  if (isRoadmapPhaseRemoveDraft(draft)) {
+    const count = draft.phases.length;
+    const verb = draft.action === "archive" ? "Archive" : "Delete";
+    return {
+      label: draft.action === "archive" ? "Roadmap phase archive" : "Roadmap phase deletion",
+      summary: `${verb} ${phaseCount(count)} · ${status}`,
+      triggerLabel: `Review proposal to ${verb.toLowerCase()} ${phaseCount(count)}`,
+      count,
+    };
+  }
   if (isRoadmapPhaseEditBatchDraft(draft)) {
     const phases = draft.edits.length;
     const fields = draft.edits.reduce((total, edit) => total + edit.changes.length, 0);
@@ -92,6 +104,10 @@ export function describeRoadmapDraft(draft: RoadmapPhaseDraft): RoadmapDraftDesc
     triggerLabel: `Review Roadmap draft with ${phases} proposed ${phases === 1 ? "phase" : "phases"}`,
     count: phases,
   };
+}
+
+function phaseCount(count: number): string {
+  return `${count} ${count === 1 ? "phase" : "phases"}`;
 }
 
 export interface RoadmapPhaseDraftState {
@@ -198,17 +214,88 @@ function receiveDraft(
         ? "Roadmap draft decision recorded."
         : draft.status === "stale"
           ? staleAnnouncement(draft)
-          : isRoadmapPhaseEditBatchDraft(draft)
-            ? `Roadmap edits to ${draft.edits.length} phases are ready for review.`
-            : isRoadmapPhaseMoveBatchDraft(draft)
-              ? `Roadmap moves for ${draft.moves.length} phases are ready for review.`
-              : isRoadmapPhaseEditDraft(draft)
-                ? "A Roadmap phase edit is ready for review."
-                : isRoadmapPhaseMoveDraft(draft)
-                  ? "A Roadmap phase move is ready for review."
-                  : "A Roadmap draft is ready for review.",
+          : isRoadmapPhaseRemoveDraft(draft)
+            ? `A proposal to ${draft.action} ${phaseCount(draft.phases.length)} is ready for review.`
+            : isRoadmapPhaseEditBatchDraft(draft)
+              ? `Roadmap edits to ${draft.edits.length} phases are ready for review.`
+              : isRoadmapPhaseMoveBatchDraft(draft)
+                ? `Roadmap moves for ${draft.moves.length} phases are ready for review.`
+                : isRoadmapPhaseEditDraft(draft)
+                  ? "A Roadmap phase edit is ready for review."
+                  : isRoadmapPhaseMoveDraft(draft)
+                    ? "A Roadmap phase move is ready for review."
+                    : "A Roadmap draft is ready for review.",
     eventVersion: state.eventVersion + (event ? 1 : 0),
   };
+}
+
+function removal(state: RoadmapPhaseDraftState): RoadmapPhaseRemoveDraft | null {
+  return state.draft && isRoadmapPhaseRemoveDraft(state.draft) ? state.draft : null;
+}
+
+function removalPhaseTitle(draft: RoadmapPhaseRemoveDraft, phaseId: string): string {
+  return draft.phases.find((phase) => phase.phaseId === phaseId)?.phaseTitle ?? "A phase";
+}
+
+const RECOVER_DELETED = "Recover deleted phases under Archive, Deleted phases.";
+
+function applyRemoveResult(
+  state: RoadmapPhaseDraftState,
+  draft: RoadmapPhaseRemoveDraft,
+  result: RoadmapPhaseDraftApprovalResult,
+): RoadmapPhaseDraftState | null {
+  const verb = draft.action === "archive" ? "archived" : "deleted";
+  switch (result.status) {
+    case "archived":
+    case "deleted": {
+      const done = phaseCount(result.phaseIds.length);
+      return {
+        ...state,
+        draft: null,
+        open: false,
+        decision: "idle",
+        error: null,
+        announcement:
+          result.status === "archived"
+            ? `Archived ${done}. Restore them from the Archive.`
+            : `Deleted ${done}. ${RECOVER_DELETED}`,
+      };
+    }
+    case "partially-deleted": {
+      const deleted = result.deletedPhaseIds.map((id) => removalPhaseTitle(draft, id));
+      const message = `Deleted ${deleted.join(", ")}. Stopped at ${removalPhaseTitle(draft, result.phaseId)}: ${result.message} The remaining phases were not deleted. ${RECOVER_DELETED}`;
+      return { ...markStale(state, message), error: message };
+    }
+    case "delete-refused":
+      return {
+        ...state,
+        decision: "idle",
+        error: `Nothing was deleted. ${removalPhaseTitle(draft, result.phaseId)}: ${result.message}`,
+      };
+    case "phase-changed":
+      return markStale(
+        state,
+        `${removalPhaseTitle(draft, result.phaseId)} changed after this proposal. Nothing was ${verb}. Ask GG Coder for a fresh proposal.`,
+      );
+    case "phase-not-editable":
+      return markStale(
+        state,
+        `${removalPhaseTitle(draft, result.phaseId)} ${BATCH_NOT_EDITABLE_REASONS[result.reason]}, so nothing was ${verb}. Ask GG Coder for a fresh proposal.`,
+      );
+    case "stale-revision":
+      return markStale(
+        state,
+        `This proposal is out of date. Nothing was ${verb}. Ask GG Coder for a fresh proposal.`,
+      );
+    case "notes-corrupt":
+      return {
+        ...state,
+        decision: "idle",
+        error: "Project Notes needs repair before removing phases.",
+      };
+    default:
+      return null;
+  }
 }
 
 function isEditing(state: RoadmapPhaseDraftState): boolean {
@@ -251,6 +338,9 @@ function batchPhaseTitle(state: RoadmapPhaseDraftState, phaseId: string): string
 }
 
 function staleAnnouncement(draft: RoadmapPhaseDraft): string {
+  if (isRoadmapPhaseRemoveDraft(draft)) {
+    return "This proposal to remove Roadmap phases is out of date and cannot be applied.";
+  }
   if (isRoadmapPhaseEditBatchDraft(draft)) {
     return "Roadmap phase edits are out of date and cannot be applied.";
   }
@@ -300,7 +390,16 @@ function applyApprovalResult(
   state: RoadmapPhaseDraftState,
   result: RoadmapPhaseDraftApprovalResult,
 ): RoadmapPhaseDraftState {
+  const removing = removal(state);
+  const removed = removing ? applyRemoveResult(state, removing, result) : null;
+  if (removed) return removed;
   switch (result.status) {
+    case "archived":
+    case "deleted":
+    case "partially-deleted":
+    case "delete-refused":
+      // Only remove proposals produce these; anything else is unexpected and saves nothing here.
+      return { ...state, decision: "idle", error: "Unexpected Roadmap approval result." };
     case "edited":
       return {
         ...state,
@@ -415,13 +514,15 @@ function applyRejectionResult(
         open: false,
         decision: "idle",
         error: null,
-        announcement: isBatch(state)
-          ? `Roadmap phase ${proposalNoun(state)} rejected.`
-          : isEditing(state)
-            ? "Roadmap phase edit rejected."
-            : isMoving(state)
-              ? "Roadmap phase move rejected."
-              : "Roadmap draft rejected.",
+        announcement: removal(state)
+          ? "Proposal to remove Roadmap phases rejected."
+          : isBatch(state)
+            ? `Roadmap phase ${proposalNoun(state)} rejected.`
+            : isEditing(state)
+              ? "Roadmap phase edit rejected."
+              : isMoving(state)
+                ? "Roadmap phase move rejected."
+                : "Roadmap draft rejected.",
       };
     case "already-decided":
       return {
@@ -442,6 +543,9 @@ function alreadyDecidedAnnouncement(
   state: RoadmapPhaseDraftState,
   decision: "approved" | "rejected",
 ): string {
+  if (removal(state)) {
+    return `This proposal to remove Roadmap phases was already ${decision === "approved" ? "applied" : "rejected"}.`;
+  }
   if (isBatch(state)) {
     return `These Roadmap phase ${proposalNoun(state)} were already ${decision === "approved" ? "applied" : "rejected"}.`;
   }
@@ -461,13 +565,15 @@ function alreadyDecidedAnnouncement(
 }
 
 function clearUnavailableDraft(state: RoadmapPhaseDraftState): RoadmapPhaseDraftState {
-  const message = isBatch(state)
-    ? `These Roadmap phase ${proposalNoun(state)} are no longer available for this project.`
-    : isEditing(state)
-      ? "This Roadmap phase edit is no longer available for this project."
-      : isMoving(state)
-        ? "This Roadmap phase move is no longer available for this project."
-        : "This Roadmap draft is no longer available for this project.";
+  const message = removal(state)
+    ? "This proposal to remove Roadmap phases is no longer available for this project."
+    : isBatch(state)
+      ? `These Roadmap phase ${proposalNoun(state)} are no longer available for this project.`
+      : isEditing(state)
+        ? "This Roadmap phase edit is no longer available for this project."
+        : isMoving(state)
+          ? "This Roadmap phase move is no longer available for this project."
+          : "This Roadmap draft is no longer available for this project.";
   return {
     ...state,
     draft: null,

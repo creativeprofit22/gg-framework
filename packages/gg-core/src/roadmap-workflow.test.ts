@@ -10,8 +10,14 @@ import {
   ROADMAP_PHASE_TITLE_MAX_LENGTH,
   ROADMAP_PROPOSED_PHASES_MAX_ITEMS,
   ROADMAP_PHASE_EDIT_BEFORE_MAX_LENGTH,
+  applyRoadmapPhaseArchive,
   applyRoadmapPhaseEdit,
   applyRoadmapPhaseMove,
+  isRoadmapPhaseRemoveDraft,
+  planRoadmapPhaseRemoval,
+  validateRoadmapPhaseRemoveDraft,
+  validateRoadmapPhaseRemoveRequest,
+  type RoadmapPhaseRemoveDraft,
   buildRoadmapPhaseEditChanges,
   buildRoadmapPhaseInsertionPreview,
   insertRoadmapPhases,
@@ -1201,6 +1207,196 @@ describe("Roadmap dependency links in the workflow protocol", () => {
     expect(isRoadmapInspectionOutcome(withLinks({ dependsOn: ["phase-0"] }))).toBe(false);
     expect(
       isRoadmapInspectionOutcome(withLinks({ dependsOn: [], unfinishedPrerequisites: [] })),
+    ).toBe(false);
+  });
+});
+
+function removeDraft(overrides: Partial<RoadmapPhaseRemoveDraft> = {}): RoadmapPhaseRemoveDraft {
+  return {
+    kind: "remove",
+    id: "draft-remove",
+    projectKey: "/work/app",
+    basedOnRevision: 4,
+    createdAt: "2026-08-05T12:00:00.000Z",
+    createdBySessionId: "session-1",
+    summary: "Clean up finished phases",
+    action: "archive",
+    phases: [
+      {
+        phaseId: "phase-1",
+        phaseTitle: "Proposal protocol",
+        basedOnUpdatedAt: "2026-08-05T11:00:00.000Z",
+        status: "done",
+      },
+    ],
+    status: "pending",
+    ...overrides,
+  };
+}
+
+describe("Roadmap phase remove protocol", () => {
+  it("validates remove requests strictly", () => {
+    const valid = {
+      expectedRevision: 3,
+      summary: " Tidy ",
+      action: "delete",
+      phaseIds: ["a", "b"],
+    };
+    expect(validateRoadmapPhaseRemoveRequest(valid)).toEqual({
+      ok: true,
+      value: { expectedRevision: 3, summary: "Tidy", action: "delete", phaseIds: ["a", "b"] },
+    });
+    expect(validateRoadmapPhaseRemoveRequest({ ...valid, action: "purge" }).ok).toBe(false);
+    expect(validateRoadmapPhaseRemoveRequest({ ...valid, phaseIds: [] }).ok).toBe(false);
+    expect(validateRoadmapPhaseRemoveRequest({ ...valid, phaseIds: ["a", "a"] }).ok).toBe(false);
+    expect(
+      validateRoadmapPhaseRemoveRequest({
+        ...valid,
+        phaseIds: Array.from({ length: ROADMAP_PROPOSED_PHASES_MAX_ITEMS + 1 }, (_, i) => `p${i}`),
+      }).ok,
+    ).toBe(false);
+    expect(validateRoadmapPhaseRemoveRequest({ ...valid, extra: true }).ok).toBe(false);
+  });
+
+  it("validates remove drafts through the shared draft validator", () => {
+    const draft = removeDraft();
+    expect(validateRoadmapPhaseDraft(draft)).toEqual({ ok: true, value: draft });
+    expect(isRoadmapPhaseDraft(draft)).toBe(true);
+    expect(isRoadmapPhaseRemoveDraft(draft)).toBe(true);
+    expect(isRoadmapPhaseEditDraft(draft)).toBe(false);
+    expect(validateRoadmapPhaseRemoveDraft({ ...draft, action: "purge" }).ok).toBe(false);
+    expect(validateRoadmapPhaseRemoveDraft({ ...draft, phases: [] }).ok).toBe(false);
+    expect(
+      validateRoadmapPhaseRemoveDraft({ ...draft, phases: [draft.phases[0], draft.phases[0]] }).ok,
+    ).toBe(false);
+    expect(
+      validateRoadmapPhaseRemoveDraft({
+        ...draft,
+        phases: [{ ...draft.phases[0], status: "gone" }],
+      }).ok,
+    ).toBe(false);
+    expect(validateRoadmapPhaseRemoveDraft({ ...draft, extra: 1 }).ok).toBe(false);
+  });
+
+  it("refuses missing, deleted and already archived phases", () => {
+    const deleted = notesPhase({
+      id: "gone",
+      deletion: { version: 1, currentDeletionId: "op", events: [] },
+    });
+    const archived = notesPhase({ id: "old", archivedAt: "2026-08-05T11:00:00.000Z" });
+    const phases = [notesPhase(), deleted, archived];
+    expect(planRoadmapPhaseRemoval(phases, "archive", ["nope"])).toMatchObject({
+      ok: false,
+      refusal: { phaseId: "nope", reason: "missing" },
+    });
+    expect(planRoadmapPhaseRemoval(phases, "delete", ["gone"])).toMatchObject({
+      ok: false,
+      refusal: { reason: "deleted" },
+    });
+    expect(planRoadmapPhaseRemoval(phases, "archive", ["old"])).toMatchObject({
+      ok: false,
+      refusal: { reason: "archived" },
+    });
+    // Archived phases may still be deleted; Done phases may be archived.
+    expect(planRoadmapPhaseRemoval(phases, "delete", ["old"]).ok).toBe(true);
+    expect(
+      planRoadmapPhaseRemoval([notesPhase({ status: "done" })], "archive", ["phase-1"]).ok,
+    ).toBe(true);
+  });
+
+  it("refuses deleting a phase others depend on unless they are in the batch, dependents first", () => {
+    const base = notesPhase({ id: "base" });
+    const child = notesPhase({ id: "child", title: "Child", dependsOn: ["base"] });
+    const phases = [base, child];
+    expect(planRoadmapPhaseRemoval(phases, "delete", ["base"])).toMatchObject({
+      ok: false,
+      refusal: { phaseId: "base", reason: "dependency-links" },
+    });
+    const planned = planRoadmapPhaseRemoval(phases, "delete", ["base", "child"]);
+    expect(planned.ok && planned.phases.map((phase) => phase.id)).toEqual(["child", "base"]);
+    // Archiving does not break links.
+    expect(planRoadmapPhaseRemoval(phases, "archive", ["base"]).ok).toBe(true);
+  });
+
+  it("refuses deleting a phase with pending completion", () => {
+    const phase = notesPhase({
+      execution: {
+        state: "completion-pending",
+        pendingCompletion: null,
+      } as NotesPhase["execution"],
+    });
+    expect(planRoadmapPhaseRemoval([phase], "delete", ["phase-1"])).toMatchObject({
+      ok: false,
+      refusal: { reason: "recovery-required" },
+    });
+  });
+
+  it("archives all-or-nothing like the app's Archive button", () => {
+    const document = notesDocument([
+      notesPhase({ status: "done" }),
+      notesPhase({ id: "phase-2", order: 1 }),
+    ]);
+    const draft = removeDraft({
+      phases: [
+        ...removeDraft().phases,
+        {
+          phaseId: "phase-2",
+          phaseTitle: "Proposal protocol",
+          basedOnUpdatedAt: "2026-08-05T11:00:00.000Z",
+          status: "not-started",
+        },
+      ],
+    });
+    const applied = applyRoadmapPhaseArchive(document, draft, "2026-08-05T13:00:00.000Z");
+    expect(applied.status).toBe("ok");
+    if (applied.status !== "ok") return;
+    expect(applied.document.phases.map((phase) => phase.archivedAt)).toEqual([
+      "2026-08-05T13:00:00.000Z",
+      "2026-08-05T13:00:00.000Z",
+    ]);
+    expect(applied.document.phases[0]!.updatedAt).toBe("2026-08-05T13:00:00.000Z");
+    expect(validateNotesDocumentV3(applied.document).ok).toBe(true);
+
+    const changed = notesDocument([
+      notesPhase({ status: "done" }),
+      notesPhase({ id: "phase-2", order: 1, updatedAt: "2026-08-05T12:30:00.000Z" }),
+    ]);
+    expect(applyRoadmapPhaseArchive(changed, draft, "2026-08-05T13:00:00.000Z")).toEqual({
+      status: "phase-changed",
+      phaseId: "phase-2",
+    });
+    const archived = notesDocument([notesPhase({ archivedAt: "2026-08-05T11:00:00.000Z" })]);
+    expect(applyRoadmapPhaseArchive(archived, removeDraft(), "2026-08-05T13:00:00.000Z")).toEqual({
+      status: "phase-not-editable",
+      phaseId: "phase-1",
+      reason: "archived",
+    });
+  });
+
+  it("accepts the new approval results", () => {
+    expect(
+      isRoadmapPhaseDraftApprovalResult({ status: "archived", revision: 5, phaseIds: ["a"] }),
+    ).toBe(true);
+    expect(
+      isRoadmapPhaseDraftApprovalResult({ status: "deleted", revision: 5, phaseIds: [] }),
+    ).toBe(false);
+    expect(
+      isRoadmapPhaseDraftApprovalResult({
+        status: "partially-deleted",
+        revision: 6,
+        deletedPhaseIds: ["a"],
+        phaseId: "b",
+        reason: "active-execution",
+        message: "Busy",
+      }),
+    ).toBe(true);
+    expect(
+      isRoadmapPhaseDraftApprovalResult({
+        status: "delete-refused",
+        phaseId: "b",
+        reason: "made-up",
+        message: "Busy",
+      }),
     ).toBe(false);
   });
 });

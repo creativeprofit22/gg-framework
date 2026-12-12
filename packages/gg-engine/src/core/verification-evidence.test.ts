@@ -946,6 +946,7 @@ describe("SessionVerificationEvidenceLedger", () => {
     "roadmap_phase_draft",
     "roadmap_phase_edit",
     "roadmap_phase_move",
+    "roadmap_phase_remove",
     "roadmap_inspect",
     "roadmap_bind",
     "roadmap_checkpoint",

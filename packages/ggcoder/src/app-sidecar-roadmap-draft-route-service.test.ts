@@ -545,3 +545,194 @@ describe("AppSidecarRoadmapDraftDecisionService", () => {
     expect(context.service.pending("/work/one")).toMatchObject({ id: draft.id });
   });
 });
+
+describe("AppSidecarRoadmapDraftDecisionService remove proposals", () => {
+  const at = "2026-08-05T12:00:00.000Z";
+  const notesPhase = (id: string, overrides: Partial<NotesPhase> = {}): NotesPhase =>
+    ({
+      id,
+      title: `Phase ${id}`,
+      status: "done",
+      updatedAt: at,
+      archivedAt: null,
+      ...overrides,
+    }) as NotesPhase;
+
+  function removeSetup(phases: NotesPhase[], refuse?: (phaseId: string) => boolean) {
+    let sequence = 0;
+    let revision = 3;
+    const state = { phases };
+    const load = vi.fn(async (cwd: string) => ({
+      status: "ok" as const,
+      recoveredFromBackup: false,
+      snapshot: {
+        projectKey: cwd,
+        revision,
+        document: { phases: state.phases } as ProjectNotesSnapshot["document"],
+      },
+    }));
+    const applyApprovedPhaseArchive = vi.fn(
+      async (_cwd: string, draft: { phases: { phaseId: string }[] }) => {
+        revision += 1;
+        return {
+          status: "archived" as const,
+          revision,
+          phaseIds: draft.phases.map((phase) => phase.phaseId),
+        };
+      },
+    );
+    const deletePhase = vi.fn(
+      async (cwd: string, request: { phaseId: string; expectedRevision: number }, _who: string) => {
+        if (refuse?.(request.phaseId)) {
+          return {
+            status: "refused" as const,
+            reason: "active-execution" as const,
+            message: "A project session is running.",
+          };
+        }
+        expect(request.expectedRevision).toBe(revision);
+        revision += 1;
+        state.phases = state.phases.map((phase) =>
+          phase.id === request.phaseId
+            ? ({
+                ...phase,
+                deletion: { version: 1, currentDeletionId: "op", events: [] },
+              } as NotesPhase)
+            : phase,
+        );
+        return {
+          status: "committed" as const,
+          action: "delete" as const,
+          operationId: "op",
+          replayed: false,
+          snapshot: {
+            projectKey: cwd,
+            revision,
+            document: {} as ProjectNotesSnapshot["document"],
+          },
+        };
+      },
+    );
+    const drafts = new AppSidecarRoadmapDraftCoordinator({
+      createId: () => `id-${++sequence}`,
+      now: () => at,
+    });
+    const reconciliations = new AppSidecarRoadmapReconciliationCoordinator(() => "lease");
+    const service = new AppSidecarRoadmapDraftDecisionService({
+      drafts,
+      repository: { applyApprovedPhaseArchive, load } as never,
+      reconciliations,
+      onCommittedSnapshot: vi.fn(),
+      deletePhase: deletePhase as never,
+    });
+    const propose = (action: "archive" | "delete", phaseIds: string[]) => {
+      const created = drafts.createRemove({
+        cwd: "/work/app",
+        sessionId: "agent-session",
+        request: { expectedRevision: 3, summary: "Clean up", action, phaseIds },
+        currentPhases: state.phases,
+      });
+      if (created.status !== "drafted") throw new Error(created.status);
+      return created.draft;
+    };
+    return { drafts, service, propose, deletePhase, applyApprovedPhaseArchive, reconciliations };
+  }
+
+  it("archives through the repository under the phase-remove lease", async () => {
+    const { service, propose, applyApprovedPhaseArchive, reconciliations, drafts } = removeSetup([
+      notesPhase("a"),
+      notesPhase("b"),
+    ]);
+    const draft = propose("archive", ["a", "b"]);
+    applyApprovedPhaseArchive.mockImplementationOnce(async () => {
+      expect(reconciliations.owner("/work/app")?.kind).toBe("phase-remove");
+      return { status: "archived", revision: 4, phaseIds: ["a", "b"] };
+    });
+    await expect(service.approve("/work/app", draft.id, "pane-1")).resolves.toEqual({
+      status: "archived",
+      revision: 4,
+      phaseIds: ["a", "b"],
+    });
+    expect(drafts.pending("/work/app")).toBeNull();
+  });
+
+  it("deletes dependents first through the deletion coordinator with the approving session", async () => {
+    const { service, propose, deletePhase, drafts } = removeSetup([
+      notesPhase("a"),
+      notesPhase("b", { dependsOn: ["a"] }),
+    ]);
+    const draft = propose("delete", ["a", "b"]);
+    await expect(service.approve("/work/app", draft.id, "pane-1")).resolves.toEqual({
+      status: "deleted",
+      revision: 5,
+      phaseIds: ["b", "a"],
+    });
+    expect(deletePhase.mock.calls.map(([, request, who]) => [request.phaseId, who])).toEqual([
+      ["b", "pane-1"],
+      ["a", "pane-1"],
+    ]);
+    expect(drafts.pending("/work/app")).toBeNull();
+  });
+
+  it("keeps the card pending when nothing could be deleted", async () => {
+    const { service, propose, drafts } = removeSetup([notesPhase("a")], () => true);
+    const draft = propose("delete", ["a"]);
+    await expect(service.approve("/work/app", draft.id, "pane-1")).resolves.toMatchObject({
+      status: "delete-refused",
+      phaseId: "a",
+      reason: "active-execution",
+    });
+    expect(drafts.pending("/work/app")).toMatchObject({ id: draft.id, status: "pending" });
+    await expect(service.approve("/work/app", draft.id)).resolves.toMatchObject({
+      status: "delete-refused",
+      reason: "unavailable",
+    });
+  });
+
+  it("stops at the first refusal and reports what was and wasn't deleted", async () => {
+    const { service, propose, drafts } = removeSetup(
+      [notesPhase("a"), notesPhase("b")],
+      (id) => id === "b",
+    );
+    const draft = propose("delete", ["a", "b"]);
+    await expect(service.approve("/work/app", draft.id, "pane-1")).resolves.toEqual({
+      status: "partially-deleted",
+      revision: 4,
+      deletedPhaseIds: ["a"],
+      phaseId: "b",
+      reason: "active-execution",
+      message: "A project session is running.",
+    });
+    // Kept visible as stale so the card can show what was and wasn't deleted.
+    expect(drafts.pending("/work/app")).toMatchObject({ id: draft.id, status: "stale" });
+  });
+
+  it("marks the card stale when a phase changed since the proposal", async () => {
+    const setup = removeSetup([notesPhase("a")]);
+    const draft = setup.propose("delete", ["a"]);
+    // Same proposal, approved against a Roadmap where the phase changed.
+    const service = new AppSidecarRoadmapDraftDecisionService({
+      drafts: setup.drafts,
+      repository: {
+        load: async (cwd: string) => ({
+          status: "ok",
+          recoveredFromBackup: false,
+          snapshot: {
+            projectKey: cwd,
+            revision: 3,
+            document: { phases: [notesPhase("a", { updatedAt: "2026-08-05T13:00:00.000Z" })] },
+          },
+        }),
+      } as never,
+      reconciliations: new AppSidecarRoadmapReconciliationCoordinator(),
+      onCommittedSnapshot: vi.fn(),
+      deletePhase: setup.deletePhase as never,
+    });
+    await expect(service.approve("/work/app", draft.id, "pane-1")).resolves.toEqual({
+      status: "phase-changed",
+      phaseId: "a",
+    });
+    expect(setup.deletePhase).not.toHaveBeenCalled();
+    expect(setup.drafts.pending("/work/app")).toMatchObject({ status: "stale" });
+  });
+});

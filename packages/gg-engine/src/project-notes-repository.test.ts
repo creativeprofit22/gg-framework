@@ -13,6 +13,7 @@ import {
   type RoadmapPhaseEditBatchDraft,
   type RoadmapPhaseEditDraft,
   type RoadmapPhaseMoveBatchDraft,
+  type RoadmapPhaseRemoveDraft,
   type RoadmapPhaseMoveDraft,
   type RoadmapPhasePlacement,
 } from "@kenkaiiii/gg-core/roadmap-workflow";
@@ -5138,6 +5139,80 @@ describe("ProjectNotesRepository approved phase batches", () => {
       status: "phase-changed",
       phaseId: "c",
     });
+    expect(await readNotesFiles(paths)).toEqual(filesBefore);
+  });
+
+  function archiveDraft(cwd: string, document: NotesDocumentV3): RoadmapPhaseRemoveDraft {
+    const byId = new Map(document.phases.map((phase) => [phase.id, phase]));
+    return {
+      kind: "remove",
+      id: "remove-1",
+      projectKey: canonicalProjectKey(cwd),
+      basedOnRevision: 1,
+      createdAt: NOW,
+      createdBySessionId: "session-draft",
+      summary: "Archive finished work",
+      action: "archive",
+      phases: ["a", "c"].map((phaseId) => ({
+        phaseId,
+        phaseTitle: byId.get(phaseId)!.title,
+        basedOnUpdatedAt: byId.get(phaseId)!.updatedAt,
+        status: byId.get(phaseId)!.status,
+      })),
+      status: "pending",
+    };
+  }
+
+  it("archives approved phases in one revision and refuses after a phase changed", async () => {
+    const cwd = "/work/approved-archive";
+    const repository = new ProjectNotesRepository(await tempAgentDir());
+    const initial = roadmapNotes("archive baseline");
+    await repository.migrate(cwd, initial);
+    const draft = archiveDraft(cwd, initial);
+
+    await expect(repository.applyApprovedPhaseArchive(cwd, draft, EDIT_LATER)).resolves.toEqual({
+      status: "archived",
+      revision: 2,
+      phaseIds: ["a", "c"],
+    });
+    const loaded = await repository.load(cwd);
+    if (loaded.status !== "ok") throw new Error("expected Notes to load");
+    const byId = new Map(loaded.snapshot.document.phases.map((phase) => [phase.id, phase]));
+    expect(byId.get("a")).toMatchObject({ archivedAt: EDIT_LATER, updatedAt: EDIT_LATER });
+    expect(byId.get("c")).toMatchObject({ archivedAt: EDIT_LATER, updatedAt: EDIT_LATER });
+    expect(byId.get("b")).toEqual(initial.phases.find((phase) => phase.id === "b"));
+
+    const paths = repository.paths(cwd);
+    const filesBefore = await readNotesFiles(paths);
+    await expect(repository.applyApprovedPhaseArchive(cwd, draft, EDIT_LATER)).resolves.toEqual({
+      status: "phase-not-editable",
+      phaseId: "a",
+      reason: "archived",
+    });
+    expect(await readNotesFiles(paths)).toEqual(filesBefore);
+  });
+
+  it("archives nothing when any phase changed and never deletes", async () => {
+    const cwd = "/work/approved-archive-stale";
+    const repository = new ProjectNotesRepository(await tempAgentDir());
+    const initial = roadmapNotes("archive stale baseline");
+    await repository.migrate(cwd, initial);
+    const draft = archiveDraft(cwd, initial);
+    const changed = structuredClone(initial);
+    const phaseC = changed.phases.find((phase) => phase.id === "c")!;
+    phaseC.goal = "Edited in the app";
+    phaseC.updatedAt = EDIT_LATER;
+    await expect(repository.save(cwd, 1, changed)).resolves.toMatchObject({ status: "ok" });
+    const paths = repository.paths(cwd);
+    const filesBefore = await readNotesFiles(paths);
+
+    await expect(repository.applyApprovedPhaseArchive(cwd, draft, EDIT_LATER)).resolves.toEqual({
+      status: "phase-changed",
+      phaseId: "c",
+    });
+    await expect(
+      repository.applyApprovedPhaseArchive(cwd, { ...draft, action: "delete" }, EDIT_LATER),
+    ).resolves.toMatchObject({ status: "invalid-proposal" });
     expect(await readNotesFiles(paths)).toEqual(filesBefore);
   });
 

@@ -558,6 +558,17 @@ describe("useAgentEvents", () => {
       ),
     );
     expect(deps.onRoadmapPhaseDraftRefresh).toHaveBeenCalledTimes(4);
+    act(() =>
+      hook.result.current.handleEvent(
+        ev("tool_call_start", { toolCallId: "remove", name: "roadmap_phase_remove", args: {} }),
+      ),
+    );
+    act(() =>
+      hook.result.current.handleEvent(
+        ev("tool_call_end", { toolCallId: "remove", result: "drafted" }),
+      ),
+    );
+    expect(deps.onRoadmapPhaseDraftRefresh).toHaveBeenCalledTimes(5);
   });
   it("invalidates opportunities from tool activity without trusting tool output as state", () => {
     const { hook, deps } = setup();

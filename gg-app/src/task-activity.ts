@@ -561,7 +561,12 @@ export function reduceTaskActivity(s: TaskActivity, e: SidecarEvent, now: number
       return s.phase === "working"
         ? {
             ...s,
-            label: d.kind === "verification" ? "Checking the changes…" : "Reviewing the work…",
+            label:
+              d.kind === "verification"
+                ? "Checking the changes…"
+                : d.kind === "edit_gate"
+                  ? "Checking the project's edit gate…"
+                  : "Reviewing the work…",
           }
         : s;
     case "compaction_start":

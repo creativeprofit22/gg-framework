@@ -325,6 +325,39 @@ pub(crate) async fn agent_keep_awake_set(
     sidecar_json(res).await
 }
 
+/// Local Fork: proxy for the daemon-wide "Project edit gates" switch
+/// (`.gg/hooks.json` preEdit). Daemon-level, so no session header.
+#[tauri::command]
+pub(crate) async fn agent_edit_gates_get(
+    webview: WebviewWindow,
+    client: State<'_, reqwest::Client>,
+) -> Result<serde_json::Value, String> {
+    let port = port_for(&webview).ok_or("daemon not ready")?;
+    let res = client
+        .get(format!("{}/edit-gates", sidecar_base(port)))
+        .send()
+        .await
+        .map_err(|e| e.to_string())?;
+    sidecar_json(res).await
+}
+
+/// Local Fork: turn project edit gates on/off; saved and applied live.
+#[tauri::command]
+pub(crate) async fn agent_edit_gates_set(
+    webview: WebviewWindow,
+    client: State<'_, reqwest::Client>,
+    enabled: bool,
+) -> Result<serde_json::Value, String> {
+    let port = port_for(&webview).ok_or("daemon not ready")?;
+    let res = client
+        .post(format!("{}/edit-gates", sidecar_base(port)))
+        .json(&serde_json::json!({ "enabled": enabled }))
+        .send()
+        .await
+        .map_err(|e| e.to_string())?;
+    sidecar_json(res).await
+}
+
 /// Proxy: retitle a listed session (open in a window or not). Daemon-level:
 /// the sidecar checks the path is a session file under `~/.gg`.
 #[tauri::command]

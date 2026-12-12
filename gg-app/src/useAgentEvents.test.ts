@@ -1839,6 +1839,18 @@ describe("useAgentEvents", () => {
     expect(getItems().some((item) => item.kind === "assistant")).toBe(false);
   });
 
+  it("keeps text already said when an edit gate check starts mid-loop", () => {
+    const { hook, getItems } = setup();
+    act(() => {
+      hook.result.current.handleEvent(ev("text_delta", { text: "Editing the config" }));
+      hook.result.current.handleEvent(ev("hook", { kind: "edit_gate" }));
+    });
+    expect(getItems()).toEqual([
+      expect.objectContaining({ kind: "assistant", text: "Editing the config" }),
+      expect.objectContaining({ kind: "hook", hook: "edit_gate" }),
+    ]);
+  });
+
   it("discards a draft the late-arming fallback could not hold back", () => {
     const { hook, getItems } = setup();
 

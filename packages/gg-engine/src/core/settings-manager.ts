@@ -155,6 +155,11 @@ const SettingsSchema = z.object({
   verifyPlanApprovals: z
     .array(z.object({ project: z.string(), descriptorSha256: z.string() }))
     .default([]),
+  /** Approvals to run a project's `.gg/hooks.json` preEdit command, each bound to
+   *  the sha256 of the exact command text, so a changed command needs consent again. */
+  editGateApprovals: z
+    .array(z.object({ project: z.string(), descriptorSha256: z.string() }))
+    .default([]),
   /** Built-in MCP servers (e.g. `drivah`): program path, on/off, removed. */
   builtinMcpServers: z
     .record(
@@ -196,6 +201,8 @@ const SettingsSchema = z.object({
   /** Hold an OS idle-sleep assertion while the desktop app's agent works
    *  (runs, autopilot, Ken, background sub-agents). The display may still sleep. */
   keepAwake: z.boolean().default(true),
+  /** Run a project's `.gg/hooks.json` `preEdit` commands before file writes they cover. */
+  projectEditGates: z.boolean().default(true),
   /** Pre-warm the Anthropic prompt cache (max_tokens: 1, identical prefix) when the
    *  desktop app signals the user is about to type after opening a chat / idling. */
   cachePrewarm: z.boolean().default(true),
@@ -245,10 +252,12 @@ export const DEFAULT_SETTINGS: Settings = {
   trustProjectMcpServers: false,
   trustedProjects: [],
   verifyPlanApprovals: [],
+  editGateApprovals: [],
   builtinMcpServers: {},
   sessionRetentionDays: 30,
   speedProfile: "optimized",
   keepAwake: true,
+  projectEditGates: true,
   cachePrewarm: true,
   codexStrictTools: "auto",
   packageCooldownDays: 2,
@@ -463,6 +472,40 @@ export class SettingsManager {
       );
       this.settings.verifyPlanApprovals = approvals;
     });
+  }
+
+  /** Whether the user approved running this exact edit gate command for `cwd`. */
+  isEditGateApproved(cwd: string, command: string): boolean {
+    return isVerifyPlanApprovedIn(this.settings.editGateApprovals, cwd, command);
+  }
+
+  /** Persist approval of this edit gate command, under the shared lock like
+   *  `approveVerifyPlan`. */
+  async approveEditGate(cwd: string, command: string): Promise<void> {
+    const approval = verifyPlanApproval(cwd, command);
+    await fs.mkdir(path.dirname(this.filePath), { recursive: true });
+    await withFileLock(this.filePath, async () => {
+      const raw = await this.readRawFile();
+      const approvals = mergeVerifyPlanApprovals(
+        parseVerifyPlanApprovals(raw.editGateApprovals),
+        approval,
+      );
+      await atomicWrite(
+        this.filePath,
+        JSON.stringify({ ...raw, editGateApprovals: approvals }, null, 2),
+      );
+      this.settings.editGateApprovals = approvals;
+    });
+  }
+
+  /** Pick up edit gate approvals another session or process saved since load(). */
+  async reloadEditGateApprovals(): Promise<void> {
+    try {
+      const raw = await this.readRawFile();
+      this.settings.editGateApprovals = parseVerifyPlanApprovals(raw.editGateApprovals);
+    } catch {
+      // Keep the in-memory approvals; an unreadable file grants nothing new.
+    }
   }
 
   /** Merge `patch` into one built-in MCP server's saved state under the shared

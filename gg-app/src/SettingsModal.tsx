@@ -7,7 +7,7 @@ import { toast } from "./toast";
 import { formatBuildIdentity } from "./build-info";
 import { AzureConnectionSettings } from "./AzureConnectionSettings";
 import { AppearanceSettings } from "./AppearanceSettings";
-import { EffectsSection, FullDiskAccessRow, PowerSection } from "./GeneralPage";
+import { EditGatesRow, EffectsSection, FullDiskAccessRow, PowerSection } from "./GeneralPage";
 import { useSettingsPageReady } from "./settings-ready";
 import {
   Field,
@@ -202,6 +202,7 @@ export function SettingsModal({ onClose, onSaved }: Props): React.ReactElement {
             </SetActions>
           </>
         )}
+        <EditGatesRow />
       </SetSection>
       <AzureConnectionSettings />
       {buildIdentity && <p className="cs-note">{buildIdentity}</p>}

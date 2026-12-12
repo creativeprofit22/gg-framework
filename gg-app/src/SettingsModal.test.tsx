@@ -18,6 +18,8 @@ vi.mock("./agent", () => ({
   // The Power section's Keep awake switch reads and saves through the sidecar.
   getKeepAwake: vi.fn(async (): Promise<boolean> => true),
   setKeepAwake: vi.fn(async (enabled: boolean): Promise<boolean> => enabled),
+  getEditGates: vi.fn(async (): Promise<boolean> => true),
+  setEditGates: vi.fn(async (enabled: boolean): Promise<boolean> => enabled),
 }));
 vi.mock("@tauri-apps/plugin-dialog", () => ({ open: vi.fn() }));
 vi.mock("./toast", () => ({ toast: mocks.toast }));
@@ -237,6 +239,8 @@ describe("SettingsModal", () => {
     await waitFor(() => expect(awake.hasAttribute("disabled")).toBe(false));
     expect(screen.getByRole("switch", { name: "Sound" })).toBeTruthy();
     expect(screen.getByRole("switch", { name: "Home animation" })).toBeTruthy();
+    const gates = await screen.findByRole("switch", { name: "Project edit gates" });
+    await waitFor(() => expect(gates.hasAttribute("disabled")).toBe(false));
     expect(document.querySelector(".badge")).toBeNull();
   });
 

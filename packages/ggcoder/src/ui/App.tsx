@@ -1038,6 +1038,20 @@ export function App(props: AppProps) {
       provider: currentProvider,
       model: currentModel,
       tools: currentTools,
+      editGate: () => ({
+        // Until settings load, gate (the default) rather than skip.
+        enabled: settingsRef.current?.get("projectEditGates") ?? true,
+        cwd: props.cwd,
+        // No prompt here: only commands already approved (in the desktop app) run.
+        approval: {
+          isApproved: async (command) => {
+            const sm = settingsRef.current;
+            if (!sm) return false;
+            await sm.reloadEditGateApprovals();
+            return sm.isEditGateApproved(props.cwd, command);
+          },
+        },
+      }),
       planModeRef: planModeStateRef,
       webSearch: props.webSearch,
       maxTokens: resolveModelMaxTokens(currentModel, props.maxTokens),

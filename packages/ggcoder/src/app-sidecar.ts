@@ -1,5 +1,8 @@
 import { withoutQwenRuntimeSecret } from "@kenkaiiii/gg-engine/internal/tools/safe-env.js";
-import { assertProviderExecutionAllowed, runUnattended } from "@kenkaiiii/gg-engine/internal/core/provider-execution-policy.js";
+import {
+  assertProviderExecutionAllowed,
+  runUnattended,
+} from "@kenkaiiii/gg-engine/internal/core/provider-execution-policy.js";
 /**
  * gg-app sidecar — bridges the full ggcoder AgentSession to the Tauri webview
  * over plain HTTP + Server-Sent Events (zero browser-side dependencies).
@@ -15,16 +18,28 @@ import { assertProviderExecutionAllowed, runUnattended } from "@kenkaiiii/gg-eng
  */
 import { startThreatFeedSync } from "@kenkaiiii/gg-engine/internal/core/threat-feed.js";
 import http from "node:http";
-import { nativeDevAuthFile, isNativeManagedAuthProvider } from "@kenkaiiii/gg-engine/internal/app-sidecar-native-auth.js";
+import {
+  nativeDevAuthFile,
+  isNativeManagedAuthProvider,
+} from "@kenkaiiii/gg-engine/internal/app-sidecar-native-auth.js";
 import { existsSync } from "node:fs";
 import fs from "node:fs/promises";
 import os from "node:os";
 import path from "node:path";
 import { createHash, randomUUID } from "node:crypto";
 import { spawn, type ChildProcess } from "node:child_process";
-import { GGAIError, environmentSecrets, formatChatError, redactValue, type ToolResultContent } from "@kenkaiiii/gg-ai";
+import {
+  GGAIError,
+  environmentSecrets,
+  formatChatError,
+  redactValue,
+  type ToolResultContent,
+} from "@kenkaiiii/gg-ai";
 import type { AddressInfo } from "node:net";
-import { restoreAppErrorPayload, type AppErrorPayload } from "@kenkaiiii/gg-engine/internal/app-error.js";
+import {
+  restoreAppErrorPayload,
+  type AppErrorPayload,
+} from "@kenkaiiii/gg-engine/internal/app-error.js";
 import { appSettingsFile } from "./app-sidecar-paths.js";
 import {
   createAppSidecarKenLifecycle,
@@ -37,7 +52,10 @@ import { runSubagentWorkerMode } from "./modes/subagent-worker-mode.js";
 import type { MessageProvenance, Provider, ThinkingLevel } from "@kenkaiiii/gg-ai";
 import { isSteerInterrupted, setStreamDiagnostic } from "@kenkaiiii/gg-agent";
 import { streamDiagLevel } from "@kenkaiiii/gg-engine/internal/core/stream-diag-level.js";
-import { AgentSession, type SessionAttachment } from "@kenkaiiii/gg-engine/internal/core/agent-session.js";
+import {
+  AgentSession,
+  type SessionAttachment,
+} from "@kenkaiiii/gg-engine/internal/core/agent-session.js";
 import { prepareLivePreviewPrompt } from "./app-sidecar-live-preview-prompt.js";
 import type {
   DesktopContextSnapshot,
@@ -74,7 +92,10 @@ import {
   IMPLEMENT_PLAN_PROMPT as SHARED_IMPLEMENT_PLAN_PROMPT,
   PLAN_SUBMITTED_FOR_REVIEW,
 } from "@kenkaiiii/gg-engine/internal/core/plan-handoff.js";
-import { discoverSkillsWithBlocked, loadBundledSkill } from "@kenkaiiii/gg-engine/internal/core/skills.js";
+import {
+  discoverSkillsWithBlocked,
+  loadBundledSkill,
+} from "@kenkaiiii/gg-engine/internal/core/skills.js";
 import {
   chatWorkspaceDir,
   createChatAgent,
@@ -85,7 +106,10 @@ import {
 import { createMotionAgentSession } from "./motion-agent/motion-agent.js";
 import { buildJiwaTools, JiwaStore } from "./chat-agents/jiwa.js";
 import { buildMemoryTools, MemoryStore } from "./chat-agents/memory.js";
-import { buildKenSystemPrompt, buildKenAutopilotSystemPrompt } from "@kenkaiiii/gg-engine/internal/core/ken-prompt.js";
+import {
+  buildKenSystemPrompt,
+  buildKenAutopilotSystemPrompt,
+} from "@kenkaiiii/gg-engine/internal/core/ken-prompt.js";
 import {
   buildKenAutopilotAskContext,
   buildKenInteractiveSessionContext,
@@ -93,7 +117,10 @@ import {
   runKenAutopilotSessionReview,
 } from "@kenkaiiii/gg-engine/internal/core/ken-context.js";
 import { createKenAskQueue } from "./app-sidecar-ken-ask.js";
-import { parseAutopilotVerdict, type AutopilotVerdict } from "@kenkaiiii/gg-engine/internal/core/autopilot-verdict.js";
+import {
+  parseAutopilotVerdict,
+  type AutopilotVerdict,
+} from "@kenkaiiii/gg-engine/internal/core/autopilot-verdict.js";
 import {
   isWorkflowCommandText,
   countAssistantMessages,
@@ -102,7 +129,10 @@ import {
   isMechanicalOnlyTurn,
   type WorkflowCommandSpec,
 } from "@kenkaiiii/gg-engine/internal/core/autopilot-gate.js";
-import { driveAutopilotCycle, frameAutopilotInjection } from "@kenkaiiii/gg-engine/internal/core/autopilot-cycle.js";
+import {
+  driveAutopilotCycle,
+  frameAutopilotInjection,
+} from "@kenkaiiii/gg-engine/internal/core/autopilot-cycle.js";
 import {
   createContinuationPromptAdapter,
   createStrandedQueueDrain,
@@ -110,9 +140,20 @@ import {
   type UserTurnDeps,
   type UserTurnOutcome,
 } from "./app-sidecar-user-turn.js";
-import { describeRunVerification, describeTurnVerification } from "@kenkaiiii/gg-engine/internal/core/run-status.js";
-import { validateKenModelPref, effectiveKenModel, type KenModelPref } from "@kenkaiiii/gg-engine/internal/core/ken-model.js";
-import type { KenTurnPayload, AppMarkerPayload, RunOutcome } from "@kenkaiiii/gg-engine/internal/core/session-manager.js";
+import {
+  describeRunVerification,
+  describeTurnVerification,
+} from "@kenkaiiii/gg-engine/internal/core/run-status.js";
+import {
+  validateKenModelPref,
+  effectiveKenModel,
+  type KenModelPref,
+} from "@kenkaiiii/gg-engine/internal/core/ken-model.js";
+import type {
+  KenTurnPayload,
+  AppMarkerPayload,
+  RunOutcome,
+} from "@kenkaiiii/gg-engine/internal/core/session-manager.js";
 import {
   normalizeAutopilotMarkersForHistory,
   normalizeAppMarkersForHistory,
@@ -206,7 +247,10 @@ import {
   runProviderSignIn,
   signInErrorMessage,
 } from "./app-sidecar-auth-actions.js";
-import { readIdleSessionCleanupMinutes, SettingsManager } from "@kenkaiiii/gg-engine/internal/core/settings-manager.js";
+import {
+  readIdleSessionCleanupMinutes,
+  SettingsManager,
+} from "@kenkaiiii/gg-engine/internal/core/settings-manager.js";
 import {
   getModel,
   withoutPaidTier,
@@ -222,14 +266,23 @@ import {
   checkoutRoot,
   countOtherWindowsOnCheckout,
 } from "@kenkaiiii/gg-engine/internal/core/shared-checkout-guard.js";
-import { createCINotStartedNotify, type GitHubCI } from "@kenkaiiii/gg-engine/internal/utils/github-ci.js";
+import {
+  createCINotStartedNotify,
+  type GitHubCI,
+} from "@kenkaiiii/gg-engine/internal/utils/github-ci.js";
 import type { ProjectHealthScan } from "@kenkaiiii/gg-engine/internal/core/project-health-scan.js";
-import { scoreProjectHealth, type ProjectHealth } from "@kenkaiiii/gg-engine/internal/core/project-health-score.js";
+import {
+  scoreProjectHealth,
+  type ProjectHealth,
+} from "@kenkaiiii/gg-engine/internal/core/project-health-score.js";
 import { createRepoPolls, type RepoPolls } from "./app-sidecar/repo-polls.js";
 import { resolveThinkingRequest } from "./app-sidecar/thinking-request.js";
 import { KEN_ALLOWED_MCP_SERVERS, lastAssistantText } from "./app-sidecar/ken-context.js";
 import { prepareAttachments, type AppAttachment } from "./app-sidecar/attachments.js";
-import { getGitHubRepoSlug, type GitHubBranch } from "@kenkaiiii/gg-engine/internal/utils/github.js";
+import {
+  getGitHubRepoSlug,
+  type GitHubBranch,
+} from "@kenkaiiii/gg-engine/internal/utils/github.js";
 import { getGitOverview } from "./utils/git-overview.js";
 import {
   checkGitBranchName,
@@ -254,7 +307,10 @@ let daemonRepoPolls: RepoPolls | undefined;
 function getDaemonRepoPolls(): RepoPolls {
   return (daemonRepoPolls ??= createRepoPolls());
 }
-import { extractPlanSteps, stepsDoneThrough } from "@kenkaiiii/gg-engine/internal/utils/plan-steps.js";
+import {
+  extractPlanSteps,
+  stepsDoneThrough,
+} from "@kenkaiiii/gg-engine/internal/utils/plan-steps.js";
 import { desktopGuidance } from "./app-sidecar/desktop-guidance.js";
 import {
   clampThinkingLevel,
@@ -430,6 +486,11 @@ import { ShellRunner } from "./app-sidecar/shell-runs.js";
 import { removeOrHideServer, syncMcpServerAcross } from "./app-sidecar/mcp-sync.js";
 import type { SessionRouteContext } from "./app-sidecar/route-context.js";
 import { keepAwake } from "./app-sidecar/keep-awake.js";
+import {
+  editGateApprovalRequester,
+  editGates,
+  handleEditGatesRoute,
+} from "./app-sidecar/edit-gates.js";
 import { searchProjectFiles } from "./app-sidecar/file-search.js";
 import { runJsonModeIfRequested } from "./app-sidecar/json-mode.js";
 import { daemonJson, daemonReadBody, json, readBody } from "./app-sidecar/http.js";
@@ -440,7 +501,11 @@ import { handleKieKeyRoute } from "./app-sidecar/kie-key-route.js";
 import { handleCostGuardRoute } from "./app-sidecar/cost-guard-route.js";
 import { type ProgressManager, createProgressManager } from "./app-sidecar/progress-manager.js";
 import { type TrophyManager, createTrophyManager } from "./app-sidecar/trophy-manager.js";
-import { localTrophyDate, mentionedPaths, slashCommandName } from "@kenkaiiii/gg-engine/internal/core/trophies/engine.js";
+import {
+  localTrophyDate,
+  mentionedPaths,
+  slashCommandName,
+} from "@kenkaiiii/gg-engine/internal/core/trophies/engine.js";
 import {
   RADIO_STATIONS,
   getCurrentStation,
@@ -450,12 +515,22 @@ import {
   stopRadio,
 } from "@kenkaiiii/gg-engine/internal/core/radio.js";
 import { enrichProcessPath } from "@kenkaiiii/gg-engine/internal/core/shell-path.js";
-import { downscaleForPreview, IMAGE_MEDIA_TYPES } from "@kenkaiiii/gg-engine/internal/utils/image.js";
+import {
+  downscaleForPreview,
+  IMAGE_MEDIA_TYPES,
+} from "@kenkaiiii/gg-engine/internal/utils/image.js";
 import { readFileBounded } from "@kenkaiiii/gg-engine/internal/tools/operations.js";
 import { startServeMode, type ServeController } from "./modes/serve-mode.js";
 import { installSteroids, probeSteroids } from "@kenkaiiii/gg-engine/internal/core/steroids.js";
-import { passChangedCorpus, startSteroidsRefresh } from "@kenkaiiii/gg-engine/internal/core/steroids-refresh.js";
-import { loadTelegramConfig, saveTelegramConfig, verifyBotToken } from "@kenkaiiii/gg-engine/internal/core/telegram-config.js";
+import {
+  passChangedCorpus,
+  startSteroidsRefresh,
+} from "@kenkaiiii/gg-engine/internal/core/steroids-refresh.js";
+import {
+  loadTelegramConfig,
+  saveTelegramConfig,
+  verifyBotToken,
+} from "@kenkaiiii/gg-engine/internal/core/telegram-config.js";
 import {
   addServer,
   getServer,
@@ -507,7 +582,10 @@ import type {
   AppSidecarReminderCoordinator,
   AppSidecarReminderHandler,
 } from "./app-sidecar-reminders.js";
-import type { ProjectNotesRepository, ProjectNotesSnapshot } from "@kenkaiiii/gg-engine/internal/project-notes-repository.js";
+import type {
+  ProjectNotesRepository,
+  ProjectNotesSnapshot,
+} from "@kenkaiiii/gg-engine/internal/project-notes-repository.js";
 import {
   launchBoundPhase,
   type BoundPhaseCandidate,
@@ -807,7 +885,9 @@ async function main(): Promise<void> {
     applicationIdentity: applicationIdentity ?? "invalid-or-missing",
   });
   // Apply the saved keepAwake setting before any run can acquire the guard.
-  keepAwake.setEnabled((await new SettingsManager(paths.settingsFile).load()).keepAwake);
+  const savedSettings = await new SettingsManager(paths.settingsFile).load();
+  keepAwake.setEnabled(savedSettings.keepAwake);
+  editGates.setEnabled(savedSettings.projectEditGates);
 
   // The desktop sidecar previously omitted the stream diagnostic hook used by
   // the CLI, leaving device-specific provider stalls impossible to distinguish from
@@ -1568,6 +1648,9 @@ async function main(): Promise<void> {
         return;
       }
 
+      // Project edit gates: one daemon-wide switch, read live at each gated call.
+      if (handleEditGatesRoute(req, res, url, method, paths.settingsFile)) return;
+
       // Progress is daemon-level so the Home screen can paint before a project
       // session exists; per-session callers still work through the same endpoint.
       if (method === "GET" && url === "/progress") {
@@ -2188,7 +2271,8 @@ async function createSession(
       autopilotRunActive: autopilotActive,
       taskRunAll,
       scheduledRunActive,
-    }) || (fixAll?.active() ?? false);
+    }) ||
+    (fixAll?.active() ?? false);
   const asks = createAskUserBridge({
     broadcast: (prompt) => {
       broadcast("ask_user", prompt);
@@ -2315,6 +2399,8 @@ async function createSession(
     provider,
     model,
     cwd,
+    editGatesEnabled: () => editGates.isEnabled,
+    requestEditGateApproval: editGateApprovalRequester(withoutDeferral(asks)),
     getCheckoutSharers: checkoutSharers,
     thinkingLevel,
     sessionId: resumeSessionPath,
@@ -2571,7 +2657,8 @@ async function createSession(
         }),
       )
       .then(({ trashed }) => {
-        if (trashed > 0) log("INFO", "storage", "Trashed old uploads", { trashed: String(trashed) });
+        if (trashed > 0)
+          log("INFO", "storage", "Trashed old uploads", { trashed: String(trashed) });
       })
       .catch((error: unknown) => {
         log("WARN", "storage", "Upload cleanup failed", {
@@ -3798,6 +3885,7 @@ async function createSession(
       provider: target.provider,
       model: target.model,
       cwd,
+      editGatesEnabled: () => editGates.isEnabled,
       systemPrompt: await buildKenSystemPrompt(cwd),
       allowedTools: [...APP_SIDECAR_KEN_ALLOWED_TOOL_NAMES],
       additionalTools: [],
@@ -3859,6 +3947,7 @@ async function createSession(
       provider: target.provider,
       model: target.model,
       cwd,
+      editGatesEnabled: () => editGates.isEnabled,
       systemPrompt: await buildKenAutopilotSystemPrompt(cwd),
       allowedTools: [...APP_SIDECAR_KEN_ALLOWED_TOOL_NAMES],
       additionalTools: [],
@@ -5176,8 +5265,7 @@ async function createSession(
   let oauthInFlight = false;
   let pendingCode: ((code: string) => void) | null = null;
   /** This window's sign-in in progress: aborting it ends the wait for the browser. */
-  let oauthAttempt: { readonly abort: AbortController; readonly done: Promise<void> } | null =
-    null;
+  let oauthAttempt: { readonly abort: AbortController; readonly done: Promise<void> } | null = null;
 
   function authCallbacks(): OAuthLoginCallbacks {
     return {
@@ -5778,7 +5866,9 @@ async function createSession(
     markActivity();
     if (handleGoalRoutes(goalRouteCtx, req, res, url, method)) return;
     if (roadmapSessionRoutes.handleNotesRoutes(req, res, url, method)) return;
-    if (handleKieBalanceRoute({ kieBalance: deps.kieBalance, broadcastError }, req, res, url, method))
+    if (
+      handleKieBalanceRoute({ kieBalance: deps.kieBalance, broadcastError }, req, res, url, method)
+    )
       return;
     const kieKeyDeps = { auth, kieBalance: deps.kieBalance, broadcastAll, broadcastError };
     if (handleKieKeyRoute(kieKeyDeps, req, res, url, method)) return;
@@ -6700,7 +6790,12 @@ async function createSession(
           // while every transcript shows only the typed words (core/live-preview.ts).
           const typed = text;
           const prAnswer = parsePrAnswer(rawPrAnswer);
-          const livePreviewPrompt = prepareLivePreviewPrompt(typed, rawLivePreview, cwd, attachments);
+          const livePreviewPrompt = prepareLivePreviewPrompt(
+            typed,
+            rawLivePreview,
+            cwd,
+            attachments,
+          );
           text = livePreviewPrompt.text;
           const announceLivePreview = (queued: boolean): void => {
             const announcement = livePreviewPrompt.announcement(queued);

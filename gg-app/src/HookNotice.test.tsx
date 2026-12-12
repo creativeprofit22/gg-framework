@@ -33,6 +33,7 @@ describe("describeHook", () => {
     ["verification", "check_review", HOOK_LINES.check_review],
     ["loop_break", undefined, HOOK_LINES.loop_break],
     ["regrounding", undefined, HOOK_LINES.regrounding],
+    ["edit_gate", undefined, HOOK_LINES.edit_gate],
   ] as const)("%s (%s) uses its own lines", (hook, reason, lines) => {
     expect(lines).toContain(describeHook(hook, "hook-4", reason));
   });

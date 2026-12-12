@@ -3,7 +3,13 @@ import { CritterLine } from "./CritterLine";
 import { hashKey, pickCritter } from "./critter-sprites";
 
 /** Hook kinds the sidecar announces; mirrors the TUI's app-items.ts. */
-export const HOOK_KINDS = ["ideal", "verification", "loop_break", "regrounding"] as const;
+export const HOOK_KINDS = [
+  "ideal",
+  "verification",
+  "loop_break",
+  "regrounding",
+  "edit_gate",
+] as const;
 export type HookKind = (typeof HOOK_KINDS)[number];
 
 export function isHookKind(value: string): value is HookKind {
@@ -66,6 +72,14 @@ export const HOOK_LINES = {
     "A critter is checking the plan after compaction…",
     "A critter is retracing the original request…",
     "A critter is finding its place again after compaction…",
+  ],
+  /** A project's own `.gg/hooks.json` check before a protected file is written. */
+  edit_gate: [
+    "A critter is checking the project's edit gate…",
+    "A critter is asking the project if this file may change…",
+    "A critter is running the project's check before the edit…",
+    "A critter is waiting for the project's go-ahead on this file…",
+    "A critter is checking the file is allowed to change…",
   ],
 } as const satisfies Record<HookKind | VerificationReason, readonly string[]>;
 

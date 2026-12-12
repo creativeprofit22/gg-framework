@@ -10,6 +10,7 @@ import {
 import { setColorSchemePref, useColorSchemePref, type ColorSchemePref } from "./color-scheme";
 import { setHomeBackgroundEnabled, useHomeBackgroundEnabled } from "./home-background";
 import { useKeepAwake } from "./KeepAwakeButton";
+import { useEditGates } from "./useEditGates";
 import { isNotificationsEnabled, setNotificationsEnabled } from "./notifications";
 import { isSoundEnabled, playSound, setSoundEnabled } from "./sounds";
 import { useSettingsPageReady } from "./settings-ready";
@@ -104,6 +105,23 @@ export function PowerSection(): React.ReactElement {
         />
       </SetRow>
     </SetSection>
+  );
+}
+
+export function EditGatesRow(): React.ReactElement {
+  const gates = useEditGates();
+  return (
+    <SetRow
+      name="Project edit gates"
+      desc="Run a project's own checks before the agent edits files it protects"
+    >
+      <Switch
+        label="Project edit gates"
+        checked={gates.on ?? true}
+        disabled={gates.on === null || gates.busy}
+        onChange={() => void gates.toggle()}
+      />
+    </SetRow>
   );
 }
 
@@ -229,6 +247,7 @@ export function GeneralPage({
             }}
           />
         </SetWide>
+        <EditGatesRow />
         {permissions?.applicable && <FullDiskAccessRow granted={permissions.granted} />}
       </SetSection>
     </>

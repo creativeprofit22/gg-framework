@@ -1,7 +1,14 @@
 // @vitest-environment jsdom
 import { afterEach, describe, expect, it, vi } from "vitest";
 import { cleanup, fireEvent, render, screen, waitFor } from "@testing-library/react";
-import { getKeepAwake, getSettings, saveSettings, setKeepAwake } from "./agent";
+import {
+  getEditGates,
+  getKeepAwake,
+  getSettings,
+  saveSettings,
+  setEditGates,
+  setKeepAwake,
+} from "./agent";
 import { GeneralPage } from "./GeneralPage";
 
 vi.mock("./agent", () => ({
@@ -11,6 +18,8 @@ vi.mock("./agent", () => ({
   openPermissionsSettings: vi.fn(),
   getKeepAwake: vi.fn(() => Promise.resolve(true)),
   setKeepAwake: vi.fn((on: boolean) => Promise.resolve(on)),
+  getEditGates: vi.fn(() => Promise.resolve(true)),
+  setEditGates: vi.fn((on: boolean) => Promise.resolve(on)),
 }));
 vi.mock("@tauri-apps/plugin-dialog", () => ({ open: vi.fn() }));
 
@@ -52,6 +61,17 @@ describe("GeneralPage", () => {
     expect(screen.getByRole("switch", { name: "Sound" })).toBeTruthy();
     expect(screen.getByRole("switch", { name: "Home animation" })).toBeTruthy();
     expect(document.querySelector(".badge")).toBeNull();
+  });
+
+  it("switches project edit gates off through the sidecar", async () => {
+    await renderPage();
+    const gates = await screen.findByRole("switch", { name: "Project edit gates" });
+    await waitFor(() => expect(gates.hasAttribute("disabled")).toBe(false));
+    expect(getEditGates).toHaveBeenCalled();
+    expect(gates.getAttribute("aria-checked")).toBe("true");
+    fireEvent.click(gates);
+    await waitFor(() => expect(setEditGates).toHaveBeenCalledWith(false));
+    await waitFor(() => expect(gates.getAttribute("aria-checked")).toBe("false"));
   });
 
   it("asks for Full Disk Access with a button while it isn't granted", async () => {

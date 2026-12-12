@@ -84,7 +84,7 @@ export interface BusEventMap {
   // re-grounding). Carries only the semantic kind; the presentation layer owns
   // text + color.
   hook: {
-    kind: "ideal" | "verification" | "loop_break" | "regrounding";
+    kind: "ideal" | "verification" | "loop_break" | "regrounding" | "edit_gate";
     coverageExpected?: string[];
     coverageMissing?: string[];
     verificationReason?: "recheck" | "check_review";

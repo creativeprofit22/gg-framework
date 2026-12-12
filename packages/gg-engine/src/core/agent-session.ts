@@ -746,6 +746,13 @@ export interface AgentSessionOptions {
   additionalTools?: AgentTool[];
   /** Host approval gate, applied to every registered tool including stale references. */
   approveToolExecution?: (name: string, args: unknown, signal?: AbortSignal) => Promise<boolean>;
+  /** Live switch for project edit gates; defaults to the `projectEditGates` setting. */
+  editGatesEnabled?: () => boolean;
+  /** Ask the user to approve an unapproved edit gate command; absent means refuse it. */
+  requestEditGateApproval?: (
+    request: { command: string; path: string; cwd: string },
+    signal?: AbortSignal,
+  ) => Promise<boolean>;
   /** Host freshness check after approval/receipt waits, immediately before guarded dispatch. */
   validateToolExecution?: () => Promise<void>;
   /** The app shows full advice in Opportunities, so the chat summary points there. */
@@ -6718,6 +6725,28 @@ export class AgentSession {
       advisoryTurn: () => this.advisoryTurn,
       commandCreation: () => this.commandCreation,
       cwd: () => this.cwd,
+      editGate: () => ({
+        enabled: this.opts.editGatesEnabled?.() ?? this.settingsManager.get("projectEditGates"),
+        cwd: this.cwd,
+        approval: {
+          isApproved: async (command) => {
+            await this.settingsManager.reloadEditGateApprovals();
+            return this.settingsManager.isEditGateApproved(this.cwd, command);
+          },
+          request: this.opts.requestEditGateApproval
+            ? async (command, relPath, signal) => {
+                const ok = await this.opts.requestEditGateApproval!(
+                  { command, path: relPath, cwd: this.cwd },
+                  signal,
+                );
+                if (ok) await this.settingsManager.approveEditGate(this.cwd, command);
+                return ok;
+              }
+            : undefined,
+        },
+        onCheck: () => this.eventBus.emit("hook", { kind: "edit_gate" }),
+        onRefuse: (details) => log("WARN", "edit-gate", "refused", details),
+      }),
       options: () => this.opts,
       setPendingAdvisoryPresentation: (presentation) => {
         this.pendingAdvisoryPresentation = presentation;

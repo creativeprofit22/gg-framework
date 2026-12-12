@@ -243,6 +243,8 @@ pub fn run() {
             commands::agent::agent_pr_status,
             commands::agent::agent_keep_awake_get,
             commands::agent::agent_keep_awake_set,
+            commands::agent::agent_edit_gates_get,
+            commands::agent::agent_edit_gates_set,
             commands::agent::agent_session_rename,
             commands::agent::agent_session_trash,
             commands::agent::agent_usage,

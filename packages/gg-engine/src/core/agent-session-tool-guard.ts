@@ -3,6 +3,7 @@
 import type { AgentTool } from "@kenkaiiii/gg-agent";
 import type { CreateToolsResult } from "../tools/index.js";
 import type { AgentSessionOptions } from "./agent-session.js";
+import { enforceEditGate, type EditGateHooks } from "./edit-gate.js";
 import {
   getMcpToolIdentity,
   sameMcpToolIdentity,
@@ -24,6 +25,8 @@ export interface SessionToolGuardHost {
   advisoryTurn(): ProgrammaticAdvisoryTurn | undefined;
   commandCreation(): CreateToolsResult["commandCreation"] | undefined;
   cwd(): string;
+  /** Project `.gg/hooks.json` preEdit gate; absent means no gate. */
+  editGate?(): EditGateHooks;
   options(): Pick<
     AgentSessionOptions,
     "approveToolExecution" | "validateToolExecution" | "advisoryDetailsInOpportunities"
@@ -126,6 +129,11 @@ export function guardSessionTool(tool: AgentTool, host: SessionToolGuardHost): A
                 host.isUnavailable(tool.name)
               )
                 throw new Error("Tool permissions changed while observing verification inputs.");
+              const gate = host.editGate?.();
+              if (gate) {
+                await enforceEditGate(gate, tool.name, args, executionTarget, context.signal);
+                context.signal.throwIfAborted();
+              }
             } catch (error) {
               if (advisory && tool.name === "programmatic_scan")
                 advisory.settleScan(context.signal.aborted ? "cancelled" : "denied");

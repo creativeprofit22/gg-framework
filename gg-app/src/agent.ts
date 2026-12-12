@@ -933,6 +933,23 @@ export async function setKeepAwake(enabled: boolean): Promise<boolean> {
   return keepAwakeEnabled(await invoke<{ enabled?: unknown }>("agent_keep_awake_set", { enabled }));
 }
 
+function editGatesEnabled(result: { enabled?: unknown; error?: unknown }): boolean {
+  if (typeof result.enabled === "boolean") return result.enabled;
+  throw new Error(typeof result.error === "string" ? result.error : "edit-gates request failed");
+}
+
+/** Whether projects' own `.gg/hooks.json` edit gates run before agent file writes. */
+export async function getEditGates(): Promise<boolean> {
+  await waitForReady();
+  return editGatesEnabled(await invoke<{ enabled?: unknown }>("agent_edit_gates_get"));
+}
+
+/** Turn project edit gates on/off. Saved to ~/.gg/settings.json and applied live. */
+export async function setEditGates(enabled: boolean): Promise<boolean> {
+  await waitForReady();
+  return editGatesEnabled(await invoke<{ enabled?: unknown }>("agent_edit_gates_set", { enabled }));
+}
+
 /** Retitle a listed session, open in a window or not. Resolves to the saved title. */
 export async function renameListedSession(path: string, title: string): Promise<string> {
   await waitForReady();

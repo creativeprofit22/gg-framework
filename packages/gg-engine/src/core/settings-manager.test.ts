@@ -356,3 +356,21 @@ describe("SettingsManager mediaCostGuard", () => {
     expect(saved.mediaCostGuard).toEqual(guard);
   });
 });
+
+describe("SettingsManager edit gate approvals", () => {
+  it("approves only the exact command for that project, and another process sees it", async () => {
+    const project = path.join(dir, "project");
+    const settings = new SettingsManager(file);
+    await settings.load();
+    expect(settings.isEditGateApproved(project, "pnpm check")).toBe(false);
+    await settings.approveEditGate(project, "pnpm check");
+    expect(settings.isEditGateApproved(project, "pnpm check")).toBe(true);
+    expect(settings.isEditGateApproved(project, "pnpm check && rm -rf .")).toBe(false);
+    expect(settings.isEditGateApproved(path.join(dir, "other"), "pnpm check")).toBe(false);
+    expect(settings.isVerifyPlanApproved(project, "pnpm check")).toBe(false);
+
+    const sibling = new SettingsManager(file);
+    await sibling.load();
+    expect(sibling.isEditGateApproved(project, "pnpm check")).toBe(true);
+  });
+});

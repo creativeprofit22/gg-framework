@@ -1,13 +1,23 @@
 import { useState, useRef, useCallback, useEffect } from "react";
-import { assertProviderExecutionAllowed, runUnattended } from "@kenkaiiii/gg-engine/internal/core/provider-execution-policy.js";
-import { prepareTerminalProgrammaticAssessment, type TerminalProgrammaticAssessment } from "./terminal-programmatic-assessment.js";
+import {
+  assertProviderExecutionAllowed,
+  runUnattended,
+} from "@kenkaiiii/gg-engine/internal/core/provider-execution-policy.js";
+import {
+  prepareTerminalProgrammaticAssessment,
+  type TerminalProgrammaticAssessment,
+} from "./terminal-programmatic-assessment.js";
 import { renderTerminalProgrammaticAssessment } from "./terminal-programmatic-presentation.js";
 import { NotLoggedInError } from "@kenkaiiii/gg-engine/internal/core/auth-storage.js";
 import type { ProgrammaticAssessment } from "@kenkaiiii/gg-core/programmatic-assessment-contract";
 import { randomUUID } from "node:crypto";
 import type { ProgrammaticAssessmentOutcome } from "@kenkaiiii/gg-engine/internal/core/programmatic/assessment.js";
-import { captureAssessmentHistoryPolicy, saveAssessmentHistory } from "@kenkaiiii/gg-engine/internal/core/programmatic/assessment-history.js";
+import {
+  captureAssessmentHistoryPolicy,
+  saveAssessmentHistory,
+} from "@kenkaiiii/gg-engine/internal/core/programmatic/assessment-history.js";
 import { isPlanModeActive } from "@kenkaiiii/gg-engine/internal/core/runtime-mode.js";
+import { withEditGate, type EditGateHooks } from "@kenkaiiii/gg-engine/internal/core/edit-gate.js";
 import {
   guardTerminalTools,
   type ProgrammaticAdvisoryTools,
@@ -21,7 +31,10 @@ import {
   type TransformContextOptions,
 } from "@kenkaiiii/gg-agent";
 import { ProviderError } from "@kenkaiiii/gg-ai";
-import { WORKFLOW_BUSY_MESSAGE, workflowQueuePolicyError } from "@kenkaiiii/gg-engine/internal/core/workflow-busy-policy.js";
+import {
+  WORKFLOW_BUSY_MESSAGE,
+  workflowQueuePolicyError,
+} from "@kenkaiiii/gg-engine/internal/core/workflow-busy-policy.js";
 import type {
   Message,
   Provider,
@@ -106,6 +119,8 @@ export interface AgentLoopOptions {
   provider: Provider;
   model: string;
   tools: AgentTool[];
+  /** Project `.gg/hooks.json` edit gate applied to every tool call. */
+  editGate?: () => EditGateHooks | undefined;
   /** Live host mode, including transitions while completion is saving history. */
   planModeRef?: { current: boolean };
   webSearch?: boolean;
@@ -431,7 +446,8 @@ export function useAgentLoop(
   }, []);
 
   const queueMessage = useCallback((content: UserContent, text?: string) => {
-    const error = workflowQueuePolicyError(text ?? textFromUserContent(content)) ??
+    const error =
+      workflowQueuePolicyError(text ?? textFromUserContent(content)) ??
       workflowQueuePolicyError(textFromUserContent(content));
     if (error) throw new Error(error);
     queueRef.current.push({ content, text: text ?? textFromUserContent(content) });
@@ -678,11 +694,17 @@ export function useAgentLoop(
           const agentOptions: AgentOptions = {
             provider: options.provider,
             model: options.model,
-            tools: advisory?.tools ?? guardTerminalTools(
+            tools: (
+              advisory?.tools ??
+              guardTerminalTools(
                 () => liveToolsRef.current,
                 () => advisoryRef.current,
                 () => assessmentActiveRef.current,
-              ),
+              )
+            ).map((tool) => {
+              const editGate = options.editGate;
+              return editGate ? withEditGate(tool, editGate) : tool;
+            }),
             webSearch: options.webSearch,
             maxTokens: options.maxTokens,
             maxTurns: options.maxTurns,
@@ -1220,50 +1242,80 @@ export function useAgentLoop(
           const historyPolicy = await captureAssessmentHistoryPolicy(cwd, mode);
           let assessment: ProgrammaticAssessment;
           let outcome: ProgrammaticAssessmentOutcome | undefined;
-          let prepared: Awaited<ReturnType<typeof prepareTerminalProgrammaticAssessment>> | undefined;
+          let prepared:
+            Awaited<ReturnType<typeof prepareTerminalProgrammaticAssessment>> | undefined;
           try {
             prepared = await prepareTerminalProgrammaticAssessment(
-              invocation.programmaticAssessment, () => liveToolsRef.current, assessmentController.signal,
+              invocation.programmaticAssessment,
+              () => liveToolsRef.current,
+              assessmentController.signal,
             );
             advisory = prepared.coordinator.scope;
             advisoryRef.current = advisory;
             const active = prepared;
-            outcome = await active.coordinator.run(assessmentController.signal, async () => {
-              const prompt = await active.hostPrompt(textFromUserContent(userContent));
-              refreshAssessmentPrompt = active.refreshPrompt;
-              try {
-                providerStarted = true;
-                await runSingle(prompt);
-              } catch (error) {
-                const unavailable = (error instanceof ProviderError || error instanceof NotLoggedInError)
-                  && !textVisibleRef.current && toolsUsedRef.current.size === 0;
-                return { status: unavailable ? "unavailable" : "incomplete" };
-              }
-            }, host);
+            outcome = await active.coordinator.run(
+              assessmentController.signal,
+              async () => {
+                const prompt = await active.hostPrompt(textFromUserContent(userContent));
+                refreshAssessmentPrompt = active.refreshPrompt;
+                try {
+                  providerStarted = true;
+                  await runSingle(prompt);
+                } catch (error) {
+                  const unavailable =
+                    (error instanceof ProviderError || error instanceof NotLoggedInError) &&
+                    !textVisibleRef.current &&
+                    toolsUsedRef.current.size === 0;
+                  return { status: unavailable ? "unavailable" : "incomplete" };
+                }
+              },
+              host,
+            );
             assessment = outcome.assessment;
           } catch {
             const { mode } = invocation.programmaticAssessment;
             const cancelled = assessmentController.signal.aborted;
             assessment = {
-              version: 1, mode, status: cancelled ? "cancelled" : "incomplete",
+              version: 1,
+              mode,
+              status: cancelled ? "cancelled" : "incomplete",
               summary: "Assessment preparation did not complete; no provider run started.",
-              deterministic: mode === "setup" ? { status: "not-run", reason: "setup" }
-                : { status: cancelled ? "cancelled" : "unavailable", reason: "Preparation did not complete; no scan started." },
-              coverage: [], observations: [],
+              deterministic:
+                mode === "setup"
+                  ? { status: "not-run", reason: "setup" }
+                  : {
+                      status: cancelled ? "cancelled" : "unavailable",
+                      reason: "Preparation did not complete; no scan started.",
+                    },
+              coverage: [],
+              observations: [],
               limitations: ["Assessment preparation did not complete; no provider run started."],
             };
           }
-          assessment.history = await saveAssessmentHistory(cwd, outcome ?? { assessment }, host, historyPolicy, {
-            signal: controller.signal,
-            assertCurrent: () => {
-              if (disposedRef.current || !runOwnedRef.current || !assessmentActiveRef.current ||
-                abortRef.current !== controller || isPlanModeActive(livePlanModeRef.current) || !prepared)
-                throw new Error("Terminal assessment owner or mode changed before history save.");
-              prepared.assertHistoryToolCurrent();
+          assessment.history = await saveAssessmentHistory(
+            cwd,
+            outcome ?? { assessment },
+            host,
+            historyPolicy,
+            {
+              signal: controller.signal,
+              assertCurrent: () => {
+                if (
+                  disposedRef.current ||
+                  !runOwnedRef.current ||
+                  !assessmentActiveRef.current ||
+                  abortRef.current !== controller ||
+                  isPlanModeActive(livePlanModeRef.current) ||
+                  !prepared
+                )
+                  throw new Error("Terminal assessment owner or mode changed before history save.");
+                prepared.assertHistoryToolCurrent();
+              },
             },
-          });
+          );
           const text = renderTerminalProgrammaticAssessment(
-            outcome ?? { assessment }, messages.current.slice(assessmentMessageStart),
+            outcome ?? { assessment },
+            messages.current.slice(assessmentMessageStart),
           );
           const notice: Message = { role: "assistant", content: text };
           messages.current.push(notice);
@@ -1280,7 +1332,11 @@ export function useAgentLoop(
         try {
           if (!invocation?.programmaticAssessment) await runSingle(userContent);
         } catch (err) {
-          if (err instanceof ProviderError && err.statusCode === 401 && options.resolveCredentials) {
+          if (
+            err instanceof ProviderError &&
+            err.statusCode === 401 &&
+            options.resolveCredentials
+          ) {
             // Pop the user message we pushed — runSingle will re-push it
             messages.current.pop();
             await runSingle(userContent, {

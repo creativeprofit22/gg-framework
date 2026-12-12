@@ -15,7 +15,7 @@ export interface UserPhaseStatusOverrideRequest {
 }
 
 export type UserPhaseStatusOverrideRefusal =
-  "active-execution" | "protected-advancement" | "terminal-status" | "not-manually-done";
+  "active-execution" | "terminal-status" | "not-manually-done";
 
 export type UserPhaseStatusOverrideOutcome =
   | {
@@ -34,7 +34,6 @@ export type UserPhaseStatusOverrideOutcome =
 
 const REFUSAL_REASONS: readonly UserPhaseStatusOverrideRefusal[] = [
   "active-execution",
-  "protected-advancement",
   "terminal-status",
   "not-manually-done",
 ];

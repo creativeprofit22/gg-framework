@@ -3872,15 +3872,15 @@ describe("ProjectNotes", () => {
     selectPhaseView("More");
     client.phaseStatusOutcome = {
       status: "refused",
-      reason: "protected-advancement",
-      message: "A pending phase advancement depends on this phase. Finish or resolve it first.",
+      reason: "active-execution",
+      message: "This phase has a live run. Stop it before marking it Done.",
     };
     fireEvent.click(screen.getByRole("button", { name: "Mark done" }));
 
     const detail = phaseDetail("Alpha");
     await waitFor(() =>
       expect(detail?.querySelector('[role="alert"]')?.textContent).toContain(
-        "A pending phase advancement depends on this phase.",
+        "This phase has a live run.",
       ),
     );
     expect(client.phaseStatusCalls).toHaveLength(1);

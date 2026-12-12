@@ -42,8 +42,8 @@
       "recorded": "2026-12-06"
     },
     ".gg/references/world/clockwork/manual-parts.regions.json": {
-      "sha256": "9965a2cb1568cd299989fddaaef7f5dcdb9b5c4eacaa59e0b706da8c8bf9ad3f",
-      "bytes": 6795,
+      "sha256": "f8b75fb03eccc6ab2407de2e0b0a872cd1509313a79b04b21b89ca8d08484e39",
+      "bytes": 6825,
       "recorded": "2026-12-12"
     },
     ".gg/references/world/clockwork/manual-tiles.regions.json": {

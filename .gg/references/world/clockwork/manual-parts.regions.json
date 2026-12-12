@@ -36,14 +36,14 @@
         "selector": ".manual-parts .clk-regulator"
       },
       "source": "regulator",
-      "diverge": "Owner exception 2026-12-03 (CLOCKBAKE-6, style-pack rule exceptions): part sheet 10 bakes the regulator knob alone, so the target is its own knurled brass; sheet 07's region is the plate beside the knob. Scored, not judged."
+      "diverge": "Owner exception 2026-12-03 (CLOCKBAKE-6), confirmed 2026-12-12: \"Keep sheet 10's regulator as baked\". part sheet 10 bakes the regulator knob alone, so the target is its own knurled brass; sheet 07's region is the plate beside the knob. Scored, not judged."
     }
   ],
   "parts": [
     {
       "id": "switch-on",
       "region": "switch",
-      "diverge": "Owner exception 2026-12-12 (switch shape check, after the slider re-cut sweep topped out at 0.575 against the 0.6 floor): \"Accept sheet 19's switch for the shape check\". Part sheet 19's layered switch (slot, slider) is a deliberate departure from sheet 07's drawing. Scored, not judged.",
+      "diverge": "Owner exception 2026-12-12 (switch shape check; best slider re-cut 0.575 vs the 0.6 floor): \"Accept sheet 19's switch for the shape check\". Part sheet 19's layered switch (slot, slider) is a deliberate departure from sheet 07's drawing. Scored, not judged.",
       "kind": "emblem",
       "reference": {
         "x": 90,
@@ -62,7 +62,7 @@
     {
       "id": "switch-off",
       "region": "switch",
-      "diverge": "Owner exception 2026-12-12 (switch shape check; sheet 07 cell 01 draws the off window dark, sheet 19 red): \"Accept sheet 19's switch for the shape check\". Part sheet 19's layered switch (red slot, slider at the left) is a deliberate departure from sheet 07's drawing. Scored, not judged.",
+      "diverge": "Owner exception 2026-12-12 (switch shape check; sheet 07 draws the off window dark, sheet 19 red): \"Accept sheet 19's switch for the shape check\". Part sheet 19's layered switch (red slot, slider at the left) is a deliberate departure from sheet 07's drawing. Scored, not judged.",
       "kind": "emblem",
       "reference": {
         "x": 820,
@@ -95,7 +95,7 @@
         "#c9953f"
       ],
       "note": "Sheet 07 regulator knob and its blued pointer (brief: sheet 07 cell 02 knob 1233,375,70,105), without the plate, scale and lamp. Accent is the locked palette brass.",
-      "diverge": "Owner exception 2026-12-03 (CLOCKBAKE-6, style-pack rule exceptions): part sheet 10 draws a knurled brass knob with a pointer standing above it; sheet 07 draws a plain turned knob with a raised collar on a plate. Scored, not judged."
+      "diverge": "Owner exception 2026-12-03 (CLOCKBAKE-6), confirmed 2026-12-12: \"Keep sheet 10's regulator as baked\". part sheet 10 draws a knurled brass knob with a pointer standing above it; sheet 07 draws a plain turned knob with a raised collar on a plate. Scored, not judged."
     }
   ]
 }

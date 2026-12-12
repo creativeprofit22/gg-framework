@@ -519,7 +519,7 @@
     },
     {
       "id": "gauge",
-      "note": "Sheet 08: cream enamel of the gauge dial below its hub. Planned: the clk-gauge pack face is not used in gg-app yet (today .ctx-key). Small region: read its change as a direction. WORLDGATE-4 (2026-12-04): reference widened to the whole component (was 1578,1045,34,16).",
+      "note": "Sheet 08: cream enamel of the gauge dial below its hub. Small region: read its change as a direction. WORLDGATE-4 (2026-12-04): reference widened to the whole component (was 1578,1045,34,16). CLOCK-15 (2026-12-11): the context gauge in gg-app is the needle-free face (clk-gauge-face, gauge-face, pack 0.25.0) with its baked needle turned by rotate, so the region judges that face; reference box unchanged. Owner decision 2026-12-11: \"Allow it inside CLOCK-15\".",
       "reference": {
         "x": 1528,
         "y": 964,
@@ -527,9 +527,9 @@
         "height": 128
       },
       "target": {
-        "selector": ".clk-gauge"
+        "selector": ".clk-gauge-face"
       },
-      "source": "context-gauge"
+      "source": "gauge-face"
     },
     {
       "id": "lever-key",

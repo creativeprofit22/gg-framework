@@ -2261,7 +2261,8 @@ button.ilink {
 .toggle:not(.clk-switch) {
   background: var(--wash-strong);
 }
-.toggle::after {
+/* Local Fork: the baked switch's ::after is the pack's slider, so Studio's dot skips it. */
+.toggle:not(.clk-switch)::after {
   content: "";
   position: absolute;
   top: 3px;
@@ -2277,7 +2278,7 @@ button.ilink {
 .toggle[aria-checked="true"]:not(.clk-switch) {
   background: rgb(var(--ink-rgb) / 0.32);
 }
-.toggle[aria-checked="true"]::after {
+.toggle[aria-checked="true"]:not(.clk-switch)::after {
   transform: translateX(14px);
   background: var(--bright);
 }

@@ -508,30 +508,63 @@
   outline-offset: 2px;
 }
 
-/* Slide switch (0.8.0; face re-cut from part sheet 18 in 0.26.0), a
-   62 x 20 control with its 62 x 19 face centred: a gunmetal slot with a
-   knurled brass slider. Off, the slider sits left
-   and the window is dark; aria-checked="true" or clk-switch-on slides it
-   right and lights the green window. The fallback is the slot, the slider
-   in its place and, when on, the window, inside the silhouette. */
+/* Slide switch (0.8.0; face re-cut from part sheet 18 in 0.26.0, split into
+   layers from part sheet 19 in 0.27.0), a 62 x 20 control with its 62 x 19
+   face centred: a gunmetal slot with a knurled brass slider. Off, the
+   slider sits left and the window is red; aria-checked="true" or
+   clk-switch-on slides it right (150ms, eased stop) while the green slot
+   fades in over the red one. The host paints the red slot, ::before the
+   green slot and ::after the slider, so the host must not use ::before or
+   ::after. The fallback is the slot, the red window and, on ::before and
+   ::after, the green window and the slider body, inside the silhouette. */
 .world-clockwork .clk-switch {
   --clk-switch-slot:
     linear-gradient(#402c20, #402c20) 50% 50% / 68.8% 95.5% no-repeat,
     radial-gradient(closest-side, #402c20 98%, transparent 100%) 0.3% 50% / 30.8% 95.5% no-repeat,
     radial-gradient(closest-side, #402c20 98%, transparent 100%) 99.7% 50% / 30.8% 95.5% no-repeat;
+  --clk-switch-window: 54.5% 51.5% / 10.4% 27.1% no-repeat;
+  position: relative;
   aspect-ratio: 62 / 20;
   background:
-    url('switch-off.webp') center / 100% auto no-repeat,
-    linear-gradient(#5c3a1e, #5c3a1e) 8.8% 50.9% / 28.1% 66.7% no-repeat,
+    url('switch-slot-red.webp') center / 100% auto no-repeat,
+    linear-gradient(#d54827, #d54827) var(--clk-switch-window),
     var(--clk-switch-slot);
 }
 
-.world-clockwork .clk-switch:is([aria-checked='true'], .clk-switch-on) {
+.world-clockwork .clk-switch::before {
+  content: '';
+  position: absolute;
+  inset: 0;
+  pointer-events: none;
   background:
-    url('switch-on.webp') center / 100% auto no-repeat,
-    linear-gradient(#835125, #835125) 91.4% 50.9% / 28.7% 66.9% no-repeat,
-    linear-gradient(#a0ac45, #a0ac45) 54.4% 51.9% / 11.6% 28% no-repeat,
-    var(--clk-switch-slot);
+    url('switch-slot-green.webp') center / 100% auto no-repeat,
+    linear-gradient(#aabb4a, #aabb4a) var(--clk-switch-window);
+  opacity: 0;
+  transition: opacity 150ms ease-out;
+}
+
+/* The slider, 18 x 13, left at 8.8% / 50.9% of the free run as sheet 18
+   draws it off, and 201.9% of its own width further right (91.4%) on. */
+.world-clockwork .clk-switch::after {
+  content: '';
+  position: absolute;
+  top: 17.8%;
+  left: 6.245%;
+  width: 29.03%;
+  height: 65%;
+  pointer-events: none;
+  background:
+    url('switch-slider.webp') center / 100% 100% no-repeat,
+    linear-gradient(#8c5424, #8c5424) center / 75% 96% no-repeat;
+  transition: transform 150ms cubic-bezier(0.3, 0.7, 0.2, 1);
+}
+
+.world-clockwork .clk-switch:is([aria-checked='true'], .clk-switch-on)::before {
+  opacity: 1;
+}
+
+.world-clockwork .clk-switch:is([aria-checked='true'], .clk-switch-on)::after {
+  transform: translateX(201.9%);
 }
 
 .world-clockwork .clk-switch:focus-visible {
@@ -1666,6 +1699,11 @@
     background: Highlight;
   }
 
+  .world-clockwork .clk-switch::before,
+  .world-clockwork .clk-switch::after {
+    content: none;
+  }
+
   .world-clockwork :is(.clk-lamp, .clk-gem) {
     background: CanvasText;
     box-shadow: none;
@@ -1885,6 +1923,11 @@
     ) {
     background: none;
     box-shadow: none;
+  }
+
+  .world-clockwork .clk-switch::before,
+  .world-clockwork .clk-switch::after {
+    content: none;
   }
 
   .world-clockwork
@@ -2111,15 +2154,16 @@
   /* The slot variable holds whole layers, so these restate the shorthand. */
   .world-clockwork .clk-switch {
     background:
-      linear-gradient(#5c3a1e, #5c3a1e) 8.8% 50.9% / 28.1% 66.7% no-repeat,
+      linear-gradient(#d54827, #d54827) var(--clk-switch-window),
       var(--clk-switch-slot);
   }
 
-  .world-clockwork .clk-switch:is([aria-checked='true'], .clk-switch-on) {
-    background:
-      linear-gradient(#835125, #835125) 91.4% 50.9% / 28.7% 66.9% no-repeat,
-      linear-gradient(#a0ac45, #a0ac45) 54.4% 51.9% / 11.6% 28% no-repeat,
-      var(--clk-switch-slot);
+  .world-clockwork .clk-switch::before {
+    background: linear-gradient(#aabb4a, #aabb4a) var(--clk-switch-window);
+  }
+
+  .world-clockwork .clk-switch::after {
+    background: linear-gradient(#8c5424, #8c5424) center / 75% 96% no-repeat;
   }
 
   .world-clockwork .clk-clock-face {
@@ -2245,6 +2289,12 @@
       .clk-dispatch-enamel,
       .clk-enamel-face
     ) {
+    transition: none;
+  }
+
+  /* The switch's slider and green slot change state at once. */
+  .world-clockwork .clk-switch::before,
+  .world-clockwork .clk-switch::after {
     transition: none;
   }
 }

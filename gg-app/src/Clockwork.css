@@ -1630,14 +1630,11 @@
   color: var(--text-secondary);
 }
 
-/* The slide switch is the pack's face at its 62 x 20 size: Studio's dot is not drawn. */
+/* The slide switch is the pack's face at its 62 x 20 size; its ::before and ::after are the pack's. */
 :root[data-theme="dark"] .settings-manual .toggle.clk-switch {
   width: 62px;
   height: 20px;
   border-radius: 0;
-}
-:root[data-theme="dark"] .settings-manual .toggle.clk-switch::after {
-  content: none;
 }
 
 /* Two-stop selectors: the pack's stops side by side in their groove. */

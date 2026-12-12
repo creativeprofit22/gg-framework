@@ -119,7 +119,27 @@ export function usePhaseDeletion(
     setPending(true);
     setError(null);
     try {
-      const outcome = await bridge.mutate(request);
+      let outcome = await bridge.mutate(request);
+      let sent = request;
+      // Other phases change Notes constantly; only a change to this phase's deletion state
+      // needs the user to review again.
+      for (let retry = 0; retry < 3 && outcome.status === "conflict"; retry++) {
+        if (generation !== epoch.current) return;
+        const latest = outcome.snapshot.document.phases.find((p) => p.id === request.phaseId);
+        if (
+          !latest ||
+          notesPhaseDeletionGeneration(latest) !== request.expectedGeneration ||
+          (request.action === "delete") === isNotesPhaseDeleted(latest)
+        )
+          break;
+        sent = {
+          ...request,
+          operationId: crypto.randomUUID(),
+          expectedRevision: outcome.snapshot.revision,
+        };
+        setRequest(sent);
+        outcome = await bridge.mutate(sent);
+      }
       if (generation !== epoch.current) return;
       if (outcome.status === "committed") {
         setTarget(null);
@@ -131,7 +151,7 @@ export function usePhaseDeletion(
         const currentDeletionId =
           current && isNotesPhaseDeleted(current) ? current.deletion!.currentDeletionId : null;
         const acknowledged =
-          outcome.operationId === request.operationId && outcome.action === request.action
+          outcome.operationId === sent.operationId && outcome.action === sent.action
             ? outcome.operationId
             : null;
         const title = target.phase.title;

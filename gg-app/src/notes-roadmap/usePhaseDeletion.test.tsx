@@ -245,9 +245,18 @@ describe("phase deletion controller", () => {
 
   it("never rebases a stale destructive request without renewed confirmation", async () => {
     const f = fixture();
+    const changedElsewhere = applyNotesPhaseDeletion(
+      structuredClone(phase),
+      deletionRequest("other-window", "delete", 1, 0),
+      now,
+    );
     vi.mocked(f.bridge.mutate).mockResolvedValueOnce({
       status: "conflict",
-      snapshot: { ...snapshot(), revision: 2 },
+      snapshot: {
+        ...snapshot(),
+        revision: 2,
+        document: { ...createEmptyNotesDocument(now), phases: [changedElsewhere] },
+      },
     });
     const hook = renderHook(() => usePhaseDeletion("synthetic", f.bridge));
     await act(async () => {
@@ -264,6 +273,28 @@ describe("phase deletion controller", () => {
       await hook.result.current.confirm();
     });
     expect(f.bridge.mutate).toHaveBeenCalledTimes(1);
+  });
+
+  it("retries once with the latest revision when only other Notes content changed", async () => {
+    const f = fixture();
+    vi.mocked(f.bridge.mutate).mockResolvedValueOnce({
+      status: "conflict",
+      snapshot: { ...snapshot(), revision: 7 },
+    });
+    const hook = renderHook(() => usePhaseDeletion("synthetic", f.bridge));
+    await act(async () => {
+      await hook.result.current.begin(phase, "delete");
+    });
+    await act(async () => {
+      await hook.result.current.confirm();
+    });
+    expect(f.bridge.mutate).toHaveBeenCalledTimes(2);
+    const [first, second] = vi.mocked(f.bridge.mutate).mock.calls.map(([request]) => request);
+    expect(first!.expectedRevision).toBe(1);
+    expect(second!.expectedRevision).toBe(7);
+    expect(second!.operationId).not.toBe(first!.operationId);
+    expect(hook.result.current.error).toBeNull();
+    expect(hook.result.current.success?.deletionId).toBe(second!.operationId);
   });
 
   it("prevents double dispatch and ignores a late reply after switching projects", async () => {

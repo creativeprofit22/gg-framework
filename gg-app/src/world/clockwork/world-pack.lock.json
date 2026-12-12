@@ -2,10 +2,10 @@
   "version": 1,
   "pack": {
     "id": "clockwork",
-    "version": "0.27.0"
+    "version": "0.28.0"
   },
   "source": {
-    "commit": "432c159d78e230afb9e5152d00e16d5f750dd358",
+    "commit": "04819ba072370bc9a4ce0bd4d3bf0de6f34c594f",
     "dirty": false
   },
   "light": {
@@ -18,8 +18,8 @@
   "files": [
     {
       "path": "README.md",
-      "sha256": "307c243c982d3244242d4e7bacb28107edddeeb8551b5d29cef9a350734d5e7e",
-      "bytes": 148040,
+      "sha256": "588d6e9e161ff5a7d8966a295dbe75e5131b0db44f36cb53874df4895068e9f2",
+      "bytes": 154107,
       "from": "pack"
     },
     {
@@ -228,8 +228,8 @@
     },
     {
       "path": "layout-knob.webp",
-      "sha256": "d513d380aa7610257d77b5ec2772c27ccb24c4f3a98b14c3917c330eee99ee38",
-      "bytes": 3336,
+      "sha256": "45d4c0e144527b24f31e46cabbf78e9a2ca6b55933e857a86f3842c6128435d2",
+      "bytes": 2934,
       "from": "pack"
     },
     {
@@ -318,8 +318,8 @@
     },
     {
       "path": "new-lever.webp",
-      "sha256": "51771ccba15d8befced55b45eb368678253d3b986e8310f536adab6ade5369d2",
-      "bytes": 2946,
+      "sha256": "b975d5076075b9d34818317ef364efb00b013a9b827a3594089e12c3a2a6b5e7",
+      "bytes": 2330,
       "from": "pack"
     },
     {
@@ -378,8 +378,20 @@
     },
     {
       "path": "pack.json",
-      "sha256": "20f9e9c96c03cd6225ff91dd5856ddb1b7cc131b39eb950a45eaee308a663145",
-      "bytes": 518538,
+      "sha256": "aa614f8d48a554daf53aaebe088352518434cb8f9fa513475e46f790686161b6",
+      "bytes": 530755,
+      "from": "pack"
+    },
+    {
+      "path": "rail-face.avif",
+      "sha256": "196887800ca055824b024552505dada3a897bd258ab4eb0f5e66caa5956d2566",
+      "bytes": 1933,
+      "from": "pack"
+    },
+    {
+      "path": "rail-header.webp",
+      "sha256": "3b285f01ac0a277f5e863f970214fcb6a14fb3243b934f6c17db4e67a4019b81",
+      "bytes": 5334,
       "from": "pack"
     },
     {
@@ -503,9 +515,21 @@
       "from": "pack"
     },
     {
+      "path": "title-face.avif",
+      "sha256": "f0f793cc8f50c549d61dbe972dd1d552d404ffb383a214beaba3ab9e4eac231c",
+      "bytes": 547,
+      "from": "pack"
+    },
+    {
+      "path": "title-plate.webp",
+      "sha256": "ea2ccc492917270d7943c2bad2ff72d07416559b6c283d527ab7f9b8d217be2b",
+      "bytes": 4760,
+      "from": "pack"
+    },
+    {
       "path": "tokens.css",
-      "sha256": "8656173f44f8e8f59abe8797d74204c59c0a442bf32e686ed85fbd97c20e2717",
-      "bytes": 72720,
+      "sha256": "589b460fe1a0f1bbc8e131824d867ce4ac8ea185cd82dde350db1a218b11a04a",
+      "bytes": 76059,
       "from": "pack"
     }
   ]

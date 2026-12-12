@@ -193,21 +193,35 @@
     },
     {
       "id": "rail-header",
-      "note": "Sheet 08: aged-brass rail header between the New lever and the Notes stop. WORLDGATE-4 (2026-12-04): reference widened to the whole component (was 1145,88,55,35).",
+      "note": "Sheet 08: aged-brass rail header between the New lever and the Notes stop. WORLDGATE-4 (2026-12-04): reference widened to the whole component (was 1145,88,55,35). CLOCKBAKE-25 (2026-12-12): the New lever's ball covers the rail's top rim (x 1102-1145) and the case bracket and layout knob its right end, so no straight cut of the whole box has a clean rim; narrowed to the rail's clean left part, x 530-965 (was 530,60,1470,84), and source moved to the rail-header rim cut from it, a frame with an empty middle judged on this box. Owner decision 2026-12-12: \"Cut the rim from the clean left part of the rail\". The plain brass inside is judged on rail-face.",
       "reference": {
         "x": 530,
         "y": 60,
-        "width": 1470,
+        "width": 436,
         "height": 84
       },
       "target": {
         "selector": ".chat-head"
       },
-      "source": "brass-plate"
+      "source": "rail-header"
+    },
+    {
+      "id": "rail-face",
+      "note": "Sheet 08: plain brass of the rail between the New lever (ball to x 1145) and the Notes stop (shadow from x 1206), inside the top and bottom rims. CLOCKBAKE-25 (2026-12-12): added to judge the rail-face tile cut from this sheet, because the rail-header box holds the rims, end screw and name plate that no plain tile can match. Owner decision 2026-12-12: \"Add two plain-material regions to the locked file\".",
+      "reference": {
+        "x": 1148,
+        "y": 68,
+        "width": 56,
+        "height": 72
+      },
+      "target": {
+        "selector": ".chat-head"
+      },
+      "source": "rail-face"
     },
     {
       "id": "title-plate",
-      "note": "Sheet 08: gunmetal face of the session-title plate above its engraved strokes. WORLDGATE-4 (2026-12-04): reference widened to the whole component (was 650,84,220,9).",
+      "note": "Sheet 08: gunmetal face of the session-title plate above its engraved strokes. WORLDGATE-4 (2026-12-04): reference widened to the whole component (was 650,84,220,9). CLOCKBAKE-25 (2026-12-12): source moved to the title-plate rim cut from this sheet, a frame with an empty middle judged on this whole box (the title is live text). The plain gunmetal inside is judged on title-face.",
       "reference": {
         "x": 594,
         "y": 76,
@@ -217,7 +231,21 @@
       "target": {
         "selector": ".chat-head-title"
       },
-      "source": "name-plate"
+      "source": "title-plate"
+    },
+    {
+      "id": "title-face",
+      "note": "Sheet 08: plain gunmetal face of the session-title plate above its engraved strokes (rows 86-100, clear of the strokes at rows 103-105 and the screws). CLOCKBAKE-25 (2026-12-12): added to judge the title-face tile cut from this sheet, because the whole title-plate box holds the strokes, rim and screws that no plain tile can match. Owner decision 2026-12-12: \"Add two plain-material regions to the locked file\".",
+      "reference": {
+        "x": 650,
+        "y": 86,
+        "width": 230,
+        "height": 15
+      },
+      "target": {
+        "selector": ".chat-head-title"
+      },
+      "source": "title-face"
     },
     {
       "id": "new-lever",

@@ -617,10 +617,17 @@ export const FRAMEWORK_PACKAGES = Object.freeze([
   Object.freeze({ name: "@kenkaiiii/gg-ai", dir: "gg-ai", deps: Object.freeze([]) }),
   Object.freeze({ name: "@kenkaiiii/gg-agent", dir: "gg-agent", deps: Object.freeze(["gg-ai"]) }),
   Object.freeze({ name: "@kenkaiiii/gg-core", dir: "gg-core", deps: Object.freeze(["gg-ai"]) }),
+  // Local Fork: ggcoder compiles against gg-engine's dist, so a stale engine build broke it.
+  Object.freeze({ name: "@kenkaiiii/gg-protocol", dir: "gg-protocol", deps: Object.freeze([]) }),
+  Object.freeze({
+    name: "@kenkaiiii/gg-engine",
+    dir: "gg-engine",
+    deps: Object.freeze(["gg-ai", "gg-agent", "gg-core", "gg-protocol"]),
+  }),
   Object.freeze({
     name: "@kenkaiiii/ggcoder",
     dir: "ggcoder",
-    deps: Object.freeze(["gg-ai", "gg-agent", "gg-core"]),
+    deps: Object.freeze(["gg-ai", "gg-agent", "gg-core", "gg-protocol", "gg-engine"]),
   }),
 ]);
 const PACKAGE_CONFIG_FILES = Object.freeze([

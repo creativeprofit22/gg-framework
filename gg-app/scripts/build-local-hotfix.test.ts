@@ -590,14 +590,18 @@ describe("framework package build stamps", () => {
   }
 
   const all = FRAMEWORK_PACKAGES.map(({ name }) => name);
+  // gg-protocol depends on nothing, so a gg-ai change rebuilds every other package.
+  const dependsOnAi = all.filter((name) => name !== "@kenkaiiii/gg-protocol");
   const stampFile = (stampDir: string, dir: string) => join(stampDir, `${dir}.json`);
 
-  it("keeps the gg-ai → gg-agent → gg-core → ggcoder order and dependency table", () => {
+  it("keeps the gg-ai → gg-agent → gg-core → gg-protocol → gg-engine → ggcoder order and dependency table", () => {
     expect(FRAMEWORK_PACKAGES.map(({ name, deps }) => [name, [...deps]])).toEqual([
       ["@kenkaiiii/gg-ai", []],
       ["@kenkaiiii/gg-agent", ["gg-ai"]],
       ["@kenkaiiii/gg-core", ["gg-ai"]],
-      ["@kenkaiiii/ggcoder", ["gg-ai", "gg-agent", "gg-core"]],
+      ["@kenkaiiii/gg-protocol", []],
+      ["@kenkaiiii/gg-engine", ["gg-ai", "gg-agent", "gg-core", "gg-protocol"]],
+      ["@kenkaiiii/ggcoder", ["gg-ai", "gg-agent", "gg-core", "gg-protocol", "gg-engine"]],
     ]);
   });
 
@@ -632,7 +636,11 @@ describe("framework package build stamps", () => {
       "export const util = 2;\n",
     );
     const next = build(root, stampDir);
-    expect(next.calls).toEqual(["@kenkaiiii/gg-core", "@kenkaiiii/ggcoder"]);
+    expect(next.calls).toEqual([
+      "@kenkaiiii/gg-core",
+      "@kenkaiiii/gg-engine",
+      "@kenkaiiii/ggcoder",
+    ]);
     expect(next.results.find(({ name }) => name === "@kenkaiiii/gg-core")?.reason).toBe(
       "inputs changed",
     );
@@ -643,7 +651,11 @@ describe("framework package build stamps", () => {
     const { root, stampDir } = packagesFixture();
     build(root, stampDir);
     writeFileSync(join(root, "packages", "gg-agent", "src", "extra.ts"), "export {};\n");
-    expect(build(root, stampDir).calls).toEqual(["@kenkaiiii/gg-agent", "@kenkaiiii/ggcoder"]);
+    expect(build(root, stampDir).calls).toEqual([
+      "@kenkaiiii/gg-agent",
+      "@kenkaiiii/gg-engine",
+      "@kenkaiiii/ggcoder",
+    ]);
   });
 
   it.each([
@@ -651,15 +663,21 @@ describe("framework package build stamps", () => {
       "gg-ai package.json",
       "packages/gg-ai/package.json",
       '{"name":"@kenkaiiii/gg-ai","version":"1.0.1"}',
+      "gg-ai",
     ],
-    ["gg-ai tsup config", "packages/gg-ai/tsup.config.ts", "export default { clean: false };\n"],
-    ["root lockfile", "pnpm-lock.yaml", "lockfileVersion: '9.1'\n"],
-    ["root tsconfig", "tsconfig.json", '{"compilerOptions":{"strict":true}}\n'],
-  ])("rebuilds everything when the %s changes", (_label, path, content) => {
+    [
+      "gg-ai tsup config",
+      "packages/gg-ai/tsup.config.ts",
+      "export default { clean: false };\n",
+      "gg-ai",
+    ],
+    ["root lockfile", "pnpm-lock.yaml", "lockfileVersion: '9.1'\n", "root"],
+    ["root tsconfig", "tsconfig.json", '{"compilerOptions":{"strict":true}}\n', "root"],
+  ])("rebuilds everything that depends on the %s", (_label, path, content, scope) => {
     const { root, stampDir } = packagesFixture();
     build(root, stampDir);
     writeFileSync(join(root, ...path.split("/")), content);
-    expect(build(root, stampDir).calls).toEqual(all);
+    expect(build(root, stampDir).calls).toEqual(scope === "root" ? all : dependsOnAi);
   });
 
   it("rebuilds a package when an optional config file appears", () => {
@@ -680,10 +698,12 @@ describe("framework package build stamps", () => {
     build(root, stampDir);
     rmSync(join(root, "packages", "gg-ai", "dist"), { force: true, recursive: true });
     const next = build(root, stampDir);
-    expect(next.calls).toEqual(all);
+    expect(next.calls).toEqual(dependsOnAi);
     expect(next.results.map(({ reason }) => reason)).toEqual([
       "output missing",
       "a package it depends on was rebuilt",
+      "a package it depends on was rebuilt",
+      "inputs and output unchanged",
       "a package it depends on was rebuilt",
       "a package it depends on was rebuilt",
     ]);
@@ -694,14 +714,18 @@ describe("framework package build stamps", () => {
     build(root, stampDir);
     writeFileSync(join(root, "packages", "gg-agent", "dist", "index.js"), "tampered\n");
     const edited = build(root, stampDir);
-    expect(edited.calls).toEqual(["@kenkaiiii/gg-agent", "@kenkaiiii/ggcoder"]);
+    expect(edited.calls).toEqual([
+      "@kenkaiiii/gg-agent",
+      "@kenkaiiii/gg-engine",
+      "@kenkaiiii/ggcoder",
+    ]);
     expect(edited.results[1]?.reason).toBe("output changed since it was stamped");
 
     rmSync(join(root, "packages", "ggcoder", "dist"), { force: true, recursive: true });
     mkdirSync(join(root, "packages", "ggcoder", "dist"));
     const empty = build(root, stampDir);
     expect(empty.calls).toEqual(["@kenkaiiii/ggcoder"]);
-    expect(empty.results[3]?.reason).toBe("output missing");
+    expect(empty.results[5]?.reason).toBe("output missing");
   });
 
   it("rebuilds and restamps everything when forced", () => {
@@ -729,7 +753,11 @@ describe("framework package build stamps", () => {
     ]);
     expect(existsSync(stampFile(stampDir, "gg-agent"))).toBe(false);
     expect(readdirSync(stampDir).filter((name) => name.endsWith(".tmp"))).toEqual([]);
-    expect(build(root, stampDir).calls).toEqual(["@kenkaiiii/gg-agent", "@kenkaiiii/ggcoder"]);
+    expect(build(root, stampDir).calls).toEqual([
+      "@kenkaiiii/gg-agent",
+      "@kenkaiiii/gg-engine",
+      "@kenkaiiii/ggcoder",
+    ]);
   });
 
   it.each([
@@ -755,7 +783,7 @@ describe("framework package build stamps", () => {
     const path = stampFile(stampDir, "gg-ai");
     writeFileSync(path, corrupt(JSON.parse(readFileSync(path, "utf8"))));
     const next = build(root, stampDir);
-    expect(next.calls).toEqual(all);
+    expect(next.calls).toEqual(dependsOnAi);
     expect(next.results[0]?.reason).toBe(reason);
   });
 
@@ -764,7 +792,11 @@ describe("framework package build stamps", () => {
     build(root, stampDir);
     rmSync(stampFile(stampDir, "gg-core"));
     const next = build(root, stampDir);
-    expect(next.calls).toEqual(["@kenkaiiii/gg-core", "@kenkaiiii/ggcoder"]);
+    expect(next.calls).toEqual([
+      "@kenkaiiii/gg-core",
+      "@kenkaiiii/gg-engine",
+      "@kenkaiiii/ggcoder",
+    ]);
     expect(next.results[2]?.reason).toBe("no stamp");
   });
 
@@ -777,10 +809,18 @@ describe("framework package build stamps", () => {
       return readFileSync(path);
     };
     const next = build(root, stampDir, { readFile });
-    expect(next.calls).toEqual(["@kenkaiiii/gg-core", "@kenkaiiii/ggcoder"]);
+    expect(next.calls).toEqual([
+      "@kenkaiiii/gg-core",
+      "@kenkaiiii/gg-engine",
+      "@kenkaiiii/ggcoder",
+    ]);
     expect(next.results[2]?.reason).toBe("inputs could not be hashed (locked)");
     expect(existsSync(stampFile(stampDir, "gg-core"))).toBe(false);
-    expect(build(root, stampDir).calls).toEqual(["@kenkaiiii/gg-core", "@kenkaiiii/ggcoder"]);
+    expect(build(root, stampDir).calls).toEqual([
+      "@kenkaiiii/gg-core",
+      "@kenkaiiii/gg-engine",
+      "@kenkaiiii/ggcoder",
+    ]);
   });
 
   it("treats any error in the build check as a reason to build", () => {

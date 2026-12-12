@@ -508,28 +508,29 @@
   outline-offset: 2px;
 }
 
-/* Slide switch (0.8.0), a 62 x 20 control with its 62 x 17 face centred:
-   a gunmetal slot with a knurled brass slider. Off, the slider sits left
+/* Slide switch (0.8.0; face re-cut from part sheet 18 in 0.26.0), a
+   62 x 20 control with its 62 x 19 face centred: a gunmetal slot with a
+   knurled brass slider. Off, the slider sits left
    and the window is dark; aria-checked="true" or clk-switch-on slides it
    right and lights the green window. The fallback is the slot, the slider
    in its place and, when on, the window, inside the silhouette. */
 .world-clockwork .clk-switch {
   --clk-switch-slot:
-    linear-gradient(#3e2c20, #3e2c20) 48.7% 50% / 70.2% 75% no-repeat,
-    radial-gradient(closest-side, #3e2c20 98%, transparent 100%) 0.9% 50% / 25.4% 79% no-repeat,
-    radial-gradient(closest-side, #3e2c20 98%, transparent 100%) 99.1% 50% / 25.4% 79% no-repeat;
+    linear-gradient(#402c20, #402c20) 50% 50% / 68.8% 95.5% no-repeat,
+    radial-gradient(closest-side, #402c20 98%, transparent 100%) 0.3% 50% / 30.8% 95.5% no-repeat,
+    radial-gradient(closest-side, #402c20 98%, transparent 100%) 99.7% 50% / 30.8% 95.5% no-repeat;
   aspect-ratio: 62 / 20;
   background:
     url('switch-off.webp') center / 100% auto no-repeat,
-    linear-gradient(#835227, #835227) 14.1% 46.8% / 16.1% 48.3% no-repeat,
+    linear-gradient(#5c3a1e, #5c3a1e) 8.8% 50.9% / 28.1% 66.7% no-repeat,
     var(--clk-switch-slot);
 }
 
 .world-clockwork .clk-switch:is([aria-checked='true'], .clk-switch-on) {
   background:
     url('switch-on.webp') center / 100% auto no-repeat,
-    linear-gradient(#855930, #855930) 85.2% 46.8% / 16.7% 48.3% no-repeat,
-    linear-gradient(#857f43, #857f43) 49.7% 50% / 10.2% 31.7% no-repeat,
+    linear-gradient(#835125, #835125) 91.4% 50.9% / 28.7% 66.9% no-repeat,
+    linear-gradient(#a0ac45, #a0ac45) 54.4% 51.9% / 11.6% 28% no-repeat,
     var(--clk-switch-slot);
 }
 
@@ -2110,14 +2111,14 @@
   /* The slot variable holds whole layers, so these restate the shorthand. */
   .world-clockwork .clk-switch {
     background:
-      linear-gradient(#835227, #835227) 14.1% 46.8% / 16.1% 48.3% no-repeat,
+      linear-gradient(#5c3a1e, #5c3a1e) 8.8% 50.9% / 28.1% 66.7% no-repeat,
       var(--clk-switch-slot);
   }
 
   .world-clockwork .clk-switch:is([aria-checked='true'], .clk-switch-on) {
     background:
-      linear-gradient(#855930, #855930) 85.2% 46.8% / 16.7% 48.3% no-repeat,
-      linear-gradient(#857f43, #857f43) 49.7% 50% / 10.2% 31.7% no-repeat,
+      linear-gradient(#835125, #835125) 91.4% 50.9% / 28.7% 66.9% no-repeat,
+      linear-gradient(#a0ac45, #a0ac45) 54.4% 51.9% / 11.6% 28% no-repeat,
       var(--clk-switch-slot);
   }
 

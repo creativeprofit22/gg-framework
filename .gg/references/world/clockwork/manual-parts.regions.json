@@ -11,7 +11,7 @@
   "regions": [
     {
       "id": "switch",
-      "note": "CLOCKBAKE-6: sheet 07 recessed gunmetal slot of the Sound switch left of its green window (manual.regions.json switch). Against the slot left of the window on the uimaxxxing clockwork gallery's checked clk-switch (62 x 20 button at 110,1521, its 62 x 17 face from y 1522.5): the switch-on raster's dark recess x 22-80, y 12-36 (luma 9-34 on row 25 and column 50), at a third of a CSS px each. Small region: read its change as a direction. WORLDGATE-4 (2026-12-04): reference widened to the whole component (was 125,955,110,55); target was rect 118,1527,18,7, now the whole component's selector.",
+      "note": "Sheet 07 Sound switch (manual.regions.json switch) against the uimaxxxing clockwork gallery's checked clk-switch (62 x 20 button at 110,1521, its 62 x 19 face). Since pack 0.26.0 (uimaxxxing 40c1dbd) switch-on and switch-off are cut from part sheet 18 (clockwork-switch-parts.png, rects 286,97 and 286,606, each 1464 x 457), which redraws sheet 07 cell 03's switch on and off in sheet 07's look; the face is 62 x 19 (owner, 2026-12-12: \"62x19\") inside the unchanged 62 x 20 control. Owner decision 2026-12-12 (answering /trace: \"task\", update the switch entries for part sheet 18): the CLOCKBAKE-6 sheet-10 diverge is withdrawn. Small region: read its change as a direction. WORLDGATE-4 (2026-12-04): reference widened to the whole component (was 125,955,110,55); target was rect 118,1527,18,7, now the whole component's selector.",
       "reference": {
         "x": 90,
         "y": 929,
@@ -21,8 +21,7 @@
       "target": {
         "selector": ".manual-parts button.clk-switch[aria-checked='true']"
       },
-      "source": "switch-on",
-      "diverge": "Owner exception 2026-12-03 (CLOCKBAKE-6, style-pack rule exceptions): part sheet 10 draws the switch slot in dark gunmetal; sheet 07 draws a lit blue-grey slot. Scored, not judged."
+      "source": "switch-on"
     },
     {
       "id": "regulator",
@@ -57,8 +56,7 @@
       "accents": [
         "#c9953f"
       ],
-      "note": "Sheet 07 Sound switch, on (brief: switch 92,930,340,110): slot, lit green window and knurled brass slider at the right; its bounds read where luma drops under 130 on the paper (x 90-431, y 929-1049, the shadow below included). Accent is the locked palette brass of the slider.",
-      "diverge": "Owner exception 2026-12-03 (CLOCKBAKE-6, style-pack rule exceptions): part sheet 10 draws a slim gunmetal slot with a small knurled slider; sheet 07 draws a deep lit slot with a large knurled barrel. Scored, not judged."
+      "note": "Sheet 07 Sound switch, on (brief: switch 92,930,340,110): slot, lit green window and knurled brass slider at the right; its bounds read where luma drops under 130 on the paper (x 90-431, y 929-1049, the shadow below included). Target is part sheet 18's on face (rect 286,97, 1464 x 457) at 62 x 19. Accent is the locked palette brass of the slider. Owner decision 2026-12-12 (answering /trace: \"task\", update the switch entries for part sheet 18): the CLOCKBAKE-6 sheet-10 diverge is withdrawn."
     },
     {
       "id": "switch-off",
@@ -76,8 +74,7 @@
       "accents": [
         "#c9953f"
       ],
-      "note": "Sheet 07 Home animation switch, off: slider at the left, window dark; bounds where luma drops under 120 on the paper (x 821-930, y 436-479). Accent is the locked palette brass of the slider.",
-      "diverge": "Owner exception 2026-12-03 (CLOCKBAKE-6, style-pack rule exceptions): part sheet 10 draws a slim gunmetal slot with a small knurled slider; sheet 07 draws a deep slot with a large knurled barrel. Scored, not judged."
+      "note": "Sheet 07 cell 01 Home animation switch, off: slider at the left, window dark; bounds where luma drops under 120 on the paper (x 821-930, y 436-479). Target is part sheet 18's off face (rect 286,606, 1464 x 457) at 62 x 19, redrawn from sheet 07 cell 03's switch, so cell 01's small switch is only a direction. Accent is the locked palette brass of the slider. Owner decision 2026-12-12 (answering /trace: \"task\", update the switch entries for part sheet 18): the CLOCKBAKE-6 sheet-10 diverge is withdrawn."
     },
     {
       "id": "regulator",

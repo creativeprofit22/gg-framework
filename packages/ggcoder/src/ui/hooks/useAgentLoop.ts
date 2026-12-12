@@ -115,6 +115,11 @@ export interface ActiveToolCall {
   updates: unknown[];
 }
 
+/** Logs a refused gated write, matching the desktop session's edit-gate log line. */
+export function logEditGateRefusal(details: Parameters<NonNullable<EditGateHooks["onRefuse"]>>[0]): void {
+  log("WARN", "edit-gate", "refused", details);
+}
+
 export interface AgentLoopOptions {
   provider: Provider;
   model: string;

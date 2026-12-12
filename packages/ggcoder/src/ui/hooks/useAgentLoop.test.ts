@@ -1,10 +1,25 @@
-import { readFileSync } from "node:fs";
-import { describe, expect, it } from "vitest";
+import { mkdirSync, mkdtempSync, readFileSync, rmSync, writeFileSync } from "node:fs";
+import os from "node:os";
+import path from "node:path";
+import { describe, expect, it, vi } from "vitest";
+import { z } from "zod";
+import type { AgentTool } from "@kenkaiiii/gg-agent";
+import { withEditGate } from "@kenkaiiii/gg-engine/internal/core/edit-gate.js";
+import { log } from "@kenkaiiii/gg-engine/internal/core/logger.js";
 import {
   evaluateLoopBreak,
   ToolCallProgressTracker,
 } from "@kenkaiiii/gg-engine/internal/core/loop-breaker.js";
-import { shouldRetainThinkingDelta, type AgentLoopOptions } from "./useAgentLoop.js";
+import {
+  logEditGateRefusal,
+  shouldRetainThinkingDelta,
+  type AgentLoopOptions,
+} from "./useAgentLoop.js";
+
+vi.mock("@kenkaiiii/gg-engine/internal/core/logger.js", async (importOriginal) => ({
+  ...(await importOriginal<object>()),
+  log: vi.fn(),
+}));
 import type { Message } from "@kenkaiiii/gg-ai";
 import type { TransformContextOptions } from "@kenkaiiii/gg-agent";
 
@@ -93,5 +108,48 @@ describe("useAgentLoop loop-break tracking", () => {
         textRepetitionDetected: false,
       }).shouldBreak,
     ).toBe(false);
+  });
+});
+
+describe("useAgentLoop edit gate", () => {
+  it("logs a refused gated write in the terminal UI", async () => {
+    const dir = mkdtempSync(path.join(os.tmpdir(), "edit-gate-ui-"));
+    try {
+      mkdirSync(path.join(dir, ".gg"));
+      writeFileSync(
+        path.join(dir, ".gg", "hooks.json"),
+        JSON.stringify({ preEdit: [{ paths: ["^locked/"], command: "node -e 0" }] }),
+      );
+      const execute = vi.fn(async () => "written");
+      const tool = {
+        name: "write",
+        description: "",
+        parameters: z.object({ file_path: z.string() }),
+        execute,
+      } as unknown as AgentTool;
+      const onRefuse = vi.fn(logEditGateRefusal);
+      const gated = withEditGate(tool, () => ({ enabled: true, cwd: dir, onRefuse }));
+
+      await expect(
+        gated.execute({ file_path: path.join(dir, "locked", "a.txt") }, {} as never),
+      ).rejects.toThrow(/not approved/);
+      expect(execute).not.toHaveBeenCalled();
+      expect(onRefuse).toHaveBeenCalledWith(
+        expect.objectContaining({ tool: "write", path: "locked/a.txt", rule: "node -e 0" }),
+      );
+      expect(log).toHaveBeenCalledWith(
+        "WARN",
+        "edit-gate",
+        "refused",
+        expect.objectContaining({ path: "locked/a.txt" }),
+      );
+    } finally {
+      rmSync(dir, { recursive: true, force: true });
+    }
+  });
+
+  it("wires the refusal logger into the terminal UI gate", () => {
+    const source = readFileSync(new URL("../App.tsx", import.meta.url), "utf8");
+    expect(source).toMatch(/editGate:\s*\(\)\s*=>\s*\(\{[\s\S]*?onRefuse:\s*logEditGateRefusal/);
   });
 });

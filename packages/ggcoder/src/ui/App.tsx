@@ -41,7 +41,12 @@ import {
   buildHostCompletionGateFollowUp,
   newGateTurnBudget,
 } from "@kenkaiiii/gg-engine/internal/core/process-gate.js";
-import { useAgentLoop, type StreamSnapshot, type UserContent } from "./hooks/useAgentLoop.js";
+import {
+  logEditGateRefusal,
+  useAgentLoop,
+  type StreamSnapshot,
+  type UserContent,
+} from "./hooks/useAgentLoop.js";
 import { useTranscriptHistory } from "./hooks/useTranscriptHistory.js";
 import type { PasteInfo } from "./components/InputArea.js";
 import type { SubAgentInfo } from "./components/SubAgentPanel.js";
@@ -1042,6 +1047,7 @@ export function App(props: AppProps) {
         // Until settings load, gate (the default) rather than skip.
         enabled: settingsRef.current?.get("projectEditGates") ?? true,
         cwd: props.cwd,
+        onRefuse: logEditGateRefusal,
         // No prompt here: only commands already approved (in the desktop app) run.
         approval: {
           isApproved: async (command) => {

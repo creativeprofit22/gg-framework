@@ -287,6 +287,7 @@
       "target": {
         "selector": ".clk-knob"
       },
+      "diverge": "Owner 2026-12-13 (CLOCKBAKE-28): \"Judge the knob on the assembled header and side by side\". Sheet 21 attempt 3 draws a thicker ring and a smaller grid than sheet 08: SSIM 0.116 of 0.25, ΔE 0.020. Scored, not judged.",
       "source": "layout-knob"
     },
     {

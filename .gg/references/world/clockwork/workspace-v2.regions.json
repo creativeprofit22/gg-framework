@@ -392,6 +392,7 @@
       "target": {
         "selector": ".livetoolpanel"
       },
+      "diverge": "Owner 2026-12-13 (CLOCKBAKE-30): \"Judge the tape by eye (diverge), like the code plate; finish the phase\". Sheet 24 ticker tape (roller with screwed ends, curled foot): \u0394E 0.038 (was 0.084), SSIM 0.243 of 0.25. Scored, not judged; detail in CLOCKREFINE-1.",
       "source": "ticker-tape"
     },
     {

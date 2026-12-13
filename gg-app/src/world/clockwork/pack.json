@@ -1,7 +1,7 @@
 {
   "id": "clockwork",
   "title": "Clockwork: a Victorian horologist's study",
-  "version": "0.28.0",
+  "version": "0.29.0",
   "materials": [
     {
       "id": "gunmetal",
@@ -554,7 +554,7 @@
     },
     {
       "id": "clk-rail-face",
-      "description": "Rail face: baked seamless plain brass tile (28px) cut from sheet 08's rail between the New lever and the Notes stop with its grain, inside clk-rail-header; holds no text. Solid brass colour fallback.",
+      "description": "Rail face: baked plain brass strip from sheet 20 (sheet 08's rail as one bare band), full box height, repeating sideways only with the rail's top-to-bottom light; no text. Solid brass fallback.",
       "depth": "flat",
       "roles": ["surface"]
     },
@@ -616,7 +616,7 @@
         "provenance": {
           "source": ".gg/references/world/clockwork/clockwork-workspace-flop.png",
           "sourceSha256": "b98247ad751d55c46a75075a9437dbb86bfe248a75c86dc2a0bff395efd3ea0c",
-          "ownerDecision": "CLOCKUP-1, owner decision 2026-12-03: \"match sheet 08\"",
+          "ownerDecision": "clockup-1-case-frame",
           "estimator": "dacpp",
           "blender": "5.2.2",
           "scene": "tools/world/bake/scenes/clockwork.py",
@@ -3847,7 +3847,7 @@
         "provenance": {
           "source": ".gg/references/world/clockwork/clockwork-workspace.png",
           "sourceSha256": "1f1eb93d0cb05f6f6da63f95b7cb9361a67af7281f39781bb6d30672199919b2",
-          "ownerDecision": "CLOCKBAKE-23, owner decision 2026-12-11: \"We need to achieve whatever gives us the highest quality, so if you need to edit the face to do whatever you need to, go ahead.\"",
+          "pendingRedraw": "worldgate-8-redraw-clockbake-23",
           "estimator": "dacpp",
           "blender": "5.2.2",
           "scene": "tools/world/bake/scenes/clockwork.py",
@@ -4914,7 +4914,7 @@
         "provenance": {
           "source": ".gg/references/world/clockwork/clockwork-workspace.png",
           "sourceSha256": "1f1eb93d0cb05f6f6da63f95b7cb9361a67af7281f39781bb6d30672199919b2",
-          "ownerDecision": "CLOCKBAKE-25, owner decisions 2026-12-12: \"Raise to 384 KiB\", \"Add two plain-material regions to the locked file\", \"Cut the rim from the clean left part of the rail\"",
+          "pendingRedraw": "worldgate-8-redraw-clockbake-25",
           "estimator": "dacpp",
           "blender": "5.2.2",
           "scene": "tools/world/bake/scenes/clockwork.py",
@@ -5508,7 +5508,7 @@
         "provenance": {
           "source": ".gg/references/world/clockwork/clockwork-workspace.png",
           "sourceSha256": "1f1eb93d0cb05f6f6da63f95b7cb9361a67af7281f39781bb6d30672199919b2",
-          "ownerDecision": "CLOCKBAKE-17, owner decision 2026-12-06: \"cut the gem from sheet 08\"",
+          "ownerDecision": "clockbake-17-cyan-gem",
           "estimator": "dacpp",
           "blender": "5.2.2",
           "scene": "tools/world/bake/scenes/clockwork.py",
@@ -7665,7 +7665,7 @@
         "provenance": {
           "source": ".gg/references/world/clockwork/clockwork-workspace.png",
           "sourceSha256": "1f1eb93d0cb05f6f6da63f95b7cb9361a67af7281f39781bb6d30672199919b2",
-          "ownerDecision": "CLOCKBAKE-25, owner decisions 2026-12-12: \"Raise to 384 KiB\", \"Add two plain-material regions to the locked file\", \"Cut the rim from the clean left part of the rail\"",
+          "pendingRedraw": "worldgate-8-redraw-clockbake-25",
           "estimator": "dacpp",
           "blender": "5.2.2",
           "scene": "tools/world/bake/scenes/clockwork.py",
@@ -17525,7 +17525,7 @@
         "provenance": {
           "source": ".gg/references/world/clockwork/clockwork-workspace-flop.png",
           "sourceSha256": "b98247ad751d55c46a75075a9437dbb86bfe248a75c86dc2a0bff395efd3ea0c",
-          "ownerDecision": "CLOCKBAKE-21, owner decision 2026-12-10: \"cut the code plate rim from sheet 08\"",
+          "ownerDecision": "clockbake-21-code-plate-rim",
           "estimator": "dacpp",
           "blender": "5.2.2",
           "scene": "tools/world/bake/scenes/clockwork.py",
@@ -17743,7 +17743,7 @@
         "provenance": {
           "source": ".gg/references/world/clockwork/clockwork-workspace.png",
           "sourceSha256": "1f1eb93d0cb05f6f6da63f95b7cb9361a67af7281f39781bb6d30672199919b2",
-          "ownerDecision": "CLOCKBAKE-23, owner decisions 2026-12-11: \"We need to achieve whatever gives us the highest quality, so if you need to edit the face to do whatever you need to, go ahead.\", \"narrow\"",
+          "pendingRedraw": "worldgate-8-redraw-clockbake-23",
           "estimator": "dacpp",
           "blender": "5.2.2",
           "scene": "tools/world/bake/scenes/clockwork.py",
@@ -17836,7 +17836,7 @@
         "provenance": {
           "source": ".gg/references/world/clockwork/clockwork-workspace.png",
           "sourceSha256": "1f1eb93d0cb05f6f6da63f95b7cb9361a67af7281f39781bb6d30672199919b2",
-          "ownerDecision": "CLOCKBAKE-23, owner decisions 2026-12-11: \"We need to achieve whatever gives us the highest quality, so if you need to edit the face to do whatever you need to, go ahead.\", \"narrow\"",
+          "pendingRedraw": "worldgate-8-redraw-clockbake-23",
           "estimator": "dacpp",
           "blender": "5.2.2",
           "scene": "tools/world/bake/scenes/clockwork-tiles.py",
@@ -17925,7 +17925,7 @@
         "provenance": {
           "source": ".gg/references/world/clockwork/clockwork-workspace.png",
           "sourceSha256": "1f1eb93d0cb05f6f6da63f95b7cb9361a67af7281f39781bb6d30672199919b2",
-          "ownerDecision": "CLOCKBAKE-23, owner decisions 2026-12-11: \"We need to achieve whatever gives us the highest quality, so if you need to edit the face to do whatever you need to, go ahead.\", \"narrow\"",
+          "pendingRedraw": "worldgate-8-redraw-clockbake-23",
           "estimator": "dacpp",
           "blender": "5.2.2",
           "scene": "tools/world/bake/scenes/clockwork.py",
@@ -18049,7 +18049,7 @@
         "provenance": {
           "source": ".gg/references/world/clockwork/clockwork-workspace.png",
           "sourceSha256": "1f1eb93d0cb05f6f6da63f95b7cb9361a67af7281f39781bb6d30672199919b2",
-          "ownerDecision": "CLOCKBAKE-23, owner decisions 2026-12-11: \"We need to achieve whatever gives us the highest quality, so if you need to edit the face to do whatever you need to, go ahead.\", \"narrow\"",
+          "pendingRedraw": "worldgate-8-redraw-clockbake-23",
           "estimator": "dacpp",
           "blender": "5.2.2",
           "scene": "tools/world/bake/scenes/clockwork-tiles.py",
@@ -18141,7 +18141,7 @@
         "provenance": {
           "source": ".gg/references/world/clockwork/clockwork-workspace.png",
           "sourceSha256": "1f1eb93d0cb05f6f6da63f95b7cb9361a67af7281f39781bb6d30672199919b2",
-          "ownerDecision": "CLOCKBAKE-25, owner decisions 2026-12-12: \"Raise to 384 KiB\", \"Add two plain-material regions to the locked file\", \"Cut the rim from the clean left part of the rail\"",
+          "pendingRedraw": "worldgate-8-redraw-clockbake-25",
           "estimator": "dacpp",
           "blender": "5.2.2",
           "scene": "tools/world/bake/scenes/clockwork.py",
@@ -18206,12 +18206,16 @@
         "material": "brass",
         "kind": "tile",
         "file": "rail-face.avif",
-        "width": 56,
-        "height": 56,
+        "width": 710,
+        "height": 90,
+        "repeat": "x",
+        "display": {
+          "width": 355,
+          "height": 45
+        },
         "provenance": {
-          "source": ".gg/references/world/clockwork/clockwork-workspace.png",
-          "sourceSha256": "1f1eb93d0cb05f6f6da63f95b7cb9361a67af7281f39781bb6d30672199919b2",
-          "ownerDecision": "CLOCKBAKE-25, owner decisions 2026-12-12: \"Raise to 384 KiB\", \"Add two plain-material regions to the locked file\", \"Cut the rim from the clean left part of the rail\"",
+          "source": ".gg/references/world/clockwork/clockwork-rail-brass.png",
+          "sourceSha256": "9e47283c82b823a3034917fddd2e562d51a7a2b0c1ffc796d4a488823924f5a8",
           "estimator": "dacpp",
           "blender": "5.2.2",
           "scene": "tools/world/bake/scenes/clockwork-tiles.py",
@@ -18226,15 +18230,19 @@
           },
           "maps": {
             "rect": {
-              "x": 1148,
-              "y": 78,
-              "width": 56,
-              "height": 56
+              "x": 258,
+              "y": 348,
+              "width": 2556,
+              "height": 324
             },
-            "scale": 1,
+            "scale": 0.2778,
             "params": {
               "seamless": {
-                "size": 56,
+                "size": {
+                  "width": 2556,
+                  "height": 324
+                },
+                "axis": "x",
                 "keepGrain": 0.2
               },
               "flatten": {
@@ -18250,20 +18258,23 @@
               "rect": {
                 "x": 0,
                 "y": 0,
-                "width": 56,
-                "height": 56
+                "width": 2556,
+                "height": 324
               },
-              "size": 56
+              "size": {
+                "width": 2556,
+                "height": 324
+              }
             },
             "relight": {
               "normalStrength": 1,
               "bumpStrength": 0.5,
               "bumpDistance": 2,
               "aoMix": 0.5,
-              "sunStrength": 2.84,
+              "sunStrength": 2.272,
               "fill": {
-                "strength": 0.58,
-                "rgb": [255, 255, 255]
+                "strength": 1.4880000000000002,
+                "rgb": [223, 244, 255]
               },
               "roughness": 0.6,
               "metallic": 0,
@@ -18276,7 +18287,7 @@
           },
           "encode": {
             "format": "avif",
-            "quality": 90
+            "quality": 70
           }
         }
       },
@@ -18305,7 +18316,7 @@
         "provenance": {
           "source": ".gg/references/world/clockwork/clockwork-workspace.png",
           "sourceSha256": "1f1eb93d0cb05f6f6da63f95b7cb9361a67af7281f39781bb6d30672199919b2",
-          "ownerDecision": "CLOCKBAKE-25, owner decisions 2026-12-12: \"Raise to 384 KiB\", \"Add two plain-material regions to the locked file\", \"Cut the rim from the clean left part of the rail\"",
+          "pendingRedraw": "worldgate-8-redraw-clockbake-25",
           "estimator": "dacpp",
           "blender": "5.2.2",
           "scene": "tools/world/bake/scenes/clockwork.py",
@@ -18429,7 +18440,7 @@
         "provenance": {
           "source": ".gg/references/world/clockwork/clockwork-workspace.png",
           "sourceSha256": "1f1eb93d0cb05f6f6da63f95b7cb9361a67af7281f39781bb6d30672199919b2",
-          "ownerDecision": "CLOCKBAKE-25, owner decisions 2026-12-12: \"Raise to 384 KiB\", \"Add two plain-material regions to the locked file\", \"Cut the rim from the clean left part of the rail\"",
+          "pendingRedraw": "worldgate-8-redraw-clockbake-25",
           "estimator": "dacpp",
           "blender": "5.2.2",
           "scene": "tools/world/bake/scenes/clockwork-tiles.py",
@@ -19069,7 +19080,7 @@
         "provenance": {
           "source": ".gg/references/world/clockwork/clockwork-workspace.png",
           "sourceSha256": "1f1eb93d0cb05f6f6da63f95b7cb9361a67af7281f39781bb6d30672199919b2",
-          "ownerDecision": "CLOCKBAKE-22, owner decisions 2026-12-10: \"New part, scratch check\", \"narrow\", \"go\"",
+          "pendingRedraw": "worldgate-8-redraw-clockbake-22",
           "estimator": "dacpp",
           "blender": "5.2.2",
           "scene": "tools/world/bake/scenes/clockwork-tiles.py",
@@ -19158,7 +19169,7 @@
         "provenance": {
           "source": ".gg/references/world/clockwork/clockwork-workspace.png",
           "sourceSha256": "1f1eb93d0cb05f6f6da63f95b7cb9361a67af7281f39781bb6d30672199919b2",
-          "ownerDecision": "CLOCKBAKE-20, owner decisions 2026-12-11: \"Narrow the box to clean lamp-lit enamel, then bake\", \"Plain tile + baked lamp light\", \"Raise to 344 KiB\"",
+          "pendingRedraw": "worldgate-8-redraw-clockbake-20",
           "estimator": "dacpp",
           "blender": "5.2.2",
           "scene": "tools/world/bake/scenes/clockwork-tiles.py",
@@ -19251,7 +19262,7 @@
         "provenance": {
           "source": ".gg/references/world/clockwork/clockwork-workspace.png",
           "sourceSha256": "1f1eb93d0cb05f6f6da63f95b7cb9361a67af7281f39781bb6d30672199919b2",
-          "ownerDecision": "CLOCKBAKE-20, owner decisions 2026-12-11: \"Narrow the box to clean lamp-lit enamel, then bake\", \"Plain tile + baked lamp light\", \"Raise to 344 KiB\"",
+          "pendingRedraw": "worldgate-8-redraw-clockbake-20",
           "estimator": "measured",
           "scene": "tools/world/bake/scenes/_lamp.mjs",
           "sceneSha256": "597cbb687b6b45fc2cffafea71ee76f5f49346ed4a4320d26b6eb4062082dbc2",

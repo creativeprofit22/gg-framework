@@ -60,7 +60,7 @@
   --clk-selector-face-text: #2a1912;
   --clk-dispatch-enamel: #1f130d;
   /* The pane header's tiles' means (clk-rail-face, clk-title-face). */
-  --clk-rail-face: #bd7534;
+  --clk-rail-face: #d08e3c;
   --clk-title-face: #4b3625;
   /* The conversation enamel tile's mean (clk-enamel-face). */
   --clk-conversation-enamel: #200b04;
@@ -1487,15 +1487,16 @@
   background-repeat: repeat;
 }
 
-/* Rail face (0.28.0), the plain brass of sheet 08's rail between the New
-   lever and the Notes stop, with its own grain: one tile is 28px. Inside
+/* Rail face (0.29.0), the plain brass of sheet 08's rail redrawn as one
+   long band (sheet 20): a full-height strip that repeats sideways only and
+   keeps the rail's top-to-bottom light, so it fills the box's height. Inside
    clk-rail-header; it holds no text itself (its stops and plates carry
-   theirs). The solid colour under it is the tile's mean. */
+   theirs). The solid colour under it is the strip's mean. */
 .world-clockwork .clk-rail-face {
   background-color: var(--clk-rail-face);
   background-image: url('rail-face.avif');
-  background-size: 28px 28px;
-  background-repeat: repeat;
+  background-size: auto 100%;
+  background-repeat: repeat-x;
 }
 
 /* Title face (0.28.0), the gunmetal face of sheet 08's session-title plate

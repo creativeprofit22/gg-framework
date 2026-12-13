@@ -1,0 +1,115 @@
+{
+  "version": 1,
+  "decisions": [
+    {
+      "id": "clockup-1-case-frame",
+      "date": "2026-12-03",
+      "phase": "CLOCKUP-1",
+      "quote": "go number 1",
+      "question": "Full-size corners and move the controls inward (my pick), or smaller corners, about 64px, still cut from the design? (Asked after \"Copy the picture (my pick). I cut the corners straight from your picture and make them bigger\" vs \"Brighten what's there\".)",
+      "source": "session 2026-12-04T00-26-21-747Z_d84425c6.jsonl.gz, user message 2026-12-04T00:31:17Z",
+      "approves": {
+        "kind": "screen-cut",
+        "parts": ["case-frame"],
+        "sheet": [
+          ".gg/references/world/clockwork/clockwork-workspace.png",
+          ".gg/references/world/clockwork/clockwork-workspace-flop.png"
+        ]
+      }
+    },
+    {
+      "id": "clockbake-17-cyan-gem",
+      "date": "2026-12-06",
+      "phase": "CLOCKBAKE-17",
+      "quote": "Yes, record: \"cut the gem from sheet 08\" (2026-12-06)",
+      "question": "Can I record your decision so the bake tool accepts a gem cut from sheet 08?",
+      "source": "session 2026-12-07T00-12-54-795Z_d5594b3c.jsonl, ask_user answer 2026-12-07T00:16:05Z",
+      "approves": {
+        "kind": "screen-cut",
+        "parts": ["cyan-gem"],
+        "sheet": ".gg/references/world/clockwork/clockwork-workspace.png"
+      }
+    },
+    {
+      "id": "clockbake-21-code-plate-rim",
+      "date": "2026-12-10",
+      "phase": "CLOCKBAKE-21",
+      "quote": "Record \"cut the code plate rim from sheet 08\", dated today",
+      "question": "What owner decision should the code plate rim record for being cut from sheet 08?",
+      "source": "session 2026-12-10T21-27-29-796Z_35635f4a.jsonl, ask_user answer 2026-12-10T21:31:42Z",
+      "approves": {
+        "kind": "screen-cut",
+        "parts": ["code-plate-rim"],
+        "sheet": [
+          ".gg/references/world/clockwork/clockwork-workspace.png",
+          ".gg/references/world/clockwork/clockwork-workspace-flop.png"
+        ]
+      }
+    },
+    {
+      "id": "worldgate-8-redraw-clockbake-20",
+      "date": "2026-12-12",
+      "phase": "WORLDGATE-8",
+      "quote": "Redraw on a part sheet",
+      "question": "CLOCKBAKE-20: keep the conversation enamel tile and lamp light as shipped, or redraw them on a part sheet?",
+      "source": "session 2026-12-12T23-44-47-569Z_81a8a9f3.jsonl, ask_user answer 2026-12-12T23:50:39Z",
+      "approves": {
+        "kind": "redraw",
+        "parts": ["conversation-enamel", "conversation-lamp"],
+        "sheet": ".gg/references/world/clockwork/clockwork-workspace.png"
+      }
+    },
+    {
+      "id": "worldgate-8-redraw-clockbake-22",
+      "date": "2026-12-12",
+      "phase": "WORLDGATE-8",
+      "quote": "Redraw on a part sheet",
+      "question": "CLOCKBAKE-22: keep the code-plate enamel tile as shipped, or redraw it on a part sheet?",
+      "source": "session 2026-12-12T23-44-47-569Z_81a8a9f3.jsonl, ask_user answer 2026-12-12T23:50:39Z",
+      "approves": {
+        "kind": "redraw",
+        "parts": ["code-plate-enamel"],
+        "sheet": ".gg/references/world/clockwork/clockwork-workspace.png"
+      }
+    },
+    {
+      "id": "worldgate-8-redraw-clockbake-23",
+      "date": "2026-12-12",
+      "phase": "WORLDGATE-8",
+      "quote": "Redraw on a part sheet",
+      "question": "CLOCKBAKE-23: keep the 5 dispatch-bar parts cut from sheet 08, or redraw them on a part sheet?",
+      "source": "session 2026-12-12T23-44-47-569Z_81a8a9f3.jsonl, ask_user answer 2026-12-12T23:50:39Z",
+      "approves": {
+        "kind": "redraw",
+        "parts": [
+          "lever-key",
+          "selector-plate",
+          "dispatch-field",
+          "selector-face",
+          "dispatch-enamel"
+        ],
+        "sheet": ".gg/references/world/clockwork/clockwork-workspace.png"
+      }
+    },
+    {
+      "id": "worldgate-8-redraw-clockbake-25",
+      "date": "2026-12-12",
+      "phase": "WORLDGATE-8",
+      "quote": "Redraw on a part sheet",
+      "question": "CLOCKBAKE-25: keep the 6 pane-header parts cut from sheet 08, or redraw them on a part sheet?",
+      "source": "session 2026-12-12T23-44-47-569Z_81a8a9f3.jsonl, ask_user answer 2026-12-12T23:50:39Z",
+      "approves": {
+        "kind": "redraw",
+        "parts": [
+          "rail-header",
+          "title-plate",
+          "new-lever",
+          "layout-knob",
+          "rail-face",
+          "title-face"
+        ],
+        "sheet": ".gg/references/world/clockwork/clockwork-workspace.png"
+      }
+    }
+  ]
+}

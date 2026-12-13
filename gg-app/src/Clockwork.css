@@ -2304,8 +2304,9 @@
   display: inline;
 }
 
-/* Send lever: the baked key at 48px tall; the glyph is drawn on the face, so the
-   live icon steps aside. Stop keeps the face and says so in words beside it. */
+/* Send lever: the baked key at 48px tall. Its dome is blank (pack 0.31.0, part
+   sheet 22), so the live arrow or stop square sits on it in the plate's dark
+   engraved ink with a lit lower lip. Stop also says so in words beside it. */
 :root[data-theme="dark"] .deck .inputactions-trailing {
   align-items: center;
 }
@@ -2320,7 +2321,14 @@
     opacity var(--t-fast);
 }
 :root[data-theme="dark"] .clk-lever .composer-send-glyph {
-  display: none;
+  inline-size: 22px;
+  block-size: 22px;
+  color: #2a1912;
+  filter: drop-shadow(0 1px 0 rgb(255 226 170 / 0.35));
+}
+:root[data-theme="dark"] .clk-lever:is(.is-stop, .icon-circle-stop) .composer-send-glyph {
+  inline-size: 14px;
+  block-size: 14px;
 }
 :root[data-theme="dark"] .clk-lever:focus-visible {
   outline: 2px solid var(--cw-warning);

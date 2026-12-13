@@ -54,16 +54,16 @@
   --clk-enamel: #281004;
   --clk-enamel-text: #e9dcc4;
   /* The code-plate enamel tile's mean (clk-code-plate-enamel). */
-  --clk-code-plate-enamel: #210f08;
+  --clk-code-plate-enamel: #20120b;
   /* The dispatch bar's tiles' means (clk-selector-face, clk-dispatch-enamel). */
-  --clk-selector-face: #b4793f;
+  --clk-selector-face: #b2864f;
   --clk-selector-face-text: #2a1912;
-  --clk-dispatch-enamel: #1f130d;
+  --clk-dispatch-enamel: #20130d;
   /* The pane header's tiles' means (clk-rail-face, clk-title-face). */
   --clk-rail-face: #d08e3c;
-  --clk-title-face: #4b3625;
+  --clk-title-face: #4f392a;
   /* The conversation enamel tile's mean (clk-enamel-face). */
-  --clk-conversation-enamel: #200b04;
+  --clk-conversation-enamel: #210d04;
 }
 
 .world-clockwork .clk-case {
@@ -207,6 +207,7 @@
     .clk-code-plate-rim,
     .clk-selector-plate,
     .clk-dispatch-field,
+    .clk-dispatch-bar-plate,
     .clk-rail-header,
     .clk-title-plate
   ) {
@@ -292,14 +293,31 @@
     linear-gradient(#383941, #383941) 30% 50% / 70% 3% no-repeat;
 }
 
-/* Send lever key, 82 x 54 (re-cut from sheet 08's dispatch bar in 0.23.0;
-   was 40 x 34): brass dome with an engraved arrow, gunmetal collar, two
-   screw ears, shown at 80% of its drawn size. */
+/* Send lever key, 82 x 54 (from part sheet 22 in 0.31.0): brass dome in a
+   gunmetal collar with two screw ears. The dome is blank: the host draws the
+   arrow (or stop mark) as live content over it. */
 .world-clockwork .clk-lever {
   aspect-ratio: 82 / 54;
   background:
     url('lever-key.webp') center / 100% 100% no-repeat,
-    radial-gradient(28% 42% at 52% 50%, #784c25 99%, transparent 100%);
+    radial-gradient(27% 41% at 50% 51%, #77562a 99%, transparent 100%);
+}
+
+/* Hosts of the 0.31.0 contact shadows are positioned unless their own
+   layout says otherwise (zero specificity, so any position rule wins). */
+:where(.world-clockwork) :where(.clk-lever, .clk-selector-plate, .clk-dispatch-field, .clk-ticker-tape) {
+  position: relative;
+}
+
+/* The key's contact shadow (0.31.0; see the knob's): round its collar and
+   ears on the bar, 8 px past its box. The host must be positioned and must
+   not use ::before. */
+.world-clockwork .clk-lever::before {
+  content: '';
+  position: absolute;
+  inset: -8px;
+  pointer-events: none;
+  background: url('lever-key-shadow.avif') center / 100% 100% no-repeat;
 }
 
 /* Mode rotary switch, 56 x 56: every lamp dark, or the top lamp lit with
@@ -1083,24 +1101,24 @@
   background-clip: padding-box;
 }
 
-/* Dispatch bar rims (0.23.0), any size, cut straight from sheet 08's
-   dispatch bar and shown at 80% of their drawn depth. Each middle is left
-   empty for its tile (clk-selector-face, clk-dispatch-enamel) and live
-   content; the edges repeat round. Under each, a solid border in the rim's
-   shape (the raster's mean), drawn when the image is missing, blocked or
-   slow. */
+/* Dispatch bar rims (0.31.0), any size, from part sheet 22, where they are
+   drawn alone at 3-4x. Each middle is left empty for its tile
+   (clk-selector-face, clk-dispatch-enamel) and live content; the edges
+   repeat round. Under each, a solid border in the rim's shape (the raster's
+   mean), drawn when the image is missing, blocked or slow. */
 
-/* Selector plate rim: the brass model and thinking plate's chamfered edge,
-   its left screw (16 px border) and its right end (4 px). */
+/* Selector plate rim: the brass model and thinking plate's chamfered edge
+   with a small hole in each corner, its left screw (22 px border) and its
+   right end (10 px). */
 .world-clockwork .clk-selector-plate {
   box-sizing: border-box;
   border-style: solid;
-  border-width: 8px 4px 8px 16px;
-  border-color: #a7703a;
+  border-width: 11px 10px 11px 22px;
+  border-color: #a1763e;
   border-radius: 3px;
   border-image-source: url('selector-plate.webp');
-  border-image-slice: 16 8 16 32;
-  border-image-width: 8px 4px 8px 16px;
+  border-image-slice: 28 32 28 56;
+  border-image-width: 11px 10px 11px 22px;
   border-image-repeat: round;
   background-clip: padding-box;
 }
@@ -1109,13 +1127,63 @@
    4 px. */
 .world-clockwork .clk-dispatch-field {
   box-sizing: border-box;
-  border: 4px solid #7d5839;
+  border: 4px solid #715837;
   border-radius: 3px;
   border-image-source: url('dispatch-field.webp');
-  border-image-slice: 8;
+  border-image-slice: 16;
   border-image-width: 4px;
   border-image-repeat: round;
   background-clip: padding-box;
+}
+
+/* Message bar plate (0.32.0, part sheet 24), any width, 65 px tall on
+   sheet 08: gunmetal steel with a polished brass trim and dark groove along
+   its top (9.5 px) and a bevelled steel lip along its bottom (7.5 px),
+   rounded ends (11.5 px). The worn face fills the middle and repeats along
+   the bar (round) under the selector, field, gauge and key. No border box:
+   the plate draws over the padding, so it never moves what sits on it.
+   Under it, a solid steel face (the raster's mean). */
+.world-clockwork .clk-dispatch-bar-plate {
+  box-sizing: border-box;
+  border-style: solid;
+  border-width: 0;
+  border-image-source: url('dispatch-bar-plate.webp');
+  border-image-slice: 20 24 16 fill;
+  border-image-width: 9.5px 11.5px 7.5px;
+  border-image-repeat: round;
+  background-color: #453429;
+  background-clip: padding-box;
+}
+
+/* The dispatch rims' contact shadows (0.31.0; see the knob's), 9-slices that
+   follow the rim: the rim's slices plus the 8 px pad. ::before is placed from
+   the padding box, so the inset adds the rim's border. The host must be
+   positioned, must not use ::before and must be able to have one (a textarea
+   cannot, so a field on a textarea shows no shadow). */
+.world-clockwork .clk-selector-plate::before {
+  content: '';
+  position: absolute;
+  inset: -19px -18px -19px -30px;
+  pointer-events: none;
+  border-style: solid;
+  border-width: 19px 18px 19px 30px;
+  border-image-source: url('selector-plate-shadow.avif');
+  border-image-slice: 50 54 50 78;
+  border-image-width: 19px 18px 19px 30px;
+  border-image-repeat: round;
+}
+
+.world-clockwork .clk-dispatch-field::before {
+  content: '';
+  position: absolute;
+  inset: -12px;
+  pointer-events: none;
+  border-style: solid;
+  border-width: 12px;
+  border-image-source: url('dispatch-field-shadow.avif');
+  border-image-slice: 48;
+  border-image-width: 12px;
+  border-image-repeat: round;
 }
 
 /* Pane header rims (0.28.0), any size, cut straight from sheet 08's pane
@@ -1357,25 +1425,44 @@
   background: url('ticker-kind-search.webp') center / 100% 100% no-repeat #a67d5e;
 }
 
-/* Ticker tape, 116 px wide and any height from 113 px: ruled cream paper
-   with a deckled edge under a screwed brass cap (top 41 px, the cap 19),
-   ending on a brass foot plate (bottom 72 px). The two halves are the left
-   and right borders, so the ruled middle repeats whole (round, a rule about
-   every 20 px). Tool lines sit on the paper in dark ink. */
+/* Ticker tape (0.32.0, part sheet 24), 116 px wide and any height from
+   113 px: ruled cream paper with a deckled edge hanging from a brass roller
+   wider than the paper (top 49 px, the roller 17), ending on a blank brass
+   label plate over a curled foot (bottom 49 px). The two halves are the
+   left and right borders, so the ruled middle repeats whole (round, a rule
+   about every 24.7 px, sheet 08's row pitch). Tool lines sit on the paper
+   in dark ink from 24 px down, one row between each pair of rules. */
 .world-clockwork .clk-ticker-tape {
   box-sizing: border-box;
   inline-size: 116px;
   min-block-size: 113px;
-  padding: 41px 14px 72px;
+  padding: 24px 14px 49px;
   border-style: solid;
   border-width: 0;
   border-image-source: url('ticker-tape.webp');
-  border-image-slice: 86 121 151 121 fill;
-  border-image-width: 41px 58px 72px 58px;
+  border-image-slice: 101 119 101 119 fill;
+  border-image-width: 49px 58px 49px 58px;
   border-image-repeat: round;
   background-color: #e7c19c;
   background-clip: content-box;
   color: #140d0a;
+}
+
+/* The tape's contact shadow (0.31.0; see the knob's), a 9-slice round the
+   tape, 8 px past its box (the tape draws its border-image over a 0 px
+   border, so the inset is the pad alone). The host must be positioned and
+   must not use ::before. */
+.world-clockwork .clk-ticker-tape::before {
+  content: '';
+  position: absolute;
+  inset: -8px;
+  pointer-events: none;
+  border-style: solid;
+  border-width: 57px 66px;
+  border-image-source: url('ticker-tape-shadow.avif');
+  border-image-slice: 117 135;
+  border-image-width: 57px 66px;
+  border-image-repeat: round;
 }
 
 /* Ribbon bookmark (0.13.0), 26 px wide and any height: woven oxblood satin
@@ -1493,39 +1580,37 @@
   background-repeat: repeat;
 }
 
-/* Code-plate enamel (0.22.0), the plain smoky enamel inside sheet 08's code
-   plate, right of the code lines and inside the rim, with the sheet's own
-   grain: one tile is 60px. Code plates, framed by clk-code-plate-rim; the
-   solid colour under it is the tile's mean. */
+/* Code-plate enamel (0.31.0), the plain smoky enamel of part sheet 23's
+   code-plate swatch, with its grain: one tile is 80px. Code plates, framed
+   by clk-code-plate-rim; the solid colour under it is the tile's mean. */
 .world-clockwork .clk-code-plate-enamel {
   color: var(--clk-enamel-text);
   background-color: var(--clk-code-plate-enamel);
   background-image: url('code-plate-enamel.avif');
-  background-size: 60px 60px;
+  background-size: 80px 80px;
   background-repeat: repeat;
 }
 
-/* Selector face (0.23.0), the plain bright brass between the selector
-   plate's strokes on sheet 08, with its own grain: one tile is 10px. Inside
-   clk-selector-plate; dark engraved ink (4.6:1). The solid colour under it
-   is the tile's mean. */
+/* Selector face (0.31.0), part sheet 23's selector brass as a full-width
+   strip: it brightens left to right as sheet 08's plate does, so it spans
+   the face's width and repeats downwards only. Inside clk-selector-plate;
+   dark engraved ink. The solid colour under it is the strip's mean. */
 .world-clockwork .clk-selector-face {
   color: var(--clk-selector-face-text);
   background-color: var(--clk-selector-face);
   background-image: url('selector-face.avif');
-  background-size: 10px 10px;
-  background-repeat: repeat;
+  background-size: 100% auto;
+  background-repeat: repeat-y;
 }
 
-/* Dispatch enamel (0.23.0), the calm enamel of sheet 08's message field
-   right of the placeholder, with its own grain: one tile is 24px. Inside
-   clk-dispatch-field; cream text. The solid colour under it is the tile's
-   mean. */
+/* Dispatch enamel (0.31.0), the calm enamel of part sheet 23's dispatch
+   swatch, with its own grain: one tile is 64px. Inside clk-dispatch-field;
+   cream text. The solid colour under it is the tile's mean. */
 .world-clockwork .clk-dispatch-enamel {
   color: var(--clk-enamel-text);
   background-color: var(--clk-dispatch-enamel);
   background-image: url('dispatch-enamel.avif');
-  background-size: 24px 24px;
+  background-size: 64px 64px;
   background-repeat: repeat;
 }
 
@@ -1541,15 +1626,14 @@
   background-repeat: repeat-x;
 }
 
-/* Title face (0.28.0), the gunmetal face of sheet 08's session-title plate
-   above its engraved strokes, with its own grain: one tile is 7px. Inside
-   clk-title-plate; cream title (6.4:1 in its darkest 3 px). The solid
+/* Title face (0.31.0), part sheet 23's title gunmetal swatch, with its own
+   grain: one tile is 48px. Inside clk-title-plate; cream title. The solid
    colour under it is the tile's mean. */
 .world-clockwork .clk-title-face {
   color: var(--clk-enamel-text);
   background-color: var(--clk-title-face);
   background-image: url('title-face.avif');
-  background-size: 7px 7px;
+  background-size: 48px 48px;
   background-repeat: repeat;
 }
 
@@ -1594,19 +1678,19 @@
   }
 }
 
-/* The conversation face (0.24.0): sheet 08's plain conversation enamel
-   (an 80px cut shown at 50px, rendered at 2x) under the lamp's pool of
-   light from 12 o'clock, baked from the falloff measured on the sheet's
-   clean enamel: one layer 740 x 672 CSS px hung from the top edge's
-   centre, its alpha gone well inside its edges. The solid colour is the
-   tile's mean. */
+/* The conversation face (0.31.0): part sheet 23's plain conversation
+   enamel (one tile is 48px) under the lamp's pool of light from 12
+   o'clock, cut from sheet 23's lamp-lit swatch and fitted to sheet 08's
+   pool: one layer 400 x 640 CSS px hung from the top edge's centre, its
+   alpha gone at its sides and foot.
+   The solid colour is the tile's mean. */
 .world-clockwork .clk-enamel-face {
   color: var(--clk-enamel-text);
   background-color: var(--clk-conversation-enamel);
   background-image: url('conversation-lamp.avif'), url('conversation-enamel.avif');
   background-size:
-    740px 672px,
-    50px 50px;
+    400px 640px,
+    48px 48px;
   background-position:
     50% 0,
     0 0;
@@ -1683,6 +1767,7 @@
       .clk-code-plate-rim,
       .clk-selector-plate,
       .clk-dispatch-field,
+      .clk-dispatch-bar-plate,
       .clk-rail-header,
       .clk-title-plate
     ) {
@@ -1826,7 +1911,16 @@
     content: none;
   }
 
-  .world-clockwork :is(.clk-knob, .clk-new-lever, .clk-title-plate)::before {
+  .world-clockwork
+    :is(
+      .clk-knob,
+      .clk-new-lever,
+      .clk-title-plate,
+      .clk-lever,
+      .clk-selector-plate,
+      .clk-dispatch-field,
+      .clk-ticker-tape
+    )::before {
     content: none;
   }
 
@@ -1965,6 +2059,7 @@
       .clk-code-plate-rim,
       .clk-selector-plate,
       .clk-dispatch-field,
+      .clk-dispatch-bar-plate,
       .clk-rail-header,
       .clk-title-plate
     ) {
@@ -2065,7 +2160,16 @@
     content: none;
   }
 
-  .world-clockwork :is(.clk-knob, .clk-new-lever, .clk-title-plate)::before {
+  .world-clockwork
+    :is(
+      .clk-knob,
+      .clk-new-lever,
+      .clk-title-plate,
+      .clk-lever,
+      .clk-selector-plate,
+      .clk-dispatch-field,
+      .clk-ticker-tape
+    )::before {
     content: none;
   }
 
@@ -2159,7 +2263,7 @@
   }
 
   .world-clockwork .clk-lever {
-    background-image: radial-gradient(28% 42% at 52% 50%, #784c25 99%, transparent 100%);
+    background-image: radial-gradient(27% 41% at 50% 51%, #77562a 99%, transparent 100%);
   }
 
   .world-clockwork .clk-rotary,
@@ -2249,6 +2353,7 @@
       .clk-code-plate-rim,
       .clk-selector-plate,
       .clk-dispatch-field,
+      .clk-dispatch-bar-plate,
       .clk-rail-header,
       .clk-title-plate
     ) {
@@ -2318,7 +2423,16 @@
     background: linear-gradient(#8c5424, #8c5424) center / 75% 96% no-repeat;
   }
 
-  .world-clockwork :is(.clk-knob, .clk-new-lever, .clk-title-plate)::before {
+  .world-clockwork
+    :is(
+      .clk-knob,
+      .clk-new-lever,
+      .clk-title-plate,
+      .clk-lever,
+      .clk-selector-plate,
+      .clk-dispatch-field,
+      .clk-ticker-tape
+    )::before {
     content: none;
   }
 

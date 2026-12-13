@@ -136,6 +136,59 @@
         "parts": ["rail-header", "title-plate", "new-lever", "layout-knob"],
         "sheet": ".gg/references/world/clockwork/clockwork-pane-header-parts.png"
       }
+    },
+    {
+      "id": "clockbake-29-budget-sheet-22",
+      "date": "2026-12-13",
+      "phase": "CLOCKBAKE-29",
+      "quote": "Yes, generate both (2 images, about 18–24 credits)",
+      "question": "Generate sheets 22 and 23 now: 2 images on GPT Image 2.6 Sunburst image-to-image, about 18–24 credits in total? (Options: \"Yes, generate both (2 images, about 18–24 credits)\", \"Generate only sheet 22, the part sheet (1 image, about 9–12 credits)\", \"Don't generate; stop here\".) Model gpt-image-2-6/sunburst-image-to-image (kie.ai), 1 image per sheet, 16:9 2K high png, sheet 08 crops attached; priced by tokens, about 9–12 credits per image from sheets 20 and 21.",
+      "source": "session 2026-12-13T16-44-24-617Z_e8beb489.jsonl, ask_user answer 2026-12-13T16:49:22Z",
+      "approves": {
+        "kind": "budget",
+        "parts": ["dispatch-field", "selector-plate", "lever-key"],
+        "sheet": ".gg/references/world/clockwork/clockwork-dispatch-parts.png"
+      }
+    },
+    {
+      "id": "clockbake-29-budget-sheet-23",
+      "date": "2026-12-13",
+      "phase": "CLOCKBAKE-29",
+      "quote": "Yes, generate both (2 images, about 18–24 credits)",
+      "question": "Generate sheets 22 and 23 now: 2 images on GPT Image 2.6 Sunburst image-to-image, about 18–24 credits in total? (Options: \"Yes, generate both (2 images, about 18–24 credits)\", \"Generate only sheet 22, the part sheet (1 image, about 9–12 credits)\", \"Don't generate; stop here\".) Model gpt-image-2-6/sunburst-image-to-image (kie.ai), 1 image per sheet, 16:9 2K high png, sheet 08 crops attached; priced by tokens, about 9–12 credits per image from sheets 20 and 21.",
+      "source": "session 2026-12-13T16-44-24-617Z_e8beb489.jsonl, ask_user answer 2026-12-13T16:49:22Z",
+      "approves": {
+        "kind": "budget",
+        "parts": [
+          "selector-face",
+          "dispatch-enamel",
+          "conversation-enamel",
+          "code-plate-enamel",
+          "title-face",
+          "conversation-lamp"
+        ],
+        "sheet": ".gg/references/world/clockwork/clockwork-dispatch-materials.png"
+      }
+    },
+    {
+      "id": "clockbake-29-budget-sheet-23-attempt-2",
+      "date": "2026-12-13",
+      "phase": "CLOCKBAKE-29",
+      "quote": "Yes, generate attempt 2 (1 image, about 9–12 credits)",
+      "question": "Spend credits on attempt 2 of sheet 23 (materials) with the fixed prompt? Same model gpt-image-2-6/sunburst-image-to-image (kie.ai), 1 image, 16:9 2K high png, the same six sheet 08 crops attached; about 9–12 credits.",
+      "source": "session 2026-12-13T16-44-24-617Z_e8beb489.jsonl, ask_user answer 2026-12-13T16:57:21Z",
+      "approves": {
+        "kind": "budget",
+        "parts": [
+          "selector-face",
+          "dispatch-enamel",
+          "conversation-enamel",
+          "code-plate-enamel",
+          "title-face",
+          "conversation-lamp"
+        ],
+        "sheet": ".gg/references/world/clockwork/clockwork-dispatch-materials.png"
+      }
     }
   ]
 }

@@ -293,12 +293,12 @@
     },
     {
       "id": "conversation",
-      "note": "Sheet 08: plain smoky enamel of the conversation between the code plate and the ticker tape. WORLDGATE-4 (2026-12-04): reference widened to the whole component (was 1625,300,70,350). CLOCKBAKE-20 (2026-12-11): the whole box (540,156,1440,724) takes its tone and texture from the drawn slips, text, code plate and tape (L 0.36, fine 0.046, coarse 0.116), so no plain face can pass it; its clean enamel is 32% of the box. Owner decisions 2026-12-11: \"Narrow the box to clean lamp-lit enamel, then bake\", then \"Plain tile + baked lamp light\" (the tile judged on the clean floor left of the tape, 1625,223,110,657, past the lamp's reach; the baked lamp layer conversation-lamp spans the whole face, so no clean box can judge it and it is not a source here). conversation-enamel there: \u0394E 0.0149, SSIM 0.954.",
+      "note": "Sheet 08: plain smoky enamel of the conversation between the code plate and the ticker tape. WORLDGATE-4 (2026-12-04): reference widened to the whole component (was 1625,300,70,350). CLOCKBAKE-20 (2026-12-11): the whole box (540,156,1440,724) takes its tone and texture from the drawn slips, text, code plate and tape (L 0.36, fine 0.046, coarse 0.116), so no plain face can pass it; its clean enamel is 32% of the box. Owner decisions 2026-12-11: \"Narrow the box to clean lamp-lit enamel, then bake\", then \"Plain tile + baked lamp light\" (the tile judged on the clean floor left of the tape, 1625,223,110,657, past the lamp's reach; the baked lamp layer conversation-lamp spans the whole face, so no clean box can judge it and it is not a source here). conversation-enamel there: \u0394E 0.0149, SSIM 0.954. CLOCKBAKE-30 (2026-12-13): source re-cut from part sheet 23's plain conversation swatch; the whole strip (1625,223,110,657) runs up into the lamp's pool (L 0.206 to 0.184), light the lamp layer carries, so the plain tile failed its lightness spread (-1.24). Narrowed to the strip's lower part past the lamp's reach (was 1625,223,110,657): conversation-enamel there ΔE 0.006, spread -0.16. Owner decision 2026-12-13: \"Narrow both boxes as proposed\".",
       "reference": {
         "x": 1625,
-        "y": 223,
+        "y": 623,
         "width": 110,
-        "height": 657
+        "height": 160
       },
       "target": {
         "selector": ".transcript"
@@ -339,7 +339,7 @@
     },
     {
       "id": "code-plate",
-      "note": "Sheet 08: dark enamel inside the brass-edged code plate, right of the code lines. WORLDGATE-4 (2026-12-04): reference widened to the whole component (was 1420,470,170,200). CLOCK-13 (2026-12-10): source moved to the code-plate enamel CLOCKBAKE-22 cut from this sheet. Owner decision 2026-12-10: \"Yes, point code-plate at code-plate-enamel and re-lock\". CLOCK-13 (2026-12-10): the whole-plate box (666,436,946,280) holds code lines and rim, so any plain enamel cut fails its texture (fine log2 -4.73, coarse -5.01); narrowed to the plain enamel right of the code lines, where CLOCKBAKE-22 passed (ΔE 0.012, SSIM 0.936). Owner decision 2026-12-10: \"Narrow it to 1385,452,195,234 and re-lock\".",
+      "note": "Sheet 08: dark enamel inside the brass-edged code plate, right of the code lines. WORLDGATE-4 (2026-12-04): reference widened to the whole component (was 1420,470,170,200). CLOCK-13 (2026-12-10): source moved to the code-plate enamel CLOCKBAKE-22 cut from this sheet. Owner decision 2026-12-10: \"Yes, point code-plate at code-plate-enamel and re-lock\". CLOCK-13 (2026-12-10): the whole-plate box (666,436,946,280) holds code lines and rim, so any plain enamel cut fails its texture (fine log2 -4.73, coarse -5.01); narrowed to the plain enamel right of the code lines, where CLOCKBAKE-22 passed (ΔE 0.012, SSIM 0.936). Owner decision 2026-12-10: \"Narrow it to 1385,452,195,234 and re-lock\". CLOCKBAKE-30 (2026-12-13): source re-cut from part sheet 23's code-plate swatch; sheet 08's lamp falloff runs through the whole box (L 0.219 to 0.185), so no plain tile passes its lightness spread (best sub-box -0.60), and a lit face stretched over the plate would be scored from its own top-left, not this right-hand part.",
       "reference": {
         "x": 1385,
         "y": 452,
@@ -349,6 +349,7 @@
       "target": {
         "selector": ".code-block"
       },
+      "diverge": "Owner 2026-12-13 (CLOCKBAKE-30): \"Keep the sheet 23 tile; judge the code plate by eye (diverge)\". Sheet 23 code-plate enamel: ΔE 0.004, lightness spread -1.43 of -0.40. Scored, not judged.",
       "source": "code-plate-enamel"
     },
     {
@@ -535,12 +536,12 @@
     },
     {
       "id": "composer-enamel",
-      "note": "Sheet 08: plain enamel of the message field right of the placeholder. CLOCKBAKE-23 (2026-12-11): added to judge the dispatch-enamel tile cut from this sheet, because the whole composer-field box holds a live caret and placeholder that no plain tile can match. Owner decision 2026-12-11: \"narrow\".",
+      "note": "Sheet 08: plain enamel of the message field right of the placeholder. CLOCKBAKE-23 (2026-12-11): added to judge the dispatch-enamel tile cut from this sheet, because the whole composer-field box holds a live caret and placeholder that no plain tile can match. Owner decision 2026-12-11: \"narrow\". CLOCKBAKE-30 (2026-12-13): source re-cut from part sheet 23's dispatch swatch; the box's top rows hold the shade under the field's rim (L 0.187 against 0.215 below), so the plain tile failed its lightness spread (-0.69). Narrowed to drop them (was 1360,1000,140,52): dispatch-enamel there ΔE 0.011, spread -0.28. Owner decision 2026-12-13: \"Narrow both boxes as proposed\".",
       "reference": {
         "x": 1360,
-        "y": 1000,
+        "y": 1008,
         "width": 140,
-        "height": 52
+        "height": 44
       },
       "target": {
         "selector": ".input"
@@ -610,6 +611,31 @@
       ],
       "scale": 2,
       "note": "Owner 2026-12-12: \"Approve the entry as written\" (WORLDGATE-12: the header strip judged whole by world-assembly; the layout knob is left out until the app renders one; the CLOCKBAKE-25 header is expected to fail)"
+    },
+    {
+      "id": "dispatch-bar-piece",
+      "reference": { "x": 540, "y": 960, "width": 1400, "height": 130 },
+      "target": { "selector": ".inputwrap" },
+      "parts": [
+        { "selector": ".model-select", "reference": { "x": 552, "y": 988, "width": 236, "height": 76 } },
+        { "selector": ".input", "reference": { "x": 808, "y": 988, "width": 700, "height": 76 } },
+        { "selector": ".clk-lever", "reference": { "x": 1768, "y": 972, "width": 164, "height": 108 } }
+      ],
+      "scale": 2,
+      "note": "Owner 2026-12-13 (CLOCKBAKE-30): \"Add it as proposed\" (the sheet 08 dispatch bar judged whole by world-assembly, from the selector to the send key; live text masked). The gallery row fails (structure 0.59 of 0.78) and is marked known-failing by the owner (\"Bake the four shadows, then mark both gallery rows known-failing and continue\")."
+    },
+    {
+      "id": "conversation-pane",
+      "reference": { "x": 540, "y": 156, "width": 1440, "height": 724 },
+      "target": { "selector": ".transcript" },
+      "parts": [
+        { "selector": ".user-msg", "reference": { "x": 670, "y": 173, "width": 534, "height": 84 } },
+        { "selector": ".clk-code-tab", "reference": { "x": 684, "y": 408, "width": 228, "height": 48 } },
+        { "selector": ".code-block", "reference": { "x": 665, "y": 437, "width": 948, "height": 280 } },
+        { "selector": ".livetoolpanel", "reference": { "x": 1726, "y": 169, "width": 235, "height": 675 } }
+      ],
+      "scale": 2,
+      "note": "Owner 2026-12-13 (CLOCKBAKE-30): \"Add it and rebuild the gallery row\" (the sheet 08 conversation band judged whole by world-assembly: order slip, code tab and plate, ticker tape; live text masked). The gallery row fails (structure 0.71 of 0.78) and is marked known-failing by the owner (\"Bake the four shadows, then mark both gallery rows known-failing and continue\")."
     }
   ]
 }

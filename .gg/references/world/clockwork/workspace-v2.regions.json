@@ -573,5 +573,41 @@
       },
       "source": "lever-key"
     }
+  ],
+  "assemblies": [
+    {
+      "id": "pane-header",
+      "reference": {
+        "x": 530,
+        "y": 60,
+        "width": 1470,
+        "height": 84
+      },
+      "target": {
+        "selector": ".chat-head"
+      },
+      "parts": [
+        {
+          "selector": ".title-pin-primary",
+          "reference": {
+            "x": 1064,
+            "y": 44,
+            "width": 80,
+            "height": 84
+          }
+        },
+        {
+          "selector": ".chat-head-title",
+          "reference": {
+            "x": 594,
+            "y": 76,
+            "width": 338,
+            "height": 52
+          }
+        }
+      ],
+      "scale": 2,
+      "note": "Owner 2026-12-12: \"Approve the entry as written\" (WORLDGATE-12: the header strip judged whole by world-assembly; the layout knob is left out until the app renders one; the CLOCKBAKE-25 header is expected to fail)"
+    }
   ]
 }

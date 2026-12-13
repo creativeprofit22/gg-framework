@@ -110,6 +110,32 @@
         ],
         "sheet": ".gg/references/world/clockwork/clockwork-workspace.png"
       }
+    },
+    {
+      "id": "clockbake-27-budget-sheet-21",
+      "date": "2026-12-13",
+      "phase": "CLOCKBAKE-27",
+      "quote": "Yes, generate 1 image (about 9–15 credits)",
+      "question": "Spend credits to generate sheet 21 (pane-header parts)? Model gpt-image-2-6/sunburst-image-to-image (kie.ai), 1 image, 16:9 2K high png, four sheet 08 crops attached; about 9 to 15 credits.",
+      "source": "session 2026-12-13T07-09-23-055Z_f90e3221.jsonl, ask_user answer 2026-12-13T07:16:11Z",
+      "approves": {
+        "kind": "budget",
+        "parts": ["rail-header", "title-plate", "new-lever", "layout-knob"],
+        "sheet": ".gg/references/world/clockwork/clockwork-pane-header-parts.png"
+      }
+    },
+    {
+      "id": "clockbake-27-budget-sheet-21-attempt-2",
+      "date": "2026-12-13",
+      "phase": "CLOCKBAKE-27",
+      "quote": "Yes, generate attempt 2 (1 image, about 9–15 credits)",
+      "question": "Spend credits on attempt 2 of sheet 21 with the fixed prompt? Same model gpt-image-2-6/sunburst-image-to-image (kie.ai), 1 image, 16:9 2K high png, four sheet 08 crops attached; about 9 to 15 credits.",
+      "source": "session 2026-12-13T07-09-23-055Z_f90e3221.jsonl, ask_user answer 2026-12-13T07:20:29Z",
+      "approves": {
+        "kind": "budget",
+        "parts": ["rail-header", "title-plate", "new-lever", "layout-knob"],
+        "sheet": ".gg/references/world/clockwork/clockwork-pane-header-parts.png"
+      }
     }
   ]
 }

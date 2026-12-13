@@ -316,15 +316,28 @@
   background-image: url('rotary-lit.webp'), var(--clk-rotary-fallback);
 }
 
-/* Layout knob, 40 x 42 (re-cut from sheet 08's pane header in 0.28.0; was
-   28 x 28): a brass ring round a gunmetal centre engraved with the pane
-   grid, shown at half its drawn size. The fallback is the ring's circle in
-   the face's mean. */
+/* Layout knob, 40 x 42 (from part sheet 21 in 0.30.0; was cut from sheet
+   08's pane header): a brass ring round a gunmetal centre engraved with the
+   pane grid, drawn alone at about 9x and shown at a quarter of its drawn
+   size. The fallback is the ring's circle in the face's mean. */
 .world-clockwork .clk-knob {
   aspect-ratio: 40 / 42;
   background:
     url('layout-knob.webp') center / 100% 100% no-repeat,
-    radial-gradient(circle closest-side at 51.73% 50.87%, #65462b 96.6%, transparent 97.1%);
+    radial-gradient(circle closest-side at 51.45% 52.1%, #6d482a 90.8%, transparent 91.3%);
+}
+
+/* Contact shadows (0.30.0): each pane-header part sits in the dark shadow
+   sheet 08 draws round it on the rail, baked from the part's own sheet 21
+   outline and laid 8 px past its box on ::before. The layer is clear inside
+   the outline, so it never darkens the part. The host must be positioned
+   and must not use ::before. */
+.world-clockwork .clk-knob::before {
+  content: '';
+  position: absolute;
+  inset: -8px;
+  pointer-events: none;
+  background: url('layout-knob-shadow.avif') center / 100% 100% no-repeat;
 }
 
 /* Rail selector stop, 32 px tall, as wide as its label: a gunmetal plate
@@ -446,20 +459,29 @@
   scale: -1 1;
 }
 
-/* New lever, 40 x 42 (re-cut from sheet 08's pane header in 0.28.0; was
-   sheet 10's lever, 32 x 44 in a 47 x 44 button): the big brass ball on a
-   short arm, its pivot collar and the right end of the 'New' plate it sits
-   on, with that end's screw, shown at half its drawn size. Sheet 08 draws
-   one state. The fallback is the ball, the arm and the plate's end in their
+/* New lever, 40 x 42 (from part sheet 21 in 0.30.0; was cut from sheet
+   08's pane header): the big brass ball on a short arm, its pivot collar
+   and the right end of the 'New' plate it sits on, with that end's screw,
+   drawn alone at about 7x. Sheet 21 draws one state. The fallback is the ball, the arm and the plate's end in their
    sampled colours, inside the silhouette. */
 .world-clockwork .clk-new-lever {
   aspect-ratio: 40 / 42;
   background:
     url('new-lever.webp') center / 100% 100% no-repeat,
-    radial-gradient(closest-side, #945d2b 98%, transparent 100%) 100% 4.55% / 55% 52.38% no-repeat,
-    linear-gradient(to bottom right, transparent 41.52%, #572a08 41.52% 58.48%, transparent 58.48%)
-      45.45% 68.18% / 45% 47.62% no-repeat,
-    linear-gradient(#221209, #221209) 0 100% / 87.5% 54.76% no-repeat;
+    radial-gradient(closest-side, #b87d41 98%, transparent 100%) 91.9% 12% / 46% 43.7% no-repeat,
+    linear-gradient(to bottom right, transparent 41.52%, #794011 41.52% 58.48%, transparent 58.48%)
+      46% 62% / 40% 42% no-repeat,
+    radial-gradient(closest-side, #332013 98%, transparent 100%) 12.1% 83.7% / 37.2% 35.4% no-repeat;
+}
+
+/* The lever's contact shadow (see the knob's): round the ball on the rail
+   and round the collar's seat on the New plate. */
+.world-clockwork .clk-new-lever::before {
+  content: '';
+  position: absolute;
+  inset: -8px;
+  pointer-events: none;
+  background: url('new-lever-shadow.avif') center / 100% 100% no-repeat;
 }
 
 .world-clockwork .clk-new-lever:focus-visible {
@@ -1103,35 +1125,55 @@
    in the rim's shape (the raster's mean), drawn when the image is missing,
    blocked or slow. */
 
-/* Rail header rim: the brass rail's top and bottom rims, its left end with
-   its screw (24 px border) and plain rail at the right (8 px). Cut from the
-   rail's clean left part, so no control is baked into it. */
+/* Rail header rim (0.30.0): the brass rail's top and bottom rims and its
+   rounded ends, each with one slotted screw (24 px borders), from part
+   sheet 21's bare rail, so no control is baked into it. */
 .world-clockwork .clk-rail-header {
   box-sizing: border-box;
   border-style: solid;
-  border-width: 6px 8px 6px 24px;
-  border-color: #834e20;
+  border-width: 6px 24px;
+  border-color: #8d5425;
   border-radius: 2px;
   border-image-source: url('rail-header.webp');
-  border-image-slice: 12 16 12 48;
-  border-image-width: 6px 8px 6px 24px;
+  border-image-slice: 19 74;
+  border-image-width: 6px 24px;
   border-image-repeat: stretch;
   background-clip: padding-box;
 }
 
-/* Title plate rim: the session-title plate's brass rim and rounded ends,
-   each end with its domed screw (24 px), 10 px top and bottom. */
+/* Title plate (0.30.0): the session-title plate from part sheet 21, its
+   pale brass rim on a dark seat, rounded ends each with a domed screw, and
+   its own shaded face under the live title. The image's top and bottom
+   slices meet at the middle (17 px each, 31 px ends), so on a plate up to
+   34 px tall CSS scales the whole border evenly and the screws stay round.
+   The title-face tile under it is the fallback while the image loads. */
 .world-clockwork .clk-title-plate {
   box-sizing: border-box;
   border-style: solid;
   border-width: 10px 24px;
-  border-color: #5e442f;
-  border-radius: 10px;
+  border-color: #614733;
   border-image-source: url('title-plate.webp');
-  border-image-slice: 20 48;
-  border-image-width: 10px 24px;
+  border-image-slice: 47 85;
+  border-image-width: 17px 31px;
   border-image-repeat: stretch;
-  background-clip: padding-box;
+  border-radius: 999px;
+  background-clip: border-box;
+}
+
+/* The title plate's contact shadow (see the knob's), a 9-slice that
+   stretches with the plate: the rim's slices plus the 8 px pad. ::before is
+   placed from the padding box, so the inset adds the rim's border. */
+.world-clockwork .clk-title-plate::before {
+  content: '';
+  position: absolute;
+  inset: -18px -32px;
+  pointer-events: none;
+  border-style: solid;
+  border-width: 18px 32px;
+  border-image-source: url('title-plate-shadow.avif');
+  border-image-slice: 69 107;
+  border-image-width: 25px 39px;
+  border-image-repeat: stretch;
 }
 
 /* Conversation and ticker parts (0.12.0), cut from part sheet 12 in sheet
@@ -1784,6 +1826,10 @@
     content: none;
   }
 
+  .world-clockwork :is(.clk-knob, .clk-new-lever, .clk-title-plate)::before {
+    content: none;
+  }
+
   .world-clockwork :is(.clk-lamp, .clk-gem) {
     background: CanvasText;
     box-shadow: none;
@@ -2019,6 +2065,10 @@
     content: none;
   }
 
+  .world-clockwork :is(.clk-knob, .clk-new-lever, .clk-title-plate)::before {
+    content: none;
+  }
+
   .world-clockwork
     :is(
       .clk-selector,
@@ -2120,7 +2170,7 @@
   .world-clockwork .clk-knob {
     background-image: radial-gradient(
       circle closest-side at 51.73% 50.87%,
-      #65462b 96.6%,
+      #6d482a 96.6%,
       transparent 97.1%
     );
   }
@@ -2237,14 +2287,14 @@
 
   .world-clockwork .clk-new-lever {
     background-image:
-      none, radial-gradient(closest-side, #945d2b 98%, transparent 100%),
+      none, radial-gradient(closest-side, #b87d41 98%, transparent 100%),
       linear-gradient(
         to bottom right,
         transparent 41.52%,
-        #572a08 41.52% 58.48%,
+        #794011 41.52% 58.48%,
         transparent 58.48%
       ),
-      linear-gradient(#221209, #221209);
+      linear-gradient(#332013, #332013);
   }
 
   .world-clockwork .clk-regulator {
@@ -2266,6 +2316,10 @@
 
   .world-clockwork .clk-switch::after {
     background: linear-gradient(#8c5424, #8c5424) center / 75% 96% no-repeat;
+  }
+
+  .world-clockwork :is(.clk-knob, .clk-new-lever, .clk-title-plate)::before {
+    content: none;
   }
 
   .world-clockwork .clk-clock-face {

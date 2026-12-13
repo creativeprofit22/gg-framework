@@ -2,10 +2,10 @@
   "version": 1,
   "pack": {
     "id": "clockwork",
-    "version": "0.29.0"
+    "version": "0.30.0"
   },
   "source": {
-    "commit": "0213d4da84346f3740a08a1c9921b7a5c676c5c7",
+    "commit": "77f98f99bd74098c55cff1fc091bff5c96851b3e",
     "dirty": false
   },
   "light": {
@@ -18,8 +18,8 @@
   "files": [
     {
       "path": "README.md",
-      "sha256": "4547922710c5577ee2f4f8eaedf83e05a9cbbecb1212b8dd9aadf0e36f30ff91",
-      "bytes": 161509,
+      "sha256": "71e5361e0087cc070ffb84a966adb45fc6609dff92fb795bbb9f7b8a27bd33bf",
+      "bytes": 167082,
       "from": "pack"
     },
     {
@@ -138,8 +138,8 @@
     },
     {
       "path": "decisions.json",
-      "sha256": "a2f182c62705adaaa576633c7b7b5fedf7e1cfe890cfea3efc09ba9fc1e737fd",
-      "bytes": 4512,
+      "sha256": "b0c4684208d3579cebe9cf736f5358be3ef504af3fd98981c423348063a12b7d",
+      "bytes": 5960,
       "from": "pack"
     },
     {
@@ -233,9 +233,15 @@
       "from": "pack"
     },
     {
+      "path": "layout-knob-shadow.avif",
+      "sha256": "d269a55b333e5412660fe544fafe5d25fbf918df86acb1381ecee75b3b9646f0",
+      "bytes": 1700,
+      "from": "pack"
+    },
+    {
       "path": "layout-knob.webp",
-      "sha256": "45d4c0e144527b24f31e46cabbf78e9a2ca6b55933e857a86f3842c6128435d2",
-      "bytes": 2934,
+      "sha256": "2eda9b0ff34a13838cae5a956240c43960ca2a758d0fa4b526b81dd676dc3a14",
+      "bytes": 6032,
       "from": "pack"
     },
     {
@@ -323,9 +329,15 @@
       "from": "pack"
     },
     {
+      "path": "new-lever-shadow.avif",
+      "sha256": "ff47b146dd1d7affaa6d27cce173c2387e7398735c01078672bd65e44a3814d3",
+      "bytes": 1559,
+      "from": "pack"
+    },
+    {
       "path": "new-lever.webp",
-      "sha256": "b975d5076075b9d34818317ef364efb00b013a9b827a3594089e12c3a2a6b5e7",
-      "bytes": 2330,
+      "sha256": "e66ea3af90ebb5109f3e40affdbf5ed12aa4177383054821ba22d1f29e50a198",
+      "bytes": 4278,
       "from": "pack"
     },
     {
@@ -384,8 +396,8 @@
     },
     {
       "path": "pack.json",
-      "sha256": "778c219b45d0c081c84f0323694cec7a48f9a22e8699acdec3bb464ad330bf2d",
-      "bytes": 528966,
+      "sha256": "d599c943f4d176e2b4df6636aaeb046ad2be57ef0173b38e7b4f98ad587d71eb",
+      "bytes": 539546,
       "from": "pack"
     },
     {
@@ -396,8 +408,8 @@
     },
     {
       "path": "rail-header.webp",
-      "sha256": "3b285f01ac0a277f5e863f970214fcb6a14fb3243b934f6c17db4e67a4019b81",
-      "bytes": 5334,
+      "sha256": "6df0b46c0fdbabda31403cbf9b1031b44b04ed1f4d328f3d12b92f683361be9f",
+      "bytes": 9734,
       "from": "pack"
     },
     {
@@ -527,15 +539,21 @@
       "from": "pack"
     },
     {
+      "path": "title-plate-shadow.avif",
+      "sha256": "7044802afb15ad30c66891a76fa447592020fde62c0bdb5a23dacc4480f892de",
+      "bytes": 1590,
+      "from": "pack"
+    },
+    {
       "path": "title-plate.webp",
-      "sha256": "ea2ccc492917270d7943c2bad2ff72d07416559b6c283d527ab7f9b8d217be2b",
-      "bytes": 4760,
+      "sha256": "61f1e6c278b0f7e558a552f0b20bf880de4610f8b1f113f7b077373dea81879a",
+      "bytes": 7958,
       "from": "pack"
     },
     {
       "path": "tokens.css",
-      "sha256": "48ef6e0d06698967bbcba601275d4d1bca0ba4c69ece97ac0151e9510ce798a1",
-      "bytes": 76141,
+      "sha256": "05986efb45420361fe2a0857c131dcee0d1bf9345a3a5ec0198152eda7792017",
+      "bytes": 78139,
       "from": "pack"
     }
   ]

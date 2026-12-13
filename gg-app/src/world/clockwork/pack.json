@@ -1,7 +1,7 @@
 {
   "id": "clockwork",
   "title": "Clockwork: a Victorian horologist's study",
-  "version": "0.29.0",
+  "version": "0.30.0",
   "materials": [
     {
       "id": "gunmetal",
@@ -96,7 +96,7 @@
     },
     {
       "id": "clk-knob",
-      "description": "Layout knob face: sheet 08's baked brass ring round a gunmetal centre engraved with a pane grid; 40 x 42 px (re-cut in 0.28.0, was 28 x 28). Solid circle fallback.",
+      "description": "Layout knob face: baked brass ring round a gunmetal centre engraved with a pane grid; 40 x 42 px (from part sheet 21 in 0.30.0). Solid circle fallback.",
       "depth": "raised",
       "roles": ["control"]
     },
@@ -164,7 +164,7 @@
     },
     {
       "id": "clk-new-lever",
-      "description": "Rail header New lever: sheet 08's baked brass ball on a short arm, its collar and the New plate's right end with its screw; 40 x 42 px, one state (re-cut in 0.28.0, was 47 x 44).",
+      "description": "Rail header New lever: baked brass ball on a short arm and its collar on a dark seat, laid over the New plate; 40 x 42 px, one state (from part sheet 21 in 0.30.0).",
       "depth": "raised",
       "roles": ["control"]
     },
@@ -494,7 +494,7 @@
     },
     {
       "id": "clk-title-plate",
-      "description": "Title plate rim: sheet 08's baked brass rim and rounded ends of the title plate, a screw in each end; 9-slice, empty middle, 10/24 px border, any size, on clk-title-face. Solid border fallback.",
+      "description": "Title plate: sheet 21's baked plate, brass rim on a dark seat, shaded face, a round screw in each end; 9-slice, 17/31 px, scales evenly up to 34 px tall, on clk-title-face. Solid border fallback.",
       "depth": "raised",
       "roles": ["surface"]
     },
@@ -589,7 +589,7 @@
   },
   "controls": "native",
   "bake": {
-    "budgetBytes": 393216,
+    "budgetBytes": 401408,
     "rasters": [
       {
         "id": "case-frame",
@@ -4905,16 +4905,15 @@
         "material": "brass",
         "kind": "plate",
         "file": "layout-knob.webp",
-        "width": 80,
-        "height": 84,
+        "width": 179,
+        "height": 187,
         "display": {
           "width": 40,
           "height": 42
         },
         "provenance": {
-          "source": ".gg/references/world/clockwork/clockwork-workspace.png",
-          "sourceSha256": "1f1eb93d0cb05f6f6da63f95b7cb9361a67af7281f39781bb6d30672199919b2",
-          "pendingRedraw": "worldgate-8-redraw-clockbake-25",
+          "source": ".gg/references/world/clockwork/clockwork-pane-header-parts.png",
+          "sourceSha256": "5386d2153521d4d8b49d534319ca29c892e8116e6a5b6e5b9b415620a656b549",
           "estimator": "dacpp",
           "blender": "5.2.2",
           "scene": "tools/world/bake/scenes/clockwork.py",
@@ -4929,12 +4928,12 @@
           },
           "maps": {
             "rect": {
-              "x": 1856,
-              "y": 60,
-              "width": 80,
-              "height": 84
+              "x": 1637,
+              "y": 553,
+              "width": 357,
+              "height": 374
             },
-            "scale": 1,
+            "scale": 0.5,
             "params": {
               "flatten": {
                 "radius": 0,
@@ -4950,9 +4949,9 @@
               "bumpStrength": 0.5,
               "bumpDistance": 2,
               "aoMix": 0.5,
-              "sunStrength": 2.84,
+              "sunStrength": 3.6919999999999997,
               "fill": {
-                "strength": 0.58,
+                "strength": 0.754,
                 "rgb": [255, 255, 255]
               },
               "roughness": 0.6,
@@ -4967,107 +4966,175 @@
               "slab": null
             },
             "mask": [
-              [78.88, 42.73],
-              [78.8, 45.18],
-              [78.56, 47.62],
-              [78.16, 50.05],
-              [77.6, 52.44],
-              [76.89, 54.78],
-              [76.03, 57.08],
-              [75.01, 59.32],
-              [73.86, 61.48],
-              [72.56, 63.56],
-              [71.13, 65.56],
-              [69.57, 67.46],
-              [67.9, 69.25],
-              [66.11, 70.92],
-              [64.21, 72.48],
-              [62.21, 73.91],
-              [60.13, 75.21],
-              [57.97, 76.36],
-              [55.73, 77.38],
-              [53.43, 78.24],
-              [51.09, 78.95],
-              [48.7, 79.51],
-              [46.27, 79.91],
-              [43.83, 80.15],
-              [41.38, 80.23],
-              [38.93, 80.15],
-              [36.49, 79.91],
-              [34.06, 79.51],
-              [31.67, 78.95],
-              [29.33, 78.24],
-              [27.03, 77.38],
-              [24.79, 76.36],
-              [22.63, 75.21],
-              [20.55, 73.91],
-              [18.55, 72.48],
-              [16.65, 70.92],
-              [14.86, 69.25],
-              [13.19, 67.46],
-              [11.63, 65.56],
-              [10.2, 63.56],
-              [8.9, 61.48],
-              [7.75, 59.32],
-              [6.73, 57.08],
-              [5.87, 54.78],
-              [5.16, 52.44],
-              [4.6, 50.05],
-              [4.2, 47.62],
-              [3.96, 45.18],
-              [3.88, 42.73],
-              [3.96, 40.28],
-              [4.2, 37.84],
-              [4.6, 35.41],
-              [5.16, 33.02],
-              [5.87, 30.68],
-              [6.73, 28.38],
-              [7.75, 26.14],
-              [8.9, 23.98],
-              [10.2, 21.9],
-              [11.63, 19.9],
-              [13.19, 18],
-              [14.86, 16.21],
-              [16.65, 14.54],
-              [18.55, 12.98],
-              [20.55, 11.55],
-              [22.63, 10.25],
-              [24.79, 9.1],
-              [27.03, 8.08],
-              [29.33, 7.22],
-              [31.67, 6.51],
-              [34.06, 5.95],
-              [36.49, 5.55],
-              [38.93, 5.31],
-              [41.38, 5.23],
-              [43.83, 5.31],
-              [46.27, 5.55],
-              [48.7, 5.95],
-              [51.09, 6.51],
-              [53.43, 7.22],
-              [55.73, 8.08],
-              [57.97, 9.1],
-              [60.13, 10.25],
-              [62.21, 11.55],
-              [64.21, 12.98],
-              [66.11, 14.54],
-              [67.9, 16.21],
-              [69.57, 18],
-              [71.13, 19.9],
-              [72.56, 21.9],
-              [73.86, 23.98],
-              [75.01, 26.14],
-              [76.03, 28.38],
-              [76.89, 30.68],
-              [77.6, 33.02],
-              [78.16, 35.41],
-              [78.56, 37.84],
-              [78.8, 40.28]
+              [176.5, 28.5],
+              [175.5, 30.5],
+              [156.5, 32.5],
+              [140.5, 37.5],
+              [129.5, 38.5],
+              [125.5, 40.5],
+              [124.5, 43.5],
+              [101.5, 55.5],
+              [95.5, 56.5],
+              [91.5, 62.5],
+              [83.5, 68.5],
+              [80.5, 68.5],
+              [77.5, 71.5],
+              [77.5, 74.5],
+              [65.5, 83.5],
+              [44.5, 114.5],
+              [33.5, 137.5],
+              [31.5, 145.5],
+              [27.5, 149.5],
+              [27.5, 160.5],
+              [22.5, 185.5],
+              [22.5, 209.5],
+              [28.5, 241.5],
+              [35.5, 261.5],
+              [45.5, 281.5],
+              [62.5, 304.5],
+              [82.5, 323.5],
+              [101.5, 337.5],
+              [139.5, 353.5],
+              [167.5, 358.5],
+              [201.5, 358.5],
+              [227.5, 353.5],
+              [263.5, 338.5],
+              [287.5, 321.5],
+              [310.5, 297.5],
+              [331.5, 261.5],
+              [340.5, 236.5],
+              [345.5, 206.5],
+              [345.5, 182.5],
+              [342.5, 161.5],
+              [336.5, 140.5],
+              [324.5, 113.5],
+              [307.5, 88.5],
+              [285.5, 65.5],
+              [267.5, 52.5],
+              [238.5, 38.5],
+              [210.5, 31.5]
             ]
           },
           "encode": {
             "format": "webp",
-            "quality": 90
+            "quality": 80
+          }
+        }
+      },
+      {
+        "id": "layout-knob-shadow",
+        "material": "brass",
+        "kind": "plate",
+        "file": "layout-knob-shadow.avif",
+        "width": 251,
+        "height": 259,
+        "display": {
+          "width": 56,
+          "height": 58
+        },
+        "provenance": {
+          "source": ".gg/references/world/clockwork/clockwork-pane-header-parts.png",
+          "sourceSha256": "5386d2153521d4d8b49d534319ca29c892e8116e6a5b6e5b9b415620a656b549",
+          "estimator": "measured",
+          "scene": "tools/world/bake/scenes/_shadow.mjs",
+          "sceneSha256": "38c3d5f81df76640dbd0a782161562e7654ce2df235ef5e3be73842a259ba041",
+          "light": {
+            "azimuth": 0,
+            "elevation": 62,
+            "intensity": 0.5,
+            "temperature": 3000
+          },
+          "maps": {
+            "shadow": {
+              "part": "layout-knob",
+              "rect": {
+                "x": 1637,
+                "y": 553,
+                "width": 357,
+                "height": 374
+              },
+              "mask": [
+                [176.5, 28.5],
+                [175.5, 30.5],
+                [156.5, 32.5],
+                [140.5, 37.5],
+                [129.5, 38.5],
+                [125.5, 40.5],
+                [124.5, 43.5],
+                [101.5, 55.5],
+                [95.5, 56.5],
+                [91.5, 62.5],
+                [83.5, 68.5],
+                [80.5, 68.5],
+                [77.5, 71.5],
+                [77.5, 74.5],
+                [65.5, 83.5],
+                [44.5, 114.5],
+                [33.5, 137.5],
+                [31.5, 145.5],
+                [27.5, 149.5],
+                [27.5, 160.5],
+                [22.5, 185.5],
+                [22.5, 209.5],
+                [28.5, 241.5],
+                [35.5, 261.5],
+                [45.5, 281.5],
+                [62.5, 304.5],
+                [82.5, 323.5],
+                [101.5, 337.5],
+                [139.5, 353.5],
+                [167.5, 358.5],
+                [201.5, 358.5],
+                [227.5, 353.5],
+                [263.5, 338.5],
+                [287.5, 321.5],
+                [310.5, 297.5],
+                [331.5, 261.5],
+                [340.5, 236.5],
+                [345.5, 206.5],
+                [345.5, 182.5],
+                [342.5, 161.5],
+                [336.5, 140.5],
+                [324.5, 113.5],
+                [307.5, 88.5],
+                [285.5, 65.5],
+                [267.5, 52.5],
+                [238.5, 38.5],
+                [210.5, 31.5]
+              ],
+              "pad": 8,
+              "peak": 0.49,
+              "decay": 4,
+              "bias": 1,
+              "fade": 2,
+              "colour": "#140d0a",
+              "calibratedOn": {
+                "source": ".gg/references/world/clockwork/clockwork-workspace.png",
+                "probe": "world-assembly",
+                "reference": {
+                  "selector": ".pane-header",
+                  "box": {
+                    "x": 30,
+                    "y": 36,
+                    "width": 1470,
+                    "height": 84
+                  }
+                },
+                "parts": [".clk-knob"],
+                "fit": {
+                  "peak": 0.35,
+                  "decay": 4,
+                  "rms": 0.1201,
+                  "layerPeak": 0.5263
+                },
+                "sourceSha256": "1f1eb93d0cb05f6f6da63f95b7cb9361a67af7281f39781bb6d30672199919b2"
+              }
+            },
+            "scale": 0.5
+          },
+          "encode": {
+            "format": "avif",
+            "quality": 80
           }
         }
       },
@@ -7656,16 +7723,15 @@
         "material": "brass",
         "kind": "plate",
         "file": "new-lever.webp",
-        "width": 80,
-        "height": 84,
+        "width": 148,
+        "height": 156,
         "display": {
           "width": 40,
           "height": 42
         },
         "provenance": {
-          "source": ".gg/references/world/clockwork/clockwork-workspace.png",
-          "sourceSha256": "1f1eb93d0cb05f6f6da63f95b7cb9361a67af7281f39781bb6d30672199919b2",
-          "pendingRedraw": "worldgate-8-redraw-clockbake-25",
+          "source": ".gg/references/world/clockwork/clockwork-pane-header-parts.png",
+          "sourceSha256": "5386d2153521d4d8b49d534319ca29c892e8116e6a5b6e5b9b415620a656b549",
           "estimator": "dacpp",
           "blender": "5.2.2",
           "scene": "tools/world/bake/scenes/clockwork.py",
@@ -7680,12 +7746,12 @@
           },
           "maps": {
             "rect": {
-              "x": 1064,
-              "y": 44,
-              "width": 80,
-              "height": 84
+              "x": 1305,
+              "y": 531,
+              "width": 296,
+              "height": 311
             },
-            "scale": 1,
+            "scale": 0.5,
             "params": {
               "flatten": {
                 "radius": 0,
@@ -7701,9 +7767,9 @@
               "bumpStrength": 0.5,
               "bumpDistance": 2,
               "aoMix": 0.5,
-              "sunStrength": 2.84,
+              "sunStrength": 3.6919999999999997,
               "fill": {
-                "strength": 0.58,
+                "strength": 0.754,
                 "rgb": [255, 255, 255]
               },
               "roughness": 0.6,
@@ -7718,32 +7784,167 @@
               "slab": null
             },
             "mask": [
-              [79.5, 12.5],
-              [77.5, 12.5],
-              [73.5, 8.5],
-              [64.5, 3.5],
-              [54.5, 3.5],
-              [46.5, 7.5],
-              [39.5, 15.5],
-              [37.5, 22.5],
-              [37.5, 31.5],
-              [30.5, 38.5],
-              [0.5, 38.5],
-              [0.5, 83.5],
-              [68.5, 83.5],
-              [68.5, 73.5],
-              [71.5, 65.5],
-              [71.5, 59.5],
-              [66.5, 50.5],
-              [66.5, 45.5],
-              [71.5, 42.5],
-              [77.5, 36.5],
-              [79.5, 36.5]
+              [268, 32],
+              [257, 23.8],
+              [244, 17.2],
+              [229, 13],
+              [215, 11.8],
+              [201, 13],
+              [186, 17.2],
+              [173, 23.8],
+              [162, 32],
+              [146.8, 50.5],
+              [137.8, 72.5],
+              [135.8, 97.5],
+              [141.8, 121.8],
+              [93, 169.2],
+              [74.5, 167.2],
+              [56, 171],
+              [39.5, 180.2],
+              [26, 195.8],
+              [19.2, 213.8],
+              [18.8, 229.2],
+              [23.2, 245.5],
+              [32, 259],
+              [47.5, 271.5],
+              [66, 278.2],
+              [84, 279],
+              [102.8, 274],
+              [119.2, 263],
+              [131.8, 245.5],
+              [136.5, 226],
+              [134.2, 208],
+              [181.8, 165],
+              [180.2, 162.8],
+              [202.5, 169.8],
+              [225.8, 170],
+              [249.8, 162.8],
+              [268, 150.5],
+              [280, 137],
+              [287.8, 123.2],
+              [292.8, 107.8],
+              [294.5, 91.2],
+              [292.8, 74.8],
+              [287.8, 59.2],
+              [280, 45.5]
             ]
           },
           "encode": {
             "format": "webp",
             "quality": 90
+          }
+        }
+      },
+      {
+        "id": "new-lever-shadow",
+        "material": "brass",
+        "kind": "plate",
+        "file": "new-lever-shadow.avif",
+        "width": 208,
+        "height": 216,
+        "display": {
+          "width": 56,
+          "height": 58
+        },
+        "provenance": {
+          "source": ".gg/references/world/clockwork/clockwork-pane-header-parts.png",
+          "sourceSha256": "5386d2153521d4d8b49d534319ca29c892e8116e6a5b6e5b9b415620a656b549",
+          "estimator": "measured",
+          "scene": "tools/world/bake/scenes/_shadow.mjs",
+          "sceneSha256": "38c3d5f81df76640dbd0a782161562e7654ce2df235ef5e3be73842a259ba041",
+          "light": {
+            "azimuth": 0,
+            "elevation": 62,
+            "intensity": 0.5,
+            "temperature": 3000
+          },
+          "maps": {
+            "shadow": {
+              "part": "new-lever",
+              "rect": {
+                "x": 1305,
+                "y": 531,
+                "width": 296,
+                "height": 311
+              },
+              "mask": [
+                [268, 32],
+                [257, 23.8],
+                [244, 17.2],
+                [229, 13],
+                [215, 11.8],
+                [201, 13],
+                [186, 17.2],
+                [173, 23.8],
+                [162, 32],
+                [146.8, 50.5],
+                [137.8, 72.5],
+                [135.8, 97.5],
+                [141.8, 121.8],
+                [93, 169.2],
+                [74.5, 167.2],
+                [56, 171],
+                [39.5, 180.2],
+                [26, 195.8],
+                [19.2, 213.8],
+                [18.8, 229.2],
+                [23.2, 245.5],
+                [32, 259],
+                [47.5, 271.5],
+                [66, 278.2],
+                [84, 279],
+                [102.8, 274],
+                [119.2, 263],
+                [131.8, 245.5],
+                [136.5, 226],
+                [134.2, 208],
+                [181.8, 165],
+                [180.2, 162.8],
+                [202.5, 169.8],
+                [225.8, 170],
+                [249.8, 162.8],
+                [268, 150.5],
+                [280, 137],
+                [287.8, 123.2],
+                [292.8, 107.8],
+                [294.5, 91.2],
+                [292.8, 74.8],
+                [287.8, 59.2],
+                [280, 45.5]
+              ],
+              "pad": 8,
+              "peak": 0.3721,
+              "decay": 3.65,
+              "bias": 1,
+              "fade": 2,
+              "colour": "#140d0a",
+              "calibratedOn": {
+                "source": ".gg/references/world/clockwork/clockwork-workspace.png",
+                "probe": "world-assembly",
+                "reference": {
+                  "selector": ".pane-header",
+                  "box": {
+                    "x": 30,
+                    "y": 36,
+                    "width": 1470,
+                    "height": 84
+                  }
+                },
+                "parts": [".clk-new-lever"],
+                "fit": {
+                  "peak": 0.26,
+                  "decay": 3.65,
+                  "rms": 0.0342,
+                  "layerPeak": 0.3721
+                },
+                "sourceSha256": "1f1eb93d0cb05f6f6da63f95b7cb9361a67af7281f39781bb6d30672199919b2"
+              }
+            },
+            "scale": 0.5
+          },
+          "encode": {
+            "format": "avif",
+            "quality": 80
           }
         }
       },
@@ -18121,27 +18322,26 @@
         "material": "brass",
         "kind": "frame",
         "file": "rail-header.webp",
-        "width": 436,
-        "height": 84,
+        "width": 987,
+        "height": 129,
         "slice": {
-          "top": 12,
-          "right": 16,
-          "bottom": 12,
-          "left": 48,
+          "top": 19,
+          "right": 74,
+          "bottom": 19,
+          "left": 74,
           "repeat": "stretch"
         },
         "display": {
           "border": {
             "top": 6,
-            "right": 8,
+            "right": 24,
             "bottom": 6,
             "left": 24
           }
         },
         "provenance": {
-          "source": ".gg/references/world/clockwork/clockwork-workspace.png",
-          "sourceSha256": "1f1eb93d0cb05f6f6da63f95b7cb9361a67af7281f39781bb6d30672199919b2",
-          "pendingRedraw": "worldgate-8-redraw-clockbake-25",
+          "source": ".gg/references/world/clockwork/clockwork-pane-header-parts.png",
+          "sourceSha256": "5386d2153521d4d8b49d534319ca29c892e8116e6a5b6e5b9b415620a656b549",
           "estimator": "dacpp",
           "blender": "5.2.2",
           "scene": "tools/world/bake/scenes/clockwork.py",
@@ -18156,12 +18356,12 @@
           },
           "maps": {
             "rect": {
-              "x": 530,
-              "y": 60,
-              "width": 436,
-              "height": 84
+              "x": 36,
+              "y": 89,
+              "width": 1974,
+              "height": 257
             },
-            "scale": 1,
+            "scale": 0.5,
             "params": {
               "flatten": {
                 "radius": 0,
@@ -18177,9 +18377,9 @@
               "bumpStrength": 0.5,
               "bumpDistance": 2,
               "aoMix": 0.5,
-              "sunStrength": 2.84,
+              "sunStrength": 3.6919999999999997,
               "fill": {
-                "strength": 0.58,
+                "strength": 0.754,
                 "rgb": [255, 255, 255]
               },
               "roughness": 0.6,
@@ -18193,11 +18393,33 @@
               },
               "slab": null
             },
+            "mask": [
+              [0.5, 24.5],
+              [0.5, 235.5],
+              [5.5, 235.5],
+              [15.5, 247.5],
+              [21.5, 250.5],
+              [22.5, 256.5],
+              [1950.5, 256.5],
+              [1951.5, 250.5],
+              [1960.5, 245.5],
+              [1968.5, 234.5],
+              [1973.5, 234.5],
+              [1973.5, 27.5],
+              [1967.5, 26.5],
+              [1963.5, 17.5],
+              [1948.5, 5.5],
+              [1948.5, 0.5],
+              [26.5, 0.5],
+              [25.5, 6.5],
+              [13.5, 13.5],
+              [5.5, 24.5]
+            ],
             "fill": false
           },
           "encode": {
             "format": "webp",
-            "quality": 90
+            "quality": 70
           }
         }
       },
@@ -18296,27 +18518,26 @@
         "material": "brass",
         "kind": "frame",
         "file": "title-plate.webp",
-        "width": 338,
-        "height": 52,
+        "width": 473,
+        "height": 95,
         "slice": {
-          "top": 20,
-          "right": 48,
-          "bottom": 20,
-          "left": 48,
+          "top": 47,
+          "right": 85,
+          "bottom": 47,
+          "left": 85,
           "repeat": "stretch"
         },
         "display": {
           "border": {
-            "top": 10,
-            "right": 24,
-            "bottom": 10,
-            "left": 24
+            "top": 17,
+            "right": 31,
+            "bottom": 17,
+            "left": 31
           }
         },
         "provenance": {
-          "source": ".gg/references/world/clockwork/clockwork-workspace.png",
-          "sourceSha256": "1f1eb93d0cb05f6f6da63f95b7cb9361a67af7281f39781bb6d30672199919b2",
-          "pendingRedraw": "worldgate-8-redraw-clockbake-25",
+          "source": ".gg/references/world/clockwork/clockwork-pane-header-parts.png",
+          "sourceSha256": "5386d2153521d4d8b49d534319ca29c892e8116e6a5b6e5b9b415620a656b549",
           "estimator": "dacpp",
           "blender": "5.2.2",
           "scene": "tools/world/bake/scenes/clockwork.py",
@@ -18331,12 +18552,12 @@
           },
           "maps": {
             "rect": {
-              "x": 594,
-              "y": 76,
-              "width": 338,
-              "height": 52
+              "x": 47,
+              "y": 662,
+              "width": 946,
+              "height": 189
             },
-            "scale": 1,
+            "scale": 0.5,
             "params": {
               "flatten": {
                 "radius": 0,
@@ -18352,9 +18573,9 @@
               "bumpStrength": 0.5,
               "bumpDistance": 2,
               "aoMix": 0.5,
-              "sunStrength": 2.84,
+              "sunStrength": 3.6919999999999997,
               "fill": {
-                "strength": 0.58,
+                "strength": 0.754,
                 "rgb": [255, 255, 255]
               },
               "roughness": 0.6,
@@ -18369,63 +18590,195 @@
               "slab": null
             },
             "mask": [
-              [317.5, 0.5],
-              [320.11, 0.67],
-              [322.68, 1.18],
-              [325.15, 2.02],
-              [327.5, 3.18],
-              [329.68, 4.63],
-              [331.64, 6.36],
-              [333.37, 8.32],
-              [334.82, 10.5],
-              [335.98, 12.85],
-              [336.82, 15.32],
-              [337.33, 17.89],
-              [337.5, 20.5],
-              [337.5, 31.5],
-              [337.33, 34.11],
-              [336.82, 36.68],
-              [335.98, 39.15],
-              [334.82, 41.5],
-              [333.37, 43.68],
-              [331.64, 45.64],
-              [329.68, 47.37],
-              [327.5, 48.82],
-              [325.15, 49.98],
-              [322.68, 50.82],
-              [320.11, 51.33],
-              [317.5, 51.5],
-              [20.5, 51.5],
-              [17.89, 51.33],
-              [15.32, 50.82],
-              [12.85, 49.98],
-              [10.5, 48.82],
-              [8.32, 47.37],
-              [6.36, 45.64],
-              [4.63, 43.68],
-              [3.18, 41.5],
-              [2.02, 39.15],
-              [1.18, 36.68],
-              [0.67, 34.11],
-              [0.5, 31.5],
-              [0.5, 20.5],
-              [0.67, 17.89],
-              [1.18, 15.32],
-              [2.02, 12.85],
-              [3.18, 10.5],
-              [4.63, 8.32],
-              [6.36, 6.36],
-              [8.32, 4.63],
-              [10.5, 3.18],
-              [12.85, 2.02],
-              [15.32, 1.18],
-              [17.89, 0.67],
-              [20.5, 0.5]
+              [0.5, 67.5],
+              [0.5, 124.5],
+              [1.5, 126.8],
+              [3.5, 128.5],
+              [7.8, 130],
+              [10.5, 136.8],
+              [19.2, 152.5],
+              [38, 171.2],
+              [50.5, 179],
+              [55.8, 181],
+              [57.5, 185.8],
+              [59.5, 187.5],
+              [62.2, 188.5],
+              [878.8, 188.5],
+              [881.5, 187.5],
+              [883.5, 185.8],
+              [885, 181.2],
+              [892, 178.8],
+              [910, 168.2],
+              [927.8, 149.5],
+              [935.8, 135.2],
+              [938.2, 129],
+              [943.2, 127],
+              [945.5, 123.5],
+              [945.5, 66.5],
+              [944.5, 64.2],
+              [942.5, 62.5],
+              [937.5, 60.8],
+              [930.5, 44.2],
+              [910.8, 22.8],
+              [909.5, 19.2],
+              [908, 17.8],
+              [895, 9.8],
+              [886, 7.8],
+              [884.5, 3.2],
+              [882.5, 1.5],
+              [879.8, 0.5],
+              [70.2, 0.5],
+              [67.5, 1.5],
+              [65.5, 3.2],
+              [64, 7.8],
+              [60, 8.8],
+              [50.2, 14.5],
+              [47.2, 14.5],
+              [44.5, 15.5],
+              [42.2, 17.5],
+              [40.2, 21],
+              [34, 24.8],
+              [13.5, 47.2],
+              [8.2, 61.8],
+              [2.8, 64]
             ],
             "fill": false
           },
           "encode": {
             "format": "webp",
+            "quality": 80
+          }
+        }
+      },
+      {
+        "id": "title-plate-shadow",
+        "material": "brass",
+        "kind": "frame",
+        "file": "title-plate-shadow.avif",
+        "width": 222,
+        "height": 139,
+        "slice": {
+          "top": 69,
+          "right": 107,
+          "bottom": 69,
+          "left": 107,
+          "repeat": "stretch"
+        },
+        "display": {
+          "border": {
+            "top": 25,
+            "right": 39,
+            "bottom": 25,
+            "left": 39
+          }
+        },
+        "provenance": {
+          "source": ".gg/references/world/clockwork/clockwork-pane-header-parts.png",
+          "sourceSha256": "5386d2153521d4d8b49d534319ca29c892e8116e6a5b6e5b9b415620a656b549",
+          "estimator": "measured",
+          "scene": "tools/world/bake/scenes/_shadow.mjs",
+          "sceneSha256": "38c3d5f81df76640dbd0a782161562e7654ce2df235ef5e3be73842a259ba041",
+          "light": {
+            "azimuth": 0,
+            "elevation": 62,
+            "intensity": 0.5,
+            "temperature": 3000
+          },
+          "maps": {
+            "shadow": {
+              "part": "title-plate",
+              "rect": {
+                "x": 47,
+                "y": 662,
+                "width": 946,
+                "height": 189
+              },
+              "mask": [
+                [0.5, 67.5],
+                [0.5, 124.5],
+                [1.5, 126.8],
+                [3.5, 128.5],
+                [7.8, 130],
+                [10.5, 136.8],
+                [19.2, 152.5],
+                [38, 171.2],
+                [50.5, 179],
+                [55.8, 181],
+                [57.5, 185.8],
+                [59.5, 187.5],
+                [62.2, 188.5],
+                [878.8, 188.5],
+                [881.5, 187.5],
+                [883.5, 185.8],
+                [885, 181.2],
+                [892, 178.8],
+                [910, 168.2],
+                [927.8, 149.5],
+                [935.8, 135.2],
+                [938.2, 129],
+                [943.2, 127],
+                [945.5, 123.5],
+                [945.5, 66.5],
+                [944.5, 64.2],
+                [942.5, 62.5],
+                [937.5, 60.8],
+                [930.5, 44.2],
+                [910.8, 22.8],
+                [909.5, 19.2],
+                [908, 17.8],
+                [895, 9.8],
+                [886, 7.8],
+                [884.5, 3.2],
+                [882.5, 1.5],
+                [879.8, 0.5],
+                [70.2, 0.5],
+                [67.5, 1.5],
+                [65.5, 3.2],
+                [64, 7.8],
+                [60, 8.8],
+                [50.2, 14.5],
+                [47.2, 14.5],
+                [44.5, 15.5],
+                [42.2, 17.5],
+                [40.2, 21],
+                [34, 24.8],
+                [13.5, 47.2],
+                [8.2, 61.8],
+                [2.8, 64]
+              ],
+              "pad": 8,
+              "peak": 0.49,
+              "decay": 3.5,
+              "bias": 1,
+              "fade": 2,
+              "hold": 1.5,
+              "colour": "#140d0a",
+              "calibratedOn": {
+                "source": ".gg/references/world/clockwork/clockwork-workspace.png",
+                "probe": "world-assembly",
+                "reference": {
+                  "selector": ".pane-header",
+                  "box": {
+                    "x": 30,
+                    "y": 36,
+                    "width": 1470,
+                    "height": 84
+                  }
+                },
+                "parts": [".pane-title", ".pane-new"],
+                "fit": {
+                  "peak": 0.535,
+                  "decay": 3.5,
+                  "rms": 0.1154,
+                  "layerPeak": 0.7705
+                },
+                "sourceSha256": "1f1eb93d0cb05f6f6da63f95b7cb9361a67af7281f39781bb6d30672199919b2"
+              }
+            },
+            "scale": 0.5
+          },
+          "encode": {
+            "format": "avif",
             "quality": 90
           }
         }

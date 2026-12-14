@@ -50,7 +50,7 @@
         "selector": ".brass-swatch"
       },
       "source": "brass-plate",
-      "diverge": "The Light stop is a raised, lit satin face (L 0.71); the plate tile is matched to the flat regulator plate (L 0.39) and a raised control brightens it in its own CSS, as the code tab does. Scored, not judged."
+      "diverge": "The Light stop is a raised, lit satin face (L 0.71), not the flat plate (L 0.39) the tile matches. Scored, not judged. Owner, 2026-12-14: \"approve both and if need edidt this phase to mark as done\" (CLOCKBAKE-31)."
     },
     {
       "id": "close-pull",
@@ -65,7 +65,7 @@
         "selector": ".brass-swatch"
       },
       "source": "brass-plate",
-      "diverge": "The close pull is a small domed, lit satin knob (L 0.69), not a plate; read as a direction only. The plate tile is matched to the flat regulator plate. Scored, not judged."
+      "diverge": "The close pull is a small domed, lit satin knob (L 0.69), not the flat plate the tile matches. Scored, not judged. Owner, 2026-12-14: \"approve both and if need edidt this phase to mark as done\" (CLOCKBAKE-31)."
     }
   ],
   "tiles": [

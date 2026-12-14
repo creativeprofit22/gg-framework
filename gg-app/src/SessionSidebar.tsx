@@ -678,7 +678,7 @@ export function SessionSidebar({
   };
 
   return (
-    <nav className="side slist" aria-label="Sessions">
+    <nav className="side slist clk-sidebar-paper" aria-label="Sessions">
       <div className="shead">
         <b>{workspaceProductName(view === "goal" ? "code" : view, view === "goal")}</b>
         {/* Tells a dev build apart from the installed app running beside it. */}

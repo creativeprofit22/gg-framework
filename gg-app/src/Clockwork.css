@@ -1519,6 +1519,20 @@
   transition: none;
 }
 
+/* Session list on the pack's sidebar paper (clk-sidebar-paper, CLOCKBAKE-31):
+   the paper carries dark ink, so the shared text tokens point at it. */
+:root[data-theme="dark"] .slist.clk-sidebar-paper {
+  --text: var(--cw-ink);
+  --text-secondary: var(--cw-ink-2);
+  --text-muted: var(--cw-ink-3);
+  --text-dim: var(--cw-ink-3);
+  --bright: var(--cw-ink);
+  --ink-rgb: var(--cw-ink-rgb);
+  --hairline: rgb(42 25 18 / 0.16);
+  color-scheme: light;
+  color: var(--text);
+}
+
 /* ── Settings manual (CLOCK-10) ──
    Settings, page and dialog, reads as sheet 07's workshop manual: each page is
    written on the pack's ledger paper (clk-paper) in dark ink, groups are ruled

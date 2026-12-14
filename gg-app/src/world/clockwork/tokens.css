@@ -45,7 +45,8 @@
   --clk-paper-ink: #2a1912;
   --clk-leather: #411a0e;
   --clk-leather-text: #e9dcc4;
-  --clk-mahogany: #65210d;
+  --clk-sidebar-paper: #e7c39a;
+  --clk-mahogany: #561909;
   --clk-mahogany-text: #e9dcc4;
   --clk-brass-plate: #5c3c1a;
   --clk-brass-plate-text: #e9dcc4;
@@ -1500,6 +1501,7 @@
 .world-clockwork
   :is(
     .clk-paper,
+    .clk-sidebar-paper,
     .clk-leather,
     .clk-mahogany,
     .clk-brass-plate,
@@ -1539,14 +1541,29 @@
   background-repeat: repeat;
 }
 
-/* Mahogany, the grain running left to right: one tile is 128px. Drawer
-   rails and headers; cream text holds 4.5:1 on its brightest grain. */
+/* Mahogany (0.33.0), the grain running left to right, as a full-width
+   strip: the cell's light pools in the middle and falls off to the sides,
+   so it spans the box's width and repeats downwards only. Drawer rails and
+   headers; cream text holds 4.5:1 on its brightest grain. The solid colour
+   under it is the strip's mean. */
 .world-clockwork .clk-mahogany {
   color: var(--clk-mahogany-text);
   background-color: var(--clk-mahogany);
   background-image: url('mahogany-wood.avif');
-  background-size: 128px 128px;
-  background-repeat: repeat;
+  background-size: 100% auto;
+  background-repeat: repeat-y;
+}
+
+/* Sidebar paper (0.34.0), sheet 25's blank ruled page as a full-height
+   strip: lit across the middle, darker toward the top and foot, so it
+   stretches to the panel's height and repeats sideways only. The session
+   list; dark ink. The solid colour under it is the strip's mean. */
+.world-clockwork .clk-sidebar-paper {
+  color: var(--clk-paper-ink);
+  background-color: var(--clk-sidebar-paper);
+  background-image: url('sidebar-paper.avif');
+  background-size: auto 100%;
+  background-repeat: repeat-x;
 }
 
 /* Aged brass plate, plain patinated brass with no engraving or bevel: one

@@ -1,7 +1,7 @@
 {
   "id": "clockwork",
   "title": "Clockwork: a Victorian horologist's study",
-  "version": "0.32.0",
+  "version": "0.34.0",
   "materials": [
     {
       "id": "gunmetal",
@@ -517,8 +517,14 @@
       "roles": ["surface"]
     },
     {
+      "id": "clk-sidebar-paper",
+      "description": "Sidebar paper: baked blank ruled ledger page at full height, lit in the middle and darker at top and foot, repeating sideways only, for the session list; dark ink. Solid paper fallback.",
+      "depth": "flat",
+      "roles": ["surface"]
+    },
+    {
       "id": "clk-mahogany",
-      "description": "Mahogany: baked seamless oiled-mahogany tile (128px), grain running left to right, under the pack light, for drawer rails and headers; cream text. Solid mahogany colour fallback.",
+      "description": "Mahogany: baked oiled-mahogany strip, full box width with its middle-lit light, repeating downwards only, grain left to right, for drawer rails and headers; cream text. Solid mahogany fallback.",
       "depth": "flat",
       "roles": ["surface"]
     },
@@ -595,7 +601,7 @@
   },
   "controls": "native",
   "bake": {
-    "budgetBytes": 462848,
+    "budgetBytes": 479232,
     "rasters": [
       {
         "id": "case-frame",
@@ -19461,6 +19467,96 @@
         }
       },
       {
+        "id": "sidebar-paper",
+        "material": "paper",
+        "kind": "tile",
+        "file": "sidebar-paper.avif",
+        "width": 245,
+        "height": 1024,
+        "repeat": "x",
+        "display": {
+          "width": 123,
+          "height": 512
+        },
+        "provenance": {
+          "source": ".gg/references/world/clockwork/clockwork-sidebar-paper.png",
+          "sourceSha256": "67cad557f264bea0d5148c7254543a2beaf1de695d6d644e67e1a3fd200c5bbc",
+          "estimator": "dacpp",
+          "blender": "5.2.2",
+          "scene": "tools/world/bake/scenes/clockwork-tiles.py",
+          "sceneSha256": "5918f8377a540a2998fd163f644f0fd6eb61efd17e12f218a9cc7546b5581274",
+          "seed": 0,
+          "samples": 16,
+          "light": {
+            "azimuth": 0,
+            "elevation": 62,
+            "intensity": 0.5,
+            "temperature": 3000
+          },
+          "maps": {
+            "rect": {
+              "x": 150,
+              "y": 30,
+              "width": 720,
+              "height": 3010
+            },
+            "scale": 0.3402,
+            "params": {
+              "seamless": {
+                "size": {
+                  "width": 720,
+                  "height": 3010
+                },
+                "axis": "x",
+                "keepGrain": 0.2
+              },
+              "flatten": {
+                "radius": 0,
+                "trend": false
+              },
+              "detail": {
+                "weight": 0.05,
+                "radius": 0.02
+              }
+            },
+            "tile": {
+              "rect": {
+                "x": 0,
+                "y": 0,
+                "width": 720,
+                "height": 3010
+              },
+              "size": {
+                "width": 720,
+                "height": 3010
+              }
+            },
+            "relight": {
+              "normalStrength": 1,
+              "bumpStrength": 0.5,
+              "bumpDistance": 2,
+              "aoMix": 0.5,
+              "sunStrength": 2.0732,
+              "fill": {
+                "strength": 0.9222,
+                "rgb": [228, 246, 255]
+              },
+              "roughness": 0.6,
+              "metallic": 0,
+              "specular": 0,
+              "wrap": true,
+              "interpolation": "Linear",
+              "alpha": null,
+              "slab": null
+            }
+          },
+          "encode": {
+            "format": "avif",
+            "quality": 70
+          }
+        }
+      },
+      {
         "id": "oxblood-leather",
         "material": "leather",
         "kind": "tile",
@@ -19582,8 +19678,13 @@
         "material": "mahogany",
         "kind": "tile",
         "file": "mahogany-wood.avif",
-        "width": 256,
-        "height": 256,
+        "width": 960,
+        "height": 99,
+        "repeat": "y",
+        "display": {
+          "width": 350,
+          "height": 36
+        },
         "provenance": {
           "source": ".gg/references/world/clockwork/clockwork-materials.png",
           "sourceSha256": "c1d391dbfcaf6c5e9ef161f1785abcedf01c480a3d5a5ae5bb83b33d784c9ebf",
@@ -19601,10 +19702,10 @@
           },
           "maps": {
             "rect": {
-              "x": 1550,
-              "y": 100,
-              "width": 132,
-              "height": 132
+              "x": 1382,
+              "y": 84,
+              "width": 622,
+              "height": 64
             },
             "recolour": [
               {
@@ -19616,16 +19717,19 @@
                 "chroma": 0.9
               }
             ],
-            "scale": 1.9394,
+            "scale": 1.5434,
             "params": {
               "seamless": {
-                "size": 132,
-                "keepGrain": 0.02,
-                "evenGrain": 1,
-                "feather": 0.45
+                "size": {
+                  "width": 622,
+                  "height": 64
+                },
+                "axis": "y",
+                "keepGrain": 0.2
               },
               "flatten": {
-                "radius": 0.02
+                "radius": 0,
+                "trend": false
               },
               "detail": {
                 "weight": 0.35,
@@ -19636,10 +19740,13 @@
               "rect": {
                 "x": 0,
                 "y": 0,
-                "width": 132,
-                "height": 132
+                "width": 622,
+                "height": 64
               },
-              "size": 132
+              "size": {
+                "width": 622,
+                "height": 64
+              }
             },
             "relight": {
               "normalStrength": 1,
@@ -19662,7 +19769,7 @@
           },
           "encode": {
             "format": "avif",
-            "quality": 60
+            "quality": 80
           }
         }
       },

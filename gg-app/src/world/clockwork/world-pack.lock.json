@@ -2,10 +2,10 @@
   "version": 1,
   "pack": {
     "id": "clockwork",
-    "version": "0.32.0"
+    "version": "0.34.0"
   },
   "source": {
-    "commit": "525552123d4ef1e8dab370076a66cdd70783d0fb",
+    "commit": "4fec69092cfd0d62c1e567bada8e2d1253d39974",
     "dirty": false
   },
   "light": {
@@ -18,8 +18,8 @@
   "files": [
     {
       "path": "README.md",
-      "sha256": "c5ea5204a1436e87d77bccb7b2dde429526cb061d1b7d6c4130f4f5c7e168f46",
-      "bytes": 172259,
+      "sha256": "9b7991f1432566f9ce571c2e2b8ee796b663c64c75f102f7955dae9be5e35ae1",
+      "bytes": 175527,
       "from": "pack"
     },
     {
@@ -138,8 +138,8 @@
     },
     {
       "path": "decisions.json",
-      "sha256": "3fcee0b1ea34f5fb85a9aa0e63a21c482ce3dffbd27232bd74555794609fe4b7",
-      "bytes": 8971,
+      "sha256": "1144c81a849231cedf925fa0f3b7607d8bb443ddddbc50d066123a5f6f748c12",
+      "bytes": 10173,
       "from": "pack"
     },
     {
@@ -324,8 +324,8 @@
     },
     {
       "path": "mahogany-wood.avif",
-      "sha256": "0fd004caebcc171fabe0458634ebc9f9362689cd47c9dab7e3a916403b7f84c0",
-      "bytes": 3986,
+      "sha256": "7b4789ef5a0f5a44f4bc4955f7be991d22dc0dfe7b54d4b29032042481346d5d",
+      "bytes": 10445,
       "from": "pack"
     },
     {
@@ -414,8 +414,8 @@
     },
     {
       "path": "pack.json",
-      "sha256": "ce7b1f333e4e6c046b3ea2e9a289f769d3a266ecfc16a6d60a5504e59957c6b3",
-      "bytes": 556206,
+      "sha256": "b5a6ca5b39257f13075a7d2b3c5caf29903d65add18831e827169a5380914fa8",
+      "bytes": 559268,
       "from": "pack"
     },
     {
@@ -482,6 +482,12 @@
       "path": "selector-plate.webp",
       "sha256": "79c19582cbd10520edac340fc4d52fa17b5a1aa9dd8a2956ac56b7107552a7e8",
       "bytes": 12804,
+      "from": "pack"
+    },
+    {
+      "path": "sidebar-paper.avif",
+      "sha256": "7218ae90b4fdab0f664a5fc4b1a94fa1597da1cfad69baa33f167206f48628be",
+      "bytes": 16815,
       "from": "pack"
     },
     {
@@ -582,8 +588,8 @@
     },
     {
       "path": "tokens.css",
-      "sha256": "6f5732b049f0d2f8ec8a430cd46a8b64f3d8aaeb54bf3b0fb352e8ca0d8ea726",
-      "bytes": 81813,
+      "sha256": "0c52da9c9d460b37445012a7c3a73f0997a21d9da331e19d86ed83cac2dee5ed",
+      "bytes": 82571,
       "from": "pack"
     }
   ]

@@ -2,6 +2,32 @@
   "version": 1,
   "decisions": [
     {
+      "id": "clockbake-31-keep-sheet-25",
+      "date": "2026-12-13",
+      "phase": "CLOCKBAKE-31",
+      "quote": "No, we keep C as it is",
+      "question": "Which sidebar paper do we use? (A: the reference sidebar, B: a blank stretch of it, C: sheet 25 as generated, D: today's square tile)",
+      "source": "session 2026-12-13T23-31-44-946Z_c886d770.jsonl; written by the agent at the owner's direct instruction (\"Do it yourself\")",
+      "approves": {
+        "kind": "design",
+        "parts": ["sidebar-paper"],
+        "sheet": ".gg/references/world/clockwork/clockwork-sidebar-paper.png"
+      }
+    },
+    {
+      "id": "clockbake-31-budget-468",
+      "date": "2026-12-13",
+      "phase": "CLOCKBAKE-31",
+      "quote": "Raise to 468 KiB and finish",
+      "question": "Raise the clockwork pack's size limit from 452 KiB to 468 KiB so C fits?",
+      "source": "session 2026-12-13T23-31-44-946Z_c886d770.jsonl; written by the agent at the owner's direct instruction (\"Do it yourself\"), ask_user answer",
+      "approves": {
+        "kind": "budget",
+        "parts": ["sidebar-paper"],
+        "sheet": ".gg/references/world/clockwork/clockwork-sidebar-paper.png"
+      }
+    },
+    {
       "id": "clockup-1-case-frame",
       "date": "2026-12-03",
       "phase": "CLOCKUP-1",

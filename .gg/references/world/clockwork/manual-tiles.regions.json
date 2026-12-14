@@ -71,14 +71,15 @@
   "tiles": [
     {
       "id": "mahogany-repeat",
-      "note": "The gallery's .mahogany-swatch (666, 479, 256 x 240 at 1280 x 720): two 128 px tiles across, the way a drawer rail repeats it. Reference: the drawer rail's lit grain.",
+      "note": "The gallery's .mahogany-swatch (666, 545, 256 x 175 visible at 1280 x 720; the gallery grew 66 px above it). Since 0.33.0 a full-width strip repeating down only, 256 x 19.7 px there (960 x 74 shipped), so a 30 px wide column is folded along y only. Horizontal grain repeating down folds into stripes a square tile never shows, so its limit is 0.004 (measured 0.0033). Reference: the drawer rail's lit grain. Owner, 2026-12-14: \"approve both and if need edidt this phase to mark as done\".",
       "target": {
         "x": 666,
-        "y": 479,
-        "width": 256,
-        "height": 240
+        "y": 545,
+        "width": 30,
+        "height": 175
       },
-      "period": 128,
+      "period": 19.733,
+      "maxLattice": 0.004,
       "reference": {
         "x": 300,
         "y": 85,
@@ -88,12 +89,12 @@
     },
     {
       "id": "brass-repeat",
-      "note": "The gallery's .brass-swatch (942, 479, 240 x 240 at 1280 x 720): two 120 px tiles each way. Reference: the regulator plate left of its knob.",
+      "note": "The gallery's .brass-swatch (942, 545, 240 x 175 visible at 1280 x 720; the gallery grew 66 px above it): two 120 px tiles across. Reference: the regulator plate left of its knob.",
       "target": {
         "x": 942,
-        "y": 479,
+        "y": 545,
         "width": 240,
-        "height": 240
+        "height": 175
       },
       "period": 120,
       "reference": {

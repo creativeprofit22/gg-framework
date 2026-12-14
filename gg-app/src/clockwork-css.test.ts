@@ -128,10 +128,15 @@ describe("Clockwork.css", () => {
     expect(generated).toMatch(/@media \(forced-colors: active\)/);
   });
 
-  it("defines every material and depth recipe", () => {
-    for (const name of [...MATERIALS, ...DEPTHS]) {
+  it("defines the depth recipes and none of the removed material recipes", () => {
+    for (const name of DEPTHS) {
       expect(css, name).toContain(`${DARK} .cw-${name} {`);
     }
+    // WORLDGATE-15 removed the unused painted materials and their grains.
+    for (const name of MATERIALS) {
+      expect(css, name).not.toMatch(new RegExp(`\\.cw-${name}\\b(?!-)`));
+    }
+    expect(css).not.toMatch(/--cw-grain-/);
   });
 
   it("is applied by no component (the dialog shell and Notes logbook wear baked parts)", () => {
@@ -226,8 +231,6 @@ describe("Clockwork.css", () => {
     }
     expect(page).toMatch(/--ink-rgb: var\(--cw-ink-rgb\);/);
     expect(page).toMatch(/color-scheme: light;/);
-    // One owner for paper ink: the ledger recipe uses the same tokens.
-    expect(rule(`${DARK} .cw-ledger`)).toMatch(/--text: var\(--cw-ink\);/);
     expect(css).toMatch(/--cw-ink: #2a1912;/);
   });
 

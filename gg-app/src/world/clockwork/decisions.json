@@ -253,6 +253,193 @@
         ],
         "sheet": ".gg/references/world/clockwork/clockwork-lit-parts.png"
       }
+    },
+    {
+      "id": "clockbake-28-title-plate-diverge",
+      "date": "2026-12-13",
+      "phase": "CLOCKBAKE-28",
+      "quote": "Version A, and judge the title plate on the assembled header and side by side (like the knob)",
+      "question": "Which title plate do we keep, and how is it judged? (confirmed in WORLDGATE-15: \"Which of these owner decisions should I record in the clockwork decisions ledger?\")",
+      "source": "WORLDGATE-15 ask_user answer 2026-12-14 (session 2026-12-14T17-36-42-007Z_1287f9bc.jsonl); original: session 2026-12-13T05-25-39-062Z_f9abafd6.jsonl; workspace-v2.regions.json title-plate; .gg/evidence/clockbake-28/",
+      "approves": {
+        "kind": "regions",
+        "parts": ["title-plate"],
+        "sheet": ".gg/references/world/clockwork/clockwork-pane-header-parts.png"
+      }
+    },
+    {
+      "id": "clockbake-28-layout-knob-diverge",
+      "date": "2026-12-13",
+      "phase": "CLOCKBAKE-28",
+      "quote": "Judge the knob on the assembled header and side by side",
+      "question": "How is the layout knob judged? (confirmed in WORLDGATE-15: \"Which of these owner decisions should I record in the clockwork decisions ledger?\")",
+      "source": "WORLDGATE-15 ask_user answer 2026-12-14 (session 2026-12-14T17-36-42-007Z_1287f9bc.jsonl); original: session 2026-12-13T05-25-39-062Z_f9abafd6.jsonl; workspace-v2.regions.json layout-knob; .gg/evidence/clockbake-28/",
+      "approves": {
+        "kind": "regions",
+        "parts": ["layout-knob"],
+        "sheet": ".gg/references/world/clockwork/clockwork-pane-header-parts.png"
+      }
+    },
+    {
+      "id": "clockbake-30-code-plate-diverge",
+      "date": "2026-12-13",
+      "phase": "CLOCKBAKE-30",
+      "quote": "Keep the sheet 23 tile; judge the code plate by eye (diverge)",
+      "question": "Keep the sheet 23 code-plate tile, and how is the code plate judged? (confirmed in WORLDGATE-15: \"Which of these owner decisions should I record in the clockwork decisions ledger?\")",
+      "source": "WORLDGATE-15 ask_user answer 2026-12-14 (session 2026-12-14T17-36-42-007Z_1287f9bc.jsonl); original: session 2026-12-13T17-13-22-914Z_2fecabdc.jsonl; workspace-v2.regions.json code-plate; .gg/evidence/clockbake-30/",
+      "approves": {
+        "kind": "regions",
+        "parts": ["code-plate-enamel"],
+        "sheet": ".gg/references/world/clockwork/clockwork-dispatch-materials.png"
+      }
+    },
+    {
+      "id": "clockbake-30-ticker-tape-diverge",
+      "date": "2026-12-13",
+      "phase": "CLOCKBAKE-30",
+      "quote": "Judge the tape by eye (diverge), like the code plate; finish the phase",
+      "question": "How is the ticker tape judged? (confirmed in WORLDGATE-15: \"Which of these owner decisions should I record in the clockwork decisions ledger?\")",
+      "source": "WORLDGATE-15 ask_user answer 2026-12-14 (session 2026-12-14T17-36-42-007Z_1287f9bc.jsonl); original: session 2026-12-13T19-46-15-895Z_4d333f85.jsonl; workspace-v2.regions.json ticker-tape; .gg/evidence/clockbake-30/",
+      "approves": {
+        "kind": "regions",
+        "parts": ["ticker-tape"],
+        "sheet": ".gg/references/world/clockwork/clockwork-dispatch-bar-tape.png"
+      }
+    },
+    {
+      "id": "clockbake-31-manual-tiles-diverges",
+      "date": "2026-12-14",
+      "phase": "CLOCKBAKE-31",
+      "quote": "approve both and if need edidt this phase to mark as done",
+      "question": "Approve the manual-tiles selector and close-pull diverges against the brass-plate tile? (confirmed in WORLDGATE-15: \"Which of these owner decisions should I record in the clockwork decisions ledger?\")",
+      "source": "WORLDGATE-15 ask_user answer 2026-12-14 (session 2026-12-14T17-36-42-007Z_1287f9bc.jsonl); original: session 2026-12-13T23-31-44-946Z_c886d770.jsonl; manual-tiles.regions.json selector, close-pull; .gg/evidence/clockbake-31/",
+      "approves": {
+        "kind": "regions",
+        "parts": ["brass-plate"],
+        "sheet": ".gg/references/world/clockwork/clockwork-materials.png"
+      }
+    },
+    {
+      "id": "clockbake-6-regulator-keep-sheet-10",
+      "date": "2026-12-12",
+      "phase": "CLOCKBAKE-6",
+      "quote": "Keep sheet 10's regulator as baked",
+      "question": "Keep the regulator knob baked from part sheet 10? (confirmed in WORLDGATE-15: \"Which of these owner decisions should I record in the clockwork decisions ledger?\")",
+      "source": "WORLDGATE-15 ask_user answer 2026-12-14 (session 2026-12-14T17-36-42-007Z_1287f9bc.jsonl); original: session 2026-12-12T15-56-39-812Z_a78b1588.jsonl, user message 2026-12-12T16:12:53Z; manual-parts.regions.json regulator",
+      "approves": {
+        "kind": "keep-as-shipped",
+        "parts": ["regulator"],
+        "sheet": ".gg/references/world/clockwork/clockwork-parts-2.png"
+      }
+    },
+    {
+      "id": "clockbake-35-manual-page-sources",
+      "date": "2026-12-14",
+      "phase": "CLOCKBAKE-35",
+      "quote": "Yes, drop the switch slots from manual-page's sources and re-record the lock",
+      "question": "Drop the switch slots from manual-page's sources and re-record the lock? (confirmed in WORLDGATE-15: \"Which of these owner decisions should I record in the clockwork decisions ledger?\")",
+      "source": "WORLDGATE-15 ask_user answer 2026-12-14 (session 2026-12-14T17-36-42-007Z_1287f9bc.jsonl); original: session 2026-12-14T07-33-46-432Z_8aa7e0c3.jsonl; manual.regions.json manual-page; commit 42bd9c550; .gg/evidence/clockbake-35/results.md",
+      "approves": {
+        "kind": "regions",
+        "parts": ["ledger-paper"],
+        "sheet": ".gg/references/world/clockwork/clockwork-manual.png"
+      }
+    },
+    {
+      "id": "clockbake-12-clock-hands-sheet-12",
+      "date": "2026-12-06",
+      "phase": "CLOCKBAKE-12",
+      "quote": "Okay, I accept them. Later on I can refine if needed.",
+      "question": "Accept the clock face, hands and hub baked from part sheet 12? (confirmed in WORLDGATE-15: \"Which of these owner decisions should I record in the clockwork decisions ledger?\")",
+      "source": "WORLDGATE-15 ask_user answer 2026-12-14 (session 2026-12-14T17-36-42-007Z_1287f9bc.jsonl); original: session 2026-12-05T21-45-30-545Z_a6c0c502.jsonl, user message 2026-12-06T18:46:46Z",
+      "approves": {
+        "kind": "design",
+        "parts": [
+          "clock-face",
+          "clock-hand-hour",
+          "clock-hand-minute",
+          "clock-hub"
+        ],
+        "sheet": ".gg/references/world/clockwork/clockwork-parts-3.png"
+      }
+    },
+    {
+      "id": "clockbake-35-ship-rotary-sheet-29",
+      "date": "2026-12-14",
+      "phase": "CLOCKBAKE-35",
+      "quote": "Ship sheet 29 (closest look; probe 0.226, region stays failing)",
+      "question": "Which rotary do we ship? (confirmed in WORLDGATE-15: \"Which of these owner decisions should I record in the clockwork decisions ledger?\")",
+      "source": "WORLDGATE-15 ask_user answer 2026-12-14 (session 2026-12-14T17-36-42-007Z_1287f9bc.jsonl); original: session 2026-12-14T07-33-46-432Z_8aa7e0c3.jsonl; .gg/evidence/clockbake-35/results.md",
+      "approves": {
+        "kind": "design",
+        "parts": ["rotary-lit", "rotary-unlit"],
+        "sheet": ".gg/references/world/clockwork/clockwork-rotary-steel-ring.png"
+      }
+    },
+    {
+      "id": "clockbake-35-install-medal-sheet-27",
+      "date": "2026-12-14",
+      "phase": "CLOCKBAKE-35",
+      "quote": "Install the new medal (looks right, probe still fails)",
+      "question": "Install the sheet 27 medal? (confirmed in WORLDGATE-15: \"Which of these owner decisions should I record in the clockwork decisions ledger?\")",
+      "source": "WORLDGATE-15 ask_user answer 2026-12-14 (session 2026-12-14T17-36-42-007Z_1287f9bc.jsonl); original: session 2026-12-14T07-33-46-432Z_8aa7e0c3.jsonl; .gg/evidence/clockbake-35/results.md",
+      "approves": {
+        "kind": "design",
+        "parts": ["medal"],
+        "sheet": ".gg/references/world/clockwork/clockwork-rotary-medal.png"
+      }
+    },
+    {
+      "id": "clockbake-26-budget-sheet-20",
+      "date": "2026-12-13",
+      "phase": "CLOCKBAKE-26",
+      "quote": "Generate a wide plain-brass materials sheet, then finish the phase",
+      "question": "Spend 6.84 credits on sheet 20 (wide plain-brass materials sheet)? (confirmed in WORLDGATE-15: \"Which image credit spends should I record as budget entries?\")",
+      "source": "WORLDGATE-15 ask_user answer 2026-12-14 (session 2026-12-14T17-36-42-007Z_1287f9bc.jsonl); original: session 2026-12-13T05-25-39-062Z_f9abafd6.jsonl, user message 2026-12-13T05:30:59Z; .gg/evidence/clockbake-26/results.md",
+      "approves": {
+        "kind": "budget",
+        "parts": ["rail-face"],
+        "sheet": ".gg/references/world/clockwork/clockwork-rail-brass.png"
+      }
+    },
+    {
+      "id": "clockbake-35-budget-sheet-27",
+      "date": "2026-12-14",
+      "phase": "CLOCKBAKE-35",
+      "quote": "Yes, generate sheet 27 as written",
+      "question": "Spend 9.37 credits on sheet 27 (rotary and medal)? (confirmed in WORLDGATE-15: \"Which image credit spends should I record as budget entries?\")",
+      "source": "WORLDGATE-15 ask_user answer 2026-12-14 (session 2026-12-14T17-36-42-007Z_1287f9bc.jsonl); original: session 2026-12-14T07-33-46-432Z_8aa7e0c3.jsonl; .gg/evidence/clockbake-35/results.md",
+      "approves": {
+        "kind": "budget",
+        "parts": ["rotary-lit", "rotary-unlit", "medal"],
+        "sheet": ".gg/references/world/clockwork/clockwork-rotary-medal.png"
+      }
+    },
+    {
+      "id": "clockbake-35-budget-sheet-28",
+      "date": "2026-12-14",
+      "phase": "CLOCKBAKE-35",
+      "quote": "Redraw the rotary once more with the ring filling the panel's width (about 9-15 credits)",
+      "question": "Spend 8.97 credits on sheet 28 (rotary redraw)? (confirmed in WORLDGATE-15: \"Which image credit spends should I record as budget entries?\")",
+      "source": "WORLDGATE-15 ask_user answer 2026-12-14 (session 2026-12-14T17-36-42-007Z_1287f9bc.jsonl); original: session 2026-12-14T07-33-46-432Z_8aa7e0c3.jsonl; .gg/evidence/clockbake-35/results.md",
+      "approves": {
+        "kind": "budget",
+        "parts": ["rotary-lit", "rotary-unlit"],
+        "sheet": ".gg/references/world/clockwork/clockwork-rotary-panel.png"
+      }
+    },
+    {
+      "id": "clockbake-35-budget-sheet-29",
+      "date": "2026-12-14",
+      "phase": "CLOCKBAKE-35",
+      "quote": "Redraw once more with a dark steel ring band and thin brass rims (about 9-15 credits)",
+      "question": "Spend 9.06 credits on sheet 29 (rotary redraw)? (confirmed in WORLDGATE-15: \"Which image credit spends should I record as budget entries?\")",
+      "source": "WORLDGATE-15 ask_user answer 2026-12-14 (session 2026-12-14T17-36-42-007Z_1287f9bc.jsonl); original: session 2026-12-14T07-33-46-432Z_8aa7e0c3.jsonl; .gg/evidence/clockbake-35/results.md",
+      "approves": {
+        "kind": "budget",
+        "parts": ["rotary-lit", "rotary-unlit"],
+        "sheet": ".gg/references/world/clockwork/clockwork-rotary-steel-ring.png"
+      }
     }
   ]
 }

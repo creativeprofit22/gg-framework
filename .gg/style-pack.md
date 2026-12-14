@@ -177,25 +177,11 @@ choices. §6 stores prohibited visual choices; §7 stores external provenance;
 
 ### 2.1 Surface tokens
 
-Clockwork study (CLOCK-2, 2026-12-01; dark theme only, `gg-app/src/Clockwork.css`, see sources#clockwork). Opt-in recipes, scoped `:root[data-theme="dark"] .cw-*`; first used by the dialog shell (CLOCK-5, §3). Each paints background and ink only; pair with one depth recipe (`.cw-raised`, `.cw-carved`, `.cw-pressed`, from the world-core light token). Grain drops under reduced transparency or more contrast; forced colours fall back to `Canvas`/`CanvasText`.
-
-| Recipe            | Material           | Role                                                           | Ink         |
-| ----------------- | ------------------ | -------------------------------------------------------------- | ----------- |
-| `.cw-gunmetal`    | Brushed gunmetal   | Chassis, quiet frames                                          | `--cw-text` |
-| `.cw-brass`       | Aged brass         | The one primary action per screen                              | `--cw-bg`   |
-| `.cw-mahogany`    | Mahogany grain     | Desk, side panels                                              | `--cw-text` |
-| `.cw-enamel`      | Smoky enamel       | Dials, readouts                                                | `--cw-text` |
-| `.cw-ledger`      | Cream ledger paper | Long reading (replies, notes); re-points `--text*` to dark ink | `#2a1912`   |
-| `.cw-leather`     | Oxblood leather    | Dividers, rails                                                | `--cw-text` |
-| `.cw-blued-steel` | Heat-blued steel   | Hands, pointers, selection                                     | `--cw-text` |
-| `.cw-lamp`        | Amber lamp         | A working light                                                | `--cw-bg`   |
-| `.cw-gem`         | Cyan gem           | The single working gem (only cyan in the app)                  | `--cw-bg`   |
-
-Material cap note: nine recipes exist, but any one screen should use ≤ 6 (01-contract rule 3).
+Clockwork study (CLOCK-2, 2026-12-01; dark theme only, `gg-app/src/Clockwork.css`, see sources#clockwork). The nine painted material recipes (`.cw-gunmetal`, `.cw-brass`, `.cw-mahogany`, `.cw-enamel`, `.cw-ledger`, `.cw-leather`, `.cw-blued-steel`, `.cw-lamp`, `.cw-gem`) were removed in WORLDGATE-15 (2026-12-14): no component used them, and every surface now wears the installed clockwork pack's baked parts. Kept: the `--cw-*` colour and `--cw-ink*` tokens and the three depth recipes (`.cw-raised`, `.cw-carved`, `.cw-pressed`, from the world-core light token). The material count rule (≤ 6 per screen, 01-contract rule 3) applies to the pack's materials.
 
 ### 2.2 Textures
 
-Clockwork grains (inline SVG `feTurbulence`, one per recipe): `--cw-grain-brushed` (gunmetal, brass, blued steel), `--cw-grain-wood` (mahogany), `--cw-grain-fine` (enamel), `--cw-grain-paper` (ledger), `--cw-grain-pebble` (leather). Lamp and gem have none.
+Clockwork grains (`--cw-grain-*`, inline SVG `feTurbulence`) were removed with the material recipes in WORLDGATE-15 (2026-12-14); texture comes from the pack's baked rasters.
 
 ### 2.3 Signature moment + motion tokens
 

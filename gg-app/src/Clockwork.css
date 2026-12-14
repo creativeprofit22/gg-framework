@@ -243,7 +243,7 @@
      6.61:1 there (4.66:1 and 5.45:1 on --surface-3). Fills keep the lock. */
   --cw-danger-text: #e8735f;
   --cw-info-text: #8fa6ae;
-  /* Dark ink for paper (.cw-ledger and the confirm drawer's page). */
+  /* Dark ink for paper (the confirm drawer's page and the other paper faces). */
   --cw-ink: #2a1912;
   --cw-ink-2: #4a3426;
   --cw-ink-3: #6b5442;
@@ -251,11 +251,6 @@
   --world-surface: var(--cw-surface);
   /* The case's metal band depth, kept equal to the pack's own by world-clockwork.test.ts. */
   --cw-case-band: 26px;
-  --cw-grain-fine: url("data:image/svg+xml,%3Csvg xmlns='http://www.w3.org/2000/svg' width='160' height='160'%3E%3Cfilter id='g'%3E%3CfeTurbulence type='fractalNoise' baseFrequency='0.85' numOctaves='3' stitchTiles='stitch'/%3E%3CfeColorMatrix values='0 0 0 0 1 0 0 0 0 0.9 0 0 0 0 0.78 0 0 0 0.22 -0.08'/%3E%3C/filter%3E%3Crect width='100%25' height='100%25' filter='url(%23g)'/%3E%3C/svg%3E");
-  --cw-grain-paper: url("data:image/svg+xml,%3Csvg xmlns='http://www.w3.org/2000/svg' width='160' height='160'%3E%3Cfilter id='g'%3E%3CfeTurbulence type='fractalNoise' baseFrequency='0.75' numOctaves='3' stitchTiles='stitch'/%3E%3CfeColorMatrix values='0 0 0 0 0.16 0 0 0 0 0.1 0 0 0 0 0.07 0 0 0 0.3 -0.1'/%3E%3C/filter%3E%3Crect width='100%25' height='100%25' filter='url(%23g)'/%3E%3C/svg%3E");
-  --cw-grain-brushed: url("data:image/svg+xml,%3Csvg xmlns='http://www.w3.org/2000/svg' width='240' height='240'%3E%3Cfilter id='g'%3E%3CfeTurbulence type='fractalNoise' baseFrequency='0.004 0.9' numOctaves='2' stitchTiles='stitch'/%3E%3CfeColorMatrix values='0 0 0 0 1 0 0 0 0 0.94 0 0 0 0 0.86 0 0 0 0.34 -0.12'/%3E%3C/filter%3E%3Crect width='100%25' height='100%25' filter='url(%23g)'/%3E%3C/svg%3E");
-  --cw-grain-wood: url("data:image/svg+xml,%3Csvg xmlns='http://www.w3.org/2000/svg' width='320' height='320'%3E%3Cfilter id='g'%3E%3CfeTurbulence type='fractalNoise' baseFrequency='0.006 0.16' numOctaves='4' stitchTiles='stitch'/%3E%3CfeColorMatrix values='0 0 0 0 0.08 0 0 0 0 0.03 0 0 0 0 0.02 0 0 0 0.9 -0.32'/%3E%3C/filter%3E%3Crect width='100%25' height='100%25' filter='url(%23g)'/%3E%3C/svg%3E");
-  --cw-grain-pebble: url("data:image/svg+xml,%3Csvg xmlns='http://www.w3.org/2000/svg' width='160' height='160'%3E%3Cfilter id='g'%3E%3CfeTurbulence type='fractalNoise' baseFrequency='0.32' numOctaves='2' stitchTiles='stitch'/%3E%3CfeColorMatrix values='0 0 0 0 0.05 0 0 0 0 0.01 0 0 0 0 0.01 0 0 0 0.7 -0.28'/%3E%3C/filter%3E%3Crect width='100%25' height='100%25' filter='url(%23g)'/%3E%3C/svg%3E");
 }
 
 /* Shared tokens, remapped so the whole dark app takes the palette without
@@ -362,97 +357,6 @@
   caret-color: var(--text);
 }
 
-/* ── Material recipes (opt-in) ──
-   One class paints a surface's material and its ink; size, spacing and
-   border shape stay with the component. Each is lit from 12 o'clock to match
-   the world light and carries at most one procedural grain. Pair with one
-   depth recipe below. */
-:root[data-theme="dark"] .cw-gunmetal {
-  color: var(--cw-text);
-  background-color: #33363b;
-  background-image:
-    var(--cw-grain-brushed), linear-gradient(180deg, #4b4e54 0%, #33363b 38%, #24262a 100%);
-}
-
-:root[data-theme="dark"] .cw-brass {
-  color: var(--cw-bg);
-  background-color: var(--cw-brass);
-  background-image:
-    var(--cw-grain-brushed),
-    linear-gradient(180deg, var(--cw-brass-lit) 0%, var(--cw-brass) 45%, var(--cw-brass-deep) 100%);
-}
-
-:root[data-theme="dark"] .cw-mahogany {
-  color: var(--cw-text);
-  background-color: #3e1c13;
-  background-image:
-    var(--cw-grain-wood), linear-gradient(180deg, #55261a 0%, #3e1c13 50%, #2c130d 100%);
-}
-
-:root[data-theme="dark"] .cw-enamel {
-  color: var(--cw-text);
-  background-color: #241d1a;
-  background-image:
-    var(--cw-grain-fine),
-    radial-gradient(120% 60% at 50% 0%, rgb(255 225 190 / 0.12), transparent 60%),
-    linear-gradient(180deg, #2e2522 0%, #1b1513 100%);
-}
-
-/* Paper carries its own dark ink, re-pointing the shared text tokens so
-   anything nested reads on it. */
-:root[data-theme="dark"] .cw-ledger {
-  --text: var(--cw-ink);
-  --text-secondary: var(--cw-ink-2);
-  --text-muted: var(--cw-ink-3);
-  --text-dim: var(--cw-ink-3);
-  --ink-rgb: var(--cw-ink-rgb);
-  color-scheme: light;
-  color: var(--text);
-  background-color: #ecdfc3;
-  background-image: var(--cw-grain-paper), linear-gradient(180deg, #f3e8cf 0%, #e4d4b2 100%);
-}
-
-:root[data-theme="dark"] .cw-leather {
-  color: var(--cw-text);
-  background-color: #461512;
-  background-image:
-    var(--cw-grain-pebble), linear-gradient(180deg, #5e1f1b 0%, #461512 55%, #33100e 100%);
-}
-
-/* Heat-blued steel runs from straw-blue at the lit top to violet at the foot. */
-:root[data-theme="dark"] .cw-blued-steel {
-  color: var(--cw-text);
-  background-color: #26405f;
-  background-image:
-    var(--cw-grain-brushed),
-    linear-gradient(180deg, #3a5577 0%, #26405f 40%, #1b2c44 75%, #2a2346 100%);
-}
-
-:root[data-theme="dark"] .cw-lamp {
-  color: var(--cw-bg);
-  background-color: var(--cw-warning);
-  background-image: radial-gradient(
-    circle at 50% 35%,
-    #ffe0a3 0%,
-    #f2b250 35%,
-    var(--cw-warning) 60%,
-    #b86f1f 100%
-  );
-}
-
-/* The single working gem: the only place cyan appears. */
-:root[data-theme="dark"] .cw-gem {
-  color: var(--cw-bg);
-  background-color: var(--cw-gem);
-  background-image: radial-gradient(
-    circle at 50% 30%,
-    #d6fbfc 0%,
-    #7fe3e9 25%,
-    var(--cw-gem) 55%,
-    #1f8a91 100%
-  );
-}
-
 /* ── Depth recipes (opt-in) ── shadows come from the generated light token. */
 :root[data-theme="dark"] .cw-raised {
   box-shadow: var(--world-shadow-raised);
@@ -467,36 +371,6 @@
 :root[data-theme="dark"] .cw-pressed {
   box-shadow: var(--world-shadow-pressed);
   outline: var(--world-edge);
-}
-
-/* Grain is texture, not information: drop it where people ask for less. */
-@media (prefers-reduced-transparency: reduce), (prefers-contrast: more) {
-  :root[data-theme="dark"] {
-    --cw-grain-fine: none;
-    --cw-grain-paper: none;
-    --cw-grain-brushed: none;
-    --cw-grain-wood: none;
-    --cw-grain-pebble: none;
-  }
-}
-
-@media (forced-colors: active) {
-  :root[data-theme="dark"]
-    :is(
-      .cw-gunmetal,
-      .cw-brass,
-      .cw-mahogany,
-      .cw-enamel,
-      .cw-ledger,
-      .cw-leather,
-      .cw-blued-steel,
-      .cw-lamp,
-      .cw-gem
-    ) {
-    color: CanvasText;
-    background: Canvas;
-    outline: var(--world-edge);
-  }
 }
 
 /* ── Dialogs: drawers (CLOCK-5, baked parts in CLOCKUP-2) ──

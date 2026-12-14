@@ -1,7 +1,7 @@
 {
   "id": "clockwork",
   "title": "Clockwork: a Victorian horologist's study",
-  "version": "0.34.0",
+  "version": "0.35.0",
   "materials": [
     {
       "id": "gunmetal",
@@ -19780,6 +19780,10 @@
         "file": "brass-plate.avif",
         "width": 240,
         "height": 240,
+        "display": {
+          "width": 120,
+          "height": 120
+        },
         "provenance": {
           "source": ".gg/references/world/clockwork/clockwork-materials.png",
           "sourceSha256": "c1d391dbfcaf6c5e9ef161f1785abcedf01c480a3d5a5ae5bb83b33d784c9ebf",
@@ -19797,10 +19801,10 @@
           },
           "maps": {
             "rect": {
-              "x": 1090,
-              "y": 66,
-              "width": 216,
-              "height": 216
+              "x": 1089,
+              "y": 151,
+              "width": 88,
+              "height": 88
             },
             "recolour": [
               {
@@ -19811,16 +19815,16 @@
                 "feather": 10
               }
             ],
-            "scale": 1.1111,
+            "scale": 2.7273,
             "params": {
               "seamless": {
-                "size": 216,
-                "keepGrain": 0.02,
-                "evenGrain": 1,
+                "size": 88,
+                "keepGrain": 0.15,
                 "feather": 0.45
               },
               "flatten": {
-                "radius": 0.03
+                "radius": 0.08,
+                "trend": false
               },
               "detail": {
                 "weight": 0.35,
@@ -19831,10 +19835,10 @@
               "rect": {
                 "x": 0,
                 "y": 0,
-                "width": 216,
-                "height": 216
+                "width": 88,
+                "height": 88
               },
-              "size": 216
+              "size": 88
             },
             "relight": {
               "normalStrength": 1,
@@ -19857,7 +19861,7 @@
           },
           "encode": {
             "format": "avif",
-            "quality": 50
+            "quality": 70
           }
         }
       },
@@ -19866,8 +19870,12 @@
         "material": "gunmetal",
         "kind": "tile",
         "file": "gunmetal-plate.avif",
-        "width": 116,
-        "height": 116,
+        "width": 176,
+        "height": 176,
+        "display": {
+          "width": 58,
+          "height": 58
+        },
         "provenance": {
           "source": ".gg/references/world/clockwork/clockwork-workspace.png",
           "sourceSha256": "1f1eb93d0cb05f6f6da63f95b7cb9361a67af7281f39781bb6d30672199919b2",
@@ -19885,10 +19893,10 @@
           },
           "maps": {
             "rect": {
-              "x": 66,
-              "y": 517,
-              "width": 92,
-              "height": 92
+              "x": 63,
+              "y": 531,
+              "width": 96,
+              "height": 96
             },
             "recolour": [
               {
@@ -19900,16 +19908,16 @@
                 "chroma": 0.5
               }
             ],
-            "scale": 1.2609,
+            "scale": 1.8333,
             "params": {
               "seamless": {
-                "size": 92,
-                "keepGrain": 0.1,
-                "evenGrain": 0.5,
+                "size": 96,
+                "keepGrain": 0.2,
                 "feather": 0.45
               },
               "flatten": {
-                "radius": 0.12
+                "radius": 0.1,
+                "trend": false
               },
               "detail": {
                 "weight": 0.35,
@@ -19920,19 +19928,19 @@
               "rect": {
                 "x": 0,
                 "y": 0,
-                "width": 92,
-                "height": 92
+                "width": 96,
+                "height": 96
               },
-              "size": 92
+              "size": 96
             },
             "relight": {
               "normalStrength": 1,
               "bumpStrength": 0.5,
               "bumpDistance": 2,
               "aoMix": 0.5,
-              "sunStrength": 2.698,
+              "sunStrength": 3.408,
               "fill": {
-                "strength": 0.5509999999999999,
+                "strength": 0.696,
                 "rgb": [255, 255, 255]
               },
               "roughness": 0.6,
@@ -19946,7 +19954,7 @@
           },
           "encode": {
             "format": "avif",
-            "quality": 90
+            "quality": 80
           }
         }
       },
@@ -19957,9 +19965,13 @@
         "file": "smoky-enamel.avif",
         "width": 120,
         "height": 120,
+        "display": {
+          "width": 60,
+          "height": 60
+        },
         "provenance": {
-          "source": ".gg/references/world/clockwork/clockwork-materials.png",
-          "sourceSha256": "c1d391dbfcaf6c5e9ef161f1785abcedf01c480a3d5a5ae5bb83b33d784c9ebf",
+          "source": ".gg/references/world/clockwork/clockwork-dispatch-materials.png",
+          "sourceSha256": "4c085ab543526552e70675b3ec8a9035f6779c01f76de1ed4dbe62d6277adf8a",
           "estimator": "dacpp",
           "blender": "5.2.2",
           "scene": "tools/world/bake/scenes/clockwork-tiles.py",
@@ -19974,10 +19986,10 @@
           },
           "maps": {
             "rect": {
-              "x": 240,
-              "y": 566,
-              "width": 120,
-              "height": 120
+              "x": 1484,
+              "y": 184,
+              "width": 56,
+              "height": 56
             },
             "recolour": [
               {
@@ -19988,16 +20000,16 @@
                 "feather": 10
               }
             ],
-            "scale": 1,
+            "scale": 2.1429,
             "params": {
               "seamless": {
-                "size": 120,
-                "keepGrain": 0.02,
-                "evenGrain": 1,
-                "feather": 0.45
+                "size": 56,
+                "keepGrain": 0.2,
+                "feather": 0.3
               },
               "flatten": {
-                "radius": 0.03
+                "radius": 0,
+                "trend": false
               },
               "detail": {
                 "weight": 0.2,
@@ -20008,10 +20020,10 @@
               "rect": {
                 "x": 0,
                 "y": 0,
-                "width": 120,
-                "height": 120
+                "width": 56,
+                "height": 56
               },
-              "size": 120
+              "size": 56
             },
             "relight": {
               "normalStrength": 1,

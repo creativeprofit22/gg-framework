@@ -151,7 +151,7 @@
     },
     {
       "id": "sidebar",
-      "note": "Sheet 08: ruled cream ledger paper in the sidebar's right margin, under a day hairline, clear of entries and the lamp. WORLDGATE-4 (2026-12-04): reference widened to the whole component (was 455,385,50,75).",
+      "note": "Sheet 08's sidebar page, measured against the sheet-25 strip (sidebar-paper, pack 0.34.0) that paints the session list. The box also covers the nameplate, entries, bookmark and lamp, so texture is expected to fail; owner, 2026-12-13: switch to sidebar paper and keep the whole box. WORLDGATE-4 (2026-12-04): reference widened to the whole component (was 455,385,50,75).",
       "reference": {
         "x": 180,
         "y": 60,
@@ -161,7 +161,7 @@
       "target": {
         "selector": ".side"
       },
-      "source": "ledger-paper"
+      "source": "sidebar-paper"
     },
     {
       "id": "current-ribbon",

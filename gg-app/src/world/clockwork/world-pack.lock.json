@@ -2,10 +2,10 @@
   "version": 1,
   "pack": {
     "id": "clockwork",
-    "version": "0.37.1"
+    "version": "0.37.3"
   },
   "source": {
-    "commit": "3857845edcf5b758affb8b6a4a50c60554268d05",
+    "commit": "47f117bbc0f12168fb27a1684e4699b8769f0423",
     "dirty": false
   },
   "light": {
@@ -18,8 +18,8 @@
   "files": [
     {
       "path": "README.md",
-      "sha256": "b39b0772de101163860a21bc3988d45d8ed099b2a3a3c0ab3694101202db1576",
-      "bytes": 198364,
+      "sha256": "c9e85df59f0a73935fc94414147ca930da4245fc5d3fc488882fe4c30b9d9d34",
+      "bytes": 199866,
       "from": "pack"
     },
     {
@@ -414,7 +414,7 @@
     },
     {
       "path": "pack.json",
-      "sha256": "3ccb1c9d2306b18dfadfff77c7debb5998c00e46676524cb9e62eba431b9f235",
+      "sha256": "7553e9dba08dd889de6f25c9aa9a4ba7c0864273d40a831263e93a3dc0663291",
       "bytes": 550404,
       "from": "pack"
     },
@@ -588,8 +588,8 @@
     },
     {
       "path": "tokens.css",
-      "sha256": "76fe6a358c4850b69792446994b9d3638c7275b2819f591976d0f470fdd1927e",
-      "bytes": 83156,
+      "sha256": "4dc1e4883a9089b81ecca41ad024ab8b7e7818de8e25e9124b9eb8172c01fd65",
+      "bytes": 83523,
       "from": "pack"
     }
   ]

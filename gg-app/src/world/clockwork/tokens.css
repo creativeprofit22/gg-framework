@@ -1908,18 +1908,26 @@
   }
 
   /* :is() takes its strongest branch, so these outrank the lit and
-     selected faces. */
+     selected faces and the New lever's and regulator's focus outlines. */
   .world-clockwork
     :is(
       .clk-lever,
       .clk-new-lever,
-      .clk-rotary,
-      .clk-rotary.clk-rotary-lit,
+      .clk-new-lever:focus-visible,
       .clk-knob,
-      .clk-regulator
+      .clk-regulator,
+      .clk-regulator:focus-visible
     ) {
     background: ButtonFace;
     border-radius: 50%;
+    outline: 1px solid ButtonText;
+  }
+
+  /* The rotary is a 56 x 72 panel, so its ring keeps the panel's corners;
+     the lit branch makes this outrank the lit face. */
+  .world-clockwork :is(.clk-rotary, .clk-rotary.clk-rotary-lit) {
+    background: ButtonFace;
+    border-radius: 19% / 14.8%;
     outline: 1px solid ButtonText;
   }
 

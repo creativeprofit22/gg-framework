@@ -39,15 +39,15 @@
     },
     {
       "id": "manual-page",
-      "note": "Sheet 07 cell 01: blank cream manual paper in the Effects column below the Home animation row, between the ruled line and the column foot; no text or rule. WORLDGATE-4 (2026-12-04): reference widened to the whole component (was 570,505,350,50). Owner decision 2026-12-12 (sheet 19 accepted: \"Accept, build the switch\"; the sliding-switch plan approved the same day): since pack 0.27.0 the switch is three rasters from part sheet 19 (clockwork-switch-layers.png): switch-slot-red on the host, switch-slot-green on ::before (shown when on), switch-slider on ::after (slides right when on). Owner decision 2026-12-14 (CLOCKBAKE-35, regions lock question): \"Yes, drop the switch slots from manual-page's sources and re-record the lock\": the region is judged on its paper only; the switch keeps its own region.",
+      "note": "Sheet 07 cell 01: blank cream manual paper beside the General title, right of the heading and above its rule; no text or rule. Owner decision 2026-12-14 (CLOCKBAKE-35, regions lock question): \"Yes, drop the switch slots from manual-page's sources and re-record the lock\": the region is judged on its paper only; the switch keeps its own region. Owner decision 2026-12-14 (WORLDGATE-6, ledger worldgate-6-manual-page-target): target the painted Settings page (.settings-manual) instead of .cs-sec, reference narrowed to blank paper beside the General title (was 535,222 430x276, the whole Effects group with text, rules and switches), keep the shipped ledger-paper: \"Do hurt yourself, which I'm not going to write to myself, I approve. Come on, hurry up.\"",
       "reference": {
-        "x": 535,
-        "y": 222,
-        "width": 430,
-        "height": 276
+        "x": 260,
+        "y": 184,
+        "width": 608,
+        "height": 28
       },
       "target": {
-        "selector": ".cs-sec"
+        "selector": ".settings-manual"
       },
       "source": "ledger-paper"
     },

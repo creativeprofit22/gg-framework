@@ -2,10 +2,10 @@
   "version": 1,
   "pack": {
     "id": "clockwork",
-    "version": "0.35.0"
+    "version": "0.37.1"
   },
   "source": {
-    "commit": "95243dc50dbce780afdd3e486dfa7f50a68a6785",
+    "commit": "3857845edcf5b758affb8b6a4a50c60554268d05",
     "dirty": false
   },
   "light": {
@@ -18,8 +18,8 @@
   "files": [
     {
       "path": "README.md",
-      "sha256": "dbcbaa0cfe3eb199446c074f246d6997d9782ca7e7cddd43af37529f4c405395",
-      "bytes": 192996,
+      "sha256": "b39b0772de101163860a21bc3988d45d8ed099b2a3a3c0ab3694101202db1576",
+      "bytes": 198364,
       "from": "pack"
     },
     {
@@ -132,14 +132,14 @@
     },
     {
       "path": "cyan-gem.webp",
-      "sha256": "06f41b4f05b6e494ee15d394dd4bbbc5e52fc1571c92853adb053959896b53f0",
-      "bytes": 1408,
+      "sha256": "841610825931895cccb96c7a5c568a82049f62eaf90f57a14efcd8495e65d404",
+      "bytes": 1564,
       "from": "pack"
     },
     {
       "path": "decisions.json",
-      "sha256": "1144c81a849231cedf925fa0f3b7607d8bb443ddddbc50d066123a5f6f748c12",
-      "bytes": 10173,
+      "sha256": "a18664003de0550a0142d9f011130ffd414b59715b63b0c9a38850347a4879b7",
+      "bytes": 12527,
       "from": "pack"
     },
     {
@@ -210,8 +210,8 @@
     },
     {
       "path": "filament-lamp.webp",
-      "sha256": "d78480e8176de44532e7ac375824d41705417cf34387c556040705ef70b280b9",
-      "bytes": 1844,
+      "sha256": "23df5524c8f8c319a4d1f1c7b2d5a03e44ab4203c8d7d907c1c84e4230f651ba",
+      "bytes": 1408,
       "from": "pack"
     },
     {
@@ -324,8 +324,8 @@
     },
     {
       "path": "mahogany-wood.avif",
-      "sha256": "7b4789ef5a0f5a44f4bc4955f7be991d22dc0dfe7b54d4b29032042481346d5d",
-      "bytes": 10445,
+      "sha256": "2515249b7f4d59d0b6bafc0fc8d8160891c1a0fc7c44f9657a27fcc4f455490b",
+      "bytes": 11846,
       "from": "pack"
     },
     {
@@ -336,8 +336,8 @@
     },
     {
       "path": "medal.webp",
-      "sha256": "e3818acb05cc977be724386da4974b2778caed4698c255d43a413845266361b9",
-      "bytes": 7624,
+      "sha256": "c898073d2ab18a49a186b942f2d0d7b9b83b33c25979fd5e25ab453ca7448374",
+      "bytes": 9518,
       "from": "pack"
     },
     {
@@ -414,8 +414,8 @@
     },
     {
       "path": "pack.json",
-      "sha256": "134800b2aa4d3d7b94e30e93eae4c9048f84021779c9a2951eb120d7b35f107a",
-      "bytes": 559487,
+      "sha256": "3ccb1c9d2306b18dfadfff77c7debb5998c00e46676524cb9e62eba431b9f235",
+      "bytes": 550404,
       "from": "pack"
     },
     {
@@ -444,14 +444,14 @@
     },
     {
       "path": "rotary-lit.webp",
-      "sha256": "01a392d8b0573bdd81e09ef4da6b720198f15f2afff9113b2ac2a20cec7dde0e",
-      "bytes": 8352,
+      "sha256": "f367ab95e029b6ca41aed3f8f4b58f64cb3a19743de3def9ca3d496d1c3623a8",
+      "bytes": 7318,
       "from": "pack"
     },
     {
       "path": "rotary-unlit.webp",
-      "sha256": "7ce9847fe107c791b47eba5f0a6b9b4584d6002f2f3922c61cbf8eac49c7b70b",
-      "bytes": 8258,
+      "sha256": "f08a6945ae07a9db5c647911d62c694d7350253de85698bb8d790addb38d3a16",
+      "bytes": 7230,
       "from": "pack"
     },
     {
@@ -504,14 +504,14 @@
     },
     {
       "path": "switch-slot-green.webp",
-      "sha256": "290de916da5ef4343e282c4b91b8958d6789cb3e1ca43a18f5450faa70a09e24",
-      "bytes": 2538,
+      "sha256": "1e2cb06603fbcaa3f4648ca874403c32302d23e6ab5708dc9d8cd86830019151",
+      "bytes": 2656,
       "from": "pack"
     },
     {
       "path": "switch-slot-red.webp",
-      "sha256": "8b11dcdb802f3a01f37063ac7bba906d5faf9d89d4cbd851a45ed1cd49d2fcf8",
-      "bytes": 2538,
+      "sha256": "8cb1c9d10f0f7cfb3440e4988b07150a1ea01ceed91b16281ebe4ac74181a22d",
+      "bytes": 2670,
       "from": "pack"
     },
     {
@@ -588,8 +588,8 @@
     },
     {
       "path": "tokens.css",
-      "sha256": "92caa766e59f1e7c8a44fec798736c5174ea5712bcc7ad1a8d887aea114c9d73",
-      "bytes": 82571,
+      "sha256": "76fe6a358c4850b69792446994b9d3638c7275b2819f591976d0f470fdd1927e",
+      "bytes": 83156,
       "from": "pack"
     }
   ]

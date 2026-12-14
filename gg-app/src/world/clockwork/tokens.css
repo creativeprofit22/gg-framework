@@ -46,7 +46,7 @@
   --clk-leather: #411a0e;
   --clk-leather-text: #e9dcc4;
   --clk-sidebar-paper: #e7c39a;
-  --clk-mahogany: #561909;
+  --clk-mahogany: #601d0a;
   --clk-mahogany-text: #e9dcc4;
   --clk-brass-plate: #6c4821;
   --clk-brass-plate-text: #e9dcc4;
@@ -306,7 +306,8 @@
 
 /* Hosts of the 0.31.0 contact shadows are positioned unless their own
    layout says otherwise (zero specificity, so any position rule wins). */
-:where(.world-clockwork) :where(.clk-lever, .clk-selector-plate, .clk-dispatch-field, .clk-ticker-tape) {
+:where(.world-clockwork)
+  :where(.clk-lever, .clk-selector-plate, .clk-dispatch-field, .clk-ticker-tape) {
   position: relative;
 }
 
@@ -321,11 +322,15 @@
   background: url('lever-key-shadow.avif') center / 100% 100% no-repeat;
 }
 
-/* Mode rotary switch, 56 x 56: every lamp dark, or the top lamp lit with
-   clk-rotary-lit. */
+/* Mode rotary switch, 56 x 72 (from part sheet 29 in 0.37.0; was a 56 x 56
+   round plate): a tall gunmetal panel, its lamp in the band above a dark
+   steel ring with brass rims; the lamp dark, or lit with clk-rotary-lit. The
+   fallback is the panel in the unlit face's mean, its corners rounded as
+   the baked panel's (about 32 of 168 x 216 px). */
 .world-clockwork .clk-rotary {
-  --clk-rotary-fallback: radial-gradient(closest-side, #543c29 97%, transparent 97.5%);
-  aspect-ratio: 1;
+  --clk-rotary-fallback: linear-gradient(#593d29, #593d29);
+  aspect-ratio: 56 / 72;
+  border-radius: 19% / 14.8%;
   background:
     url('rotary-unlit.webp') center / 100% 100% no-repeat,
     var(--clk-rotary-fallback);
@@ -392,34 +397,38 @@
   outline-offset: 2px;
 }
 
-/* Amber filament lamp, 12 x 16; the glow is CSS so it can follow state. */
+/* Amber lamp, 12 x 12 (from part sheet 26 in 0.36.0; was a 12 x 16 bulb):
+   round amber glass in a ribbed brass collar, seen face on. The glow is CSS
+   so it can follow state; the fallback is the lamp's circle in its mean. */
 .world-clockwork .clk-lamp {
-  aspect-ratio: 12 / 16;
-  border-radius: 50% 50% 12% 12% / 40% 40% 8% 8%;
+  aspect-ratio: 1;
+  border-radius: 50%;
   background:
     url('filament-lamp.webp') center / 100% 100% no-repeat,
-    radial-gradient(40% 28% at 50% 33%, #744724 99%, transparent 100%),
-    linear-gradient(#744724, #744724) 50% 92% / 84% 30% no-repeat;
+    radial-gradient(closest-side, #ce8530 96%, transparent 97%);
   box-shadow: 0 0 6px 1px rgb(232 161 60 / 0.45);
 }
 
-/* Cyan working gem, 12 x 12; cool glow in CSS. */
+/* Cyan working gem, 12 x 12 (from part sheet 26 in 0.36.0); cool glow in
+   CSS. */
 .world-clockwork .clk-gem {
   aspect-ratio: 1;
   border-radius: 50%;
   background:
     url('cyan-gem.webp') center / 100% 100% no-repeat,
-    radial-gradient(closest-side, #49837d 95.5%, transparent 96%);
+    radial-gradient(closest-side, #618b82 96.5%, transparent 97%);
   box-shadow: 0 0 6px 1px rgb(79 209 217 / 0.4);
 }
 
-/* Trophy medal, 40 x 54: brass disc on an oxblood ribbon. */
+/* Trophy medal, 40 x 70 (from part sheet 27 in 0.37.0; sheet 26 in 0.36.0,
+   was 40 x 54): brass disc in the lower half on a long oxblood ribbon. The
+   fallback is the disc and the ribbon in their sampled colours. */
 .world-clockwork .clk-medal {
-  aspect-ratio: 40 / 54;
+  aspect-ratio: 40 / 70;
   background:
     url('medal.webp') center / 100% 100% no-repeat,
-    radial-gradient(47% 35% at 50% 63.5%, #764926 99%, transparent 100%),
-    linear-gradient(#6d251c, #6d251c) 50% 2% / 52% 13% no-repeat;
+    radial-gradient(45.2% 25.9% at 50.1% 73.2%, #8d5729 99%, transparent 100%),
+    linear-gradient(#6a281a, #6a281a) 50% 0% / 44% 25% no-repeat;
 }
 
 /* Code block file tab, 24 px tall, as wide as its file name: a low brass
@@ -557,7 +566,8 @@
 }
 
 /* Slide switch (0.8.0; face re-cut from part sheet 18 in 0.26.0, split into
-   layers from part sheet 19 in 0.27.0), a 62 x 20 control with its 62 x 19
+   layers from part sheet 19 in 0.27.0, slots from part sheet 26 in 0.36.0,
+   the slider still sheet 19's), a 62 x 20 control with its 62 x 19
    face centred: a gunmetal slot with a knurled brass slider. Off, the
    slider sits left and the window is red; aria-checked="true" or
    clk-switch-on slides it right (150ms, eased stop) while the green slot
@@ -567,15 +577,15 @@
    ::after, the green window and the slider body, inside the silhouette. */
 .world-clockwork .clk-switch {
   --clk-switch-slot:
-    linear-gradient(#402c20, #402c20) 50% 50% / 68.8% 95.5% no-repeat,
-    radial-gradient(closest-side, #402c20 98%, transparent 100%) 0.3% 50% / 30.8% 95.5% no-repeat,
-    radial-gradient(closest-side, #402c20 98%, transparent 100%) 99.7% 50% / 30.8% 95.5% no-repeat;
-  --clk-switch-window: 54.5% 51.5% / 10.4% 27.1% no-repeat;
+    linear-gradient(#634833, #634833) 50% 50% / 69.5% 92.7% no-repeat,
+    radial-gradient(closest-side, #634833 98%, transparent 100%) 0.3% 50% / 29.9% 92.7% no-repeat,
+    radial-gradient(closest-side, #634833 98%, transparent 100%) 99.7% 50% / 29.9% 92.7% no-repeat;
+  --clk-switch-window: 55.4% 51.7% / 11.6% 30.9% no-repeat;
   position: relative;
   aspect-ratio: 62 / 20;
   background:
     url('switch-slot-red.webp') center / 100% auto no-repeat,
-    linear-gradient(#d54827, #d54827) var(--clk-switch-window),
+    linear-gradient(#c34a2e, #c34a2e) var(--clk-switch-window),
     var(--clk-switch-slot);
 }
 
@@ -586,7 +596,7 @@
   pointer-events: none;
   background:
     url('switch-slot-green.webp') center / 100% auto no-repeat,
-    linear-gradient(#aabb4a, #aabb4a) var(--clk-switch-window);
+    linear-gradient(#b5ad36, #b5ad36) var(--clk-switch-window);
   opacity: 0;
   transition: opacity 150ms ease-out;
 }
@@ -2297,17 +2307,17 @@
   }
 
   .world-clockwork .clk-lamp {
-    background: #744724;
+    background: #ce8530;
     box-shadow: none;
   }
 
   .world-clockwork .clk-gem {
-    background: #49837d;
+    background: #618b82;
     box-shadow: none;
   }
 
   .world-clockwork .clk-medal {
-    background-image: radial-gradient(47% 35% at 50% 63.5%, #764926 99%, transparent 100%);
+    background-image: radial-gradient(45.2% 25.9% at 50.1% 73.2%, #8d5729 99%, transparent 100%);
   }
 
   .world-clockwork .clk-clasp {
@@ -2428,12 +2438,12 @@
   /* The slot variable holds whole layers, so these restate the shorthand. */
   .world-clockwork .clk-switch {
     background:
-      linear-gradient(#d54827, #d54827) var(--clk-switch-window),
+      linear-gradient(#c34a2e, #c34a2e) var(--clk-switch-window),
       var(--clk-switch-slot);
   }
 
   .world-clockwork .clk-switch::before {
-    background: linear-gradient(#aabb4a, #aabb4a) var(--clk-switch-window);
+    background: linear-gradient(#b5ad36, #b5ad36) var(--clk-switch-window);
   }
 
   .world-clockwork .clk-switch::after {

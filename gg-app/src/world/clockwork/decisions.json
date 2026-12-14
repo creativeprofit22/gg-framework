@@ -215,6 +215,44 @@
         ],
         "sheet": ".gg/references/world/clockwork/clockwork-dispatch-materials.png"
       }
+    },
+    {
+      "id": "clockbake-33-budget-sheet-26",
+      "date": "2026-12-13",
+      "phase": "CLOCKBAKE-33",
+      "quote": "Approve 1 image, about 9–15 credits",
+      "question": "Approve 1 image for part sheet 26 (green switch slot, rotary dial, cyan gem, sidebar lamp, medal), about 9–15 credits? (Options: \"Approve 1 image, about 9–15 credits\", \"Don't spend credits now; stop this phase\".) Model gpt-image-2-6/sunburst-image-to-image (kie.ai), 1 image, 16:9 2K high png, five screen reference crops attached; priced by tokens (image output 5,400 credits / 1M tokens), about 9–15 credits from sheets 21–23 (9.9–11.0 each).",
+      "source": "session 2026-12-14T05-30-07-191Z_2ac62dab.jsonl, ask_user answer 2026-12-14T05:33:30Z",
+      "approves": {
+        "kind": "budget",
+        "parts": [
+          "switch-slot-green",
+          "rotary-lit",
+          "cyan-gem",
+          "filament-lamp",
+          "medal"
+        ],
+        "sheet": ".gg/references/world/clockwork/clockwork-lit-parts.png"
+      }
+    },
+    {
+      "id": "clockbake-33-budget-sheet-26-attempt-2",
+      "date": "2026-12-13",
+      "phase": "CLOCKBAKE-33",
+      "quote": "Correct the switch and rotary colour roles to brass and generate attempt 2 (1 image, about 9–15 credits)",
+      "question": "Correct the brief and generate attempt 2 of sheet 26 (1 image, about 9–15 credits)? (Options: \"Correct the switch and rotary colour roles to brass and generate attempt 2 (1 image, about 9–15 credits)\", \"Don't spend more credits; stop the phase here with attempt 1 kept as evidence only\".) Attempt 1 failed brief-check: switch-slot-green and rotary-lit carried the wrong palette roles (success, info) in the brief; rotary-lit and medal spilled out of their cells; cyan-gem and filament-lamp glass too little of their boxes. Same model gpt-image-2-6/sunburst-image-to-image (kie.ai), 1 image, 16:9 2K high png, same five crops; attempt 1 cost 9.97 credits.",
+      "source": "session 2026-12-14T05-30-07-191Z_2ac62dab.jsonl, ask_user answer 2026-12-14T05:39Z",
+      "approves": {
+        "kind": "budget",
+        "parts": [
+          "switch-slot-green",
+          "rotary-lit",
+          "cyan-gem",
+          "filament-lamp",
+          "medal"
+        ],
+        "sheet": ".gg/references/world/clockwork/clockwork-lit-parts.png"
+      }
     }
   ]
 }

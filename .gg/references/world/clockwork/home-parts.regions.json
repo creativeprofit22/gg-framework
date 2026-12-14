@@ -70,7 +70,7 @@
         "#c9953f"
       ],
       "note": "Sheet 09 clock with its bezel (brief: clock-bezel 935,142,485,478), hands and focus plate included as drawn; the gallery's clock carries the baked hands and hub at ten past ten, as the reference does, and no plate. Accent is the locked palette brass of bezel and batons.",
-      "diverge": "Owner exception 2026-12-03 (CLOCKBAKE-6, style-pack rule exceptions): part sheet 10 draws the face without hands or focus plate and with beaded knurling; sheet 09 draws it with its hands, focus plate and a plainer bezel. Scored, not judged."
+      "diverge": "Owner 2026-12-06 (CLOCKBAKE-12, ledger clockbake-12-clock-hands-sheet-12): \"Okay, I accept them. Later on I can refine if needed.\" Part sheet 12 (clockwork-parts-3.png) draws the face differently from sheet 09. Scored, not judged."
     },
     {
       "id": "clock-hand-hour",
@@ -88,7 +88,7 @@
         "#67838f"
       ],
       "note": "Sheet 09 hour hand from its tip (1076, 293) to the hub, read at 3x. The target is the hand turned to 10 o'clock on the gallery clock (its rotated box, ring under the hub included). Accent is the locked palette info, the brief's palette for the blued steel.",
-      "diverge": "Owner exception 2026-12-03 (CLOCKBAKE-6, style-pack rule exceptions): part sheet 10 draws a broad leaf blade on a pivot ring in dark blued steel; sheet 09 draws a slim bright-blue hand with a ball counterweight. Scored, not judged."
+      "diverge": "Owner 2026-12-06 (CLOCKBAKE-12, ledger clockbake-12-clock-hands-sheet-12): \"Okay, I accept them. Later on I can refine if needed.\" Part sheet 12 (clockwork-parts-3.png) draws the hour hand differently from sheet 09. Scored, not judged."
     },
     {
       "id": "clock-hand-minute",
@@ -106,7 +106,7 @@
         "#67838f"
       ],
       "note": "Sheet 09 minute hand from the hub to its tip (1348, 280), read at 3x. The target is the hand turned to 2 o'clock on the gallery clock. Accent is the locked palette info.",
-      "diverge": "Owner exception 2026-12-03 (CLOCKBAKE-6, style-pack rule exceptions): part sheet 10 draws a broad leaf blade on a pivot ring in dark blued steel; sheet 09 draws a slim bright-blue hand with a ball counterweight. Scored, not judged."
+      "diverge": "Owner 2026-12-06 (CLOCKBAKE-12, ledger clockbake-12-clock-hands-sheet-12): \"Okay, I accept them. Later on I can refine if needed.\" Part sheet 12 (clockwork-parts-3.png) draws the minute hand differently from sheet 09. Scored, not judged."
     },
     {
       "id": "clock-hub",
@@ -124,7 +124,7 @@
         "#c9953f"
       ],
       "note": "Sheet 09 hub cap (brief: 1167,360,32,32), its rim read at 3x. Accent is the locked palette brass.",
-      "diverge": "Owner exception 2026-12-03 (CLOCKBAKE-6, style-pack rule exceptions): part sheet 10 draws a smooth turned cap; sheet 09 draws a smaller cap with a bright rim. Scored, not judged."
+      "diverge": "Owner 2026-12-06 (CLOCKBAKE-12, ledger clockbake-12-clock-hands-sheet-12): \"Okay, I accept them. Later on I can refine if needed.\" Part sheet 12 (clockwork-parts-3.png) draws the hub cap differently from sheet 09. Scored, not judged."
     },
     {
       "id": "index-card",

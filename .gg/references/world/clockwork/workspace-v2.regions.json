@@ -321,7 +321,7 @@
     },
     {
       "id": "stamp-row",
-      "note": "Sheet 08: brass rim of the fourth margin stamp, left of its dark centre. The stamp row is planned (reply actions). Small region: read its change as a direction. WORLDGATE-4 (2026-12-04): reference widened to the whole component (was 595,409,9,14); source ticker-stamp is not baked yet (planned raster id). CLOCKBAKE-10 (2026-12-05): ticker-stamp baked from part sheet 12; the whole-component box (588,244,52,192) failed world-fidelity (\u0394L 0.141, SSIM 0.16) because it holds four stamps and the raster is one, and sheet 08's own fourth stamp fails it too (SSIM 0.15). Owner decision 2026-12-05: \"Narrow each region to one part\" (the second stamp, 589,296,48,46: \u0394E 0.055, SSIM 0.41). CLOCK-13 (2026-12-10): target moved from the whole reply (.assistant-msg) to the stamps of the reply stamp row (.reply-stamp), since code plates inside replies were read as wrong rasters. Owner decision 2026-12-10: \"Point stamp-row at the stamp row itself and re-lock\". CLOCK-13 (2026-12-10): the stamps are hidden until the reply is hovered or focused, so a rest run found no stamp; the gate now holds hover on the reply. Owner decision 2026-12-10: \"Yes: add the hover, re-lock and commit\".",
+      "note": "Sheet 08: brass rim of the fourth margin stamp, left of its dark centre. The stamp row is planned (reply actions). Small region: read its change as a direction. WORLDGATE-4 (2026-12-04): reference widened to the whole component (was 595,409,9,14); source ticker-stamp is not baked yet (planned raster id). CLOCKBAKE-10 (2026-12-05): ticker-stamp baked from part sheet 12; the whole-component box (588,244,52,192) failed world-fidelity (\u0394L 0.141, SSIM 0.16) because it holds four stamps and the raster is one, and sheet 08's own fourth stamp fails it too (SSIM 0.15). Owner decision 2026-12-05: \"Narrow each region to one part\" (the second stamp, 589,296,48,46: \u0394E 0.055, SSIM 0.41). CLOCK-13 (2026-12-10): target moved from the whole reply (.assistant-msg) to the stamps of the reply stamp row (.reply-stamp), since code plates inside replies were read as wrong rasters. Owner decision 2026-12-10: \"Point stamp-row at the stamp row itself and re-lock\". CLOCK-13 (2026-12-10): the stamps are hidden until the reply is hovered or focused, so a rest run found no stamp; the gate now holds hover on the reply. Owner decision 2026-12-10: \"Yes: add the hover, re-lock and commit\". CLOCKREFINE-1 (2026-12-16): source repointed to the part that replaced it, owner decision 2026-12-16 \"Repoint the three regions and record it\" (ledger clockrefine-1-repoint-regions).",
       "reference": {
         "x": 589,
         "y": 296,
@@ -335,7 +335,7 @@
         "name": "hover",
         "selector": ".assistant-msg"
       },
-      "source": "ticker-stamp"
+      "source": ["ticker-stamp-copy", "ticker-stamp-retry", "ticker-stamp-thumb"]
     },
     {
       "id": "code-plate",
@@ -481,7 +481,7 @@
     },
     {
       "id": "dispatch-bar",
-      "note": "Sheet 08: gunmetal of the dispatch bar under the message field. WORLDGATE-4 (2026-12-04): reference widened to the whole component (was 820,1070,600,12). CLOCKBAKE-11 (2026-12-05): narrowed to plain dispatch-bar gunmetal between the 24% readout and the send lever, owner decision 2026-12-05 \"do 1\" (narrow the failing gunmetal regions to plain metal).",
+      "note": "Sheet 08: gunmetal of the dispatch bar under the message field. WORLDGATE-4 (2026-12-04): reference widened to the whole component (was 820,1070,600,12). CLOCKBAKE-11 (2026-12-05): narrowed to plain dispatch-bar gunmetal between the 24% readout and the send lever, owner decision 2026-12-05 \"do 1\" (narrow the failing gunmetal regions to plain metal). CLOCKREFINE-1 (2026-12-16): source repointed to the part that replaced it, owner decision 2026-12-16 \"Repoint the three regions and record it\" (ledger clockrefine-1-repoint-regions).",
       "reference": {
         "x": 1735,
         "y": 990,
@@ -491,7 +491,7 @@
       "target": {
         "selector": ".inputwrap"
       },
-      "source": "gunmetal-plate"
+      "source": "dispatch-bar-plate"
     },
     {
       "id": "selector-plate",
@@ -565,7 +565,7 @@
     },
     {
       "id": "lever-key",
-      "note": "Sheet 08: brass dome of the send key left of its arrow. Planned: the clk-lever pack face is not used in gg-app yet. Small region: read its change as a direction. WORLDGATE-4 (2026-12-04): reference widened to the whole component (was 1815,1010,18,40). CLOCKBAKE-23 (2026-12-11): lever-key re-cut from this sheet's send key (the whole box), same source name. Owner decision 2026-12-11: \"We need to achieve whatever gives us the highest quality, so if you need to edit the face to do whatever you need to, go ahead.\"",
+      "note": "Sheet 08: brass dome of the send key left of its arrow. Planned: the clk-lever pack face is not used in gg-app yet. Small region: read its change as a direction. WORLDGATE-4 (2026-12-04): reference widened to the whole component (was 1815,1010,18,40). CLOCKBAKE-23 (2026-12-11): lever-key re-cut from this sheet's send key (the whole box), same source name. Owner decision 2026-12-11: \"We need to achieve whatever gives us the highest quality, so if you need to edit the face to do whatever you need to, go ahead.\" CLOCKREFINE-1 (2026-12-16): source repointed to the part that replaced it, owner decision 2026-12-16 \"Repoint the three regions and record it\" (ledger clockrefine-1-repoint-regions).",
       "reference": {
         "x": 1768,
         "y": 972,
@@ -575,7 +575,7 @@
       "target": {
         "selector": ".clk-lever"
       },
-      "source": "lever-key"
+      "source": "lever-key-arrow"
     }
   ],
   "assemblies": [

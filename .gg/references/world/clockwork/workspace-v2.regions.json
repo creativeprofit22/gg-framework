@@ -364,7 +364,8 @@
       "target": {
         "selector": ".clk-code-tab"
       },
-      "source": "code-tab"
+      "source": "code-tab",
+      "diverge": "Owner 2026-12-16 (CLOCKREFINE-1): \"Judge both by eye (diverge) and record it\". Sheet 31 code tab drawn at sheet 08 app size (142.5 x 30) repeats its screw and rivet slices (built for 24 px): SSIM 0.208 of 0.25, \u0394E 0.034. The live tab is 24 px. Scored, not judged."
     },
     {
       "id": "diff-marks",
@@ -505,7 +506,8 @@
       "target": {
         "selector": ".model-select"
       },
-      "source": "selector-plate"
+      "source": "selector-plate",
+      "diverge": "Owner 2026-12-16 (CLOCKREFINE-1): \"Judge both by eye (diverge) and record it\". Sheet 30 selector rim drawn at sheet 08 app size (147.5 x 47.5) repeats its screw and chevron slices (built for 38 px): SSIM 0.005 of 0.25, \u0394E 0.044. The live plate is drawn at 38 px. Scored, not judged."
     },
     {
       "id": "selector-face",

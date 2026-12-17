@@ -9,12 +9,12 @@ describe("PressureGauge", () => {
     const root = container.querySelector(".pressure-gauge")!;
     expect(root.getAttribute("role")).toBe("img");
     expect(root.getAttribute("aria-label")).toBe("Context 60% used, getting full");
-    expect(root.getAttribute("title")).toBe("Context used: 60%");
+    expect(root.getAttribute("title")).toBe("Context used: 60% (getting full)");
     expect(root.getAttribute("data-pressure")).toBe("getting-full");
     const face = root.querySelector(".clk-gauge-face")!;
     expect(face.getAttribute("aria-hidden")).toBe("true");
     expect(face.querySelector(".clk-gauge-needle")).toBeTruthy();
-    expect(root.querySelector(".pressure-gauge-word")?.textContent).toBe("Getting full");
+    expect(root.querySelector(".pressure-gauge-word")?.textContent).toBe("60%");
   });
 
   it("sets the needle angle on the pack's scale", () => {

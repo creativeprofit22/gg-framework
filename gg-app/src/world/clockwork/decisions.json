@@ -225,13 +225,7 @@
       "source": "session 2026-12-14T05-30-07-191Z_2ac62dab.jsonl, ask_user answer 2026-12-14T05:33:30Z",
       "approves": {
         "kind": "budget",
-        "parts": [
-          "switch-slot-green",
-          "rotary-lit",
-          "cyan-gem",
-          "filament-lamp",
-          "medal"
-        ],
+        "parts": ["switch-slot-green", "rotary-lit", "cyan-gem", "filament-lamp", "medal"],
         "sheet": ".gg/references/world/clockwork/clockwork-lit-parts.png"
       }
     },
@@ -244,13 +238,7 @@
       "source": "session 2026-12-14T05-30-07-191Z_2ac62dab.jsonl, ask_user answer 2026-12-14T05:39Z",
       "approves": {
         "kind": "budget",
-        "parts": [
-          "switch-slot-green",
-          "rotary-lit",
-          "cyan-gem",
-          "filament-lamp",
-          "medal"
-        ],
+        "parts": ["switch-slot-green", "rotary-lit", "cyan-gem", "filament-lamp", "medal"],
         "sheet": ".gg/references/world/clockwork/clockwork-lit-parts.png"
       }
     },
@@ -354,12 +342,7 @@
       "source": "WORLDGATE-15 ask_user answer 2026-12-14 (session 2026-12-14T17-36-42-007Z_1287f9bc.jsonl); original: session 2026-12-05T21-45-30-545Z_a6c0c502.jsonl, user message 2026-12-06T18:46:46Z",
       "approves": {
         "kind": "design",
-        "parts": [
-          "clock-face",
-          "clock-hand-hour",
-          "clock-hand-minute",
-          "clock-hub"
-        ],
+        "parts": ["clock-face", "clock-hand-hour", "clock-hand-minute", "clock-hub"],
         "sheet": ".gg/references/world/clockwork/clockwork-parts-3.png"
       }
     },
@@ -439,6 +422,152 @@
         "kind": "budget",
         "parts": ["rotary-lit", "rotary-unlit"],
         "sheet": ".gg/references/world/clockwork/clockwork-rotary-steel-ring.png"
+      }
+    },
+    {
+      "id": "worldgate-6-manual-page-target",
+      "date": "2026-12-14",
+      "phase": "WORLDGATE-6",
+      "quote": "Do hurt yourself, which I'm not going to write to myself, I approve. Come on, hurry up.",
+      "question": "manual-page: judge the paper on .settings-manual (the painted Settings page), against blank paper beside the General title on sheet 07 (reference 260,184 608x28), keeping the shipped ledger-paper with no new tile? Record it in the ledger yourself?",
+      "source": "WORLDGATE-6 ask_user answers 2026-12-14 (target: Use the painted page (.settings-manual); reference: Blank paper beside the General title (608x28); paper: Keep the shipped ledger-paper, no new tile), session 2026-12-14T19-52-53-500Z_1f5af271.jsonl; entry written by the agent at the owner's explicit direction (quote, same session); .gg/evidence/worldgate-6/owner-answers.md, target-options.json, paper-options.json",
+      "approves": {
+        "kind": "regions",
+        "parts": ["ledger-paper"],
+        "sheet": ".gg/references/world/clockwork/clockwork-manual.png"
+      }
+    },
+    {
+      "id": "clockrefine-1-budget-sheets-30-31",
+      "date": "2026-12-14",
+      "phase": "CLOCKREFINE-1",
+      "quote": "Two sheets (bar parts, conversation parts): 2 images, about 18–22 credits",
+      "question": "Spend credits on new drawn parts for the clockwork screens? (Options: \"Two sheets (bar parts, conversation parts): 2 images, about 18–22 credits\", \"One combined sheet: 1 image, about 9–11 credits (parts drawn smaller)\", \"Don't draw anything; drop all six by name\".) Model GPT Image 2.6 Sunburst image-to-image (kie.ai), 16:9 2K high png, sheet 08 crops attached; sheets 26-29 cost 8.97-10.13 credits each.",
+      "source": "session 2026-12-14T20-24-58-234Z_66048921.jsonl, ask_user answer 2026-12-14 (CLOCKREFINE-1 step 7); entry written by the agent at the owner's explicit direction in the same answer (\"Yes, record them in the ledger with my words and today's date\"); gg-framework-fork .gg/evidence/clockrefine-1/gaps.md",
+      "approves": {
+        "kind": "budget",
+        "parts": [
+          "selector-plate",
+          "gauge-needle",
+          "lever-key",
+          "ticker-stamp-copy",
+          "ticker-stamp-retry",
+          "ticker-stamp-thumb",
+          "ticker-stamp-record",
+          "code-plate-rim",
+          "code-tab",
+          "order-slip",
+          "order-slip-shadow"
+        ],
+        "sheet": [
+          ".gg/references/world/clockwork/clockwork-dispatch-detail-parts.png",
+          ".gg/references/world/clockwork/clockwork-conversation-parts.png"
+        ]
+      }
+    },
+    {
+      "id": "clockrefine-1-redraw-six-details",
+      "date": "2026-12-14",
+      "phase": "CLOCKREFINE-1",
+      "quote": "Selector plate: round screw and chevron; Heavy dark gauge needle; Bold engraved send arrow on the send key; Side buttons with copy, retry, thumb, record icons; Bright brass code-plate rim and code-tab screw; Torn-edge paper slips (with their shadows)",
+      "question": "Which of the six should be drawn? Unticked ones are dropped by name. (All six ticked.)",
+      "source": "session 2026-12-14T20-24-58-234Z_66048921.jsonl, ask_user answer 2026-12-14 (CLOCKREFINE-1 step 7); entry written by the agent at the owner's explicit direction in the same answer (\"Yes, record them in the ledger with my words and today's date\"); gg-framework-fork .gg/evidence/clockrefine-1/gaps.md",
+      "approves": {
+        "kind": "redraw",
+        "parts": [
+          "selector-plate",
+          "gauge-needle",
+          "lever-key",
+          "ticker-stamp-copy",
+          "ticker-stamp-retry",
+          "ticker-stamp-thumb",
+          "ticker-stamp-record",
+          "code-plate-rim",
+          "code-tab",
+          "order-slip",
+          "order-slip-shadow"
+        ],
+        "sheet": [
+          ".gg/references/world/clockwork/clockwork-dispatch-detail-parts.png",
+          ".gg/references/world/clockwork/clockwork-conversation-parts.png"
+        ]
+      }
+    },
+    {
+      "id": "clockrefine-2-stops-sheet-33",
+      "date": "2026-12-16",
+      "phase": "CLOCKREFINE-2",
+      "quote": "Yes, 1 image (~9-11 credits), record it in the ledger",
+      "question": "If the two free bakes still leave the row under 0.79, may I draw one new part sheet? (Fallback only: one part sheet redrawing the stops (bright brass rims, amber unlit glass) and the title and New plates' seats; GPT Image 2.6 Sunburst image-to-image on kie.ai, 1 image, 16:9 2K high PNG, sheet 08 crops attached, about 9-11 credits. Options: \"Yes, 1 image (~9-11 credits), record it in the ledger\", \"Yes, 1 image, but don't record it in the ledger\", \"No credits; stop and report if the free bakes fall short\".)",
+      "source": "session 2026-12-17T00-13-37-100Z_3cfbffdc.jsonl, ask_user answer 2026-12-16 (CLOCKREFINE-2 step 4); entry written by the agent at the owner's explicit direction in the same answer; gg-framework-fork .gg/evidence/clockrefine-2/gaps.md",
+      "approves": {
+        "kind": "budget",
+        "parts": [
+          "selector-off",
+          "selector-on",
+          "selector-stop-shadow",
+          "title-plate",
+          "title-plate-shadow"
+        ],
+        "sheet": [".gg/references/world/clockwork/clockwork-pane-header-stops.png"]
+      }
+    },
+    {
+      "id": "clockrefine-1-tighten-part-boxes",
+      "date": "2026-12-16",
+      "phase": "CLOCKREFINE-1",
+      "quote": "Tighten the three boxes to sheet 08's drawn edges",
+      "question": "Can I tighten three reference boxes in the gallery's row file to the edges sheet 08 draws? (The selector plate's box starts 4.5 CSS px left of and 3.5 above the plate; the first slip's runs 7 CSS px past its right edge; the second slip's runs 1.5 CSS px below its torn bottom edge. Selector 51,65 227x69 (was 42,58 236x76), slip 1 160,49 520x81 (was 160,47 534x84), slip 2 160,614 517x51 (was 159,613 518x54) in tests/fixtures/world-recipes/assemblies.json; no limits change. Options: \"Tighten the three boxes to sheet 08's drawn edges\" (I record your words and today's date in the ledger, then re-run both rows), \"Leave the boxes; drop these three edge checks\".)",
+      "source": "ask_user answer 2026-12-16 (CLOCKREFINE-1, session 95556372); entry written by the agent at the owner's explicit direction in the chosen option; gg-framework-fork .gg/evidence/clockrefine-1/results.md",
+      "approves": {
+        "kind": "regions",
+        "parts": ["selector-plate", "order-slip"],
+        "sheet": ".gg/references/world/clockwork/clockwork-workspace.png"
+      }
+    },
+    {
+      "id": "clockrefine-1-repoint-regions",
+      "date": "2026-12-16",
+      "phase": "CLOCKREFINE-1",
+      "quote": "Repoint the three regions and record it",
+      "question": "Can I point three regions in the locked sheet 08 regions file at the parts that replaced them? (dispatch-bar from gunmetal-plate to dispatch-bar-plate, lever-key from lever-key to lever-key-arrow, stamp-row from ticker-stamp to ticker-stamp-copy, -retry and -thumb in gg-framework-fork .gg/references/world/clockwork/workspace-v2.regions.json; no boxes or limits change. Options: \"Repoint the three regions and record it\", \"Leave the regions file; report the origin check as failed\".)",
+      "source": "ask_user answer 2026-12-16 (CLOCKREFINE-1, session 95556372); entry written by the agent at the owner's explicit direction in the chosen option; gg-framework-fork .gg/evidence/clockrefine-1/results.md",
+      "approves": {
+        "kind": "regions",
+        "parts": [
+          "dispatch-bar-plate",
+          "lever-key-arrow",
+          "ticker-stamp-copy",
+          "ticker-stamp-retry",
+          "ticker-stamp-thumb"
+        ],
+        "sheet": ".gg/references/world/clockwork/clockwork-workspace.png"
+      }
+    },
+    {
+      "id": "clockrefine-1-diverge-selector-plate-code-tab",
+      "date": "2026-12-16",
+      "phase": "CLOCKREFINE-1",
+      "quote": "Judge both by eye (diverge) and record it",
+      "question": "How should the selector plate and code tab pass the picture-match check at sheet 08's size? (world-fidelity draws them at sheet 08's app size, 147.5 x 47.5 and 142.5 x 30, where their side slices, built for 38 px and 24 px, repeat: SSIM 0.005 and 0.208 of 0.25. Options: \"Judge both by eye (diverge) and record it\", \"Re-cut both parts for sheet 08's app size\".)",
+      "source": "ask_user answer 2026-12-16 (CLOCKREFINE-1, session 95556372); entry written by the agent at the owner's explicit direction in the chosen option; diverge text in gg-framework-fork .gg/references/world/clockwork/workspace-v2.regions.json",
+      "approves": {
+        "kind": "regions",
+        "parts": ["selector-plate", "code-tab"],
+        "sheet": ".gg/references/world/clockwork/clockwork-workspace.png"
+      }
+    },
+    {
+      "id": "clockrefine-1-budget-sheet-32",
+      "date": "2026-12-14",
+      "phase": "CLOCKREFINE-1",
+      "quote": "Yes, draw a new rail sheet (1 image, about 9–11 credits)",
+      "question": "May I draw one new part sheet redrawing sheet 08's pane-header rail? (GPT Image 2.6 Sunburst image-to-image on kie.ai, 1 image, 16:9 2K high PNG, about 9-11 credits.) Spent: 9.97 credits, kie.ai job 5e3fe8fe0225b267cd9f6d96b276659a; scored lower than the sheet 21 rail and was not shipped.",
+      "source": "ask_user answer 2026-12-14 (CLOCKREFINE-1); entry written 2026-12-17 by the agent at the owner's explicit direction (ask_user answer \"Record it with my words and that date\"); gg-framework-fork .gg/briefs/workshop/32-pane-header-rail-dark/_evidence/attempt-1.md",
+      "approves": {
+        "kind": "budget",
+        "parts": ["rail-header", "rail-face"],
+        "sheet": [".gg/references/world/clockwork/clockwork-pane-header-rail.png"]
       }
     }
   ]

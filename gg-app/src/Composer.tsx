@@ -177,7 +177,7 @@ export function Composer({
   return (
     <div
       ref={composerRef}
-      className={`inputwrap clk-gunmetal-plate${isFileDragOver ? " dragover" : ""}${
+      className={`inputwrap clk-dispatch-bar-plate${isFileDragOver ? " dragover" : ""}${
         scheduleInvalid ? " schedule-invalid" : ""
       }${shellMode ? " shell-mode" : ""}`}
     >

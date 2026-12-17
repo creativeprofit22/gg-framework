@@ -324,7 +324,7 @@ describe("Clockwork.css conversation face (CLOCK-12)", () => {
     const BG = /(^|[;{\s])background(-color)?:/;
     for (const name of ["App.css", "LocalForkCarry.css"]) {
       for (const s of painting(name, /^\.user-msg(:where\(|\s*$)/, BG)) {
-        expect(s).toMatch(/\.world-clockwork \.clk-index-card/);
+        expect(s).toMatch(/\.world-clockwork \.clk-order-slip/);
       }
     }
     for (const name of ["App.css", "Studio.css"]) {

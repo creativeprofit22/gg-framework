@@ -160,12 +160,12 @@ describe("clockwork world pack", () => {
     }
   });
 
-  it("puts the gunmetal rail, selector plate, field and lever on the dispatch bar only (CLOCK-14)", () => {
+  it("puts the bar plate, selector plate, field and lever on the dispatch bar only (CLOCK-14)", () => {
     const tokens = read("world/clockwork/tokens.css");
     const sources = projectFiles().map((file) => [file, readFileSync(file, "utf8")] as const);
     // The upstream sheets name the rail and lever only to leave them to the pack in dark.
     const owners: Record<string, string[]> = {
-      "clk-gunmetal-plate": [
+      "clk-dispatch-bar-plate": [
         "AgentPane.tsx",
         "App.css",
         "Clockwork.css",
@@ -221,7 +221,7 @@ describe("clockwork world pack", () => {
     const owners: Record<string, string[]> = {
       "clk-enamel-face": ["AgentPane.tsx", "Clockwork.css"],
       "clk-enamel": ["AgentPane.tsx"],
-      "clk-index-card": ["AgentPane.tsx", "App.css", "Clockwork.css", "LocalForkCarry.css"],
+      "clk-order-slip": ["AgentPane.tsx", "App.css", "Clockwork.css", "LocalForkCarry.css"],
       "clk-order-slip-pin": ["AgentPane.tsx"],
       "clk-ticker-stamp": ["AgentPane.tsx"],
     };

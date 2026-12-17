@@ -1660,7 +1660,7 @@
     .ask-answered-bubble,
     .queued,
     .promoted,
-    .world-clockwork .clk-index-card
+    .world-clockwork .clk-order-slip
   )
 ) {
   color: var(--sent-user-text);

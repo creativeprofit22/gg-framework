@@ -1702,14 +1702,14 @@
    pack's ticker stamps in its left margin, faded out until hover or keyboard
    focus but always focusable and announced (never display: none here).
    Layout and live ink only; the parts paint themselves. */
-:root[data-theme="dark"] .user-turn:has(> .user-msg.clk-index-card, > .user-line .clk-index-card) {
+:root[data-theme="dark"] .user-turn:has(> .user-msg.clk-order-slip, > .user-line .clk-order-slip) {
   align-items: flex-start;
 }
-:root[data-theme="dark"] .user-turn > .user-line:has(> .user-msg.clk-index-card) {
+:root[data-theme="dark"] .user-turn > .user-line:has(> .user-msg.clk-order-slip) {
   flex-direction: row-reverse;
   justify-content: flex-end;
 }
-:root[data-theme="dark"] .user-msg.clk-index-card {
+:root[data-theme="dark"] .user-msg.clk-order-slip {
   position: relative;
   width: fit-content;
   max-width: min(28em, 70%);
@@ -1718,13 +1718,13 @@
   border-radius: 0;
   box-shadow: none;
 }
-:root[data-theme="dark"] :is(.user-turn, .user-line) > .user-msg.clk-index-card {
+:root[data-theme="dark"] :is(.user-turn, .user-line) > .user-msg.clk-order-slip {
   margin-inline: 0 auto;
 }
-:root[data-theme="dark"] .user-line > .user-msg.clk-index-card {
+:root[data-theme="dark"] .user-line > .user-msg.clk-order-slip {
   margin: 0;
 }
-:root[data-theme="dark"] .user-msg.clk-index-card .command-shimmer {
+:root[data-theme="dark"] .user-msg.clk-order-slip .command-shimmer {
   --primary: #140d0a;
   --shimmer-peak: #6b3d12;
 }
@@ -1739,6 +1739,13 @@
   flex: none;
   inline-size: 1em;
   margin-inline-end: var(--space-3);
+}
+/* Sheet 08 prints replies straight on the enamel, with no dot before them and
+   no "Started" rule over the first prompt (owner, 2026-12-16); later "… later"
+   markers stay. */
+:root[data-theme="dark"] .assistant-msg > .assistant-dot,
+:root[data-theme="dark"] .time-mark[aria-label^="Started "] {
+  display: none;
 }
 :root[data-theme="dark"] .assistant-msg:has(> .reply-stamps) {
   position: relative;
@@ -1765,7 +1772,9 @@
   cursor: pointer;
 }
 :root[data-theme="dark"] .reply-stamp[aria-pressed="true"] {
-  color: #140d0a;
+  /* The engraved thumb has no filled form: a marked stamp sits pressed in. */
+  translate: 0 1px;
+  opacity: 0.8;
 }
 @media (hover: none) {
   :root[data-theme="dark"] .reply-stamps {
@@ -2008,41 +2017,78 @@
 }
 
 /* ── Dispatch bar (CLOCK-14): the composer as sheet 08's rail. The pack paints
-   the rail (clk-gunmetal-plate), the selector plate (clk-selector-plate +
+   the bar plate (clk-dispatch-bar-plate, sheet 08's trim, groove and steel face), the selector plate (clk-selector-plate +
    clk-selector-face), the field (clk-dispatch-field + clk-dispatch-enamel) and
    the send lever (clk-lever); these rules only lay out, ink, ring and move.
    Nothing inside the rail paints over them. Light keeps its own composer. ── */
-:root[data-theme="dark"] .deck .inputwrap.clk-gunmetal-plate {
+:root[data-theme="dark"] .deck .inputwrap.clk-dispatch-bar-plate {
   padding: var(--space-3) var(--space-4);
-  border: 0;
+  /* The plate's bottom lip hangs 3px below its box. */
+  margin-block-end: 3px;
+  /* No border shorthand: it would reset the pack's border-image plate. */
   border-radius: 0;
   box-shadow: none;
 }
 /* One row at rest; a multi-line draft takes the whole row as in light. Narrow decks
    keep the field and lever on the top line. */
-:root[data-theme="dark"] .inputwrap.clk-gunmetal-plate .inputrow {
+:root[data-theme="dark"] .inputwrap.clk-dispatch-bar-plate .inputrow {
   gap: var(--space-4);
   align-items: center;
   padding: 0;
 }
+/* Sheet 08's bar holds only the plate, the field, the gauge and the key
+   (owner, 2026-12-16): attach, Opportunities and Ken, next? sit on the
+   readout row under it, at its right end, still one click away. */
+:root[data-theme="dark"] .deck .inputwrap.clk-dispatch-bar-plate {
+  position: relative;
+}
+:root[data-theme="dark"]
+  .inputwrap.clk-dispatch-bar-plate
+  .inputrow
+  > :is(.dispatch-attach, .dispatch-extras) {
+  position: absolute;
+  z-index: 1;
+  inset-block-start: calc(100% + 3px + var(--space-3));
+}
+:root[data-theme="dark"] .inputwrap.clk-dispatch-bar-plate .inputrow > .dispatch-attach {
+  inset-inline-end: var(--space-4);
+}
+:root[data-theme="dark"] .inputwrap.clk-dispatch-bar-plate .inputrow > .dispatch-extras {
+  display: flex;
+  align-items: center;
+  gap: var(--space-3);
+  block-size: 30px;
+  inset-inline-end: calc(var(--space-4) + 30px + var(--space-3));
+}
 /* The framed field takes only the room the plate and keys leave, never its own
    textarea width (that pushed the lever onto a line of its own). */
-:root[data-theme="dark"] .inputwrap.clk-gunmetal-plate .input-stack {
+:root[data-theme="dark"] .inputwrap.clk-dispatch-bar-plate .input-stack {
   width: 0;
   min-width: 8rem;
 }
 @container deck (max-width: 560px) {
-  :root[data-theme="dark"] .inputwrap.clk-gunmetal-plate .inputrow {
+  :root[data-theme="dark"] .inputwrap.clk-dispatch-bar-plate .inputrow {
     flex-wrap: wrap;
   }
   /* Field and lever share the top line (room left for the lever and a Stop word);
      the plate and the other keys wrap beneath. */
-  :root[data-theme="dark"] .inputwrap.clk-gunmetal-plate .inputrow .input-stack {
+  :root[data-theme="dark"] .inputwrap.clk-dispatch-bar-plate .inputrow .input-stack {
     flex-basis: calc(100% - 140px);
     order: -2;
   }
-  :root[data-theme="dark"] .inputwrap.clk-gunmetal-plate .inputrow > .inputactions-trailing {
+  :root[data-theme="dark"] .inputwrap.clk-dispatch-bar-plate .inputrow > .inputactions-trailing {
     order: -1;
+  }
+  /* The readout row has no room to spare here: the extras wrap in the bar. */
+  :root[data-theme="dark"]
+    .inputwrap.clk-dispatch-bar-plate
+    .inputrow
+    > :is(.dispatch-attach, .dispatch-extras) {
+    position: static;
+  }
+  /* Plate, paperclip and gauge share a line; Opportunities and Ken, next? close the bar. */
+  :root[data-theme="dark"] .inputwrap.clk-dispatch-bar-plate .inputrow > .dispatch-extras {
+    order: 1;
   }
 }
 
@@ -2052,9 +2098,14 @@
   position: relative;
   display: inline-flex;
   flex: 0 1 148px;
-  align-items: center;
+  /* Model over thinking, two engraved lines as on sheet 08's plate. */
+  flex-direction: column;
+  justify-content: center;
+  align-items: flex-start;
   min-width: 88px;
-  min-height: 44px;
+  /* The plate's designed height (pack 0.38.0): taller, its screw and chevron
+     slices repeat. Touch reaches 44px through the space round it. */
+  block-size: 38px;
   margin: 0;
   padding: 0 6px;
   font: 600 var(--fs-sm) / 1.2 var(--sans);
@@ -2068,12 +2119,19 @@
   color: #1a0e08;
 }
 :root[data-theme="dark"] .dispatch-selector-model {
+  /* No flex basis: stacked over the thinking word, a zero basis hides it. */
+  flex: none;
   min-width: 0;
+  max-width: 100%;
   overflow: hidden;
   text-overflow: ellipsis;
 }
 :root[data-theme="dark"] .dispatch-selector-thinking {
   flex: none;
+}
+/* Stacked, the thinking word needs no separator dot. */
+:root[data-theme="dark"] .dispatch-selector-thinking > [aria-hidden="true"] {
+  display: none;
 }
 /* A real-money model says so on the plate. Engraved ink, not amber: amber on the
    copper face measures about 1.6:1; the word carries the meaning, not the colour. */
@@ -2118,7 +2176,7 @@
   outline: 2px solid var(--cw-warning);
   outline-offset: 2px;
 }
-:root[data-theme="dark"] .inputwrap.clk-gunmetal-plate :is(.ken-input-highlight, .enh-diss) {
+:root[data-theme="dark"] .inputwrap.clk-dispatch-bar-plate :is(.ken-input-highlight, .enh-diss) {
   padding: 7px 12px;
   border: 4px solid transparent;
 }
@@ -2127,9 +2185,9 @@
    Between the field and the lever: the pack's needle-free face
    (.clk-gauge-face), its baked needle (.clk-gauge-needle) turned by `rotate`
    alone, and the pressure word as live text. The arbor (51.58% 58.04%), the
-   needle's 16/40 size and translate, and the 246.12deg–475.68deg scale are the
-   pack README's numbers (0.25.0); project CSS never reads pack custom properties.
-   The word sits under the face so the rail keeps one row at rest. Not a
+   needle's size and pivot (0.38.0) and the 246.12deg–475.68deg scale are the
+   pack README's numbers; project CSS never reads pack custom properties.
+   The share used sits beside the face, as sheet 08 prints "24%". Not a
    control, so no 44px target. */
 :root[data-theme="dark"] .inputrow > .dispatch-gauge-slot {
   display: inline-flex;
@@ -2137,11 +2195,11 @@
   align-items: center;
 }
 :root[data-theme="dark"] .dispatch-gauge-slot > .pressure-gauge {
-  --gauge-size: 40px;
+  /* As tall as the bar's face, as on sheet 08 (the face's sharp size). */
+  --gauge-size: 60px;
   display: inline-flex;
-  flex-direction: column;
   align-items: center;
-  gap: 2px;
+  gap: var(--space-2);
   white-space: nowrap;
 }
 :root[data-theme="dark"] .pressure-gauge > .pressure-gauge-face {
@@ -2156,14 +2214,15 @@
   inset-inline-start: 51.58%;
   inset-block-start: 58.04%;
   display: block;
-  inline-size: calc(var(--gauge-size) * 16 / 40);
-  translate: 2.88% -50.4%;
+  /* Pack 0.38.0: 54% of the face, pivot 23.82% / 46.09% of its own box. */
+  inline-size: 54%;
+  translate: -23.82% -46.09%;
   rotate: calc(var(--gauge-angle) - 90deg);
   transition: rotate var(--dur-row) var(--ease-out);
 }
 :root[data-theme="dark"] .pressure-gauge > .pressure-gauge-word {
   color: inherit;
-  font: 600 var(--fs-sm) / 1 var(--sans);
+  font: 500 var(--fs-lg) / 1 var(--sans);
 }
 :root[data-theme="dark"] .pressure-gauge[data-pressure="nearly-full"] > .pressure-gauge-word {
   color: var(--cw-warning);
@@ -2192,15 +2251,15 @@
   display: inline;
 }
 
-/* Send lever: the baked key at 48px tall. Its dome is blank (pack 0.31.0, part
-   sheet 22), so the live arrow or stop square sits on it in the plate's dark
-   engraved ink with a lit lower lip. Stop also says so in words beside it. */
+/* Send lever: the baked key at 56px tall. Send wears the engraved arrow
+   (clk-lever-send, pack 0.38.0); Stop keeps the blank dome with the live stop
+   square in the plate's dark ink, and says so in words beside it. */
 :root[data-theme="dark"] .deck .inputactions-trailing {
   align-items: center;
 }
 :root[data-theme="dark"] .deck .inputrow .icon-circle.clk-lever {
   width: auto;
-  height: 48px;
+  height: 56px;
   border-radius: 0;
   box-shadow: none;
   transition:
@@ -2212,7 +2271,9 @@
   inline-size: 22px;
   block-size: 22px;
   color: #2a1912;
-  filter: drop-shadow(0 1px 0 rgb(255 226 170 / 0.35));
+}
+:root[data-theme="dark"] .clk-lever-send .composer-send-glyph {
+  display: none;
 }
 :root[data-theme="dark"] .clk-lever:is(.is-stop, .icon-circle-stop) .composer-send-glyph {
   inline-size: 14px;
@@ -2250,23 +2311,23 @@
 :root[data-theme="dark"] .deck .deck-rail .model-key {
   display: none;
 }
-:root[data-theme="dark"] .inputwrap.clk-gunmetal-plate .inputactions-trailing > .action-metal {
+:root[data-theme="dark"] .inputwrap.clk-dispatch-bar-plate .inputactions-trailing > .action-metal {
   display: none;
 }
 :root[data-theme="dark"] .deck .inputrow .icon-circle:not(.clk-lever),
 :root[data-theme="dark"] .deck .inputrow .icon-circle:not(.clk-lever):hover:not(:disabled),
-:root[data-theme="dark"] .inputwrap.clk-gunmetal-plate .ken-next-pill,
-:root[data-theme="dark"] .inputwrap.clk-gunmetal-plate .ken-next-pill:hover:not(:disabled),
-:root[data-theme="dark"] .inputwrap.clk-gunmetal-plate .action-dial-hub,
-:root[data-theme="dark"] .inputwrap.clk-gunmetal-plate .action-dial-orb,
-:root[data-theme="dark"] .inputwrap.clk-gunmetal-plate .action-dial-halo {
+:root[data-theme="dark"] .inputwrap.clk-dispatch-bar-plate .ken-next-pill,
+:root[data-theme="dark"] .inputwrap.clk-dispatch-bar-plate .ken-next-pill:hover:not(:disabled),
+:root[data-theme="dark"] .inputwrap.clk-dispatch-bar-plate .action-dial-hub,
+:root[data-theme="dark"] .inputwrap.clk-dispatch-bar-plate .action-dial-orb,
+:root[data-theme="dark"] .inputwrap.clk-dispatch-bar-plate .action-dial-halo {
   background: none;
   box-shadow: none;
 }
 :root[data-theme="dark"] .deck .inputrow .icon-circle:not(.clk-lever) {
   color: inherit;
 }
-:root[data-theme="dark"] .inputwrap.clk-gunmetal-plate .ken-next-pill {
+:root[data-theme="dark"] .inputwrap.clk-dispatch-bar-plate .ken-next-pill {
   color: color-mix(in srgb, var(--ken) 55%, var(--cw-text));
 }
 
@@ -2274,5 +2335,11 @@
 @media (pointer: coarse) {
   :root[data-theme="dark"] .deck .inputrow .icon-circle.clk-lever {
     min-width: 66px;
+  }
+  /* An unpainted hit area 3px above and below the 38px plate. */
+  :root[data-theme="dark"] .inputrow > .dispatch-selector::after {
+    content: "";
+    position: absolute;
+    inset: -3px 0;
   }
 }

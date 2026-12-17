@@ -459,7 +459,7 @@
   box-shadow: none;
 }
 /* Local Fork: CLOCK-14 leaves the dispatch bar's baked parts to the pack in dark. */
-.deck .inputwrap:where(:not(.world-clockwork .clk-gunmetal-plate)) {
+.deck .inputwrap:where(:not(.world-clockwork .clk-dispatch-bar-plate)) {
   background: transparent;
 }
 .deck .inputwrap:focus-within {

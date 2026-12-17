@@ -1321,16 +1321,19 @@ describe("enhancement composer outcomes (mocked native transport)", () => {
     const pane = client("dispatch-bar", 1);
     await renderHydratedComposer(pane);
     const input = screen.getByRole("textbox");
-    expect(input.closest(".inputwrap")?.classList.contains("clk-gunmetal-plate")).toBe(true);
+    expect(input.closest(".inputwrap")?.classList.contains("clk-dispatch-bar-plate")).toBe(true);
     expect(input.classList.contains("clk-dispatch-field")).toBe(true);
     expect(input.classList.contains("clk-dispatch-enamel")).toBe(true);
     const send = screen.getByRole("button", { name: "Send message" });
     expect(send.classList.contains("clk-lever")).toBe(true);
+    // Send wears the engraved arrow in dark; the live arrow stays for light.
+    expect(send.classList.contains("clk-lever-send")).toBe(true);
+    expect(send.querySelector(".composer-send-glyph")).not.toBeNull();
     expect(document.querySelector(".dispatch-stop-word")).toBeNull();
     const slot = document.querySelector(".inputrow > .dispatch-gauge-slot");
     expect(slot).not.toBeNull();
     expect(slot?.querySelector(".clk-gauge-face > .clk-gauge-needle")).not.toBeNull();
-    expect(slot?.querySelector(".pressure-gauge-word")?.textContent).toBe("Plenty");
+    expect(slot?.querySelector(".pressure-gauge-word")?.textContent).toMatch(/^\d+%$/);
     expect(slot?.querySelector('[role="img"]')?.getAttribute("aria-label")).toMatch(
       /^Context \d+% used, /,
     );
@@ -1736,7 +1739,7 @@ describe("reply stamp row (mocked native transport)", () => {
     const view = render(<AgentPane client={pane} target={target} workspaceOwnsSessionLifecycle />);
     const prompt = await screen.findByText("Fix the bug");
     const slip = prompt.closest(".user-msg");
-    expect(slip?.classList.contains("clk-index-card")).toBe(true);
+    expect(slip?.classList.contains("clk-order-slip")).toBe(true);
     expect(slip?.querySelector(".clk-order-slip-pin")?.getAttribute("aria-hidden")).toBe("true");
     expect(slip?.textContent).toBe("Fix the bug");
     expect(view.container.querySelector(".transcript.clk-enamel-face")).toBeTruthy();

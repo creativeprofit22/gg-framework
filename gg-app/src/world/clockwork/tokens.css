@@ -280,18 +280,24 @@
     radial-gradient(closest-side, #c39d7c 78%, #744e2e 80% 97%, transparent 97.5%);
 }
 
-/* The needle, 16 x 16 (on a 40 px face): the blued blade drawn pointing to
-   3 o'clock (rotate by the angle less 90deg; the zero-to-full angle is
-   zero + fraction x (full - zero)). It starts at the hub's edge, so its
-   pivot sits just left of the box: put the transform origin on the face's
-   arbor (translate by minus the origin) and turn it live with `rotate`.
-   The fallback is a dark bar along the blade. */
+/* The needle (0.38.0, part sheet 30): a heavy dark blade with its
+   counterweight tail and a domed brass hub cap, drawn pointing to 3 o'clock
+   (rotate by the angle less 90deg; the zero-to-full angle is zero +
+   fraction x (full - zero)). Its box is 21.6 x 5.07 px on a 40 px face
+   (--clk-gauge-needle-size, a share of the face's width) with the pivot,
+   the hub's centre, at --clk-gauge-needle-pivot-x / -y of the box: size it
+   from the face, put its pivot on the face's arbor (translate by minus the
+   pivot) and turn it live with `rotate`. The fallback is a dark bar along
+   the blade. */
 .world-clockwork .clk-gauge-needle {
-  aspect-ratio: 1;
-  transform-origin: -2.88% 50.4%;
+  --clk-gauge-needle-size: 54%;
+  --clk-gauge-needle-pivot-x: 23.82%;
+  --clk-gauge-needle-pivot-y: 46.09%;
+  aspect-ratio: 1036 / 243;
+  transform-origin: var(--clk-gauge-needle-pivot-x) var(--clk-gauge-needle-pivot-y);
   background:
     url('gauge-needle.webp') center / 100% 100% no-repeat,
-    linear-gradient(#383941, #383941) 30% 50% / 70% 3% no-repeat;
+    linear-gradient(#383941, #383941) 60% 50% / 75% 30% no-repeat;
 }
 
 /* Send lever key, 82 x 54 (from part sheet 22 in 0.31.0): brass dome in a
@@ -304,10 +310,25 @@
     radial-gradient(27% 41% at 50% 51%, #77562a 99%, transparent 100%);
 }
 
+/* With clk-lever-send (0.38.0, part sheet 30): the same key with a bold
+   upward arrow engraved in its dome, as sheet 08 draws it, so the host draws
+   no glyph. Keep the blank key for other marks (a stop). */
+.world-clockwork .clk-lever.clk-lever-send {
+  background-image:
+    url('lever-key-arrow.webp'), radial-gradient(27% 41% at 50% 51%, #77562a 99%, transparent 100%);
+}
+
 /* Hosts of the 0.31.0 contact shadows are positioned unless their own
    layout says otherwise (zero specificity, so any position rule wins). */
 :where(.world-clockwork)
-  :where(.clk-lever, .clk-selector-plate, .clk-dispatch-field, .clk-ticker-tape) {
+  :where(
+    .clk-lever,
+    .clk-selector-plate,
+    .clk-dispatch-field,
+    .clk-ticker-tape,
+    .clk-code-plate-rim,
+    .clk-order-slip
+  ) {
   position: relative;
 }
 
@@ -320,6 +341,10 @@
   inset: -8px;
   pointer-events: none;
   background: url('lever-key-shadow.avif') center / 100% 100% no-repeat;
+}
+
+.world-clockwork .clk-lever.clk-lever-send::before {
+  background-image: url('lever-key-arrow-shadow.avif');
 }
 
 /* Mode rotary switch, 56 x 72 (from part sheet 29 in 0.37.0; was a 56 x 56
@@ -364,12 +389,13 @@
   background: url('layout-knob-shadow.avif') center / 100% 100% no-repeat;
 }
 
-/* Rail selector stop, 32 px tall, as wide as its label: a gunmetal plate
-   with round ends, its lamp in the fixed left end (28 px), the right end
-   16 px, the blank face between repeating along the label. Unselected the
-   lamp is dark glass; aria-selected="true" or clk-selector-selected lights
-   it. The label stays live text, clear of the lamp; the solid fallback is
-   the content box behind it, inside the plate. */
+/* Rail selector stop, 32 px tall, as wide as its label (0.39.0: part sheet
+   33): a near-black gunmetal plate with a bright brass rim in its dark seat,
+   round ends, its amber lamp in a brass bezel in the fixed left end (28 px),
+   the screw end 14 px, the blank face between repeating along the label.
+   Unselected the lamp is dark honey glass; aria-selected="true" or
+   clk-selector-selected lights it. The label stays live text, clear of the
+   lamp; the solid fallback is the content box behind it, inside the plate. */
 .world-clockwork .clk-selector {
   box-sizing: border-box;
   block-size: 32px;
@@ -378,13 +404,36 @@
   border-style: solid;
   border-width: 0;
   border-image-source: url('selector-off.webp');
-  border-image-slice: 27 36 27 63 fill;
-  border-image-width: 12px 16px 12px 28px;
+  border-image-slice: 48 42 48 84 fill;
+  border-image-width: 16px 14px 16px 28px;
   border-image-repeat: round;
   background-color: #4f3d2f;
   background-clip: content-box;
   color: #e9dcc4;
   line-height: 28px;
+}
+
+/* The stop's contact shadow (0.39.0; see the knob's): the dark seat sheet 08
+   draws round each stop on the rail, a 9-slice from the stop's own sheet 21
+   outline, the stop's slices plus the 8 px pad. A stop drawn smaller scales
+   the layer's inset, border-width and border-image-width with it. The stop
+   positions itself at zero specificity so a host's own position (an
+   absolutely placed pane-header stop) still wins; it must not use ::before. */
+:where(.world-clockwork .clk-selector) {
+  position: relative;
+}
+
+.world-clockwork .clk-selector::before {
+  content: '';
+  position: absolute;
+  inset: -8px;
+  pointer-events: none;
+  border-style: solid;
+  border-width: 8px;
+  border-image-source: url('selector-stop-shadow.avif');
+  border-image-slice: 72 66 72 108;
+  border-image-width: 24px 22px 24px 36px;
+  border-image-repeat: round;
 }
 
 .world-clockwork .clk-selector:is([aria-selected='true'], .clk-selector-selected) {
@@ -431,28 +480,46 @@
     linear-gradient(#6a281a, #6a281a) 50% 0% / 44% 25% no-repeat;
 }
 
-/* Code block file tab, 24 px tall, as wide as its file name: a low brass
-   lid with its screw (fixed, 48 px), a step up, then the raised tab that
-   repeats along the name and its rounded end (8 px). The name sits on the
-   raised tab in dark ink; the solid fallback is the content box behind it,
-   inside the tab. */
+/* Code block file tab (0.38.0, part sheet 31), 24 px tall, as wide as its
+   file name: a flat brass tab with its slotted screw at the left end
+   (fixed, 22.5 px), a blank face that repeats along the name, and its rivet
+   and sloping shoulder at the right end (16.5 px), as sheet 08 draws it.
+   The name sits on the face in dark ink; the solid fallback is the content
+   box behind it, inside the tab. */
 .world-clockwork .clk-code-tab {
   box-sizing: border-box;
   block-size: 24px;
   padding-block: 1px 0;
-  padding-inline: 47px 7px;
+  padding-inline: 22px 16px;
   border-style: solid;
   border-width: 0;
   border-image-source: url('code-tab.webp');
-  border-image-slice: 24 24 24 144 fill;
-  border-image-width: 8px 8px 8px 48px;
+  border-image-slice: 23 48 23 65 fill;
+  border-image-width: 8px 16.5px 8px 22.5px;
   border-image-repeat: round;
   background-color: #cb8745;
   background-clip: content-box;
-  color: #140d0a;
+  /* Black, not #140d0a: sheet 31's darker face grain needs it for AA. */
+  color: #000;
   line-height: 23px;
   /* 3 px of the fallback colour either side of the name. */
   text-indent: 3px;
+}
+
+/* The code tab's contact shadow (CLOCKREFINE-1): soft and black on the
+   enamel round it, 8 px past its box, drawn from its own outline. The host
+   must be positioned and must not use ::before. */
+.world-clockwork .clk-code-tab::before {
+  content: '';
+  position: absolute;
+  inset: -8px;
+  pointer-events: none;
+  border-style: solid;
+  border-width: 16px 24.5px 16px 30.5px;
+  border-image-source: url('code-tab-shadow.avif');
+  border-image-slice: 46 71 46 88;
+  border-image-width: 16px 24.5px 16px 30.5px;
+  border-image-repeat: round;
 }
 
 .world-clockwork .clk-code-tab::after {
@@ -718,6 +785,40 @@
   background-color: #e0c3a6;
   background-clip: content-box;
   color: #140d0a;
+}
+
+/* Order slip (0.38.0, part sheet 31), about 267 x 42 and any width: a strip
+   of aged cream paper with torn long edges and nearly straight ends,
+   darker toward its edges, 9-slice with a 10 px border, stretched so the
+   tear never repeats. Text sits in dark ink inside the border; the solid
+   fallback is the content box behind it, inside the slip. Its contact
+   shadow falls soft below it, 8 px past the slip; the host must be
+   positioned and must not use ::before. */
+.world-clockwork .clk-order-slip {
+  box-sizing: border-box;
+  padding: 10px;
+  border-style: solid;
+  border-width: 0;
+  border-image-source: url('order-slip.webp');
+  border-image-slice: 29 29 33 fill;
+  border-image-width: 10px 10px 11.5px;
+  border-image-repeat: stretch;
+  background-color: #d8bf9d;
+  background-clip: content-box;
+  color: #140d0a;
+}
+
+.world-clockwork .clk-order-slip::before {
+  content: '';
+  position: absolute;
+  inset: -8px;
+  pointer-events: none;
+  border-style: solid;
+  border-width: 18px 18px 19.5px;
+  border-image-source: url('order-slip-shadow.avif');
+  border-image-slice: 52 52 56;
+  border-image-width: 18px 18px 19.5px;
+  border-image-repeat: stretch;
 }
 
 /* Medal tray (0.8.0), about 177 x 91 and any size near it: a rolled brass
@@ -1092,24 +1193,38 @@
   );
 }
 
-/* Code plate rim (0.21.0), any size: sheet 08's thin raised aged-brass rim
-   with a crisp bevel (lit along the top's outer edge and the bottom's inner
-   edge), cut from the code plate and shown at 80% of its drawn depth. The
-   rim is the outer 1-5.5 px of a 10 px border-image, rounded 6 px; the
-   middle is left empty for the clk-code-plate-enamel plate it frames (or
-   clk-enamel), and the edges
-   stretch (never repeat), so the two drawings it joins show no step. Under it, a solid
-   5 px brass border in the rim's shape (the raster's mean), drawn when the
-   image is missing, blocked or slow. */
+/* Code plate rim (0.38.0, part sheet 31), any size: sheet 08's narrow
+   bright polished aged-brass rim with a rounded bevel (lit along its top),
+   the outer 5.5-7 px of a 10 px border-image, rounded 6 px; the middle is
+   left empty for the clk-code-plate-enamel plate it frames (or clk-enamel),
+   and the edges stretch. Under it, a solid 5 px brass border in the rim's
+   shape (the raster's mean), drawn when the image is missing, blocked or
+   slow. */
 .world-clockwork .clk-code-plate-rim {
   box-sizing: border-box;
-  border: 5px solid #946033;
+  border: 5px solid #9d7a43;
   border-radius: 6px;
   border-image-source: url('code-plate-rim.webp');
-  border-image-slice: 20;
+  border-image-slice: 24;
   border-image-width: 10px;
   border-image-repeat: stretch;
   background-clip: padding-box;
+}
+
+/* The code plate's contact shadow (0.38.0): soft below and round the rim,
+   8 px past it; ::before is placed from the padding box, so the inset adds
+   the 5 px border. The host must be positioned and must not use ::before. */
+.world-clockwork .clk-code-plate-rim::before {
+  content: '';
+  position: absolute;
+  inset: -13px;
+  pointer-events: none;
+  border-style: solid;
+  border-width: 18px;
+  border-image-source: url('code-plate-rim-shadow.avif');
+  border-image-slice: 43;
+  border-image-width: 18px;
+  border-image-repeat: stretch;
 }
 
 /* Dispatch bar rims (0.31.0), any size, from part sheet 22, where they are
@@ -1118,18 +1233,19 @@
    repeat round. Under each, a solid border in the rim's shape (the raster's
    mean), drawn when the image is missing, blocked or slow. */
 
-/* Selector plate rim: the brass model and thinking plate's chamfered edge
-   with a small hole in each corner, its left screw (22 px border) and its
-   right end (10 px). */
+/* Selector plate rim (0.38.0, part sheet 30): the brass model and thinking
+   plate's chamfered edge with a small hole in each corner, its round
+   slotted screw at the left end (22 px border) and its engraved chevron at
+   the right end (20 px), as sheet 08 draws it. */
 .world-clockwork .clk-selector-plate {
   box-sizing: border-box;
   border-style: solid;
-  border-width: 11px 10px 11px 22px;
+  border-width: 11px 20px 11px 22px;
   border-color: #a1763e;
   border-radius: 3px;
   border-image-source: url('selector-plate.webp');
-  border-image-slice: 28 32 28 56;
-  border-image-width: 11px 10px 11px 22px;
+  border-image-slice: 52 95 52 103;
+  border-image-width: 11px 20px 11px 22px;
   border-image-repeat: round;
   background-clip: padding-box;
 }
@@ -1161,6 +1277,8 @@
   border-image-source: url('dispatch-bar-plate.webp');
   border-image-slice: 20 24 16 fill;
   border-image-width: 9.5px 11.5px 7.5px;
+  /* Sheet 08's bright bottom lip sits 3 px lower than the cut's (CLOCKREFINE-1). */
+  border-image-outset: 0 0 3px;
   border-image-repeat: round;
   background-color: #453429;
   background-clip: padding-box;
@@ -1174,13 +1292,13 @@
 .world-clockwork .clk-selector-plate::before {
   content: '';
   position: absolute;
-  inset: -19px -18px -19px -30px;
+  inset: -19px -28px -19px -30px;
   pointer-events: none;
   border-style: solid;
-  border-width: 19px 18px 19px 30px;
+  border-width: 19px 28px 19px 30px;
   border-image-source: url('selector-plate-shadow.avif');
-  border-image-slice: 50 54 50 78;
-  border-image-width: 19px 18px 19px 30px;
+  border-image-slice: 90 133 90 141;
+  border-image-width: 19px 28px 19px 30px;
   border-image-repeat: round;
 }
 
@@ -1206,16 +1324,21 @@
 
 /* Rail header rim (0.30.0): the brass rail's top and bottom rims and its
    rounded ends, each with one slotted screw (24 px borders), from part
-   sheet 21's bare rail, so no control is baked into it. */
+   sheet 21's bare rail, so no control is baked into it. Since 0.39.0 the top
+   rim is the bright line and dark seam only (4 px), and the bottom rim lies
+   on border-image-outset, just below the box, as sheet 08 draws the rail's
+   lower edge under its header; the face runs to the box's bottom. Leave
+   6 px under the host for it. */
 .world-clockwork .clk-rail-header {
   box-sizing: border-box;
   border-style: solid;
-  border-width: 6px 24px;
+  border-width: 4px 24px 0;
   border-color: #8d5425;
   border-radius: 2px;
   border-image-source: url('rail-header.webp');
-  border-image-slice: 19 74;
-  border-image-width: 6px 24px;
+  border-image-slice: 13 74 19;
+  border-image-width: 4px 24px 6px;
+  border-image-outset: 0 0 6px;
   border-image-repeat: stretch;
   background-clip: padding-box;
 }
@@ -1287,6 +1410,26 @@
     url('ticker-stamp.webp') center / 100% 100% no-repeat border-box,
     content-box #b67938;
   color: #140d0a;
+}
+
+/* With clk-ticker-stamp-copy, -retry, -thumb or -record (0.38.0, part sheet
+   31): the same stamp with that icon engraved in dark, as sheet 08's reply
+   buttons draw them, so the host draws no glyph (it keeps its accessible
+   name). */
+.world-clockwork .clk-ticker-stamp.clk-ticker-stamp-copy {
+  background-image: url('ticker-stamp-copy.webp'), none;
+}
+
+.world-clockwork .clk-ticker-stamp.clk-ticker-stamp-retry {
+  background-image: url('ticker-stamp-retry.webp'), none;
+}
+
+.world-clockwork .clk-ticker-stamp.clk-ticker-stamp-thumb {
+  background-image: url('ticker-stamp-thumb.webp'), none;
+}
+
+.world-clockwork .clk-ticker-stamp.clk-ticker-stamp-record {
+  background-image: url('ticker-stamp-record.webp'), none;
 }
 
 .world-clockwork .clk-ticker-stamp:focus-visible {
@@ -1833,7 +1976,14 @@
     background: Highlight;
   }
 
-  .world-clockwork .clk-ticker-stamp {
+  .world-clockwork
+    :is(
+      .clk-ticker-stamp,
+      .clk-ticker-stamp.clk-ticker-stamp-copy,
+      .clk-ticker-stamp.clk-ticker-stamp-retry,
+      .clk-ticker-stamp.clk-ticker-stamp-thumb,
+      .clk-ticker-stamp.clk-ticker-stamp-record
+    ) {
     background: ButtonFace;
     outline: 1px solid ButtonText;
     color: ButtonText;
@@ -1952,9 +2102,12 @@
       .clk-new-lever,
       .clk-title-plate,
       .clk-lever,
+      .clk-selector,
       .clk-selector-plate,
       .clk-dispatch-field,
-      .clk-ticker-tape
+      .clk-ticker-tape,
+      .clk-code-plate-rim,
+      .clk-order-slip
     )::before {
     content: none;
   }
@@ -1970,6 +2123,7 @@
       .clk-code-tab,
       .clk-name-plate,
       .clk-index-card,
+      .clk-order-slip,
       .clk-medal-tray,
       .clk-focus-plate
     ) {
@@ -2126,7 +2280,14 @@
     background: #000;
   }
 
-  .world-clockwork .clk-ticker-stamp {
+  .world-clockwork
+    :is(
+      .clk-ticker-stamp,
+      .clk-ticker-stamp.clk-ticker-stamp-copy,
+      .clk-ticker-stamp.clk-ticker-stamp-retry,
+      .clk-ticker-stamp.clk-ticker-stamp-thumb,
+      .clk-ticker-stamp.clk-ticker-stamp-record
+    ) {
     background: none;
     outline: 1px solid #000;
     color: #000;
@@ -2201,9 +2362,12 @@
       .clk-new-lever,
       .clk-title-plate,
       .clk-lever,
+      .clk-selector,
       .clk-selector-plate,
       .clk-dispatch-field,
-      .clk-ticker-tape
+      .clk-ticker-tape,
+      .clk-code-plate-rim,
+      .clk-order-slip
     )::before {
     content: none;
   }
@@ -2214,6 +2378,7 @@
       .clk-code-tab,
       .clk-name-plate,
       .clk-index-card,
+      .clk-order-slip,
       .clk-medal-tray,
       .clk-focus-plate
     ) {
@@ -2297,7 +2462,7 @@
     background-image: radial-gradient(closest-side, #3c2315 97%, transparent 97.5%);
   }
 
-  .world-clockwork .clk-lever {
+  .world-clockwork :is(.clk-lever, .clk-lever.clk-lever-send) {
     background-image: radial-gradient(27% 41% at 50% 51%, #77562a 99%, transparent 100%);
   }
 
@@ -2336,7 +2501,15 @@
     border-image: none;
   }
 
-  .world-clockwork :is(.clk-order-slip-pin, .clk-ticker-stamp) {
+  .world-clockwork
+    :is(
+      .clk-order-slip-pin,
+      .clk-ticker-stamp,
+      .clk-ticker-stamp.clk-ticker-stamp-copy,
+      .clk-ticker-stamp.clk-ticker-stamp-retry,
+      .clk-ticker-stamp.clk-ticker-stamp-thumb,
+      .clk-ticker-stamp.clk-ticker-stamp-record
+    ) {
     background-image: none;
   }
 
@@ -2464,9 +2637,12 @@
       .clk-new-lever,
       .clk-title-plate,
       .clk-lever,
+      .clk-selector,
       .clk-selector-plate,
       .clk-dispatch-field,
-      .clk-ticker-tape
+      .clk-ticker-tape,
+      .clk-code-plate-rim,
+      .clk-order-slip
     )::before {
     content: none;
   }
@@ -2518,6 +2694,7 @@
       .clk-code-tab,
       .clk-name-plate,
       .clk-index-card,
+      .clk-order-slip,
       .clk-medal-tray,
       .clk-focus-plate,
       .clk-drawer-rail,

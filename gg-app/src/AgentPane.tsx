@@ -277,9 +277,6 @@ import {
   SparkleIcon,
   SquareIcon,
   XIcon,
-  CopyIcon,
-  ArrowClockwiseIcon,
-  ThumbsUpIcon,
 } from "./phosphor-icons";
 import { replyMarkKey, useReplyMark } from "./reply-marks";
 import { ActionDial, type DialOption } from "./ActionDial";
@@ -6586,7 +6583,7 @@ export function AgentPane(props: AgentPaneProps): React.ReactElement {
           composer={
             <>
               <div
-                className={`inputwrap clk-gunmetal-plate${isFileDragOver ? " dragover" : ""}${
+                className={`inputwrap clk-dispatch-bar-plate${isFileDragOver ? " dragover" : ""}${
                   scheduleInvalid ? " schedule-invalid" : ""
                 }${shellMode ? " shell-mode" : ""}`}
               >
@@ -6684,7 +6681,7 @@ export function AgentPane(props: AgentPaneProps): React.ReactElement {
                     }}
                   />
                   <button
-                    className="icon-circle"
+                    className="icon-circle dispatch-attach"
                     aria-label="Attach files"
                     title={
                       noAttachmentSlashCommand
@@ -6868,31 +6865,32 @@ export function AgentPane(props: AgentPaneProps): React.ReactElement {
                     />
                   </div>
                   {workspaceMode === "code" && (
-                    <ActionDial<ComposerActionId>
-                      selected={composerAction}
-                      onSelect={selectComposerAction}
-                      options={COMPOSER_ACTION_IDS.map((id) => ({
-                        id,
-                        ...composerActionOptions[id],
-                      }))}
-                    />
-                  )}
-                  {workspaceMode === "code" && (
-                    <button
-                      type="button"
-                      className="ken-next-pill"
-                      title={
-                        planReview !== null
-                          ? "Resolve the pending plan first"
-                          : kenRunning
-                            ? "Ken is already running"
-                            : "Ask Ken what to do next"
-                      }
-                      disabled={kenRunning || planReview !== null}
-                      onClick={() => sendToKen("next?", `${MENTOR_HANDLE} next?`, true)}
-                    >
-                      Ken, next?
-                    </button>
+                    // One box so the clockwork theme can lift both off the bar.
+                    <div className="dispatch-extras">
+                      <ActionDial<ComposerActionId>
+                        selected={composerAction}
+                        onSelect={selectComposerAction}
+                        options={COMPOSER_ACTION_IDS.map((id) => ({
+                          id,
+                          ...composerActionOptions[id],
+                        }))}
+                      />
+                      <button
+                        type="button"
+                        className="ken-next-pill"
+                        title={
+                          planReview !== null
+                            ? "Resolve the pending plan first"
+                            : kenRunning
+                              ? "Ken is already running"
+                              : "Ask Ken what to do next"
+                        }
+                        disabled={kenRunning || planReview !== null}
+                        onClick={() => sendToKen("next?", `${MENTOR_HANDLE} next?`, true)}
+                      >
+                        Ken, next?
+                      </button>
+                    </div>
                   )}
                   <span className="dispatch-gauge-slot">
                     <PressureGauge pct={contextPct} />
@@ -6917,7 +6915,7 @@ export function AgentPane(props: AgentPaneProps): React.ReactElement {
                     )}
                     <button
                       type="button"
-                      className={`icon-circle icon-circle-primary composer-send-icon clk-lever${sendStopping ? " is-stop icon-circle-stop" : ""}`}
+                      className={`icon-circle icon-circle-primary composer-send-icon clk-lever${sendStopping ? " is-stop icon-circle-stop" : " clk-lever-send"}`}
                       aria-label={
                         shellMode
                           ? "Run command"
@@ -6962,6 +6960,7 @@ export function AgentPane(props: AgentPaneProps): React.ReactElement {
                         else submit();
                       }}
                     >
+                      {/* Dark clockwork hides this arrow: the send key's dome has it engraved. */}
                       {sendStopping ? (
                         <SquareIcon className="composer-send-glyph" size={12} weight="fill" />
                       ) : (
@@ -7170,34 +7169,28 @@ function ReplyStamps({
     <div className="reply-stamps" role="group" aria-label="Reply actions">
       <button
         type="button"
-        className="reply-stamp clk-ticker-stamp"
+        className="reply-stamp clk-ticker-stamp clk-ticker-stamp-copy"
         aria-label="Copy reply"
         title="Copy reply"
         onClick={copy}
-      >
-        <CopyIcon size={14} weight="bold" aria-hidden="true" />
-      </button>
+      />
       {retryPrompt !== undefined && onRetry && (
         <button
           type="button"
-          className="reply-stamp clk-ticker-stamp"
+          className="reply-stamp clk-ticker-stamp clk-ticker-stamp-retry"
           aria-label="Retry this prompt"
           title="Retry this prompt"
           onClick={() => onRetry(retryPrompt)}
-        >
-          <ArrowClockwiseIcon size={14} weight="bold" aria-hidden="true" />
-        </button>
+        />
       )}
       <button
         type="button"
-        className="reply-stamp clk-ticker-stamp"
+        className="reply-stamp clk-ticker-stamp clk-ticker-stamp-thumb"
         aria-label="Mark helpful"
         aria-pressed={marked}
         title={marked ? "Marked helpful (kept on this computer)" : "Mark helpful"}
         onClick={toggleMarked}
-      >
-        <ThumbsUpIcon size={14} weight={marked ? "fill" : "bold"} aria-hidden="true" />
-      </button>
+      />
     </div>
   );
 }
@@ -7441,7 +7434,7 @@ const TranscriptRowBody = memo(function TranscriptRowBody({
       return (
         <div
           data-swap-row={item.id}
-          className={`user-msg command clk-index-card${item.label ? " labelled" : ""}`}
+          className={`user-msg command clk-order-slip${item.label ? " labelled" : ""}`}
         >
           <span className="order-slip-pin clk-order-slip-pin" aria-hidden="true" />
           <span className="command-shimmer" style={{ color: theme.commandColor }}>
@@ -7453,7 +7446,7 @@ const TranscriptRowBody = memo(function TranscriptRowBody({
     return (
       <div
         data-swap-row={item.id}
-        className={`user-msg${item.ken ? " user-ken" : " clk-index-card"}${item.queued ? " queued" : ""}${item.promoted ? " promoted" : ""}`}
+        className={`user-msg${item.ken ? " user-ken" : " clk-order-slip"}${item.queued ? " queued" : ""}${item.promoted ? " promoted" : ""}`}
       >
         {!item.ken && <span className="order-slip-pin clk-order-slip-pin" aria-hidden="true" />}
         {/* Kept mounted through the promotion beat so it can fade out; hidden

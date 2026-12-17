@@ -3586,7 +3586,7 @@ select {
 
 /* ── User message chip (the TUI's UserMessage bubble; fill is --user-bg) ── */
 /* The clockwork order slip is painted by its baked card, so the fill skips it. */
-.user-msg:where(:not(.world-clockwork .clk-index-card)) {
+.user-msg:where(:not(.world-clockwork .clk-order-slip)) {
   background: var(--user-bg);
 }
 .user-msg {
@@ -4366,7 +4366,7 @@ select {
   transition: border-color var(--t-fast);
 }
 /* Local Fork: CLOCK-14 leaves the dispatch bar's baked parts to the pack in dark. */
-.inputwrap:where(:not(.world-clockwork .clk-gunmetal-plate)) {
+.inputwrap:where(:not(.world-clockwork .clk-dispatch-bar-plate)) {
   background: var(--surface-1);
   box-shadow: 0 2px 8px 0 rgba(0, 0, 0, 0.12);
 }
@@ -4412,7 +4412,7 @@ select {
   }
 }
 /* Local Fork: CLOCK-14 leaves the dispatch bar's baked parts to the pack in dark. */
-.inputwrap.dragover:where(:not(.world-clockwork .clk-gunmetal-plate)) {
+.inputwrap.dragover:where(:not(.world-clockwork .clk-dispatch-bar-plate)) {
   border-color: var(--primary);
   background: color-mix(in srgb, var(--primary) 8%, var(--surface-1));
 }
@@ -4431,6 +4431,11 @@ select {
   align-items: center;
   gap: var(--space-3);
   padding: 0 var(--space-1);
+}
+/* Opportunities and Ken, next? share one box only for the clockwork theme;
+   everywhere else they sit in the row as before. */
+.inputrow > .dispatch-extras {
+  display: contents;
 }
 .inputactions-trailing {
   position: relative;

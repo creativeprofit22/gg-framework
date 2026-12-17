@@ -3063,7 +3063,7 @@ textarea.modal-input {
   color: var(--text);
 }
 /* Local Fork: CLOCK-14 leaves the dispatch bar's baked parts to the pack in dark. */
-.inputwrap.dragover:where(:not(.world-clockwork .clk-gunmetal-plate)) {
+.inputwrap.dragover:where(:not(.world-clockwork .clk-dispatch-bar-plate)) {
   border-color: transparent;
   background: var(--wash-strong);
 }

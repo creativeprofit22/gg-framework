@@ -203,6 +203,7 @@
       "target": {
         "selector": ".chat-head"
       },
+      "diverge": "Owner 2026-12-17 (CLOCK-16): \"Hide the stop's label from the check, judge the rail by eye, and record it (no credits)\". Sheet 21 rail rim: \u0394E 0.015, SSIM 0.197 of 0.25 (grime pattern differs; a sheet 32 redraw scored lower). Scored, not judged.",
       "source": "rail-header"
     },
     {
@@ -264,7 +265,7 @@
     },
     {
       "id": "selector-stops",
-      "note": "Sheet 08: gunmetal face of the selected Notes stop below its word, above the plate's lower bevel. Planned: the clk-selector pack face is not used in gg-app yet (today .title-pin). Small region: read its change as a direction. WORLDGATE-4 (2026-12-04): reference widened to the whole component (was 1268,113,60,6).",
+      "note": "Sheet 08: gunmetal face of the selected Notes stop below its word, above the plate's lower bevel. Planned: the clk-selector pack face is not used in gg-app yet (today .title-pin). Small region: read its change as a direction. WORLDGATE-4 (2026-12-04): reference widened to the whole component (was 1268,113,60,6). CLOCK-16 (2026-12-17): the printed word Notes (1265,92 69x22, cream letters at crop x 55-119, y 14-31, padded 2 px) is left unjudged; the pack stop is blank and the label is live text. Owner decision 2026-12-17: \"Hide the stop's label from the check, judge the rail by eye, and record it (no credits)\".",
       "reference": {
         "x": 1212,
         "y": 80,
@@ -274,6 +275,14 @@
       "target": {
         "selector": ".clk-selector"
       },
+      "exclude": [
+        {
+          "x": 1265,
+          "y": 92,
+          "width": 69,
+          "height": 22
+        }
+      ],
       "source": "selector-on"
     },
     {

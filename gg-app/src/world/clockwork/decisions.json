@@ -569,6 +569,22 @@
         "parts": ["rail-header", "rail-face"],
         "sheet": [".gg/references/world/clockwork/clockwork-pane-header-rail.png"]
       }
+    },
+    {
+      "id": "clock-16-stop-label-exclude-rail-diverge",
+      "date": "2026-12-17",
+      "phase": "CLOCK-16",
+      "quote": "Hide the stop's label from the check, judge the rail by eye, and record it (no credits)",
+      "question": "How should the two failing header parts get past the check? (selector-on: the lit Notes stop in workspace-v2 carries the printed word Notes, the pack stop is blank, so ΔL -0.146 of ±0.12 and SSIM 0.186 of 0.25; rail-header: ΔE 0.015, SSIM 0.197 of 0.25, grime pattern differs, and the sheet 32 redraw scored lower. Options: \"Hide the stop's label from the check, judge the rail by eye, and record it (no credits)\", \"Draw the new image anyway (~9–11 credits) and record it\", \"Change nothing; report both parts as failed and stay stopped\".)",
+      "source": "ask_user answer 2026-12-17 (CLOCK-16 baseline gate); entry written by the agent at the owner's explicit direction in the chosen option; gg-framework-fork .gg/evidence/clock-16/baseline-findings.md; exclude rect and diverge text in .gg/references/world/clockwork/workspace-v2.regions.json",
+      "approves": {
+        "kind": "regions",
+        "parts": [
+          "selector-on",
+          "rail-header"
+        ],
+        "sheet": ".gg/references/world/clockwork/workspace-v2.png"
+      }
     }
   ]
 }

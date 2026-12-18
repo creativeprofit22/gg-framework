@@ -1630,6 +1630,16 @@
   background: var(--wash-strong);
   color: var(--bright);
 }
+/* Local Fork (CLOCK-16): the dark rail's pack faces wrap each key's contents
+   (Clockwork.css lays them out there); anywhere else they lay out as the
+   key's own children, and the rail-only lever and layout knob stay hidden. */
+.key-stop {
+  display: contents;
+}
+.title-pin-lever,
+.winlayout-knob {
+  display: none;
+}
 .chat-head-trail .roadmap-draft-trigger {
   height: 24px;
   min-height: 0;
@@ -1724,7 +1734,7 @@
     max-width: 100%;
     min-width: 0;
   }
-  .chat-head-trail > :is(.commit-key, .git-init-key) > .lb {
+  .chat-head-trail > :is(.commit-key, .git-init-key) > :is(.lb, .key-stop > .lb) {
     min-width: 0;
     overflow: hidden;
     text-overflow: ellipsis;

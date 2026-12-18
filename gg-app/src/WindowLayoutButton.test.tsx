@@ -41,3 +41,27 @@ describe("WindowLayoutButton (Windows/Linux fallback)", () => {
     expect(setupWindows).not.toHaveBeenCalled();
   });
 });
+
+describe("WindowLayoutButton knob (CLOCK-16)", () => {
+  it("opens the same menu from the brass knob, walks it by keyboard and returns focus", async () => {
+    render(<WindowLayoutButton variant="knob" />);
+    const knob = screen.getByRole("button", { name: "Arrange into multiple project windows" });
+    expect(knob.classList.contains("clk-knob")).toBe(true);
+    expect(knob.querySelector("svg")).toBeNull();
+
+    fireEvent.click(knob);
+    const menu = screen.getByRole("menu", { name: "Window layout" });
+    const items = screen.getAllByRole("menuitem");
+    items[0].focus();
+    fireEvent.keyDown(menu, { key: "End" });
+    expect(document.activeElement).toBe(items[items.length - 1]);
+    fireEvent.keyDown(menu, { key: "Home" });
+    expect(document.activeElement).toBe(items[0]);
+    fireEvent.keyDown(menu, { key: "ArrowUp" });
+    expect(document.activeElement).toBe(items[items.length - 1]);
+
+    fireEvent.keyDown(document, { key: "Escape" });
+    await waitFor(() => expect(screen.queryByRole("menu")).toBeNull());
+    expect(document.activeElement).toBe(knob);
+  });
+});

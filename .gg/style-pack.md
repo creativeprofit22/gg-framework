@@ -435,6 +435,15 @@ Dark theme only; light keeps its bubbles and has no stamp row. Redesign-map line
 - **Dock**: the conversation ends at the dock's top edge (`.transcript-frame` margin = `--dock-h`) under a 1px cream rule, as sheet 08 draws it; the dock wears `clk-enamel` and the deck lays no card (plan mode keeps its dashes). Text no longer scrolls behind the dock in dark.
 - **Gate**: world-gate on workspace-v2, conversation, order-slip and stamp-row pass origin and fidelity (face 0.015/-0.013 SSIM 0.95 after CLOCKBAKE-20).
 
+### Pane header brass rail (CLOCK-16, 2026-12-17; assembly gate open)
+
+Dark theme only; light keeps its header. Redesign-map line 11, sheet 08's rail.
+
+- **Rail**: `.chat-head-strip` wears `clk-rail-face clk-rail-header`, 46px + the 6px bottom rim. Order as on the sheet: back, title plate (`clk-title-plate` + `clk-title-face`, 212px, shrinks to 120px), New (title plate + `clk-new-lever` over its right end), Notes, Tasks, Preview and the git stop, then the layout knob (`WindowLayoutButton variant="knob"`, `clk-knob`) and the pane's own keys at the right end in engraved ink (`#2a1912`). Map stays on the keypad in dark.
+- **Stops**: each key keeps its button, name and `aria-expanded`; an inner `key-stop` span wears `clk-selector` (`display: contents` outside the dark rail). Lamps mean "open or needs you": Notes for an open dialog, a due reminder or an unread handoff (replacing the painted dot); Preview while the app runs or its panel is open; Tasks while open. Icons, dots and wells drop on the face; labels in `#f7eedc` for AA over the lamp glow.
+- **Fit**: one line from an 896px pane (container query); narrower panes wrap the keys and keep their words. Touch: stops and New reach 44px through their buttons; the folder link takes the plate's 32px height.
+- **Gate**: world-fidelity, world-origin, world-adoption and world-copies pass; world-assembly pane-header 0.28 of 0.79 (the pack gallery's ideal layout of the same parts reaches 0.65). Owner decision open.
+
 ### Studio window and split panes (upstream 0.124 sync, 2026-11-30)
 
 - Upstream's Studio look is the base: `App.css` + `Studio.css` taken whole. The window chrome is upstream's `AppShell` (icon rail, session sidebar, preview aside) drawn once per window by `WorkspaceStudioChrome.tsx`; it installs the dust listener once. Panes render inside it with `bareHead`.
@@ -618,6 +627,7 @@ Full table in `methodology/03-eyes.md`.
 | 2026-12-10 | CLOCK-11: motion regulator (Motion, Motion speed) with a replaying preview in dark Settings; tokens drive escapement and ticker                                                                                                                                                                                                                                                                                                                                                                        | world-gate regulator: origin, fidelity (0.064/0.410), adoption, copies pass; match 0.022/-0.022/SSIM 0.253; file gate fails on other regions; drift exact mismatch 15.1%; squint ok; liveness still under reduced motion; a11y/affordance only pre-existing findings; density unavailable; 1280 + 390 browser, native 1280 + 390 inspected (390 found the three stops past the paper; they now share the row); 72 tests                                                                                                                                                                                                                                                                                                                                                                                                                                                          | pending owner                                                                                                      |
 | 2026-12-10 | CLOCK-12: conversation on the enamel face, prompts as pinned order slips, reply stamp row (copy, retry, mark helpful) on hover/focus, bullet gap; dark only                                                                                                                                                                                                                                                                                                                                            | world-gate workspace-v2: order-slip origin+fidelity pass (pin 0.030/0.029); stamp-row fidelity pass (0.055/0.052), origin fail (code paint); conversation origin fail (code paint), fidelity fail (enamel 0.156/-0.156); match conversation 0.109/-0.109/SSIM 0.183, order-slip 0.220/0.400, stamp-row 0.184/0.047; adoption, copies pass; contrast pass (worst 5.39); drift exact mismatch 22.9%; squint ok; a11y only pre-existing; affordance coarse flags 30px stamps; 1280 + 390 browser, native 1280 rest + keyboard inspected; light unchanged                                                                                                                                                                                                                                                                                                                            | blocked, owner bake                                                                                                |
 | 2026-12-11 | CLOCK-12: slip fill, inline-code chip and dock frost kept off the face; conversation ends at the dock under a cream rule; dock on clk-enamel, deck card flattened; dark only                                                                                                                                                                                                                                                                                                                           | world-gate workspace-v2: conversation, order-slip, stamp-row origin+fidelity pass; match conversation 0.040/0.039 SSIM 0.54; contrast 0 below AA (worst 4.72); drift exact 23.8%; squint run; 1280 + 390 dark, 1280 light inspected                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                              | pass (CLOCK-12 regions)                                                                                            |
+| 2026-12-17 | CLOCK-16: pane header as the brass rail (title plate, New lever, lamp stops, layout knob); dark only                                                                                                                                                                                                                                                                                                                                                                                                   | world-gate: fidelity, origin, adoption, copies pass; assembly 0.28 < 0.79; press/paint/a11y/contrast header findings fixed                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                       | partial (assembly open)                                                                                            |
 
 ## 9. Liveness
 
@@ -648,6 +658,153 @@ Full table in `methodology/03-eyes.md`.
 | Surface   | empty | loading | error | success | partial | offline |
 | --------- | ----- | ------- | ----- | ------- | ------- | ------- |
 | _Fill in_ |       |         |       |         |         |         |
+
+### 10.2 Interaction spec — pane-header rail (CLOCK-16, 2026-12-17)
+
+Dark theme only; the pack parts paint every face, so states change position, the lamp (pack) and the focus ring, never project paint. Weights from world-craft `weight-to-motion.md`.
+
+| Control                                                                               | Weight        | Rest                                                                                               | Hover                           | Focus-visible                                 | Pressed                                                                        | Released / return                                                                         | Disabled                               | Reduced motion                | Forced colours                                                          |
+| ------------------------------------------------------------------------------------- | ------------- | -------------------------------------------------------------------------------------------------- | ------------------------------- | --------------------------------------------- | ------------------------------------------------------------------------------ | ----------------------------------------------------------------------------------------- | -------------------------------------- | ----------------------------- | ----------------------------------------------------------------------- |
+| Selector stop (`clk-selector`: Notes, Tasks, Map, Live, Commit, ship, Initialize Git) | Medium        | unlit lamp; lit (`clk-selector-selected`, `aria-pressed="true"`) while its panel or dialog is open | pointer cursor, no paint change | 2px `--cw-warning` outline, 2px offset (pack) | `translate: 0 1px` at once                                                     | held 120 ms, back in 150 ms `--ease-out`, no overshoot                                    | opacity 0.55, no travel, `not-allowed` | no transition, instant offset | pack drops the raster: 1px `CanvasText` rule, `Highlight` focus outline |
+| Clean status (unlit stop face, not a button)                                          | —             | unlit lamp, live word                                                                              | none                            | none                                          | none                                                                           | none                                                                                      | none                                   | none                          | as above                                                                |
+| New lever (`clk-new-lever` over the New `clk-title-plate`)                            | Heavy (brass) | lever up                                                                                           | pointer cursor                  | 2px `--cw-warning` outline on the button      | whole New plate `translate: 0 2px` at once (hard stop)                         | back in 450 ms `--ease-out`, no overshoot; min hold 300 ms via transition-delay on return | opacity 0.55, no travel                | no transition, no hold        | as above                                                                |
+| Layout knob (`clk-knob`)                                                              | Heavy (brass) | knob                                                                                               | pointer cursor                  | 2px `--cw-warning` outline, round             | `translate: 0 2px` at once (hard stop); menu open keeps `aria-expanded="true"` | 450 ms `--ease-out`, no overshoot                                                         | n/a                                    | no transition                 | as above                                                                |
+
+- **Geometry**: stops 32px tall (pack), lever and knob 40 × 42 (pack), title plate ≤ 34px; the rail strip keeps the case's 26px top band clear. Touch reaches 44px through spacing (§11.1), not larger faces.
+- **Keyboard**: stops and lever are buttons (Enter/Space); the knob menu keeps WindowLayoutButton's Arrow, Home, End, Escape and focus return.
+- **Verify**: `press-timing.mjs` (press ≤ 80 ms, return within spec, re-press), `paint-bounds.mjs` per state, `states.mjs --distinct` lit vs unlit stop.
+
+```json interaction-spec
+{
+  "controls": [
+    {
+      "control": "rail-stop",
+      "selector": ".chat-head .commit-key",
+      "depth": { "axis": "y" },
+      "geometry": {
+        "travelPx": 1,
+        "seatTolerancePx": 0.05,
+        "container": ".chat-head",
+        "insetPx": 0,
+        "ignore": []
+      },
+      "timing": {
+        "pressMs": 80,
+        "holdMs": 120,
+        "settleMs": 450,
+        "overshootPx": 0,
+        "settleTolerancePx": 0.1
+      },
+      "reducedMotion": { "pressMs": 0, "holdMs": 0, "settleMs": 50 },
+      "states": [
+        "rest",
+        "hover",
+        "focus-visible",
+        "pressed",
+        "released",
+        "disabled",
+        "reduced-motion",
+        "forced-colors"
+      ],
+      "exemptions": [
+        {
+          "mode": "script",
+          "case": "key-enter",
+          "reason": "Chromium and WebKit never set :active for Enter on a button; Enter acts on keydown and the panel, menu or new session opening is the feedback (Space does press)."
+        },
+        {
+          "mode": "reduced",
+          "case": "key-enter",
+          "reason": "As in script mode: no :active for Enter."
+        }
+      ]
+    },
+    {
+      "control": "rail-new-lever",
+      "selector": ".chat-head .title-pin-primary",
+      "depth": { "axis": "y" },
+      "geometry": {
+        "travelPx": 2,
+        "seatTolerancePx": 0.05,
+        "container": ".chat-head",
+        "insetPx": 0,
+        "ignore": []
+      },
+      "timing": {
+        "pressMs": 80,
+        "holdMs": 300,
+        "settleMs": 800,
+        "overshootPx": 0,
+        "settleTolerancePx": 0.1
+      },
+      "reducedMotion": { "pressMs": 0, "holdMs": 0, "settleMs": 50 },
+      "states": [
+        "rest",
+        "hover",
+        "focus-visible",
+        "pressed",
+        "released",
+        "disabled",
+        "reduced-motion",
+        "forced-colors"
+      ],
+      "exemptions": [
+        {
+          "mode": "script",
+          "case": "key-enter",
+          "reason": "Chromium and WebKit never set :active for Enter on a button; Enter acts on keydown and the panel, menu or new session opening is the feedback (Space does press)."
+        },
+        {
+          "mode": "reduced",
+          "case": "key-enter",
+          "reason": "As in script mode: no :active for Enter."
+        }
+      ]
+    },
+    {
+      "control": "rail-layout-knob",
+      "selector": ".chat-head .winlayout-knob-face",
+      "depth": { "axis": "y" },
+      "geometry": {
+        "travelPx": 2,
+        "seatTolerancePx": 0.05,
+        "container": ".chat-head",
+        "insetPx": 0,
+        "ignore": []
+      },
+      "timing": {
+        "pressMs": 80,
+        "holdMs": 300,
+        "settleMs": 800,
+        "overshootPx": 0,
+        "settleTolerancePx": 0.1
+      },
+      "reducedMotion": { "pressMs": 0, "holdMs": 0, "settleMs": 50 },
+      "states": [
+        "rest",
+        "hover",
+        "focus-visible",
+        "pressed",
+        "released",
+        "reduced-motion",
+        "forced-colors"
+      ],
+      "exemptions": [
+        {
+          "mode": "script",
+          "case": "key-enter",
+          "reason": "Chromium and WebKit never set :active for Enter on a button; Enter acts on keydown and the panel, menu or new session opening is the feedback (Space does press)."
+        },
+        {
+          "mode": "reduced",
+          "case": "key-enter",
+          "reason": "As in script mode: no :active for Enter."
+        }
+      ]
+    }
+  ]
+}
+```
 
 ## 11. Affordance
 

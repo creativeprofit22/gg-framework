@@ -45,12 +45,17 @@ export function LiveKey({
       title={action}
       onClick={onToggle}
     >
-      {state === "none" ? (
-        <StudioIcon name="panel" size={14} />
-      ) : (
-        <span className="lk-dot" aria-hidden="true" />
-      )}
-      <span className="lk-label">{label}</span>
+      {/* key-stop: the pane header's selector stop in dark; display: contents in light. */}
+      <span
+        className={`key-stop clk-selector${open || state === "live" ? " clk-selector-selected" : ""}`}
+      >
+        {state === "none" ? (
+          <StudioIcon name="panel" size={14} />
+        ) : (
+          <span className="lk-dot" aria-hidden="true" />
+        )}
+        <span className="lk-label">{label}</span>
+      </span>
     </button>
   );
 }
@@ -77,7 +82,9 @@ export function MapKey({
       title={action}
       onClick={onToggle}
     >
-      <span className="mk-label">Map</span>
+      <span className={`key-stop clk-selector${open ? " clk-selector-selected" : ""}`}>
+        <span className="mk-label">Map</span>
+      </span>
     </button>
   );
 }
@@ -184,7 +191,11 @@ export function TitleBarActions({
               onClick={onNewSession}
             >
               <PlusIcon size={13} weight="bold" aria-hidden="true" />
-              <span className="title-pin-label">New</span>
+              {/* Dark theme: New on a title plate, the brass lever over its right end. */}
+              <span className="key-stop title-pin-plate clk-title-plate">
+                <span className="title-pin-label clk-title-face">New</span>
+              </span>
+              <span className="title-pin-lever clk-new-lever" aria-hidden="true" />
             </button>
           )}
           {notes}
@@ -197,9 +208,11 @@ export function TitleBarActions({
               aria-label={pending > 0 ? `Tasks, ${pending} pending` : "Tasks"}
               onClick={onOpenTasks}
             >
-              <ListChecksIcon size={14} aria-hidden="true" />
-              <span className="title-pin-label">Tasks</span>
-              {pending > 0 && <span className="well">{pending}</span>}
+              <span className={`key-stop clk-selector${tasksOpen ? " clk-selector-selected" : ""}`}>
+                <ListChecksIcon size={14} aria-hidden="true" />
+                <span className="title-pin-label">Tasks</span>
+                {pending > 0 && <span className="well">{pending}</span>}
+              </span>
             </button>
           )}
         </div>
@@ -234,7 +247,9 @@ export function TitleBarActions({
             aria-label="Initialize Git"
             onClick={onInitGit}
           >
-            <span className="lb">Initialize Git</span>
+            <span className="key-stop clk-selector">
+              <span className="lb">Initialize Git</span>
+            </span>
           </button>
         ) : (
           <>
@@ -250,13 +265,15 @@ export function TitleBarActions({
                 aria-label={`Commit ${dirtyCount} ${dirtyCount === 1 ? "file" : "files"}`}
                 onClick={onCommit}
               >
-                <span className="lb">Commit</span>
-                <span className="well">{dirtyCount}</span>
+                <span className="key-stop clk-selector">
+                  <span className="lb">Commit</span>
+                  <span className="well">{dirtyCount}</span>
+                </span>
               </button>
             )}
             {shipKey ??
               (commitCommand && dirtyCount === 0 ? (
-                <span className="clean-mark" title="Nothing to commit">
+                <span className="clean-mark clk-selector" title="Nothing to commit">
                   <PixelCheck />
                   <span>Clean</span>
                 </span>

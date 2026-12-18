@@ -2343,3 +2343,294 @@
     inset: -3px 0;
   }
 }
+
+/* ── Brass rail pane header (CLOCK-16) ──
+   Redesign-map line 11, sheet 08's header rail. The pack paints the rail
+   (clk-rail-face + clk-rail-header), the title plate (clk-title-plate +
+   clk-title-face), the New lever (clk-new-lever), the selector stops
+   (clk-selector, lit by clk-selector-selected while their panel or dialog is
+   open) and the layout knob (clk-knob); these rules only lay out, ink, ring
+   and move (style pack §10.2). The keys keep their own buttons and names:
+   the stop faces are inner spans, so the keys' upstream paint is cleared
+   here instead of painting over the pack. Light keeps its header. */
+:root[data-theme="dark"] .chat-head-strip.clk-rail-header {
+  gap: var(--space-4);
+  min-height: 46px;
+  /* The rail carries no hairlines of its own. */
+  border-block-end: 0;
+  /* The rail's bottom rim hangs 6px below its box. */
+  margin-block-end: 6px;
+  padding-block: 0;
+  padding-inline: var(--space-2);
+}
+
+/* Sheet 08's order: title plate, New, the stops straight after it, then the
+   layout knob and the pane's own keys at the right end. The Feature map key
+   stays on the keypad (Deck) in dark: the rail has room for the four stops
+   the sheet draws. */
+:root[data-theme="dark"] .chat-head-strip.clk-rail-header > .chat-head-trail {
+  flex: 1 1 auto;
+  justify-content: flex-start;
+  /* Sheet 08 spaces its stops about 10px apart on this rail. */
+  gap: 6px;
+}
+:root[data-theme="dark"] .chat-head-strip.clk-rail-header .title-pins {
+  gap: 6px;
+  margin-inline-end: 0;
+}
+/* Wide enough for every key (about 893px): one line, the title plate gives way
+   first. Narrower panes wrap the keys onto a second line instead of clipping. */
+@container conversation-pane (min-width: 896px) {
+  :root[data-theme="dark"] .chat-head-strip.clk-rail-header > .chat-head-trail {
+    flex: 1 0 auto;
+    flex-wrap: nowrap;
+  }
+}
+:root[data-theme="dark"] .chat-head-strip.clk-rail-header .chat-head-trail > .map-key {
+  display: none;
+}
+:root[data-theme="dark"] .chat-head-strip.clk-rail-header .winlayout-knob {
+  margin-inline-start: auto;
+  /* The knob stands a little proud of the rail, as on the sheet, without growing it. */
+  margin-block: -4px;
+}
+
+/* Title: the live title on the gunmetal face, inside the plate's rims. */
+:root[data-theme="dark"] .chat-head-strip > .chat-head-title.clk-title-plate {
+  position: relative;
+  /* Sheet 08's plate is 212px on this rail; a long title truncates, a tight
+     rail shrinks the plate before any key wraps. */
+  flex: 0 1 212px;
+  min-inline-size: 120px;
+  max-inline-size: 340px;
+  block-size: 32px;
+  /* The plate's contact shadow (::before) sits past its box; the face clips the text. */
+  overflow: visible;
+}
+:root[data-theme="dark"] .chat-head-title-face {
+  display: flex;
+  flex: 1 1 auto;
+  align-items: center;
+  gap: var(--space-3);
+  min-inline-size: 0;
+  block-size: 100%;
+  /* Each title part truncates itself, so the folder link's target isn't clipped. */
+  overflow: visible;
+  padding-inline: 2px;
+  color: var(--cw-text);
+  font: 600 var(--fs-sm) / 1 var(--sans);
+  white-space: nowrap;
+}
+
+/* The keys round the stops and plates carry no paint of their own. */
+:root[data-theme="dark"] .chat-head :is(button:has(> .clk-selector), .title-pin-primary),
+:root[data-theme="dark"]
+  .chat-head
+  :is(button:has(> .clk-selector), .title-pin-primary):hover:not(:disabled),
+:root[data-theme="dark"]
+  .chat-head
+  :is(button:has(> .clk-selector), .title-pin-primary):is(
+    [aria-expanded="true"],
+    [aria-pressed="true"]
+  ) {
+  position: relative;
+  block-size: auto;
+  min-block-size: 0;
+  padding: 0;
+  border: 0;
+  background: none;
+  box-shadow: none;
+  overflow: visible;
+}
+:root[data-theme="dark"] .chat-head .key-stop.clk-selector,
+:root[data-theme="dark"] .chat-head .clean-mark.clk-selector {
+  display: inline-flex;
+  align-items: center;
+  gap: var(--space-2);
+  font: 600 12px / 28px var(--sans);
+  white-space: nowrap;
+}
+/* The stop's lamp is the indicator: no glyphs, dots or sunk wells on the face. */
+:root[data-theme="dark"] .chat-head .key-stop.clk-selector :is(svg, .lk-dot),
+:root[data-theme="dark"] .chat-head .clean-mark.clk-selector svg,
+:root[data-theme="dark"] .chat-head .title-pin-primary > svg {
+  display: none;
+}
+:root[data-theme="dark"] .chat-head .key-stop.clk-selector .well {
+  padding: 0;
+  background: none;
+  box-shadow: none;
+  color: inherit;
+  font: inherit;
+}
+:root[data-theme="dark"] .chat-head .key-stop.clk-selector .notes-status {
+  padding: 0;
+  background: none;
+  color: inherit;
+}
+
+/* Back, status and the pane's keys: engraved ink on the brass, no plates of
+   their own (sheet 08 draws none). */
+:root[data-theme="dark"] .chat-head-strip.clk-rail-header .chat-head-lead > .btn,
+:root[data-theme="dark"] .chat-head-strip.clk-rail-header .chat-head-pane-chrome button {
+  border: 0;
+  background: none;
+  box-shadow: none;
+  color: #2a1912;
+}
+:root[data-theme="dark"]
+  .chat-head-strip.clk-rail-header
+  :is(.chat-head-lead > .btn, .chat-head-pane-chrome button):hover:not(:disabled) {
+  background: none;
+  color: #0e0805;
+}
+:root[data-theme="dark"]
+  .chat-head-strip.clk-rail-header
+  :is(.chat-head-lead > .btn, .chat-head-pane-chrome button):focus-visible {
+  outline: 2px solid var(--cw-warning);
+  outline-offset: 1px;
+}
+:root[data-theme="dark"] .chat-head-strip.clk-rail-header .chat-head-status {
+  color: #2a1912;
+}
+:root[data-theme="dark"]
+  .chat-head-strip.clk-rail-header
+  > .chat-head-trail
+  > .chat-head-pane-chrome {
+  margin-inline-start: 0;
+  padding-inline-start: 0;
+  border-inline-start: 0;
+}
+@media (hover: hover) and (pointer: fine) {
+  :root[data-theme="dark"]
+    .chat-head-strip.clk-rail-header
+    .chat-head-pane-chrome
+    .workspace-pane-actions
+    .pane-swap-button,
+  :root[data-theme="dark"] .chat-head-strip.clk-rail-header .chat-head-pane-chrome button {
+    inline-size: 22px;
+    block-size: 22px;
+  }
+}
+/* The Notes stop's lamp carries its attention mark (reminder due, unread handoff). */
+:root[data-theme="dark"] .chat-head .key-stop.clk-selector .notes-status-dot {
+  display: none;
+}
+
+/* The folder link takes the plate's full 32px height as its target; the face
+   shows 12px of it between the rims. */
+:root[data-theme="dark"] .chat-head-title-face > .chat-head-link {
+  padding-block: 10px;
+  margin-block: -10px;
+}
+/* Live labels a shade brighter than the pack's ink: the lit lamp's glow and the
+   face's grain sit under the first letters (AA in every 3px window). */
+:root[data-theme="dark"] .chat-head .key-stop.clk-selector {
+  color: #f7eedc;
+}
+/* Touch: the 32px stops and the New plate reach 44px through their buttons. */
+@media (pointer: coarse) {
+  :root[data-theme="dark"] .chat-head :is(button:has(> .clk-selector), .title-pin-primary) {
+    min-block-size: 44px;
+  }
+}
+
+/* Narrow panes drop the keys' words for their icons; the rail's stops and
+   plates carry no icons, so their words stay and the keys wrap instead. */
+@container conversation-pane (max-width: 560px) {
+  :root[data-theme="dark"] .chat-head .title-pin .title-pin-label {
+    position: static;
+    width: auto;
+    height: auto;
+    overflow: visible;
+    clip-path: none;
+  }
+}
+
+/* New: the word on a title plate, the lever over its right end. */
+:root[data-theme="dark"] .chat-head .title-pin-primary {
+  /* Room for the lever's ball, then the gap sheet 08 leaves before the stops. */
+  margin-inline-end: 26px;
+}
+:root[data-theme="dark"] .chat-head .title-pin-plate.clk-title-plate {
+  position: relative;
+  display: inline-flex;
+  min-inline-size: 96px;
+  block-size: 30px;
+}
+:root[data-theme="dark"] .chat-head .title-pin-plate .title-pin-label {
+  display: flex;
+  flex: 1 1 auto;
+  align-items: center;
+  padding-inline: 2px 14px;
+  color: var(--cw-text);
+  font: 600 13px / 1 var(--sans);
+}
+:root[data-theme="dark"] .chat-head .title-pin-lever.clk-new-lever {
+  position: absolute;
+  display: block;
+  inset-block-start: -18px;
+  inset-inline-end: -22px;
+  /* Sheet 08's lever on this rail: 0.625 of the sheet, as the rail itself. */
+  inline-size: 48px;
+  block-size: 50px;
+  pointer-events: none;
+}
+
+/* Layout knob at the rail's right end. */
+:root[data-theme="dark"] .chat-head .winlayout-knob {
+  display: inline-flex;
+}
+:root[data-theme="dark"] .chat-head .winlayout-knob-face.clk-knob {
+  position: relative;
+  display: block;
+  /* Sheet 08's knob on this rail (0.625 of the sheet). */
+  inline-size: 48px;
+  block-size: 50px;
+  padding: 0;
+  border: 0;
+  cursor: pointer;
+}
+
+/* Focus, press and disabled (style pack §10.2). */
+:root[data-theme="dark"]
+  .chat-head
+  :is(button:has(> .clk-selector), .title-pin-primary, .winlayout-knob-face):focus-visible,
+:root[data-theme="dark"] .chat-head .winlayout-knob:has(.winlayout-select:focus-visible) {
+  outline: 2px solid var(--cw-warning);
+  outline-offset: 2px;
+  border-radius: 999px;
+}
+:root[data-theme="dark"] .chat-head button:has(> .clk-selector) {
+  /* Medium weight: back up after a short hold. */
+  transition: translate 150ms var(--ease-out) 120ms;
+}
+:root[data-theme="dark"]
+  .chat-head
+  button:has(> .clk-selector):active:not(:disabled, [aria-disabled="true"]) {
+  translate: 0 1px;
+  /* Seated at once, so even a quick tap lands fully. */
+  transition: translate 0s;
+}
+:root[data-theme="dark"] .chat-head :is(.title-pin-primary, .winlayout-knob-face) {
+  /* Heavy brass: back up slowly after a short hold, never past rest. */
+  transition: translate 450ms var(--ease-out) 300ms;
+}
+:root[data-theme="dark"]
+  .chat-head
+  :is(.title-pin-primary, .winlayout-knob-face):active:not(:disabled) {
+  translate: 0 2px;
+  /* Hard stop: seated at once, so even a quick tap lands fully. */
+  transition: translate 0s;
+}
+:root[data-theme="dark"] .chat-head :is(button:has(> .clk-selector), .title-pin-primary):disabled {
+  opacity: 0.55;
+  cursor: not-allowed;
+}
+@media (prefers-reduced-motion: reduce) {
+  :root[data-theme="dark"]
+    .chat-head
+    :is(button:has(> .clk-selector), .title-pin-primary, .winlayout-knob-face) {
+    transition: none;
+  }
+}

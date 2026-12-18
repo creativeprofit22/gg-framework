@@ -387,8 +387,10 @@ export function ShipButton({
         title={locked ?? action.reason ?? action.label}
         onClick={() => (action.kind === "pull" ? void pull() : setOpen(true))}
       >
-        <span className="lb">{label}</span>
-        {files > 0 && <span className="well">{files}</span>}
+        <span className={`key-stop clk-selector${open ? " clk-selector-selected" : ""}`}>
+          <span className="lb">{label}</span>
+          {files > 0 && <span className="well">{files}</span>}
+        </span>
       </button>
       {open && (
         <GitShipModal

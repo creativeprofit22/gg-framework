@@ -122,7 +122,6 @@ describe("clockwork world pack", () => {
     // Read each project file once: re-reading per recipe ran past the 5 s test limit.
     const sources = projectFiles().map((file) => [relative(SRC, file), readFileSync(file, "utf8")]);
     for (const recipe of [
-      "clk-new-lever",
       "clk-name-plate",
       "clk-clock-face",
       "clk-clock-hand-minute",
@@ -143,6 +142,38 @@ describe("clockwork world pack", () => {
       for (const [name, text] of sources) {
         expect(used.test(text), `${name}: ${recipe}`).toBe(false);
       }
+    }
+  });
+
+  it("puts the brass rail parts on the pane header only (CLOCK-16)", () => {
+    const tokens = read("world/clockwork/tokens.css");
+    const sources = projectFiles().map(
+      (file) => [relative(SRC, file).replace(/\\/g, "/"), readFileSync(file, "utf8")] as const,
+    );
+    const owners: Record<string, string[]> = {
+      "clk-rail-header": ["AgentPane.tsx", "Clockwork.css"],
+      "clk-rail-face": ["AgentPane.tsx", "Clockwork.css"],
+      "clk-title-plate": ["AgentPane.tsx", "Clockwork.css", "WorkspaceHeaderActions.tsx"],
+      "clk-title-face": ["AgentPane.tsx", "Clockwork.css", "WorkspaceHeaderActions.tsx"],
+      "clk-new-lever": ["Clockwork.css", "WorkspaceHeaderActions.tsx"],
+      "clk-knob": ["Clockwork.css", "WindowLayoutButton.tsx"],
+      "clk-selector": [
+        "Clockwork.css",
+        "GitShipModal.tsx",
+        "ProjectNotes.tsx",
+        "WorkspaceHeaderActions.tsx",
+      ],
+    };
+    for (const [recipe, owner] of Object.entries(owners)) {
+      expect(tokens).toContain(`.world-clockwork .${recipe} {`);
+      // Whole class names only: "clk-selector" must not match "clk-selector-plate".
+      const used = new RegExp(`${recipe}(?![\\w-])`);
+      expect(
+        sources
+          .filter(([, text]) => used.test(text))
+          .map(([file]) => file)
+          .sort(),
+      ).toEqual(owner);
     }
   });
 

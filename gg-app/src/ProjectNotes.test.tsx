@@ -894,6 +894,35 @@ describe("ProjectNotes deferred editor", () => {
   });
 });
 
+describe("ProjectNotes rail stop (CLOCK-16)", () => {
+  it("lights the Notes stop for an unread handoff and while the dialog is open", async () => {
+    const client = new FakeProjectNotesClient("/work/rail-lamp");
+    client.seed(client.cwd, {
+      ...notes("lamp"),
+      handoff: { text: "Pick up the two-worker test.", updatedAt: NOW, readAt: null },
+    });
+    render(<ProjectNotes cwd={client.cwd} client={client} />);
+    const trigger = await screen.findByRole("button", { name: /Notes, unread Handoff/ });
+    expect(
+      trigger.querySelector(".clk-selector")?.classList.contains("clk-selector-selected"),
+    ).toBe(true);
+  });
+
+  it("leaves the Notes stop unlit with nothing waiting", async () => {
+    const client = new FakeProjectNotesClient("/work/rail-quiet");
+    client.seed(client.cwd, notes("quiet"));
+    render(<ProjectNotes cwd={client.cwd} client={client} />);
+    const trigger = await screen.findByRole("button", { name: "Notes" });
+    expect(
+      trigger.querySelector(".clk-selector")?.classList.contains("clk-selector-selected"),
+    ).toBe(false);
+    fireEvent.click(trigger);
+    expect(
+      trigger.querySelector(".clk-selector")?.classList.contains("clk-selector-selected"),
+    ).toBe(true);
+  });
+});
+
 describe("ProjectNotes", () => {
   it("refreshes queued reminder details and removes a stale occurrence after an authoritative snapshot", async () => {
     const cwd = "/work/reconciled-reminder";

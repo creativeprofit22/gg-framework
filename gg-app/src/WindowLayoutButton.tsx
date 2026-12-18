@@ -12,10 +12,14 @@ import { playSound } from "./sounds";
  */
 export function WindowLayoutButton({
   label,
+  variant = "icon",
 }: {
   /** Show a text label beside the icon (the deck's ⋯ keypad). */
   label?: string;
+  /** "knob": the pane header's brass layout knob (dark theme), same menu. */
+  variant?: "icon" | "knob";
 }): React.ReactElement {
+  const knob = variant === "knob";
   const [open, setOpen] = useState(false);
   const [busy, setBusy] = useState(false);
   const rootRef = useRef<HTMLDivElement>(null);
@@ -86,14 +90,18 @@ export function WindowLayoutButton({
 
   if (supportsNativeSelectPopup()) {
     return (
-      <span className="winlayout">
-        <span
-          className="winlayout-icon-btn btn btn-ghost btn-quiet btn-sm btn-nav-icon"
-          aria-hidden="true"
-        >
-          <SquaresFourIcon size={16} />
-          {label && <span className="winlayout-label">{label}</span>}
-        </span>
+      <span className={knob ? "winlayout winlayout-knob" : "winlayout"}>
+        {knob ? (
+          <span className="winlayout-knob-face clk-knob" aria-hidden="true" />
+        ) : (
+          <span
+            className="winlayout-icon-btn btn btn-ghost btn-quiet btn-sm btn-nav-icon"
+            aria-hidden="true"
+          >
+            <SquaresFourIcon size={16} />
+            {label && <span className="winlayout-label">{label}</span>}
+          </span>
+        )}
         <select
           className="winlayout-select"
           value=""
@@ -117,10 +125,12 @@ export function WindowLayoutButton({
   }
 
   return (
-    <div className="winlayout" ref={rootRef}>
+    <div className={knob ? "winlayout winlayout-knob" : "winlayout"} ref={rootRef}>
       <button
         ref={triggerRef}
-        className="btn btn-ghost btn-quiet btn-sm btn-nav-icon"
+        className={
+          knob ? "winlayout-knob-face clk-knob" : "btn btn-ghost btn-quiet btn-sm btn-nav-icon"
+        }
         disabled={busy}
         title="Arrange into multiple project windows"
         aria-label="Arrange into multiple project windows"
@@ -129,8 +139,8 @@ export function WindowLayoutButton({
         aria-controls={open ? menuId : undefined}
         onClick={() => setOpen((current) => !current)}
       >
-        <SquaresFourIcon size={16} />
-        {label && <span className="winlayout-label">{label}</span>}
+        {!knob && <SquaresFourIcon size={16} />}
+        {!knob && label && <span className="winlayout-label">{label}</span>}
       </button>
       {open && (
         <>

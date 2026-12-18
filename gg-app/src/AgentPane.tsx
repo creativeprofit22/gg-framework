@@ -750,7 +750,8 @@ function PaneHeader({
   return (
     // data-cwd: native smokes prove cross-pane project isolation against it.
     <div className="chat-head" data-cwd={cwd}>
-      <div className="chat-head-strip" data-tauri-drag-region>
+      {/* Dark theme: the pack's brass rail (clk-* classes are inert in light). */}
+      <div className="chat-head-strip clk-rail-face clk-rail-header" data-tauri-drag-region>
         <div className="chat-head-lead" data-tauri-drag-region>
           {/* A dot for the eye, words for screen readers (not an img: it would
               crowd the transcript's real images). */}
@@ -762,7 +763,7 @@ function PaneHeader({
         </div>
         {/* One tooltip for the whole title: the project's context. */}
         <span
-          className="chat-head-title"
+          className="chat-head-title clk-title-plate"
           data-tauri-drag-region
           title={formatWorkspaceTitle(
             cwd,
@@ -774,33 +775,37 @@ function PaneHeader({
             additionalRoots,
           )}
         >
-          {folder ? (
-            <button
-              type="button"
-              className="chat-head-cwd chat-head-link"
-              aria-label={`${folder}. Open the folder`}
-              onClick={() => cwd && void openProjectPath(cwd, paneId)}
-            >
-              {folder}
-            </button>
-          ) : (
-            <span className="chat-head-cwd" data-tauri-drag-region>
-              {fallbackTitle}
-            </span>
-          )}
-          {sessionTitle && sessionTitle !== folder && (
-            <span className="chat-head-session" data-tauri-drag-region>
-              {sessionTitle}
-            </span>
-          )}
-          {subtitle && (
-            <span className="chat-head-sub" data-tauri-drag-region>
-              {subtitle}
-            </span>
-          )}
+          <span className="chat-head-title-face clk-title-face" data-tauri-drag-region>
+            {folder ? (
+              <button
+                type="button"
+                className="chat-head-cwd chat-head-link"
+                aria-label={`${folder}. Open the folder`}
+                onClick={() => cwd && void openProjectPath(cwd, paneId)}
+              >
+                {folder}
+              </button>
+            ) : (
+              <span className="chat-head-cwd" data-tauri-drag-region>
+                {fallbackTitle}
+              </span>
+            )}
+            {sessionTitle && sessionTitle !== folder && (
+              <span className="chat-head-session" data-tauri-drag-region>
+                {sessionTitle}
+              </span>
+            )}
+            {subtitle && (
+              <span className="chat-head-sub" data-tauri-drag-region>
+                {subtitle}
+              </span>
+            )}
+          </span>
         </span>
         <div className="chat-head-trail" data-tauri-drag-region>
           {trailing}
+          {/* Dark theme only (hidden in light): the rail's corner layout knob. */}
+          <WindowLayoutButton variant="knob" />
           {paneChromeSlotRef && <span className="chat-head-pane-chrome" ref={paneChromeSlotRef} />}
         </div>
       </div>

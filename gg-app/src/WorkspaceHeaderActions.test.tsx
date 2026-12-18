@@ -309,6 +309,61 @@ describe("TitleBarActions pinned Local Fork actions", () => {
   });
 });
 
+describe("Pane header rail (CLOCK-16)", () => {
+  it("lights the preview stop while the app runs, even with its panel closed", () => {
+    renderTitleBar({ liveKey: { state: "live", open: false, onToggle: vi.fn() } });
+    const live = screen.getByRole("button", { name: /Live preview, running/ });
+    expect(live.querySelector(".clk-selector")?.classList.contains("clk-selector-selected")).toBe(
+      true,
+    );
+    cleanup();
+    renderTitleBar({ liveKey: { state: "off", open: false, onToggle: vi.fn() } });
+    expect(
+      screen
+        .getByRole("button", { name: /Preview/ })
+        .querySelector(".clk-selector")
+        ?.classList.contains("clk-selector-selected"),
+    ).toBe(false);
+  });
+
+  it("lights a key's selector stop only while its panel is open", () => {
+    const onToggle = vi.fn();
+    renderTitleBar({
+      liveKey: { state: "live", open: true, onToggle },
+      mapKey: { open: false, onToggle },
+    });
+    const live = screen.getByRole("button", { name: /Live preview, running/ });
+    const map = screen.getByRole("button", { name: /Feature map/ });
+    expect(live.querySelector(".clk-selector")?.classList.contains("clk-selector-selected")).toBe(
+      true,
+    );
+    expect(map.querySelector(".clk-selector")?.classList.contains("clk-selector-selected")).toBe(
+      false,
+    );
+    expect(live.getAttribute("aria-expanded")).toBe("true");
+  });
+
+  it("puts New on a title plate with a decorative lever, keeping its name", () => {
+    render(
+      <TitleBarActions
+        workspaceMode="code"
+        xpChips={[]}
+        running={false}
+        dirtyCount={0}
+        needsGitInit={false}
+        onInitGit={vi.fn()}
+        commitCommand={null}
+        hasCommit={false}
+        onCommit={vi.fn()}
+        onNewSession={vi.fn()}
+      />,
+    );
+    const key = screen.getByRole("button", { name: "New session" });
+    expect(key.querySelector(".clk-title-plate .clk-title-face")?.textContent).toBe("New");
+    expect(key.querySelector(".clk-new-lever")?.getAttribute("aria-hidden")).toBe("true");
+  });
+});
+
 describe("Feature map keys", () => {
   it("toggles the map from the title bar, and never in a goal", () => {
     const onToggle = vi.fn();

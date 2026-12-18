@@ -343,7 +343,11 @@ export const ProjectNotes = forwardRef<ProjectNotesPromptActions, Props>(functio
           setShowNotes(true);
         }}
       >
-        <NotesStatusBadge {...status} />
+        <span
+          className={`key-stop clk-selector${showNotes || status.dueReminderCount > 0 || status.handoffUnread ? " clk-selector-selected" : ""}`}
+        >
+          <NotesStatusBadge {...status} />
+        </span>
       </button>
       {activeReminder &&
         createPortal(

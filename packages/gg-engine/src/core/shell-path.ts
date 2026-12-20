@@ -1,4 +1,4 @@
-import { spawn } from "node:child_process";
+import { execFile, spawn } from "node:child_process";
 import { withoutQwenRuntimeSecret } from "../tools/safe-env.js";
 import { existsSync } from "node:fs";
 import os from "node:os";
@@ -20,8 +20,8 @@ import { log } from "@kenkaiiii/gg-core";
  *   2. The current process PATH (whatever we were launched with).
  *   3. Well-known install dirs that exist on disk (fallback when 1 fails).
  *
- * No-op on Windows, where GUI apps inherit a usable PATH and there's no
- * equivalent login-shell concept.
+ * On Windows there's no login shell, and a GUI app keeps whatever PATH its
+ * launcher had (often stale), so we add the user's saved PATH from the registry.
  */
 
 /** Well-known bin dirs a GUI PATH commonly omits, by platform. */
@@ -58,7 +58,85 @@ function wellKnownBinDirs(): readonly string[] {
       path.join(home, ".bun", "bin"),
     ];
   }
+  if (process.platform === "win32") {
+    const appData = process.env.APPDATA;
+    return [
+      path.join(home, ".bun", "bin"),
+      path.join(home, ".cargo", "bin"),
+      path.join(home, ".deno", "bin"),
+      path.join(home, "go", "bin"),
+      path.join(home, ".local", "bin"),
+      ...(appData ? [path.join(appData, "npm")] : []),
+    ];
+  }
   return [];
+}
+
+const WINDOWS_PATH_KEYS = [
+  "HKLM\\SYSTEM\\CurrentControlSet\\Control\\Session Manager\\Environment",
+  "HKCU\\Environment",
+] as const;
+
+/** The value of a `reg query <key> /v Path` listing, or null when absent. */
+export function parseRegQueryPath(output: string): string | null {
+  for (const line of output.split(/\r?\n/)) {
+    const match = /^\s+Path\s+REG_(?:EXPAND_)?SZ\s+(.*)$/i.exec(line);
+    if (match) return match[1].trim() || null;
+  }
+  return null;
+}
+
+/** Expands `%NAME%` like Windows does; unknown names stay as written. */
+export function expandWindowsEnv(value: string, env: NodeJS.ProcessEnv): string {
+  const lookup = new Map(Object.entries(env).map(([k, v]) => [k.toUpperCase(), v]));
+  return value.replace(
+    /%([^%]+)%/g,
+    (whole, name: string) => lookup.get(name.toUpperCase()) ?? whole,
+  );
+}
+
+function regQueryPath(key: string): Promise<string | null> {
+  return new Promise((resolve) => {
+    try {
+      execFile(
+        "reg.exe",
+        ["query", key, "/v", "Path"],
+        { windowsHide: true, timeout: 5000 },
+        (error, stdout) => resolve(error ? null : parseRegQueryPath(stdout)),
+      );
+    } catch {
+      resolve(null);
+    }
+  });
+}
+
+/** Machine then user PATH as saved in Windows settings, expanded; null on failure. */
+async function windowsSavedPath(): Promise<string | null> {
+  if (process.platform !== "win32") return null;
+  const values = await Promise.all(WINDOWS_PATH_KEYS.map(regQueryPath));
+  const dirs = values
+    .filter((v): v is string => v !== null)
+    .flatMap((v) => expandWindowsEnv(v, process.env).split(path.delimiter))
+    // reg.exe output can garble non-ASCII names; only keep folders that exist.
+    .filter((d) => d.trim() && existsSync(d.trim()));
+  return dirs.length ? dirs.join(path.delimiter) : null;
+}
+
+/** Joins PATH lists in order, dropping blanks and repeats (case-insensitive on Windows). */
+export function mergePathLists(lists: readonly string[], windows: boolean): string {
+  const parts: string[] = [];
+  const seen = new Set<string>();
+  for (const list of lists) {
+    for (const dir of list.split(windows ? ";" : ":")) {
+      const d = dir.trim();
+      const key = windows ? d.replace(/[\\/]+$/, "").toLowerCase() : d;
+      if (d && !seen.has(key)) {
+        seen.add(key);
+        parts.push(d);
+      }
+    }
+  }
+  return parts.join(windows ? ";" : ":");
 }
 
 const DELIMITER = "_GG_SHELL_ENV_DELIMITER_";
@@ -132,23 +210,17 @@ export async function resolveEnrichedPath(
 ): Promise<string> {
   if (cached !== undefined) return cached;
 
-  const parts: string[] = [];
-  const seen = new Set<string>();
-  const add = (dir: string): void => {
-    const d = dir.trim();
-    if (d && !seen.has(d)) {
-      seen.add(d);
-      parts.push(d);
-    }
-  };
-
-  const login = await loginShellPath();
-  if (login) for (const d of login.split(path.delimiter)) add(d);
-  for (const d of currentPath.split(path.delimiter)) add(d);
   // Only append fallback dirs that actually exist, so PATH stays clean.
-  for (const d of wellKnownBinDirs()) if (existsSync(d)) add(d);
-
-  cached = parts.join(path.delimiter);
+  const fallback = wellKnownBinDirs()
+    .filter((d) => existsSync(d))
+    .join(path.delimiter);
+  if (process.platform === "win32") {
+    const saved = await windowsSavedPath();
+    cached = mergePathLists([currentPath, saved ?? "", fallback], true);
+  } else {
+    const login = await loginShellPath();
+    cached = mergePathLists([login ?? "", currentPath, fallback], false);
+  }
   return cached;
 }
 
@@ -168,10 +240,9 @@ export function countAddedPathDirs(before: string, after: string): number {
 /**
  * Enrich `process.env.PATH` in place so every later spawn/execFile (the bash
  * tool, background tasks, LSP servers, git helpers) inherits a working PATH.
- * Idempotent and safe to call once at startup. No-op on Windows.
+ * Idempotent and safe to call once at startup.
  */
 export async function enrichProcessPath(): Promise<void> {
-  if (process.platform === "win32") return;
   const before = process.env.PATH ?? "";
   const enriched = await resolveEnrichedPath(before);
   if (enriched && enriched !== before) {

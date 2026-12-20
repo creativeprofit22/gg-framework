@@ -10,6 +10,8 @@
         "The `Tools` key sits on every pane's bottom row, beside `⋯`. It holds GG's own switches: `Autopilot`, `TLDR` for short answers in every Code session, and `Double-check`, which turns Enter in an empty message box into a question asking GG whether everything you asked for is really done. `Autopilot` and `TLDR` wait while a run is going; `Double-check` never does.",
         "`What's new` now has its own gift key on the rail, just above `Settings`, so these notes are one click away from any pane.",
         "Your workspace works the way it did. Split panes, sessions that open in the pane you're using, the `Commit` key, the Deck's `Git` panel and the `Opportunities` dial in the message box all stay, and the rail leaves out upstream's `Play` key because panes have no Play room.",
+        "The `Feature map` holds together when a check goes wrong. A finding that's too long or badly formed is trimmed or skipped on its own, instead of leaving you with an empty map.",
+        "On Windows, GG now finds tools you installed after opening the app, such as `bun`, `cargo` or `npm` globals. It reads your saved PATH, the list of folders Windows searches for programs, rather than only the one the app started with.",
         "The clockwork theme keeps its look through upstream's restyle. Code still sits on brass-edged plates with the file name on a brass tab, and `Usage` stays on the left of the bottom row so it never hides under the attach key. Trophies and XP are gone, as upstream retired them."
       ]
     }

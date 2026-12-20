@@ -3,7 +3,14 @@ import os from "node:os";
 import path from "node:path";
 import type { FeatureMapAction } from "@kenkaiiii/gg-protocol";
 import { instructionFileFor } from "./blocked-packages-file.js";
-import { action, DONE, plural, type CheckContext } from "./feature-map-checks.js";
+import {
+  action,
+  ACTION_LIMITS,
+  cap,
+  DONE,
+  plural,
+  type CheckContext,
+} from "./feature-map-checks.js";
 import { UNCHARTED } from "./feature-map-scan.js";
 import { isTestPath } from "./source-paths.js";
 
@@ -27,7 +34,10 @@ const MAX_CONTEXT_BYTES = 256 * 1024;
 const MAX_LOG_BYTES = 2 * 1024 * 1024;
 const LOG_DAYS = 30;
 const DAY_MS = 86_400_000;
+// The app rejects the whole map when any rule line passes 2000 characters, so quote at most this.
+const RULE_LINE_MAX = 300;
 
+// One rule per entry at most; the app rejects a map with more than 20 rules, so keep this list under 20.
 const FIND: readonly [ProjectRuleId, RegExp][] = [
   ["bridge", /waitForReady\(\)/],
   ["handler", /generate_handler!/],
@@ -57,7 +67,7 @@ export function detectProjectRules(text: string, file = "CLAUDE.md"): ProjectRul
           : id === "wording"
             ? ticks.filter((t) => /^[\w .-]+$/.test(t))
             : [];
-    rules.push({ id, line, file, names });
+    rules.push({ id, line: cap(line, RULE_LINE_MAX), file, names });
   }
   return rules;
 }
@@ -145,6 +155,8 @@ export function createLogReader(): (logPath: string, now: number) => Promise<Log
   };
 }
 
+// Room left in the ask for the finding itself, however long the rule line is.
+const RULE_QUOTE_MAX = 2000;
 const base = (rel: string): string => rel.slice(rel.lastIndexOf("/") + 1);
 const stem = (rel: string): string => base(rel).replace(/\.[^.]+$/, "");
 
@@ -159,11 +171,16 @@ export function ruleChecks(
   const ruleOf = new Map(rules.map((r) => [r.id, r]));
   const add = (owner: string | undefined, rule: ProjectRule, a: FeatureMapAction): void => {
     if (!owner) return;
+    // The app drops a finding over its size limits; trim the finding, never the quoted rule.
+    const line = cap(rule.line, RULE_QUOTE_MAX);
+    const whyTail = ` · ${rule.file} rule`;
+    const askTail = `\nThe project's rule, from ${rule.file}: "${line}"`;
     const quoted: FeatureMapAction = {
       ...a,
-      rule: rule.line,
-      why: `${a.why} · ${rule.file} rule`,
-      ask: `${a.ask}\nThe project's rule, from ${rule.file}: "${rule.line}"`,
+      rule: line,
+      why: cap(a.why, ACTION_LIMITS.why - whyTail.length) + whyTail,
+      ask: cap(a.ask, ACTION_LIMITS.ask - askTail.length) + askTail,
+      files: a.files.slice(0, ACTION_LIMITS.files),
     };
     out.set(owner, [...(out.get(owner) ?? []), quoted]);
   };

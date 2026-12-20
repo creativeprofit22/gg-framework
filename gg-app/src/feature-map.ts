@@ -69,13 +69,27 @@ export const needsALook = (features: readonly FeatureMapFeature[]): number =>
 
 // ── The wire boundary: the sidecar's answer is checked before the panel trusts it. ──
 
-const MAX_FEATURES = 80;
-const MAX_ACTIONS = 40;
-const str = (v: unknown, max = 20_000): v is string => typeof v === "string" && v.length <= max;
+// The engine trims findings to these (gg-engine feature-map-checks.ts); a drift test there keeps them equal.
+export const FEATURE_MAP_LIMITS = {
+  subject: 500,
+  label: 500,
+  why: 1000,
+  ask: 20_000,
+  files: 500,
+  actions: 40,
+  paths: 200,
+  links: 40,
+  features: 80,
+  rules: 20,
+  listItem: 2000,
+} as const;
+const L = FEATURE_MAP_LIMITS;
+const str = (v: unknown, max: number = L.ask): v is string =>
+  typeof v === "string" && v.length <= max;
 const strOrNull = (v: unknown): v is string | null => v === null || str(v);
 const num = (v: unknown): v is number => typeof v === "number" && Number.isFinite(v);
 const strs = (v: unknown, max: number): v is string[] =>
-  Array.isArray(v) && v.length <= max && v.every((x) => str(x, 2000));
+  Array.isArray(v) && v.length <= max && v.every((x) => str(x, L.listItem));
 
 function isAction(v: unknown): v is FeatureMapAction {
   if (typeof v !== "object" || v === null) return false;
@@ -84,11 +98,11 @@ function isAction(v: unknown): v is FeatureMapAction {
     str(a.id, 1000) &&
     str(a.kind, 40) &&
     num(a.weight) &&
-    str(a.subject, 500) &&
-    str(a.label, 500) &&
-    str(a.why, 1000) &&
-    str(a.ask) &&
-    strs(a.files, 500) &&
+    str(a.subject, L.subject) &&
+    str(a.label, L.label) &&
+    str(a.why, L.why) &&
+    str(a.ask, L.ask) &&
+    strs(a.files, L.files) &&
     strOrNull(a.rule)
   );
 }
@@ -104,10 +118,10 @@ function isFeature(v: unknown): v is FeatureMapFeature {
     (f.role === "feature" || f.role === "hub" || f.role === "uncharted") &&
     [f.files, f.lines, f.maxBranches, f.tested, f.testable].every(num) &&
     strOrNull(f.oldestChange) &&
-    strs(f.paths, 200) &&
-    strs(f.links, 40) &&
+    strs(f.paths, L.paths) &&
+    strs(f.links, L.links) &&
     Array.isArray(f.actions) &&
-    f.actions.length <= MAX_ACTIONS &&
+    f.actions.length <= L.actions &&
     str(f.explain)
   );
 }
@@ -123,10 +137,10 @@ export function parseFeatureMapSnapshot(v: unknown): FeatureMapSnapshot | null {
     num(s.scanned) &&
     typeof s.truncated === "boolean" &&
     Array.isArray(s.features) &&
-    s.features.length <= MAX_FEATURES &&
+    s.features.length <= L.features &&
     s.features.every(isFeature) &&
     new Set(s.features.map((f: FeatureMapFeature) => f.id)).size === s.features.length &&
-    strs(s.rules, 20) &&
+    strs(s.rules, L.rules) &&
     str(s.buildPrompt);
   if (!ok) return null;
   // One malformed finding drops only itself, not the whole map.

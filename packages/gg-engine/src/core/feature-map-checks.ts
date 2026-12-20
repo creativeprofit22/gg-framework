@@ -56,7 +56,8 @@ const bullets = (lines: readonly string[], max = 40): string =>
   ].join("\n");
 // The app rejects the whole map when any finding is over its size limits, so cut here instead.
 export const ACTION_LIMITS = { subject: 500, label: 500, why: 1000, ask: 20_000, files: 500 };
-const cap = (s: string, max: number): string => (s.length > max ? `${s.slice(0, max - 1)}…` : s);
+export const cap = (s: string, max: number): string =>
+  s.length > max ? `${s.slice(0, max - 1)}…` : s;
 const base = (rel: string): string => rel.slice(rel.lastIndexOf("/") + 1);
 const num = (v: number): string => v.toLocaleString("en");
 const short = (ms: number): string =>

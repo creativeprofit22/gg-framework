@@ -3,6 +3,7 @@ import { execFileSync } from "node:child_process";
 import fs from "node:fs/promises";
 import os from "node:os";
 import path from "node:path";
+import { fileURLToPath } from "node:url";
 import type { FeatureMapSnapshot } from "@kenkaiiii/gg-protocol";
 import {
   action,
@@ -10,6 +11,8 @@ import {
   buildFeatureMapSnapshot,
   createDepSizer,
   emptyFeatureMapSnapshot,
+  MAX_ACTIONS,
+  MAX_PATHS,
 } from "./feature-map-checks.js";
 import { parseFeatureMapManifest, type FeatureMapManifest } from "./feature-map-manifest.js";
 import { createFeatureMapScanner, type ProjectModel } from "./feature-map-scan.js";
@@ -318,5 +321,83 @@ describe("hidden focus rings", () => {
     expect(a11y?.ask).toContain("style.css:5");
     expect(a11y?.ask).not.toContain("style.css:1");
     expect(a11y?.ask).not.toContain("style.css:3");
+  });
+});
+
+describe("engine and app size limits agree", () => {
+  type AppFeatureMap = {
+    FEATURE_MAP_LIMITS: Record<keyof typeof ACTION_LIMITS | "actions" | "paths", number>;
+    parseFeatureMapSnapshot: (v: unknown) => FeatureMapSnapshot | null;
+  };
+  // gg-app sits outside this package's rootDir, so load it at runtime rather than through tsc.
+  const loadApp = async (): Promise<AppFeatureMap> =>
+    (await import(
+      /* @vite-ignore */ fileURLToPath(
+        new URL("../../../../gg-app/src/feature-map.ts", import.meta.url),
+      )
+    )) as AppFeatureMap;
+
+  const finding = (over: Partial<Record<keyof typeof ACTION_LIMITS, number>> = {}) => {
+    const len = { ...ACTION_LIMITS, ...over };
+    return {
+      id: "todo:x",
+      kind: "todo",
+      weight: 1,
+      subject: "s".repeat(len.subject),
+      label: "l".repeat(len.label),
+      why: "w".repeat(len.why),
+      ask: "a".repeat(len.ask),
+      files: Array(len.files).fill("f"),
+      rule: null,
+    };
+  };
+  const mapWith = (actions: unknown[]) => ({
+    state: "ready",
+    reason: null,
+    checkedAt: "2026-12-20T00:00:00.000Z",
+    commit: null,
+    scanned: 1,
+    truncated: false,
+    features: [
+      {
+        id: "store",
+        name: "Store",
+        area: "src",
+        say: "",
+        role: "feature",
+        files: 1,
+        lines: 1,
+        maxBranches: 0,
+        tested: 0,
+        testable: 1,
+        oldestChange: null,
+        paths: [],
+        links: [],
+        actions,
+        explain: "",
+      },
+    ],
+    rules: [],
+    buildPrompt: "",
+  });
+
+  it("uses the same numbers on both sides", async () => {
+    const { FEATURE_MAP_LIMITS: app } = await loadApp();
+    for (const key of Object.keys(ACTION_LIMITS) as (keyof typeof ACTION_LIMITS)[]) {
+      expect(app[key], key).toBe(ACTION_LIMITS[key]);
+    }
+    expect(MAX_ACTIONS).toBeLessThanOrEqual(app.actions);
+    expect(MAX_PATHS).toBeLessThanOrEqual(app.paths);
+  });
+
+  it("keeps a finding at each limit and drops one just over it", async () => {
+    const { parseFeatureMapSnapshot } = await loadApp();
+    const kept = (a: unknown) => parseFeatureMapSnapshot(mapWith([a]))?.features[0]?.actions.length;
+    expect(kept(finding())).toBe(1);
+    for (const key of Object.keys(ACTION_LIMITS) as (keyof typeof ACTION_LIMITS)[]) {
+      expect(kept(finding({ [key]: ACTION_LIMITS[key] + 1 })), key).toBe(0);
+    }
+    const full = Array.from({ length: MAX_ACTIONS }, (_, i) => ({ ...finding(), id: `todo:${i}` }));
+    expect(parseFeatureMapSnapshot(mapWith(full))?.features[0]?.actions).toHaveLength(MAX_ACTIONS);
   });
 });

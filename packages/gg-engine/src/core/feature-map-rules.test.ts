@@ -2,7 +2,7 @@ import { afterEach, beforeEach, describe, expect, it } from "vitest";
 import fs from "node:fs/promises";
 import os from "node:os";
 import path from "node:path";
-import { buildFeatureMapSnapshot } from "./feature-map-checks.js";
+import { ACTION_LIMITS, buildFeatureMapSnapshot } from "./feature-map-checks.js";
 import { parseFeatureMapManifest } from "./feature-map-manifest.js";
 import {
   createLogReader,
@@ -189,5 +189,46 @@ describe("ruleChecks", () => {
       expect(a.ask).toContain('from CLAUDE.md: "');
       expect(a.ask).not.toContain("AGENTS.md");
     }
+  });
+
+  it("keeps rule findings within the app's size limits, rule quote included", async () => {
+    const rules = detectProjectRules(AGENTS).map((r) => ({
+      ...r,
+      line: `${r.line} ${"x".repeat(25_000)}`,
+    }));
+    const s = await buildFeatureMapSnapshot({
+      model: model(),
+      manifest,
+      now: new Date(),
+      ruleActions: (ctx) => ruleChecks(ctx, rules),
+      explain: () => "",
+      buildPrompt: "",
+    });
+    const found = s.features.flatMap((f) => f.actions).filter((a) => a.rule);
+    expect(found.length).toBeGreaterThan(0);
+    for (const a of found) {
+      expect(a.ask.length).toBeLessThanOrEqual(ACTION_LIMITS.ask);
+      expect(a.why.length).toBeLessThanOrEqual(ACTION_LIMITS.why);
+      expect(a.rule?.length).toBeLessThanOrEqual(20_000);
+      expect(a.why).toMatch(/ · CLAUDE\.md rule$/);
+      expect(a.ask).toContain(`The project's rule, from CLAUDE.md: "${a.rule}"`);
+    }
+  });
+});
+
+describe("detectProjectRules size bounds", () => {
+  it("caps a very long rule line below the app's 2000-character limit", () => {
+    const long = `- Rust: spawn children through \`hide_console\`. ${"x".repeat(3500)}`;
+    const [rule] = detectProjectRules(long);
+    expect(rule?.id).toBe("windows");
+    expect(rule!.line.length).toBeLessThanOrEqual(2000);
+    expect(rule!.line).toMatch(/^Rust: spawn children through `hide_console`\..*…$/);
+  });
+
+  it("returns at most 20 rules however often each rule is stated", () => {
+    const rules = detectProjectRules(
+      Array.from({ length: 50 }, () => AGENTS + "- Keep jargon off screen: `token`\n").join(""),
+    );
+    expect(rules.length).toBeLessThanOrEqual(20);
   });
 });

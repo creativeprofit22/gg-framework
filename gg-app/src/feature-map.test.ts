@@ -67,14 +67,16 @@ describe("parseFeatureMapSnapshot", () => {
     expect(
       parseFeatureMapSnapshot(snapshot({ features: [feature({ role: "x" as never })] })),
     ).toBeNull();
-    const broken = feature();
-    expect(
-      parseFeatureMapSnapshot(
-        snapshot({
-          features: [{ ...broken, actions: [{ ...broken.actions[0], weight: "high" } as never] }],
-        }),
-      ),
-    ).toBeNull();
+  });
+
+  it("drops only a malformed finding and keeps the rest of the map", () => {
+    const f = feature();
+    const good = f.actions[0]!;
+    const bad = { ...good, id: "x", ask: "a".repeat(20_001) };
+    const parsed = parseFeatureMapSnapshot(
+      snapshot({ features: [{ ...f, actions: [bad, good] }] }),
+    );
+    expect(parsed?.features[0]?.actions).toEqual([good]);
   });
 });
 

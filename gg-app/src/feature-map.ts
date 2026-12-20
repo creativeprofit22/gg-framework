@@ -108,7 +108,6 @@ function isFeature(v: unknown): v is FeatureMapFeature {
     strs(f.links, 40) &&
     Array.isArray(f.actions) &&
     f.actions.length <= MAX_ACTIONS &&
-    f.actions.every(isAction) &&
     str(f.explain)
   );
 }
@@ -129,5 +128,11 @@ export function parseFeatureMapSnapshot(v: unknown): FeatureMapSnapshot | null {
     new Set(s.features.map((f: FeatureMapFeature) => f.id)).size === s.features.length &&
     strs(s.rules, 20) &&
     str(s.buildPrompt);
-  return ok ? (s as unknown as FeatureMapSnapshot) : null;
+  if (!ok) return null;
+  // One malformed finding drops only itself, not the whole map.
+  const features = (s.features as FeatureMapFeature[]).map((f) => {
+    const actions = (f.actions as unknown[]).filter(isAction);
+    return actions.length === f.actions.length ? f : { ...f, actions };
+  });
+  return { ...(s as unknown as FeatureMapSnapshot), features };
 }

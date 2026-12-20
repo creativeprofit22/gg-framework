@@ -48,6 +48,15 @@ export const plural = (n: number, one: string, many = `${one}s`): string =>
   `${n} ${n === 1 ? one : many}`;
 const list = (xs: readonly string[], max = 2): string =>
   `${xs.slice(0, max).join(", ")}${xs.length > max ? ` +${xs.length - max}` : ""}`;
+// A finding's bulleted list: the first `max` lines, then how many more (keeps the ask readable).
+const bullets = (lines: readonly string[], max = 40): string =>
+  [
+    ...lines.slice(0, max),
+    ...(lines.length > max ? [`- …and ${lines.length - max} more`] : []),
+  ].join("\n");
+// The app rejects the whole map when any finding is over its size limits, so cut here instead.
+export const ACTION_LIMITS = { subject: 500, label: 500, why: 1000, ask: 20_000, files: 500 };
+const cap = (s: string, max: number): string => (s.length > max ? `${s.slice(0, max - 1)}…` : s);
 const base = (rel: string): string => rel.slice(rel.lastIndexOf("/") + 1);
 const num = (v: number): string => v.toLocaleString("en");
 const short = (ms: number): string =>
@@ -76,7 +85,18 @@ export function action(
   ask: string,
   files: readonly string[],
 ): FeatureMapAction {
-  return { id: `${kind}:${id}`, kind, weight, subject, label, why, ask, files, rule: null };
+  const L = ACTION_LIMITS;
+  return {
+    id: `${kind}:${id}`,
+    kind,
+    weight,
+    subject: cap(subject, L.subject),
+    label: cap(label, L.label),
+    why: cap(why, L.why),
+    ask: cap(ask, L.ask),
+    files: files.slice(0, L.files),
+    rule: null,
+  };
 }
 
 /** The nearest folder above a file with a package.json ("" for the root). */
@@ -545,7 +565,7 @@ function ownerChecks(
         plural(names.length, "unused export"),
         `Remove ${plural(names.length, "unused export")}`,
         list(names),
-        `These exports in ${name} aren't named in any other file:\n${unused.map((u) => `- \`${u.rel}\`: ${u.names.join(", ")}`).join("\n")}\nConfirm each is truly unused (dynamic imports, string lookups), then delete it, or drop the \`export\` keyword if its own file still uses it. ${DONE}`,
+        `These exports in ${name} aren't named in any other file:\n${bullets(unused.map((u) => `- \`${u.rel}\`: ${u.names.join(", ")}`))}\nConfirm each is truly unused (dynamic imports, string lookups), then delete it, or drop the \`export\` keyword if its own file still uses it. ${DONE}`,
         unused.map((u) => u.rel),
       ),
     );
@@ -668,7 +688,7 @@ function styleChecks(
         `.${s0.c}${spread.length > 1 ? ` +${spread.length - 1}` : ""}`,
         `Merge the styles for .${s0.c}`,
         `styled in ${s0.files.length} files: ${list(s0.files.map(base), 3)}`,
-        `These classes are styled in three or more stylesheets, so rules override each other and fixes land in the wrong file:\n${spread.map((x) => `- \`.${x.c}\`: ${x.files.join(", ")}`).join("\n")}\nMerge each into one place, keeping how it looks identical in every theme. ${DONE}`,
+        `These classes are styled in three or more stylesheets, so rules override each other and fixes land in the wrong file:\n${bullets(spread.map((x) => `- \`.${x.c}\`: ${x.files.join(", ")}`))}\nMerge each into one place, keeping how it looks identical in every theme. ${DONE}`,
         [...new Set(spread.flatMap((x) => x.files))],
       ),
     );
@@ -777,7 +797,7 @@ function styleChecks(
         ]
           .filter(Boolean)
           .join(" · "),
-        `These keep using CPU when nothing is happening:\n${loops.map((r) => `- ${r.file}:${r.line} \`${r.selector.split(",")[0]}\` loops forever${ix.pauseVar ? ` without \`animation-play-state: var(${ix.pauseVar}, running)\`` : " with no pause"}`).join("\n")}${timers.map((p) => `\n- \`${p}\` runs setInterval with no pause while the window is hidden`).join("")}\n${ix.pauseVar ? `Hook each into the project's pause switch (${ix.pauseVar})` : "Pause each when the window is hidden or the user prefers reduced motion"}, so they stop when idle. ${DONE}`,
+        `These keep using CPU when nothing is happening:\n${bullets([...loops.map((r) => `- ${r.file}:${r.line} \`${r.selector.split(",")[0]}\` loops forever${ix.pauseVar ? ` without \`animation-play-state: var(${ix.pauseVar}, running)\`` : " with no pause"}`), ...timers.map((p) => `- \`${p}\` runs setInterval with no pause while the window is hidden`)])}\n${ix.pauseVar ? `Hook each into the project's pause switch (${ix.pauseVar})` : "Pause each when the window is hidden or the user prefers reduced motion"}, so they stop when idle. ${DONE}`,
         [...new Set([...loops.map((r) => r.file), ...timers])],
       ),
     );

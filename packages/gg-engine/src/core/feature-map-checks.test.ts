@@ -5,6 +5,8 @@ import os from "node:os";
 import path from "node:path";
 import type { FeatureMapSnapshot } from "@kenkaiiii/gg-protocol";
 import {
+  action,
+  ACTION_LIMITS,
   buildFeatureMapSnapshot,
   createDepSizer,
   emptyFeatureMapSnapshot,
@@ -213,6 +215,37 @@ describe("buildFeatureMapSnapshot", () => {
     expect(loaded).toBe(
       Buffer.byteLength(`import "./part.js";\nconst lazy = () => import("./lazy.js");\n`) + 1000,
     );
+  });
+
+  it("keeps a long finding within the app's limits", async () => {
+    const css = Array.from(
+      { length: 300 },
+      (_, i) =>
+        `.store-spinner-with-a-rather-long-class-name-number-${i}-to-fill-the-ask { animation: spin-${i} 1s linear infinite; }`,
+    ).join("\n");
+    await commit("init", { "src/store/anim.css": `${css}\n`, "src/store/store.ts": "" });
+    const s = await snapshot(manifest(MAP));
+    const atrest = s.features
+      .find((f) => f.id === "store")
+      ?.actions.find((a) => a.kind === "atrest");
+    expect(atrest?.ask).toContain("…and 260 more");
+    expect(atrest!.ask.length).toBeLessThanOrEqual(ACTION_LIMITS.ask);
+    const big = action(
+      "todo",
+      "x",
+      1,
+      "s".repeat(900),
+      "l",
+      "w".repeat(2000),
+      "a".repeat(30_000),
+      Array(600).fill("f"),
+    );
+    expect([big.subject.length, big.why.length, big.ask.length, big.files.length]).toEqual([
+      ACTION_LIMITS.subject,
+      ACTION_LIMITS.why,
+      ACTION_LIMITS.ask,
+      ACTION_LIMITS.files,
+    ]);
   });
 
   it("lets a timer pause through an imported visibility hook", async () => {

@@ -80,8 +80,20 @@ describe("switching a pane keeps a working session running", () => {
   it("reattaches a detached session before opening a new one for the same file", async () => {
     const source = await fs.readFile(SIDECAR, "utf8");
     const body = routeBody(source, 'if (method === "POST" && url === "/session") {');
-    const reattach = body.indexOf("detached.reattach(sessionPath, mode, chatAgent)");
-    expect(reattach, "POST /session must try a reattach").toBeGreaterThan(-1);
-    expect(reattach).toBeLessThan(body.indexOf("openSession({"));
+    expect(body, "POST /session opens through openClientSession").toContain(
+      'openClientSession(body, "window")',
+    );
+    const openStart = source.indexOf("const openClientSession = async (");
+    expect(openStart, "openClientSession not found").toBeGreaterThan(-1);
+    const open = source.slice(openStart, source.indexOf("createLivePreviewManager(", openStart));
+    const reattach = open.indexOf("await liveSessionFor(mode, requestedCwd, sessionPath, client)");
+    expect(reattach, "openClientSession must try a live/detached session first").toBeGreaterThan(
+      -1,
+    );
+    expect(reattach).toBeLessThan(open.indexOf("openSession({"));
+    // The live-session lookup is what takes a detached session back.
+    expect(routeBody(source, "const liveSessionFor = createLiveSessionLookup({")).toContain(
+      "reattach: detached.reattach",
+    );
   });
 });

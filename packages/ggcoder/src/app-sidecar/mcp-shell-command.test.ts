@@ -30,7 +30,6 @@ function deps(over: Partial<McpShellDeps> = {}): McpShellDeps {
     hideBuiltin: vi.fn(async () => false),
     findBuiltin: vi.fn(async () => undefined),
     trustProject: vi.fn(async () => {}),
-    onAdded: vi.fn(),
     saveOAuthClient: vi.fn(async () => {}),
     sync: vi.fn(async (name: string) => ({
       here: { name, removed: false, connected: true, toolCount: 3 },
@@ -48,6 +47,9 @@ describe("isMcpShellCommand", () => {
     expect(isMcpShellCommand("claude --version")).toBe(false);
     expect(isMcpShellCommand("command claude mcp list")).toBe(false);
     expect(isMcpShellCommand("claude mcpx")).toBe(false);
+    expect(isMcpShellCommand("codex mcp add x -- npx y")).toBe(true);
+    expect(isMcpShellCommand("gemini mcp add x npx y")).toBe(true);
+    expect(isMcpShellCommand("codex exec hi")).toBe(false);
   });
 });
 
@@ -73,7 +75,6 @@ describe("runMcpShellCommand", () => {
     expect(added.output).toContain("Also loaded in 1 other open window");
     expect(d.sync).toHaveBeenCalledWith("airtable");
     expect(d.trustProject).toHaveBeenCalledWith(cwd);
-    expect(d.onAdded).toHaveBeenCalled();
     const saved = await loadServers(cwd);
     expect(saved.find((s) => s.config.name === "airtable")).toMatchObject({
       scope: "project",
@@ -88,6 +89,17 @@ describe("runMcpShellCommand", () => {
     expect(d.sync).toHaveBeenLastCalledWith("airtable");
     expect(d.clearOAuth).toHaveBeenCalledWith("airtable");
     expect((await loadServers(cwd)).some((s) => s.config.name === "airtable")).toBe(false);
+  });
+
+  it("adds from codex and gemini lines", async () => {
+    const d = deps();
+    const codex = await runMcpShellCommand("codex mcp add f --url https://f.dev/mcp", d);
+    expect(codex.exitCode).toBe(0);
+    const gemini = await runMcpShellCommand("gemini mcp add -s project g npx -y g-mcp", d);
+    expect(gemini.exitCode).toBe(0);
+    const saved = await loadServers(cwd);
+    expect(saved.find((s) => s.config.name === "f")?.config.url).toBe("https://f.dev/mcp");
+    expect(d.sync).toHaveBeenCalledWith("g");
   });
 
   it("probes instead when this window doesn't load MCP", async () => {

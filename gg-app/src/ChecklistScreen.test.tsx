@@ -35,7 +35,10 @@ function item(id: string, overrides: Partial<ChecklistEntry> = {}): ChecklistEnt
   };
 }
 function ready(items: ChecklistEntry[]): ChecklistLoad {
-  return { kind: "ready", snapshot: { staleAfterDays: 30, items, detectionWarnings: [] } };
+  return {
+    kind: "ready",
+    snapshot: { staleAfterDays: 30, items, detectionWarnings: [], knowledgeOff: false },
+  };
 }
 function props(load: ChecklistLoad) {
   return {
@@ -45,6 +48,8 @@ function props(load: ChecklistLoad) {
     notice: null,
     onRun: vi.fn(),
     onRetry: vi.fn(),
+    knowledgeSwitching: false,
+    onSetKnowledgeOff: vi.fn(),
   };
 }
 
@@ -167,6 +172,48 @@ describe("ChecklistScreen", () => {
     expect(screen.getByRole("button", { name: "Check tests" }).title).toBe(
       "Check and report, then choose what to fix",
     );
+  });
+  it("makes Project knowledge's /knowledge workflow explicit", () => {
+    render(<ChecklistScreen {...props(ready([item("knowledge")]))} />);
+    expect(screen.getByRole("button", { name: "Check knowledge" }).title).toBe(
+      "Run /knowledge to create or update project knowledge",
+    );
+  });
+  it("switches Project knowledge off and on for this project only on its own row", () => {
+    const onSetKnowledgeOff = vi.fn();
+    const entry = item("knowledge", { title: "Project knowledge" });
+    const view = render(
+      <ChecklistScreen
+        {...props(ready([entry, item("tests")]))}
+        onSetKnowledgeOff={onSetKnowledgeOff}
+      />,
+    );
+    expect(screen.queryByRole("button", { name: "Turn off tests" })).toBeNull();
+    const off = screen.getByRole("button", { name: "Turn off Project knowledge" });
+    expect(off.title).toBe(
+      "Leave project knowledge out of the agent's instructions for this project. The files stay.",
+    );
+    fireEvent.click(off);
+    expect(onSetKnowledgeOff).toHaveBeenCalledWith(entry, true);
+
+    const offLoad = ready([entry]);
+    if (offLoad.kind === "ready") offLoad.snapshot = { ...offLoad.snapshot, knowledgeOff: true };
+    view.rerender(<ChecklistScreen {...props(offLoad)} onSetKnowledgeOff={onSetKnowledgeOff} />);
+    expect(screen.getByText("Off for this project")).toBeTruthy();
+    fireEvent.click(screen.getByRole("button", { name: "Turn on Project knowledge" }));
+    expect(onSetKnowledgeOff).toHaveBeenLastCalledWith(entry, false);
+
+    view.rerender(
+      <ChecklistScreen
+        {...props(offLoad)}
+        onSetKnowledgeOff={onSetKnowledgeOff}
+        knowledgeSwitching
+      />,
+    );
+    const busy = screen.getByRole("button", { name: "Turn on Project knowledge" });
+    expect(busy.getAttribute("aria-disabled")).toBe("true");
+    fireEvent.click(busy);
+    expect(onSetKnowledgeOff).toHaveBeenCalledTimes(2);
   });
   it("keeps rows non-expanding and preserves the Check action and busy state", () => {
     const entry = item("tests");
@@ -366,12 +413,12 @@ describe("ChecklistScreen marks", () => {
     const mark = (name: string): string | null | undefined =>
       screen.getByRole("group", { name }).querySelector(".checklist-entry-icon")?.textContent;
     const passed = screen.getByRole("group", { name: "passed-one" });
-    expect(passed.querySelector(".checklist-entry-icon svg.pixel-check")).not.toBeNull();
+    expect(passed.querySelector('.checklist-entry-icon svg[data-icon="check"]')).not.toBeNull();
     expect(mark("issues-one")).toBe("?");
     expect(mark("due-one")).toBe("?");
     expect(mark("fresh-one")).toBe("");
     expect(mark("na-one")).toBe("–");
-    // No coloured icon set; only the drawn pixel check.
-    expect(document.querySelector(".checklist-entry-info svg:not(.pixel-check)")).toBeNull();
+    // No coloured icon set; only the check.
+    expect(document.querySelector('.checklist-entry-info svg:not([data-icon="check"])')).toBeNull();
   });
 });

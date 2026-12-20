@@ -11,6 +11,7 @@ const openUrl = vi.hoisted(() => vi.fn(async () => {}));
 vi.mock("./agent", () => ({ openUrl }));
 import { act, cleanup, fireEvent, render, screen } from "@testing-library/react";
 import { ChatErrorNotice, keepBottomInView } from "./ChatErrorNotice";
+import { forgetChoices } from "./remembered-toggle";
 import {
   activeChatErrorId,
   chatErrorCopy,
@@ -20,6 +21,7 @@ import {
 } from "./chat-error";
 
 afterEach(() => {
+  forgetChoices();
   cleanup();
   Reflect.deleteProperty(Element.prototype, "animate");
   vi.useRealTimers();
@@ -235,7 +237,17 @@ describe("ChatGPT plan usage limit", () => {
 describe("keepBottomInView", () => {
   const rect = (top: number, bottom: number): DOMRect =>
     ({ top, bottom, left: 0, right: 100, width: 100, height: bottom - top }) as DOMRect;
-  const setup = (frameStyle: string): { scroller: HTMLElement; el: HTMLElement } => {
+  const setup = (
+    frameStyle: string,
+    dockRect: DOMRect,
+    noticeBottom = 480,
+  ): { scroller: HTMLElement; el: HTMLElement } => {
+    const pane = document.createElement("div");
+    const stack = document.createElement("div");
+    stack.className = "conversation-stack";
+    const dock = document.createElement("div");
+    dock.className = "dock";
+    dock.getBoundingClientRect = () => dockRect;
     const frame = document.createElement("div");
     frame.className = "transcript-frame";
     frame.setAttribute("style", frameStyle);
@@ -245,22 +257,30 @@ describe("keepBottomInView", () => {
     const el = document.createElement("div");
     scroller.append(el);
     frame.append(scroller);
-    document.body.append(frame);
+    stack.append(frame);
+    pane.append(stack, dock);
+    document.body.append(pane);
     scroller.getBoundingClientRect = () => rect(0, 500);
-    el.getBoundingClientRect = () => rect(400, 480);
+    el.getBoundingClientRect = () => rect(400, noticeBottom);
     return { scroller, el };
   };
   afterEach(() => document.body.replaceChildren());
 
   it("clears the dock that floats over the frame's bottom", () => {
-    const { scroller, el } = setup("--dock-h: 100px");
+    const { scroller, el } = setup("--dock-h: 100px", rect(400, 500));
     keepBottomInView(el);
     expect(scroller.scrollTop).toBe(92);
   });
 
   it("ignores the dock when the frame already ends above it", () => {
-    const { scroller, el } = setup("--dock-h: 100px; margin-bottom: 100px");
+    const { scroller, el } = setup("--dock-h: 100px; margin-bottom: 100px", rect(600, 700));
     keepBottomInView(el);
     expect(scroller.scrollTop).toBe(0);
+  });
+
+  it("scrolls only by the notice's own overflow when the dock sits below in flow", () => {
+    const { scroller, el } = setup("--dock-h: 390px; margin-bottom: 0", rect(500, 890), 510);
+    keepBottomInView(el);
+    expect(scroller.scrollTop).toBe(22);
   });
 });

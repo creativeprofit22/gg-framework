@@ -34,7 +34,8 @@ export const READ_LIMITS = Object.freeze({ lines: 2000, bytes: 51200 });
 // the drift test in sweep-plan.test.mjs fails when they differ from the engine source.
 // Per-turn cap on the summed text of one turn's tool results; small-context models get less.
 export const TURN_TOOL_RESULT_CHAR_CAP = 240000;
-export const TURN_TOOL_RESULT_CHAR_FLOOR = 100000;
+// No fixed minimum since upstream 0.159: the engine's floor is 1 character.
+export const TURN_TOOL_RESULT_CHAR_FLOOR = 1;
 // Extensions the read tool refuses as "Binary file" whatever their content.
 export const BINARY_EXTENSIONS = Object.freeze(
   [
@@ -58,7 +59,6 @@ export const BINARY_EXTENSIONS = Object.freeze(
     ".idx",
     ".mkv",
     ".mov",
-    ".mp3",
     ".mp4",
     ".node",
     ".o",
@@ -78,7 +78,6 @@ export const BINARY_EXTENSIONS = Object.freeze(
     ".tar",
     ".ttf",
     ".wasm",
-    ".wav",
     ".woff",
     ".woff2",
     ".xls",

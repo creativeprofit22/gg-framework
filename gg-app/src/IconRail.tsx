@@ -1,120 +1,172 @@
-import { StudioIcon, type StudioIconName } from "./studio-icons";
+import { memo, type ReactNode } from "react";
+import { BrandMark } from "./AppBrand";
+import { DotCritter } from "./DotCritter";
+import { Icon } from "./Icon";
+import type { IconName } from "./icons";
+import { LEAD_CRITTER } from "./play-skin";
 
 /** The kinds of session; each opens its own picker. */
-export type StartMode = "code" | "chat" | "goal" | "motion";
+export type StartMode = "play" | "code" | "chat" | "goal" | "motion";
 
-const MODES: readonly (readonly [StartMode, StudioIconName, string])[] = [
+const MODES: readonly (readonly [StartMode, IconName, string])[] = [
+  ["play", "room", "Play"],
   ["code", "term", "Code"],
   ["chat", "comment", "Chat"],
   ["goal", "goal", "Goal"],
   ["motion", "frame", "Motion"],
 ];
 
-export type RailPlace = "new" | StartMode | "settings" | null;
+/** The rail's + key, named for the mode it starts. */
+export const NEW_LABEL: Readonly<Record<StartMode, string>> = {
+  play: "New channel",
+  code: "New session",
+  chat: "New chat",
+  goal: "New goal",
+  motion: "New video",
+};
+
+export type RailPlace = "home" | "new" | StartMode | "settings" | null;
 
 export interface IconRailProps {
   readonly current: RailPlace;
-  /** The narrow window's title row offers it; the rail itself doesn't. */
-  readonly onNewSession: () => void;
-  readonly onSearch: () => void;
+  readonly onHome: () => void;
+  /** Starts one of the mode the sidebar shows; the narrow title row offers it too. */
+  /** The click, when there is one: Play opens its New menu under it. */
+  readonly onNewSession: (event?: React.MouseEvent) => void;
+  /** The + key's name for that mode (NEW_LABEL). */
+  readonly newLabel?: string;
   readonly onMode: (mode: StartMode) => void;
   readonly onSettings: () => void;
-  /** The provider's usage window, a ring above Settings; null hides it. */
-  readonly usage?: RailUsage | null;
-}
-
-export interface RailUsage {
-  readonly label: string;
-  readonly percent: number;
-  /** The full readout: provider, window, percent and reset. */
-  readonly title: string;
-}
-
-/** Usage as a ring that fills like the Deck's meters; the numbers are in its tooltip. */
-function UsageRing({ label, percent, title }: RailUsage): React.ReactElement {
-  const p = Math.round(Math.min(100, Math.max(0, percent)));
-  return (
-    <div
-      className="rusage"
-      role="meter"
-      aria-label={label}
-      aria-valuemin={0}
-      aria-valuemax={100}
-      aria-valuenow={p}
-      aria-valuetext={title}
-      title={title}
-      data-hot={p >= 80 || undefined}
-    >
-      <svg viewBox="0 0 24 24" width="22" height="22" aria-hidden="true">
-        <circle className="rusage-track" cx="12" cy="12" r="9" />
-        <circle
-          className="rusage-arc"
-          cx="12"
-          cy="12"
-          r="9"
-          pathLength={100}
-          strokeDasharray={`${p} 100`}
-        />
-      </svg>
-    </div>
-  );
+  /** The What's new key just above Settings; absent hides it. */
+  readonly onWhatsNew?: () => void;
+  /** Modes with a session that finished while nobody was looking: each gets a dot. */
+  readonly unread?: ReadonlySet<StartMode>;
+  /** The phone app key above Settings; absent hides it. */
+  readonly onPhoneApp?: () => void;
+  /** Not opened yet: the key wears a dot so people notice the app exists. */
+  readonly phoneAppNew?: boolean;
+  /** False while the session list beside the rail has its own New row. */
+  readonly showNew?: boolean;
+  /** Local Fork: false where there is no Play room (the workspace's panes). */
+  readonly showPlay?: boolean;
+  /** Under the modes: the hidden sidebar's projects (ProjectStrip). */
+  readonly strip?: ReactNode;
 }
 
 function RailButton({
   icon,
+  face,
   label,
   current,
   onClick,
   disabled,
+  unread,
+  unreadNote = "something finished",
 }: {
-  readonly icon: StudioIconName;
+  readonly icon?: IconName;
+  /** Drawn instead of the icon (Play shows the Lead's face). */
+  readonly face?: React.ReactNode;
   readonly label: string;
   readonly current?: boolean;
-  readonly onClick?: () => void;
+  readonly onClick?: (event: React.MouseEvent) => void;
   readonly disabled?: boolean;
+  readonly unread?: boolean;
+  /** What the dot means, read after the name. */
+  readonly unreadNote?: string;
 }): React.ReactElement {
   return (
     <button
       type="button"
       className="rbtn"
       aria-label={label}
-      title={label}
+      aria-description={
+        unread
+          ? unreadNote === "something finished"
+            ? "Something finished here since you last looked"
+            : unreadNote
+          : undefined
+      }
+      title={unread ? `${label} · ${unreadNote}` : label}
       aria-current={current ? "true" : undefined}
+      data-unread={unread || undefined}
       disabled={disabled}
       onClick={onClick}
     >
-      <StudioIcon name={icon} size={18} />
+      {face ?? (icon && <Icon name={icon} size={18} />)}
+      {unread && <i className="rbtn-dot" aria-hidden="true" />}
     </button>
   );
 }
 
 /**
  * The 52px rail on the left: its 36px buttons sit centred under the traffic
- * lights. Search, the four kinds of session, and Settings at
- * the foot. New session lives in the sidebar (and the narrow title row).
+ * lights. Home, New (named for the mode; the session list's New row takes its place
+ * when the list is beside it), Play, the four kinds of session, and the phone
+ * app, What's new and Settings at the foot. Search lives in the sidebar's header.
  */
-export function IconRail({
+/** Memoized, like the sidebar: it changes far less often than the app re-renders. */
+export const IconRail = memo(function IconRail({
   current,
-  onSearch,
+  onHome,
+  onNewSession,
+  newLabel = NEW_LABEL.code,
   onMode,
   onSettings,
-  usage = null,
+  onWhatsNew,
+  unread,
+  onPhoneApp,
+  phoneAppNew = false,
+  showNew = true,
+  showPlay = true,
+  strip,
 }: IconRailProps): React.ReactElement {
   return (
     <nav className="rail" aria-label="Sections">
-      <RailButton icon="search" label="Search sessions" onClick={onSearch} />
-      <i className="rsep" aria-hidden="true" />
-      {MODES.map(([mode, icon, name]) => (
+      <RailButton
+        label="GG Home"
+        face={<BrandMark />}
+        current={current === "home"}
+        onClick={onHome}
+      />
+      {showNew && (
+        <>
+          <RailButton
+            icon="plus"
+            label={newLabel}
+            current={current === "new"}
+            onClick={onNewSession}
+          />
+          <i className="rsep" aria-hidden="true" />
+        </>
+      )}
+      {MODES.filter(([mode]) => showPlay || mode !== "play").map(([mode, icon, name]) => (
         <RailButton
           key={mode}
           icon={icon}
+          face={mode === "play" ? <DotCritter critter={LEAD_CRITTER} size={20} /> : undefined}
           label={name}
           current={current === mode}
+          unread={unread?.has(mode)}
           onClick={() => onMode(mode)}
         />
       ))}
+      {strip && (
+        <>
+          <i className="rsep" aria-hidden="true" />
+          {strip}
+        </>
+      )}
       <span className="rgrow" />
-      {usage && <UsageRing {...usage} />}
+      {onPhoneApp && (
+        <RailButton
+          icon="phone"
+          label="GG Coder for iPhone"
+          unread={phoneAppNew}
+          unreadNote="new"
+          onClick={onPhoneApp}
+        />
+      )}
+      {onWhatsNew && <RailButton icon="gift" label="What's new" onClick={onWhatsNew} />}
       <RailButton
         icon="gear"
         label="Settings"
@@ -123,4 +175,4 @@ export function IconRail({
       />
     </nav>
   );
-}
+});

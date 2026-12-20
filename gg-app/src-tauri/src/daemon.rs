@@ -337,8 +337,28 @@ pub(crate) fn emit_daemon_error(app: &tauri::AppHandle, message: &str) {
 /// entire descendant tree (every session's MCP stdio children + LSP servers) in
 /// one group-kill — no orphans on quit.
 pub(crate) fn spawn_daemon(app: tauri::AppHandle, is_respawn: bool) {
+    // Windows unpacks the sidecar first (sidecar_runtime.rs), which can take a
+    // while under antivirus: keep it off the UI thread.
+    std::thread::spawn(move || spawn_daemon_now(app, is_respawn));
+}
+
+/// The user-facing reason when the packed sidecar couldn't be unpacked.
+pub(crate) fn unpack_failure_message(error: &str) -> String {
+    format!("Couldn't unpack GG Coder's agent engine: {error}. Your antivirus may be blocking it.")
+}
+
+fn spawn_daemon_now(app: tauri::AppHandle, is_respawn: bool) {
+    if app.state::<AppExiting>().0.load(Ordering::SeqCst) {
+        return;
+    }
+    let script = match resolve_sidecar(&app) {
+        Ok(script) => script,
+        Err(e) => {
+            fail_daemon(&app, unpack_failure_message(&e));
+            return;
+        }
+    };
     let started_at = std::time::Instant::now();
-    let script = resolve_sidecar(&app);
     let node = resolve_node(&app);
     let identifier = app.config().identifier.clone();
     let identity_arg = sidecar_identity_arg(&identifier);
@@ -431,6 +451,9 @@ pub(crate) fn spawn_daemon(app: tauri::AppHandle, is_respawn: bool) {
             // The identity-scoped ledger lets orphan cleanup attribute this
             // daemon tree without touching another installed GG Coder identity.
             record_sidecar_pid(&identifier, child.id() as i32);
+            if !is_respawn && packed_sidecar(&app).is_some() {
+                clean_packed_sidecars(&app, script.clone());
+            }
             child
         }
         Err(e) => {
@@ -551,7 +574,9 @@ pub(crate) fn spawn_daemon(app: tauri::AppHandle, is_respawn: bool) {
                 };
                 *daemon.port.lock_or_recover() = None;
                 *daemon.auth_token.lock_or_recover() = None;
+                let mut dead_daemon = None;
                 if let Some(mut old_child) = daemon.child.lock_or_recover().take() {
+                    dead_daemon = Some(old_child.id() as i32);
                     match old_child.try_wait() {
                         Ok(Some(status)) => {
                             log::info!(
@@ -596,8 +621,10 @@ pub(crate) fn spawn_daemon(app: tauri::AppHandle, is_respawn: bool) {
                 // running in its (now leaderless) process group, and on Windows
                 // `taskkill /T` can no longer reach them through the dead
                 // parent. The ledger sweep kills dead-leader groups, so run it
-                // now rather than waiting for the next app launch.
-                sweep_orphan_sidecars(&app2.config().identifier);
+                // now rather than waiting for the next app launch. It also stops
+                // the background commands the dead daemon had running: they are
+                // in their own process groups, so nothing else would.
+                sweep_orphan_sidecars(&app2.config().identifier, dead_daemon);
                 let mut attempts = daemon.respawn_attempts.lock_or_recover();
                 if planned || started_at.elapsed() >= DAEMON_STABLE_UPTIME {
                     *attempts = 0;
@@ -1098,9 +1125,11 @@ pub(crate) fn recreate_all_window_sessions(app: tauri::AppHandle) {
 pub(crate) fn restore_or_default_windows(app: &tauri::AppHandle) -> Result<(), String> {
     let ws = read_workspace(&app.config().identifier);
     let entries = filter_restorable(ws.windows, |c| Path::new(c).exists());
+    let setup = needs_onboarding("main", !entries.is_empty(), || {
+        read_app_settings(&app.config().identifier)["configured"] == true
+    });
     if entries.is_empty() {
-        // Fresh boot / nothing to restore: the usual single main window.
-        build_app_window(app, "main")?;
+        build_startup_window(app, "main", WindowReveal::WhenLoaded, setup)?;
         start_window_session(
             app.clone(),
             "main".into(),
@@ -1602,6 +1631,13 @@ mod tests {
             second,
             "closed window".into()
         ));
+    }
+
+    #[test]
+    fn unpack_failure_points_at_antivirus() {
+        let message = unpack_failure_message("Access is denied. (os error 5)");
+        assert!(message.contains("os error 5"));
+        assert!(message.contains("antivirus"));
     }
 
     #[test]

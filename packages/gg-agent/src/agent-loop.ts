@@ -1,8 +1,10 @@
 import { ZodError, prettifyError } from "zod";
 import {
   stream,
+  usesOpenAIResponses,
   EventStream,
   GGAIError,
+  ProviderError,
   ResponseStalledError,
   type Message,
   type ToolCall,
@@ -583,7 +585,7 @@ const CACHE_HEALTH_LOW_RATIO = 0.5; // less than half served from cache on a lar
 
 export interface CacheHealth {
   /** Served-from-cache share of the prompt, or null when the prompt is too
-   *  small for the ratio to matter. */
+   *  small for the ratio to matter or OpenAI Responses did not report reads. */
   ratio: number | null;
   promptTokens: number;
   cacheRead: number;
@@ -591,12 +593,18 @@ export interface CacheHealth {
 }
 
 /** Per-turn prompt-cache health from normalized provider usage. */
-export function assessCacheHealth(usage: Usage): CacheHealth {
+export function assessCacheHealth(
+  usage: Usage,
+  route?: Pick<AgentOptions, "provider" | "baseUrl" | "accountId">,
+): CacheHealth {
   const input = usage.inputTokens ?? 0;
   const cacheRead = usage.cacheRead ?? 0;
   const cacheWrite = usage.cacheWrite ?? 0;
   const promptTokens = input + cacheRead + cacheWrite;
-  if (promptTokens < CACHE_HEALTH_MIN_PROMPT_TOKENS) {
+  if (
+    promptTokens < CACHE_HEALTH_MIN_PROMPT_TOKENS ||
+    (usage.cacheRead == null && route && usesOpenAIResponses(route))
+  ) {
     return { ratio: null, promptTokens, cacheRead, low: false };
   }
   const ratio = cacheRead / promptTokens;
@@ -902,6 +910,7 @@ export async function* agentLoop(
 
       // ── Call LLM with overflow recovery ──
       let response;
+      let liveAccountId = options.accountId;
       // Per-attempt abort controller: allows idle timeout to abort the stream
       // without affecting the caller's signal. The caller's abort is forwarded.
       const streamController = new AbortController();
@@ -1041,7 +1050,6 @@ export async function* agentLoop(
         // failure is not fatal here: fall back to the captured credential and
         // let the provider report the real auth error.
         let liveApiKey = options.apiKey;
-        let liveAccountId = options.accountId;
         if (options.resolveCredentials) {
           try {
             const fresh = await options.resolveCredentials();
@@ -1829,7 +1837,8 @@ export async function* agentLoop(
       // A refusal may intentionally contain no text. Respect that terminal
       // decision instead of replaying it and disguising it as an empty response.
       const isRefusal = response.stopReason === "refusal";
-      if (!hasActionableContent && !isRefusal) {
+      // A completed hosted search is billable even when the answer is missing. Don't replay it.
+      if (!hasActionableContent && !isRefusal && !response.usage.serverToolUse?.webSearchRequests) {
         if (emptyResponseRetries < MAX_EMPTY_RESPONSE_RETRIES) {
           emptyResponseRetries++;
           diag("retry", {
@@ -1877,10 +1886,22 @@ export async function* agentLoop(
         totalUsage.cacheWrite = (totalUsage.cacheWrite ?? 0) + response.usage.cacheWrite;
       }
 
+      if (response.usage.serverToolUse) {
+        const totals = (totalUsage.serverToolUse ??= {});
+        for (const key of ["webSearchRequests", "webFetchRequests"] as const) {
+          const count = response.usage.serverToolUse[key];
+          if (count !== undefined) totals[key] = (totals[key] ?? 0) + count;
+        }
+      }
+
       // Per-turn prompt-cache health. This is the evidence that decides
       // which providers need a latency cap in resolveCompactionPolicy: a
       // large prompt consistently served mostly uncached is the GLM pattern.
-      const cacheHealth = assessCacheHealth(response.usage);
+      const cacheHealth = assessCacheHealth(response.usage, {
+        provider: options.provider,
+        baseUrl: options.baseUrl,
+        accountId: liveAccountId,
+      });
       if (cacheHealth.ratio !== null) {
         diag("cache_health", {
           promptTokens: cacheHealth.promptTokens,
@@ -2016,7 +2037,7 @@ export async function* agentLoop(
         // Check for queued steering messages — if present, inject and continue
         // the loop instead of returning (follow-up pattern).
         if (options.getSteeringMessages) {
-          const steering = await options.getSteeringMessages();
+          const steering = await options.getSteeringMessages({ atStop: true });
           if (steering && steering.length > 0) {
             for (const msg of steering) {
               yield { type: "steering_message" as const, content: msg.content };
@@ -2081,6 +2102,7 @@ export async function* agentLoop(
       const preempt = new AbortController();
       const unsubscribeSteering = options.onSteeringAvailable?.(() => preempt.abort());
       const executionOptions: ToolBatchExecutionOptions = {
+        transportSessionId: options.transportSessionId,
         signal: options.signal,
         preemptSignal: options.onSteeringAvailable ? preempt.signal : undefined,
         maxToolResultChars: options.maxToolResultChars,
@@ -2117,6 +2139,16 @@ export async function* agentLoop(
       // abort. Persist paired results first, then leave approval to the host.
       if (executionResult.endRun) break;
       const toolsAborted = executionResult.aborted;
+      // Hand plan failures back to session recovery only after every tool call has a result.
+      const searchError = executionOptions.searchError;
+      if (
+        !toolsAborted &&
+        !executionResult.preempted &&
+        liveAccountId &&
+        searchError?.provider === options.provider
+      ) {
+        throw searchError;
+      }
 
       if (fatalToolArgumentError) {
         if (fatalToolArgumentRecoverable && !toolArgumentAutoContinueUsed) {
@@ -2280,6 +2312,8 @@ export interface ToolExecutionRecord {
 }
 
 interface ToolBatchExecutionOptions {
+  searchError?: ProviderError;
+  transportSessionId?: string;
   signal?: AbortSignal;
   /** Fires when a steering message preempts this batch (not the Stop button). */
   preemptSignal?: AbortSignal;
@@ -2416,6 +2450,7 @@ async function executeSingleToolCall(
         (s): s is AbortSignal => s !== undefined,
       );
       const ctx: ToolContext = {
+        transportSessionId: options.transportSessionId,
         signal:
           toolSignals.length === 0
             ? new AbortController().signal
@@ -2500,6 +2535,14 @@ async function executeSingleToolCall(
             toolCall.name,
           );
         }
+      } else if (
+        toolCall.name === "web_search" &&
+        err instanceof ProviderError &&
+        err.provider === "openai"
+      ) {
+        options.searchError ??= err;
+        resultContent =
+          "Web search interrupted by a provider error. Retry the search after reconnecting.";
       } else {
         resultContent = redactValue(
           err instanceof Error ? err.message : String(err),
@@ -2974,7 +3017,7 @@ function normalizeToolResult(raw: ToolExecuteResult): StructuredToolResult {
 function toolResultPreview(content: ToolResultContent): string {
   if (typeof content === "string") return content;
   return content
-    .map((block) => (block.type === "text" ? block.text : `[image ${block.mediaType}]`))
+    .map((block) => (block.type === "text" ? block.text : `[${block.type} ${block.mediaType}]`))
     .join("\n");
 }
 

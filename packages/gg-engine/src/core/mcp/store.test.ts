@@ -26,6 +26,9 @@ import {
   getServer,
   fromStoredEntry,
   toStoredEntry,
+  normalizeForeignEntry,
+  parseForeignServer,
+  sanitizeServerName,
   globalMcpPath,
   projectMcpPath,
 } from "./store.js";
@@ -267,6 +270,25 @@ describe("mcp store", () => {
     expect(toStoredEntry(config)).toMatchObject({ oauth: { clientId: "cid", callbackPort: 8080 } });
   });
 
+  it("keeps an oauth scope on disk but never the client secret", () => {
+    const scope =
+      "https://www.googleapis.com/auth/gmail.readonly https://www.googleapis.com/auth/gmail.compose";
+    const config = fromStoredEntry("gmail", {
+      type: "http",
+      url: "https://gmailmcp.googleapis.com/mcp/v1",
+      oauth: { clientId: "cid.apps.googleusercontent.com", scope },
+    });
+    expect(config.oauth).toEqual({ clientId: "cid.apps.googleusercontent.com", scope });
+    // A host fills the secret in at runtime; saving the config must not keep it.
+    const stored = toStoredEntry({ ...config, oauth: { ...config.oauth, clientSecret: "shh" } });
+    expect(stored.oauth).toEqual({ clientId: "cid.apps.googleusercontent.com", scope });
+    expect(JSON.stringify(stored)).not.toContain("shh");
+    // An oauth block holding only the secret leaves nothing behind.
+    expect(
+      toStoredEntry({ name: "x", url: "https://x/mcp", oauth: { clientSecret: "shh" } }).oauth,
+    ).toBeUndefined();
+  });
+
   it("parses Claude's .mcp.json type field for http and sse", () => {
     expect(fromStoredEntry("n", { type: "http", url: "https://x/mcp" })).toEqual({
       name: "n",
@@ -285,5 +307,46 @@ describe("mcp store", () => {
       headers: { Authorization: "Bearer t" },
       transport: "sse",
     });
+  });
+});
+
+describe("other apps' entries", () => {
+  it("maps Windsurf serverUrl and Gemini httpUrl to url", () => {
+    expect(normalizeForeignEntry({ serverUrl: "https://w.dev/mcp" })).toEqual({
+      url: "https://w.dev/mcp",
+    });
+    expect(normalizeForeignEntry({ httpUrl: "https://g.dev/mcp" })).toEqual({
+      url: "https://g.dev/mcp",
+      type: "http",
+    });
+  });
+
+  it("maps every Streamable HTTP spelling to http and keeps sse", () => {
+    for (const type of ["streamableHttp", "streamable_http", "streamable-http", "http"]) {
+      expect(normalizeForeignEntry({ type, url: "https://x/mcp" })).toEqual({
+        type: "http",
+        url: "https://x/mcp",
+      });
+    }
+    expect(normalizeForeignEntry({ type: "sse", url: "https://x/sse" })).toMatchObject({
+      type: "sse",
+    });
+  });
+
+  it("maps disabled to enabled and stringifies env numbers", () => {
+    expect(normalizeForeignEntry({ command: "node", disabled: true, env: { PORT: 3000 } })).toEqual(
+      { command: "node", enabled: false, env: { PORT: "3000" } },
+    );
+  });
+
+  it("parses a foreign entry into a runtime config with a safe name", () => {
+    expect(
+      parseForeignServer("Roblox Studio", { serverUrl: "https://r.dev/mcp", disabled: false }),
+    ).toEqual({
+      ok: true,
+      value: { name: "Roblox-Studio", url: "https://r.dev/mcp", enabled: true },
+    });
+    expect(parseForeignServer("x", { args: [] })).toMatchObject({ ok: false });
+    expect(sanitizeServerName("github.com/foo")).toBe("github-com-foo");
   });
 });

@@ -1,6 +1,6 @@
 {
   "name": "@kenkaiiii/gg-engine",
-  "version": "7.6.0",
+  "version": "8.4.2",
   "type": "module",
   "description": "The coding-agent engine behind GG Coder: agent sessions, tools, skills, MCP, compaction and safety guards. No UI.",
   "author": "Ken Kai",
@@ -51,12 +51,10 @@
     "test:parallel": "vitest run --exclude src/tools/bash-timeout.test.ts --exclude src/core/subagent-manager.test.ts --exclude src/core/lsp/pool.test.ts --exclude src/core/persistent-shell.test.ts --exclude src/core/programmatic/command-verification.test.ts --exclude src/core/programmatic/setup.test.ts --exclude src/tools/bash.test.ts --tags-filter=!alone",
     "test:windows-serial": "vitest run src/tools/bash-timeout.test.ts src/core/subagent-manager.test.ts src/core/lsp/pool.test.ts src/core/persistent-shell.test.ts src/core/programmatic/command-verification.test.ts src/core/programmatic/setup.test.ts src/tools/bash.test.ts --no-file-parallelism --tags-filter=!alone",
     "test:alone": "vitest run src/tools/bash.test.ts src/core/persistent-shell.test.ts src/core/programmatic/contracts.test.ts --tags-filter=alone --no-file-parallelism",
-    "bench:edit": "tsx src/core/hashline-edit-benchmark.ts",
-    "bench:search": "tsx src/core/semantic-search-benchmark.ts",
-    "bench:context": "tsx src/core/context-policy-benchmark.ts"
+    "cache:check": "tsx --conditions=@kenkaiiii/source scripts/cache-check.ts"
   },
   "dependencies": {
-    "@anthropic-ai/claude-agent-sdk": "0.3.329",
+    "@anthropic-ai/claude-agent-sdk": "0.3.337",
     "@anthropic-ai/sandbox-runtime": "0.0.83",
     "@kenkaiiii/gg-agent": "workspace:*",
     "@kenkaiiii/gg-ai": "workspace:*",
@@ -66,28 +64,26 @@
     "chalk": "^6.0.1",
     "diff": "^8.0.4",
     "fast-glob": "^3.3.3",
-    "ignore": "^7.0.16",
+    "ignore": "^7.0.17",
     "opensrc": "^0.7.2",
-    "sharp": "^0.35.5",
+    "sharp": "^0.35.6",
     "typescript": "^6.0.3",
     "typescript-language-server": "^6.1.0",
     "zod": "^4.6.7"
   },
   "optionalDependencies": {
-    "@huggingface/transformers": "4.3.2",
     "@mozilla/readability": "^0.6.0",
     "linkedom": "^0.18.15",
-    "ogg-opus-decoder": "^1.6.13",
-    "playwright": "^1.65.1",
+    "playwright": "^1.65.2",
     "turndown": "^7.2.5",
     "turndown-plugin-gfm": "^1.0.2",
-    "unpdf": "^2.2.1"
+    "unpdf": "^2.2.3"
   },
   "devDependencies": {
-    "@types/node": "^26.6.6",
+    "@types/node": "^26.6.11",
     "@types/turndown": "^5.0.6",
     "tsx": "^4.23.15",
-    "vitest": "^4.1.4"
+    "vitest": "^5.1.2"
   },
   "publishConfig": {
     "access": "public"

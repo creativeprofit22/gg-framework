@@ -1,8 +1,8 @@
 <!doctype html>
-<html lang="en">
+<html lang="en" data-booting>
   <head>
     <meta charset="UTF-8" />
-    <link rel="icon" type="image/svg+xml" href="/vite.svg" />
+    <link rel="icon" type="image/png" href="/favicon.png" />
     <meta name="viewport" content="width=device-width, initial-scale=1.0" />
     <meta name="color-scheme" content="dark" />
     <title>Supah Coder</title>
@@ -16,6 +16,19 @@
       html[data-appearance-theme="light"] body {
         background: #fcfbfd;
       }
+      /* The launch splash (BootSplash.tsx) covers the app until its first page is ready. */
+      #boot {
+        position: fixed;
+        inset: 0;
+        z-index: 2147483000;
+        display: flex;
+        align-items: center;
+        justify-content: center;
+      }
+      html[data-booting] body > :not(#boot) {
+        opacity: 0;
+        pointer-events: none;
+      }
     </style>
     <!-- Applies the saved theme before first paint; external to satisfy the CSP. -->
     <script src="/appearance-boot.js"></script>
@@ -23,6 +36,7 @@
 
   <body>
     <div id="root"></div>
+    <div id="boot" data-tauri-drag-region></div>
     <script type="module" src="/src/main.tsx"></script>
   </body>
 </html>

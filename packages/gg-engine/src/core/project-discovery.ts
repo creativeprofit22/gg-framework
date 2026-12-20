@@ -88,8 +88,8 @@ export async function discoverProjects(
   options: DiscoverProjectsOptions = {},
 ): Promise<DiscoveredProject[]> {
   const [gg, cc, cx] = await Promise.all([
-    discoverGgcoderProjects(options.cache),
-    discoverClaudeProjects(),
+    discoverGgcoderProjects(options.cache, options.excludeRoots ?? []),
+    discoverClaudeProjects(options.excludeRoots ?? []),
     discoverCodexProjects(),
   ]);
 
@@ -239,7 +239,10 @@ export async function discoverProjectsRootFolders(
  * session header (`{"type":"session",...,"cwd":"/abs"}`) and only fall back to
  * decoding the directory name when no header carries a cwd.
  */
-async function discoverGgcoderProjects(cache?: SessionReadCache): Promise<DiscoveredProject[]> {
+async function discoverGgcoderProjects(
+  cache: SessionReadCache | undefined,
+  excludeRoots: readonly string[],
+): Promise<DiscoveredProject[]> {
   const sessionsDir = getAppPaths().sessionsDir;
   let entries: string[];
   try {
@@ -247,6 +250,12 @@ async function discoverGgcoderProjects(cache?: SessionReadCache): Promise<Discov
   } catch {
     return [];
   }
+  // Stores of excluded folders (temp dirs, worktrees, goals) are dropped from
+  // the result anyway; skipped by name here, they cost no walk or header read.
+  const skipped = excludeRoots
+    .map((root) => encodeCwd(path.resolve(root)))
+    .filter((name) => name.length > 0);
+  entries = entries.filter((entry) => !skipped.some((name) => isNamedUnder(entry, name, "_")));
 
   // Per-entry work is independent I/O (readdir + stat + a header read), so it
   // runs concurrently; sequentially this dominated picker load time once a user
@@ -347,7 +356,9 @@ function fallbackUnderscoreDecode(entry: string): string {
  * the JSONL events themselves; Claude writes it into user/assistant records.
  * Falls back to a best-effort dash decode only if no event carries a cwd.
  */
-async function discoverClaudeProjects(): Promise<DiscoveredProject[]> {
+async function discoverClaudeProjects(
+  excludeRoots: readonly string[],
+): Promise<DiscoveredProject[]> {
   const projectsDir = path.join(os.homedir(), ".claude", "projects");
   let entries: string[];
   try {
@@ -355,6 +366,9 @@ async function discoverClaudeProjects(): Promise<DiscoveredProject[]> {
   } catch {
     return [];
   }
+  // As for GG's own store: excluded folders' stores are skipped by name.
+  const skipped = excludeRoots.map((root) => claudeDirName(path.resolve(root)));
+  entries = entries.filter((entry) => !skipped.some((name) => isNamedUnder(entry, name, "-")));
 
   const results = await mapConcurrent(entries, async (entry): Promise<DiscoveredProject | null> => {
     const dir = path.join(projectsDir, entry);
@@ -969,9 +983,17 @@ export async function listRecentSessions(
   limit = 5,
   sessionsDir = getAppPaths().sessionsDir,
   cache?: SessionReadCache,
+  /** More folders whose conversations belong to this project (its GG-made worktrees). */
+  extraCwds: readonly string[] = [],
 ): Promise<RecentSession[]> {
   const dir = path.join(sessionsDir, encodeCwd(cwd));
-  const files = await collectGgcoderSessionFiles(dir, 1, { failOnUnreadableRoot: true, cache });
+  const extraDirs = extraCwds.map((extra) => path.join(sessionsDir, encodeCwd(extra)));
+  const files = (
+    await Promise.all([
+      collectGgcoderSessionFiles(dir, 1, { failOnUnreadableRoot: true, cache }),
+      ...extraDirs.map((extraDir) => collectGgcoderSessionFiles(extraDir, 1, { cache })),
+    ])
+  ).flat();
   if (files.length === 0) return [];
   files.sort((a, b) => b.mtime - a.mtime);
 
@@ -982,7 +1004,9 @@ export async function listRecentSessions(
   // seen, no later file can rank higher.
   const kept: ParsedRecentSession[] = [];
   const seenConversationIds = new Set<string>();
-  const requestedCwd = discoveryPathKey(stripExtendedLengthPrefix(cwd));
+  const requestedCwds = new Set(
+    [cwd, ...extraCwds].map((dir) => discoveryPathKey(stripExtendedLengthPrefix(dir))),
+  );
   const cutoff = (): number =>
     kept.map((s) => s.lastActiveMs).sort((x, y) => y - x)[limit - 1] ?? 0;
   // Summaries are read a batch at a time, concurrently, newest file first.
@@ -1009,19 +1033,19 @@ export async function listRecentSessions(
       // encodeCwd is intentionally filesystem-safe but lossy. The transcript
       // header is authoritative so colliding encoded directories cannot leak a
       // different project's session into this picker or resume flow.
-      if (discoveryPathKey(stripExtendedLengthPrefix(parsed.cwd)) !== requestedCwd) continue;
+      if (!requestedCwds.has(discoveryPathKey(stripExtendedLengthPrefix(parsed.cwd)))) continue;
       if (seenConversationIds.has(parsed.conversationId)) continue;
       seenConversationIds.add(parsed.conversationId);
       kept.push(parsed);
     }
   }
-  return kept
-    .sort((x, y) => y.lastActiveMs - x.lastActiveMs)
-    .slice(0, limit)
-    .map(
-      ({ conversationId: _conversationId, cwd: _cwd, lastActiveMs: _lastActiveMs, ...session }) =>
-        session,
-    );
+  return (
+    kept
+      .sort((x, y) => y.lastActiveMs - x.lastActiveMs)
+      .slice(0, limit)
+      // Upstream 0.159's sidebar orders and groups rows by these times.
+      .map(({ cwd: _cwd, ...session }) => session)
+  );
 }
 
 /** Files summarized per round; a round may read up to this many past the limit. */
@@ -1175,9 +1199,13 @@ export interface SessionRecord {
   preview: string;
   /** Epoch ms of the last message (or the header), 0 when unknown. */
   lastActivityMs: number;
+  /** Epoch ms of the header: when this file (the conversation's tip) was started. */
+  createdMs: number;
   messageCount: number;
   lastReply?: string;
   model?: string;
+  /** How the last run ended, from the session's run journal. */
+  lastRun?: RecentSession["lastRun"];
 }
 
 /**
@@ -1198,6 +1226,11 @@ async function readSessionRecord(file: string): Promise<SessionRecord | null | u
     let cwd = "";
     let modelId = "";
     let lastReply: string | undefined;
+    let created = "";
+    // The run journal (session-manager's run_started / run_finished): how the
+    // last run ended, for the sidebar's mark.
+    let lastRun: RecentSession["lastRun"];
+    let openRun: number | null = null;
     let valid = false;
 
     try {
@@ -1214,6 +1247,8 @@ async function readSessionRecord(file: string): Promise<SessionRecord | null | u
             label?: unknown;
             model?: unknown;
             message?: { role?: string; content?: unknown };
+            kind?: string;
+            data?: { version?: number; generation?: number; outcome?: unknown };
           };
           if (!valid) {
             if (entry.type !== "session") return null;
@@ -1225,10 +1260,30 @@ async function readSessionRecord(file: string): Promise<SessionRecord | null | u
             if (typeof entry.preview === "string") {
               headerPreview = entry.preview.replace(/\s+/g, " ").trim().slice(0, 80);
             }
-            if (entry.timestamp) lastActivity = entry.timestamp;
+            if (entry.timestamp) {
+              lastActivity = entry.timestamp;
+              created = entry.timestamp;
+            }
             continue;
           }
-          if (entry.type === "label" && typeof entry.label === "string" && entry.label.trim()) {
+          if (entry.type === "custom" && entry.data?.version === 1) {
+            const generation = entry.data.generation;
+            if (entry.kind === "run_started" && typeof generation === "number") {
+              openRun = generation;
+              lastRun = "unfinished";
+            } else if (
+              entry.kind === "run_finished" &&
+              generation === openRun &&
+              isRunOutcome(entry.data.outcome)
+            ) {
+              openRun = null;
+              lastRun = entry.data.outcome;
+            }
+          } else if (
+            entry.type === "label" &&
+            typeof entry.label === "string" &&
+            entry.label.trim()
+          ) {
             label = entry.label.replace(/\s+/g, " ").trim().slice(0, 80);
           } else if (entry.type === "model_change" && typeof entry.model === "string") {
             modelId = entry.model;
@@ -1261,9 +1316,11 @@ async function readSessionRecord(file: string): Promise<SessionRecord | null | u
           path: resolvedPath,
           preview: label || headerPreview || preview,
           lastActivityMs: Date.parse(lastActivity) || 0,
+          createdMs: Date.parse(created) || 0,
           messageCount,
           ...(lastReply ? { lastReply } : {}),
           ...(modelId ? { model: modelDisplayName(modelId) } : {}),
+          ...(lastRun ? { lastRun } : {}),
         }
       : null;
   } catch {
@@ -1271,6 +1328,25 @@ async function readSessionRecord(file: string): Promise<SessionRecord | null | u
     // retried next listing rather than remembered.
     return undefined;
   }
+}
+
+const RUN_OUTCOMES: ReadonlySet<unknown> = new Set([
+  "completed",
+  "failed",
+  "aborted",
+  "unverified",
+]);
+function isRunOutcome(v: unknown): v is "completed" | "failed" | "aborted" | "unverified" {
+  return RUN_OUTCOMES.has(v);
+}
+
+function claudeDirName(cwd: string): string {
+  return cwd.replace(/[^a-zA-Z0-9]/g, "-");
+}
+
+/** `entry` is the store of `name`'s folder or of a folder inside it. */
+function isNamedUnder(entry: string, name: string, separator: string): boolean {
+  return name.length > 0 && (entry === name || entry.startsWith(name + separator));
 }
 
 /** {@link readSessionRecord}, remembered per file version when a cache is given. */
@@ -1300,8 +1376,10 @@ function toParsedRecentSession(record: SessionRecord): ParsedRecentSession {
     preview: rest.preview,
     lastActiveDisplay: formatRelativeTime(lastActivityMs),
     lastActiveMs: lastActivityMs,
+    createdMs: rest.createdMs,
     messageCount: rest.messageCount,
     ...(lastReply ? { lastReply } : {}),
     ...(model ? { model } : {}),
+    ...(rest.lastRun ? { lastRun: rest.lastRun } : {}),
   };
 }

@@ -53,8 +53,6 @@ export function fakePaneClient(
     listTasks: vi.fn(async () => []),
     listHistory: vi.fn(async () => []),
     getChecklist: vi.fn(async () => null),
-    getProgress: vi.fn(async () => null),
-    getTrophies: vi.fn(async () => null),
     listMemories: vi.fn(),
     deleteMemory: vi.fn(),
     listJiwa: vi.fn(),
@@ -112,6 +110,8 @@ export function fakePaneClient(
     addMcpServer: vi.fn(),
     loginMcpServer: vi.fn(),
     removeMcpServer: vi.fn(),
+    listMcpImportSources: vi.fn(async () => []),
+    importMcpServers: vi.fn(async () => []),
     setBuiltinMcpServerEnabled: vi.fn(),
     ...overrides,
   } as unknown as PaneAgentClient;

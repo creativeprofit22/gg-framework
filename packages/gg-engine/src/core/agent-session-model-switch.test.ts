@@ -13,7 +13,7 @@ import type * as McpModule from "./mcp/index.js";
 import { useFakeHome } from "../test-support/fake-home.js";
 import { stream, StreamResult, type StreamEvent, type StreamResponse } from "@kenkaiiii/gg-ai";
 import { getModel, AuthStorage } from "@kenkaiiii/gg-core";
-import { outputCapForRequest } from "./agent-session.js";
+import { outputCapForRequest } from "./compaction/policy.js";
 import { getAllMcpServers } from "./mcp/index.js";
 
 vi.mock("@kenkaiiii/gg-ai", async (importOriginal) => ({
@@ -88,6 +88,7 @@ beforeEach(async () => {
         clientId: "oaiapp_test",
         baseUrl: "https://api.openai.com/v1",
       },
+      deepseek: { accessToken: "t", refreshToken: "", expiresAt: Date.now() + 3_600_000 },
       moonshot: { accessToken: "t", refreshToken: "", expiresAt: Date.now() + 3_600_000 },
       "glm-coding": {
         accessToken: "glm-plan-key",
@@ -141,6 +142,19 @@ function cachedPrefix(content: string): string {
 }
 
 describe("AgentSession model switch", () => {
+  it("shows the plan window before the first request and across switches", async () => {
+    const session = await createSession();
+    try {
+      expect(session.getContextUsage().size).toBe(500_000);
+      await session.switchModel("anthropic", "claude-sonnet-5-5");
+      expect(session.getState().accountId).toBeUndefined();
+      await session.switchModel("openai", "gpt-6.3-astra");
+      expect(session.getContextUsage().size).toBe(272_000);
+    } finally {
+      await session.dispose();
+    }
+  });
+
   it("connects Z.AI's MCP servers for GLM-5.3 only, never for GLM-5.4", async () => {
     const { AgentSession } = await import("./agent-session.js");
     const session = new AgentSession({
@@ -222,6 +236,35 @@ describe("AgentSession model switch", () => {
     }
   }, 30_000);
 
+  it("reserves the configured trigger on the live model after switching", async () => {
+    await fs.writeFile(
+      path.join(tempHome, ".gg", "settings.json"),
+      JSON.stringify({ compactAtTokens: 800_000 }),
+    );
+    const session = await createSession();
+    try {
+      await session.switchModel("deepseek", "deepseek-v4-pro");
+      agentLoopMock.mockImplementation(async function* () {
+        yield { type: "agent_done" };
+      });
+      await session.prompt("go");
+      expect(agentLoopMock.mock.lastCall![1].maxTokens).toBe(200_000);
+      await session.enhancePrompt("test");
+      expect(vi.mocked(stream).mock.lastCall![0].maxTokens).toBe(200_000);
+      const request = {
+        provider: "deepseek",
+        model: "deepseek-v4-pro",
+        maxTokens: 500_000,
+      } as const;
+      expect(outputCapForRequest(request)).toBe(384_000);
+      expect(outputCapForRequest({ ...request, compactAtTokens: 800_000, maxTokens: 500 })).toBe(
+        500,
+      );
+    } finally {
+      await session.dispose();
+    }
+  });
+
   it("caps output against the model's total window, not the Codex route's input budget", () => {
     const threshold = 0.85;
     // Kimi K2.7 Code: its 262,144 ceiling would fill the whole window.
@@ -233,7 +276,7 @@ describe("AgentSession model switch", () => {
         threshold,
       }),
     ).toBe(39_321);
-    // GPT-6 on the ChatGPT/Codex route: 272K is an input budget, so the 128K
+    // Sol on the ChatGPT plan: 500K is an input budget, so the 128K
     // output stays (the total window is 1.05M).
     expect(
       outputCapForRequest({
@@ -256,16 +299,18 @@ describe("AgentSession model switch", () => {
   });
 
   it("caps output against the user's compactAtTokens trigger, not the default", () => {
-    // OpenRouter is uncapped, so a 900K setting lifts the trigger to 0.85 × 1M.
+    // The 0902 snapshot is uncapped on OpenRouter, so a 900K setting lifts the
+    // trigger to min(0.95 × 1M, 900K); output gets the 100K left, below its 131,072 ceiling.
+    // The 400K default would leave 600K and return the 131,072 ceiling instead.
     expect(
       outputCapForRequest({
         provider: "openrouter",
-        model: "qwen/qwen3.8-max",
+        model: "qwen/qwen3.8-max-0902",
         maxTokens: 1_000_000,
-        threshold: 0.85,
+        threshold: 0.95,
         compactAtTokens: 900_000,
       }),
-    ).toBe(1_000_000 - 850_000);
+    ).toBe(1_000_000 - 900_000);
   });
 
   it("keeps the click-time model paired with its credentials during a switch", async () => {

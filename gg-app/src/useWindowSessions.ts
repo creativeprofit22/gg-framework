@@ -28,11 +28,13 @@ import {
   NO_MARKS,
   arrangeByMarks,
   goalPinKey,
+  sectionOf,
   sessionKey,
   useSessionMarks,
   type SessionMarks,
 } from "./session-marks";
 import { useUnreadTracking } from "./session-unread";
+import { isWorking } from "./session-status";
 import {
   MAX_SIDEBAR_DEPTH,
   SHOW_MORE_STEP,
@@ -62,18 +64,28 @@ async function deliverAlerts(alerts: SessionAlert[]): Promise<void> {
 const onAlerts = (alerts: SessionAlert[]): void => void deliverAlerts(alerts);
 
 /** The row flags for a listed session's marks. */
-function markFlags(path: string, marks: SessionMarks): { pinned?: true; archived?: true } {
+function markFlags(
+  path: string,
+  marks: SessionMarks,
+): { pinned?: true; archived?: true; section?: string } {
   const key = sessionKey(path);
+  const section = sectionOf(marks, key)?.id;
   return {
     ...(marks.pinned.has(key) ? { pinned: true as const } : {}),
     ...(marks.archived.has(key) ? { archived: true as const } : {}),
+    ...(section ? { section } : {}),
   };
 }
+
+/** Kept past a list's cut, like a pin: it is placed in its own sidebar section. */
+const placedOut = (path: string, marks: SessionMarks): boolean =>
+  marks.pinned.has(sessionKey(path)) || sectionOf(marks, path) !== undefined;
 
 /** One session row in the sidebar. */
 export interface SidebarSession {
   /** Stable row key. */
   key: string;
+  conversationId?: string;
   title: string;
   /** The session file; null for a window that hasn't saved one yet. */
   path: string | null;
@@ -84,15 +96,175 @@ export interface SidebarSession {
   here: boolean;
   mode: WindowSessionMode;
   when: string;
+  /** Last activity (epoch ms) of a listed session; absent for live rows and older sidecars. */
+  activeMs?: number;
+  /** When it was started (epoch ms); absent for unsaved rows and older sidecars. */
+  createdMs?: number;
   /** Where a listed session came from: Claude Code and Codex ones are imported first. */
   source?: RecentSession["source"];
   chatAgent?: RecentSession["chatAgent"];
   /** Kept at the top of its list. */
   pinned?: boolean;
+  /** The id of the user's section it was moved into. */
+  section?: string;
   /** Hidden from its list unless archived rows are shown. */
   archived?: boolean;
   /** A goal's row: pinned by the goal, not its session file, which isn't renamed or deleted here. */
   goal?: boolean;
+  /** Clicked open in this window and still loading. */
+  opening?: boolean;
+  /** A new session this window left before sending anything: opening it starts one there again. */
+  parked?: boolean;
+  /** The branch of the GG-made worktree it works in; absent in the project's own folder. */
+  branch?: string;
+}
+
+/** A sidebar click whose session is still opening in this window. */
+export interface PendingOpen {
+  session: SidebarSession;
+  /** The folder it opens in (its row's project). */
+  projectPath: string;
+}
+
+function isPendingRow(s: SidebarSession, pending: PendingOpen): boolean {
+  if (s.key === pending.session.key) return true;
+  return (
+    s.path !== null &&
+    pending.session.path !== null &&
+    sessionKey(s.path) === sessionKey(pending.session.path)
+  );
+}
+
+/**
+ * Pure: the sidebar as it looks the moment a session is clicked, before the
+ * window has switched: the clicked row is this window's own (and opening),
+ * no other row is. A clicked code session its project doesn't list yet joins
+ * the top of that project.
+ */
+export function withPendingOpen(
+  projects: SidebarProject[],
+  pending: PendingOpen | null,
+): SidebarProject[] {
+  if (!pending) return projects;
+  let placed = false;
+  const out = projects.map((p) => ({
+    ...p,
+    sessions: p.sessions.map((s) => {
+      if (isPendingRow(s, pending)) {
+        placed = true;
+        return { ...s, here: true, opening: true, status: openingStatus(s, pending) };
+      }
+      // The row this window is leaving: not "Open in another window" meanwhile.
+      return s.here ? { ...s, here: false, windowLabel: null } : s;
+    }),
+  }));
+  if (!placed && pending.session.mode === "code" && !pending.session.goal) {
+    const home = out.find((p) => p.path === norm(pending.projectPath));
+    if (home) home.sessions.unshift({ ...pending.session, here: true, opening: true });
+  }
+  return out;
+}
+
+const working = isWorking;
+
+/**
+ * A working session leaves the background list as it attaches here, before
+ * this window reports it: until then it keeps the status it was clicked with,
+ * instead of flashing its saved ✓ and spinning back up.
+ */
+function openingStatus(row: SidebarSession, pending: PendingOpen): SessionStatus {
+  return row.windowLabel === null && working(pending.session.status) && !working(row.status)
+    ? pending.session.status
+    : row.status;
+}
+
+/** Pure: {@link withPendingOpen} for the Chat, Motion and Goal lists. */
+export function withPendingOpenRows(rows: ModeRow[], pending: PendingOpen | null): ModeRow[] {
+  if (!pending) return rows;
+  return rows.map((r) =>
+    isPendingRow(r.session, pending)
+      ? {
+          ...r,
+          session: {
+            ...r.session,
+            here: true,
+            opening: true,
+            status: openingStatus(r.session, pending),
+          },
+        }
+      : r.session.here
+        ? // The row this window is leaving: not "Open in another window" meanwhile.
+          { ...r, session: { ...r.session, here: false, windowLabel: null } }
+        : r,
+  );
+}
+
+/** Pure: the window now reports the clicked session as its own, so the pending mark can go. */
+export function pendingOpenLanded(
+  projects: readonly SidebarProject[],
+  rows: readonly ModeRow[],
+  pending: PendingOpen,
+): boolean {
+  const all = [...projects.flatMap((p) => p.sessions), ...rows.map((r) => r.session)];
+  return all.some((s) => s.here && isPendingRow(s, pending));
+}
+
+/** A new session this window left before sending anything: its file has no messages, so no list has it. */
+export interface ParkedSession {
+  conversationId?: string;
+  cwd: string;
+  sessionPath: string;
+}
+
+/** Pure: the parked sessions without one that was deleted, so its row doesn't outlive its file. */
+export function withoutParked(
+  parked: readonly ParkedSession[],
+  sessionPath: string,
+): readonly ParkedSession[] {
+  const key = sessionKey(sessionPath);
+  return parked.some((s) => sessionKey(s.sessionPath) === key)
+    ? parked.filter((s) => sessionKey(s.sessionPath) !== key)
+    : parked;
+}
+
+/**
+ * Pure: a "New session" row, at the top of its project as it was while open,
+ * for each session this window left unsent, so switching away doesn't lose it
+ * (or its draft). Not once a list or a window has it.
+ */
+export function withParkedNew(
+  projects: SidebarProject[],
+  parked: readonly ParkedSession[],
+  marks: SessionMarks = NO_MARKS,
+): SidebarProject[] {
+  let out = projects;
+  for (const { cwd, sessionPath, conversationId } of parked) {
+    const dir = norm(cwd);
+    const key = sessionKey(sessionPath);
+    if (out.some((p) => p.sessions.some((s) => s.path !== null && sessionKey(s.path) === key)))
+      continue;
+    if (marks.archived.has(key) && !marks.showArchived) continue;
+    const row: SidebarSession = {
+      ...markFlags(sessionPath, marks),
+      key: sessionPath,
+      conversationId,
+      title: "New session",
+      path: sessionPath,
+      status: "idle",
+      windowLabel: null,
+      here: false,
+      mode: "code",
+      when: "",
+      parked: true,
+    };
+    const at = out.findIndex((p) => p.path === dir);
+    if (at < 0) {
+      out = [{ name: baseName(dir), path: dir, sessions: [row], busy: false }, ...out];
+      continue;
+    }
+    out = out.map((p, i) => (i === at ? { ...p, sessions: [row, ...p.sessions] } : p));
+  }
+  return out;
 }
 
 /** One project (or chats / motion group) with its sessions. */
@@ -105,22 +277,35 @@ export interface SidebarProject {
   busy: boolean;
   /** Older sessions exist past the ones listed ("Show more" lists them). */
   more?: boolean;
+  /** Last activity (epoch ms) of a discovered project. */
+  activeMs?: number;
 }
 
 /** How many projects the sidebar lists (sessions per project: sidebar-depth.ts). */
 export const SIDEBAR_PROJECTS = 8;
 export { SIDEBAR_SESSIONS };
 
-/** Pure: the projects the sidebar lists: the most recent few, plus every pinned one. */
+/** A project not worked in for this long leaves the sidebar, unless it's pinned. */
+export const SIDEBAR_ACTIVE_MS = 30 * 24 * 60 * 60 * 1000;
+
+/**
+ * Pure: the projects the sidebar lists: the most recent few worked in this
+ * past month, plus every pinned one. `nowMs` is for tests.
+ */
 export function sidebarProjectList(
   projects: readonly DiscoveredProject[],
   pinnedProjects: readonly string[],
+  nowMs = Date.now(),
 ): DiscoveredProject[] {
   const pinned = new Set(pinnedProjects.map(norm));
-  return projects.filter((p, i) => i < SIDEBAR_PROJECTS || pinned.has(norm(p.path)));
+  const cutoff = nowMs - SIDEBAR_ACTIVE_MS;
+  let recent = 0;
+  return projects.filter(
+    (p) => pinned.has(norm(p.path)) || (p.lastActiveMs >= cutoff && recent++ < SIDEBAR_PROJECTS),
+  );
 }
 
-/** Pure: a list cut to `limit` rows, keeping every pinned row (they lead the Pinned section). */
+/** Pure: a list cut to `limit` rows, keeping every pinned or sectioned row (they show in their own sections). */
 function withPinned<T>(rows: readonly T[], isPinned: (row: T) => boolean, limit: number): T[] {
   let unpinned = 0;
   return rows.filter((r) => isPinned(r) || unpinned++ < limit);
@@ -133,6 +318,17 @@ const sessionDir = (p: string): string => sessionKey(p).replace(/[\\/][^\\/]*$/,
 
 const UNTITLED = "Untitled session";
 
+/**
+ * Pure: a saved session's mark from how its last run ended: × when it failed,
+ * was stopped, or never finished (a session working right now gets its live
+ * mark from its window instead).
+ */
+export function savedStatus(s: RecentSession): SessionStatus {
+  if (s.lastRun === "failed") return "bad";
+  if (s.lastRun === "aborted" || s.lastRun === "unfinished") return "stop";
+  return "ok";
+}
+
 function rowTitle(s: RecentSession): string {
   const line = s.preview.trim().split("\n")[0] ?? "";
   return line.length > 0 ? line : UNTITLED;
@@ -143,6 +339,15 @@ function rowTitle(s: RecentSession): string {
  * session's own mark (done) until it starts something, so opening it doesn't
  * wipe its ✓.
  */
+/** An open session reads "now" only once it does something; just opened, it keeps its listed time. */
+function liveWhen(
+  w: WindowSession,
+  row: SidebarSession | null | undefined,
+  status: SessionStatus,
+): string {
+  return row && w.status === "idle" && !working(status) ? row.when : "now";
+}
+
 function keptStatus(
   w: WindowSession,
   row: SidebarSession | null | undefined,
@@ -160,8 +365,8 @@ function keptStatus(
 }
 
 /** A background session's mark: working, or waiting on you. Older sidecars only list working ones. */
-export function bgStatus(b: BackgroundSession): "run" | "ask" {
-  return b.status === "ask" ? "ask" : "run";
+export function bgStatus(b: BackgroundSession): "run" | "ask" | "plan" {
+  return b.status === "ask" || b.status === "plan" ? b.status : "run";
 }
 
 /** A listed session keeps its saved title (it may be renamed); a new one shows the window's. */
@@ -189,24 +394,35 @@ export function mergeSidebar(
   background: readonly BackgroundSession[] = [],
   /** How many of a project's listed sessions to show (pinned ones always show). */
   limitOf: (project: string) => number = () => SIDEBAR_SESSIONS,
+  settled: readonly SettledSession[] = [],
 ): SidebarProject[] {
   const byPath = new Map<string, SidebarProject>();
   const order: SidebarProject[] = [];
   for (const p of sidebarProjectList(projects, marks.pinnedProjects)) {
-    const project: SidebarProject = { name: p.name, path: norm(p.path), sessions: [], busy: false };
+    const project: SidebarProject = {
+      name: p.name,
+      path: norm(p.path),
+      sessions: [],
+      busy: false,
+      activeMs: p.lastActiveMs,
+    };
     const listed = arrangeByMarks(sessionsByPath.get(p.path) ?? [], (s) => s.path, marks);
-    const pinned = (s: RecentSession): boolean => marks.pinned.has(sessionKey(s.path));
-    for (const s of withPinned(listed, pinned, limitOf(p.path))) {
+    const kept = (s: RecentSession): boolean => placedOut(s.path, marks);
+    for (const s of withPinned(listed, kept, limitOf(p.path))) {
       project.sessions.push({
         ...markFlags(s.path, marks),
         key: s.path,
+        conversationId: s.conversationId,
         title: rowTitle(s),
         path: s.path,
-        status: "ok",
+        status: savedStatus(s),
         windowLabel: null,
         here: false,
         mode: "code",
+        ...(s.branch ? { branch: s.branch } : {}),
         when: s.lastActiveDisplay,
+        ...(s.lastActiveMs !== undefined ? { activeMs: s.lastActiveMs } : {}),
+        ...(s.createdMs ? { createdMs: s.createdMs } : {}),
         source: s.source,
         chatAgent: s.chatAgent,
       });
@@ -247,21 +463,25 @@ export function mergeSidebar(
     const row = live_path
       ? project.sessions.find((s) => s.path !== null && sessionKey(s.path) === live_path)
       : undefined;
+    const status = keptStatus(w, row, background);
     const live: SidebarSession = {
       key: w.sessionPath ?? `window:${w.label}`,
       title: liveTitle(w, row, "New session"),
       path: w.sessionPath,
-      status: keptStatus(w, row, background),
+      status,
       windowLabel: w.label,
       here: w.label === self,
       mode: w.mode,
-      when: "now",
+      when: liveWhen(w, row, status),
+      // An open session stays listed even archived, so its menu can still unarchive it.
+      ...(w.sessionPath ? markFlags(w.sessionPath, marks) : {}),
     };
     if (row) Object.assign(row, live);
     else project.sessions.unshift(live);
   }
   for (const project of order) {
     addBackgroundRows(project, background, "code", (b) => projectFor(b) === project);
+    markSettled(project, settled, "code", (b) => projectFor(b) === project);
     markBackground(project.sessions, background);
     project.busy = project.sessions.some((s) => s.status === "run");
   }
@@ -355,6 +575,94 @@ export function backgroundKey(background: readonly BackgroundSession[]): string 
  * switched away mid-run) show as working, or as waiting on you; opening one
  * picks it back up.
  */
+/** A background session whose run just ended, with the mark for how it ended. */
+export interface SettledSession {
+  session: BackgroundSession;
+  status: SessionStatus;
+}
+
+/** Pure: the mark for how a background run ended. */
+export function outcomeStatus(outcome: BackgroundSessionEnd["outcome"]): SessionStatus {
+  if (outcome === "failed") return "bad";
+  if (outcome === "aborted") return "stop";
+  return "ok";
+}
+
+/**
+ * Pure: a background session whose run just ended keeps its row, marked with
+ * how it ended, until the lists are read again. Without this it vanished (a
+ * new session not listed yet) or flashed ✗ (its listing still said unfinished).
+ */
+export function markSettled(
+  project: SidebarProject,
+  settled: readonly SettledSession[],
+  mode: "code" | "chat" | "motion",
+  belongs: (b: BackgroundSession) => boolean = (b) => norm(b.cwd) === project.path,
+): void {
+  for (const { session: b, status } of settled) {
+    if (b.mode !== mode || !b.sessionPath || !belongs(b)) continue;
+    const key = sessionKey(b.sessionPath);
+    const row = project.sessions.find((r) => r.path !== null && sessionKey(r.path) === key);
+    if (row) {
+      // A window that has it open knows best.
+      if (row.windowLabel === null) row.status = status;
+      continue;
+    }
+    project.sessions.unshift({
+      key: b.sessionPath,
+      title: b.title?.trim() || UNTITLED,
+      path: b.sessionPath,
+      status,
+      windowLabel: null,
+      here: false,
+      mode,
+      when: "now",
+      ...(mode === "chat" ? { chatAgent: b.chatAgent } : {}),
+    });
+  }
+}
+
+/** Long enough for the lists to be read again after a background run ends. */
+const SETTLE_MS = 15_000;
+
+/** Background sessions whose runs just ended, held briefly so their rows stay put (see markSettled). */
+export function useSettledSessions(
+  background: readonly BackgroundSession[],
+): readonly SettledSession[] {
+  const [settled, setSettled] = useState<SettledSession[]>([]);
+  // What the sidebar showed as working, including sessions it only fetched.
+  const shown = useRef(background);
+  useEffect(() => {
+    shown.current = background;
+  }, [background]);
+  useEffect(
+    () =>
+      subscribe((e) => {
+        if (e.type !== "background_sessions") return;
+        const data = e.data as { ended?: unknown } | null;
+        if (!Array.isArray(data?.ended)) return;
+        const now = (data.ended as BackgroundSessionEnd[]).flatMap((end) => {
+          const key = sessionKey(end.sessionPath);
+          const b = shown.current.find((x) => x.sessionPath && sessionKey(x.sessionPath) === key);
+          return b ? [{ session: b, status: outcomeStatus(end.outcome) }] : [];
+        });
+        if (now.length === 0) return;
+        const keys = new Set(now.map((x) => sessionKey(x.session.sessionPath!)));
+        setSettled((cur) => [
+          ...cur.filter((x) => !keys.has(sessionKey(x.session.sessionPath!))),
+          ...now,
+        ]);
+      }),
+    [],
+  );
+  useEffect(() => {
+    if (settled.length === 0) return;
+    const timer = setTimeout(() => setSettled([]), SETTLE_MS);
+    return () => clearTimeout(timer);
+  }, [settled]);
+  return settled;
+}
+
 export function markBackground(
   rows: readonly SidebarSession[],
   background: readonly BackgroundSession[],
@@ -389,10 +697,11 @@ export function handedOff(
 ): BackgroundSession[] {
   const open = new Set(next.flatMap((w) => (w.sessionPath ? [sessionKey(w.sessionPath)] : [])));
   return prev.flatMap((w) =>
-    (w.status === "run" || w.status === "ask") &&
+    isWorking(w.status) &&
     w.sessionPath &&
     w.cwd &&
     w.mode !== "goal" &&
+    w.mode !== "play" &&
     !open.has(sessionKey(w.sessionPath)) &&
     // Its conversation moved on in the same window (an accepted plan's build): nothing was left.
     !continued.has(sessionKey(w.sessionPath))
@@ -405,7 +714,7 @@ export function handedOff(
             mode: w.mode,
             chatAgent: "general" as const,
             title: w.title,
-            status: w.status === "ask" ? ("ask" as const) : ("run" as const),
+            status: w.status === "ask" || w.status === "plan" ? w.status : ("run" as const),
           },
         ]
       : [],
@@ -472,6 +781,7 @@ export function useBackgroundSessions(windows: readonly WindowSession[]): Backgr
   }, [resuming]);
   // Set once the daemon's list arrives, so a new window never clears the tray with its empty start.
   const heard = useRef(false);
+  const broadcasts = useRef(0);
   useEffect(
     () =>
       subscribe((e) => {
@@ -480,9 +790,11 @@ export function useBackgroundSessions(windows: readonly WindowSession[]): Backgr
         const sessions = data?.sessions;
         if (!Array.isArray(sessions)) return;
         const ended = Array.isArray(data?.ended) ? (data.ended as BackgroundSessionEnd[]) : [];
+        broadcasts.current++;
         noteBackgroundSessions(sessions as BackgroundSession[], ended);
         heard.current = true;
-        setList(sessions as BackgroundSession[]);
+        const next = sessions as BackgroundSession[];
+        setList((prev) => (sameJson(prev, next) ? prev : next));
       }),
     [],
   );
@@ -493,12 +805,15 @@ export function useBackgroundSessions(windows: readonly WindowSession[]): Backgr
   const key = windowsKey(windows);
   useEffect(() => {
     let alive = true;
+    const atRead = broadcasts.current;
     void listBackgroundSessions()
       .then((sessions) => {
         if (!alive) return;
+        setPending((prev) => (prev.length ? [] : prev));
+        // A newer broadcast may already have removed a finished run.
+        if (atRead !== broadcasts.current) return;
         heard.current = true;
-        setList(sessions);
-        setPending([]);
+        setList((prev) => (sameJson(prev, sessions) ? prev : sessions));
       })
       .catch(() => alive && setPending([]));
     return () => {
@@ -524,11 +839,22 @@ export function useWindowSessions(): WindowSession[] {
   useEffect(() => {
     let alive = true;
     let unlisten: (() => void) | null = null;
-    void onWindowSessions((list) => alive && setWindows(list)).then((un) => {
+    // The same list again (a window re-reporting what it already said) keeps
+    // its identity, so nothing downstream rebuilds or re-renders for it.
+    const take = (list: WindowSession[]): void => {
+      if (alive) setWindows((prev) => (sameJson(prev, list) ? prev : list));
+    };
+    let received = false;
+    void onWindowSessions((list) => {
+      received = true;
+      take(list);
+    }).then((un) => {
       if (alive) unlisten = un;
       else un();
     });
-    void listWindowSessions().then((list) => alive && setWindows(list));
+    void listWindowSessions().then((list) => {
+      if (!received) take(list);
+    });
     return () => {
       alive = false;
       unlisten?.();
@@ -556,6 +882,7 @@ export function continuedSidebar(
   continued: ReadonlyMap<string, string>,
   self: string = windowLabel,
   limitOf?: (project: string) => number,
+  settled: readonly SettledSession[] = [],
 ): SidebarProject[] {
   const sessions = new Map(
     [...(lists?.sessions ?? new Map<string, readonly RecentSession[]>())].map(([path, rows]) => [
@@ -563,17 +890,36 @@ export function continuedSidebar(
       applyContinuations(rows, continued),
     ]),
   );
-  const latest = <T extends { sessionPath: string | null }>(x: T): T =>
-    x.sessionPath ? { ...x, sessionPath: latestFile(x.sessionPath, continued) } : x;
-  const live = continued.size === 0 ? windows : windows.map(latest);
-  const held = continued.size === 0 ? background : background.map(latest);
-  const out = mergeSidebar(lists?.projects ?? [], sessions, live, self, marks, held, limitOf);
+  const { live, held, done } = continuedReports(windows, background, settled, continued);
+  const out = mergeSidebar(lists?.projects ?? [], sessions, live, self, marks, held, limitOf, done);
   for (const project of out) if (lists?.more?.has(project.path)) project.more = true;
   if (continued.size > 0) {
     for (const project of out)
       for (const row of project.sessions) if (row.path) row.key = firstFile(row.path, continued);
   }
   return out;
+}
+
+function continuedReports(
+  windows: readonly WindowSession[],
+  background: readonly BackgroundSession[],
+  settled: readonly SettledSession[],
+  continued: ReadonlyMap<string, string>,
+) {
+  if (!continued.size) return { live: windows, held: background, done: settled };
+  const latest = <T extends { sessionPath: string | null }>(x: T): T =>
+    x.sessionPath ? { ...x, sessionPath: latestFile(x.sessionPath, continued) } : x;
+  return {
+    live: windows.map(latest),
+    held: background.map(latest),
+    done: settled.map((x) => ({ ...x, session: latest(x.session) })),
+  };
+}
+
+interface SidebarSessions {
+  windows: WindowSession[];
+  background: readonly BackgroundSession[];
+  settled: readonly SettledSession[];
 }
 
 /**
@@ -585,14 +931,15 @@ export function useSidebarProjects(
   refreshSignal = 0,
   /** The sidebar's search: matched against every saved session of each listed project. */
   query = "",
-): {
+): SidebarSessions & {
   projects: SidebarProject[];
-  windows: WindowSession[];
+  homeProjects: SidebarProject[];
   loading: boolean;
   reload: () => void;
 } {
   const windows = useWindowSessions();
   const background = useBackgroundSessions(windows);
+  const settled = useSettledSessions(background);
   useUnreadTracking(windows, background, windowLabel);
   useSessionAlerts(windows, background, windowLabel, onAlerts);
   const marks = useSessionMarks();
@@ -679,7 +1026,10 @@ export function useSidebarProjects(
   const search = useProjectSearch(lists?.projects ?? null, pinnedProjects, query);
 
   // A window's session we haven't listed: fetch again so it gets its row.
-  const unlisted = lists ? unlistedKey(windows, lists.known, lists.sessions.keys()) : "";
+  const unlisted = useMemo(
+    () => (lists ? unlistedKey(windows, lists.known, lists.sessions.keys()) : ""),
+    [windows, lists],
+  );
   const prevUnlisted = useRef("");
   useEffect(() => {
     const prev = prevUnlisted.current;
@@ -698,24 +1048,26 @@ export function useSidebarProjects(
     // eslint-disable-next-line react-hooks/exhaustive-deps
   }, [backgroundSignal]);
 
+  const homeProjects = useMemo(() => {
+    // More past what's shown: read ahead already, or the daemon says so.
+    const more = new Set(
+      [...(lists?.sessions ?? [])]
+        .filter(([p, rows]) => lists?.more.has(norm(p)) || rows.length > depthOf(depths, p))
+        .map(([p]) => norm(p)),
+    );
+    return continuedSidebar(
+      lists && { ...lists, more },
+      windows,
+      marks,
+      background,
+      continued,
+      windowLabel,
+      (p) => depthOf(depths, p),
+      settled,
+    );
+  }, [lists, windows, marks, background, settled, continued, depths]);
   const projects = useMemo(() => {
-    if (!search || !lists) {
-      // More past what's shown: read ahead already, or the daemon says so.
-      const more = new Set(
-        [...(lists?.sessions ?? [])]
-          .filter(([p, rows]) => lists?.more.has(norm(p)) || rows.length > depthOf(depths, p))
-          .map(([p]) => norm(p)),
-      );
-      return continuedSidebar(
-        lists && { ...lists, more },
-        windows,
-        marks,
-        background,
-        continued,
-        windowLabel,
-        (p) => depthOf(depths, p),
-      );
-    }
+    if (!search || !lists) return homeProjects;
     // A project whose name matches keeps its usual list; the rest show their matches.
     const sessions = new Map(lists.sessions);
     for (const [path, found] of search) sessions.set(path, found);
@@ -727,9 +1079,10 @@ export function useSidebarProjects(
       continued,
       windowLabel,
       (p) => (search.has(p) ? SEARCH_RESULTS : depthOf(depths, p)),
+      settled,
     );
-  }, [lists, windows, marks, background, continued, depths, search]);
-  return { projects, windows, loading: lists === null, reload };
+  }, [lists, windows, marks, background, settled, continued, depths, search, homeProjects]);
+  return { projects, homeProjects, windows, background, settled, loading: lists === null, reload };
 }
 
 /** Pure: how many of a project's sessions to read: what it shows, plus the next "Show more". */
@@ -819,10 +1172,12 @@ export interface ModeRow {
 export const SIDEBAR_MODE_ROWS = 30;
 
 /** Pure: a goal's state as a session mark. */
-function goalStatus(goal: GoalSummary): SessionStatus {
+export function goalStatus(goal: GoalSummary): SessionStatus {
   if (goal.status === "running") return "run";
-  if (goal.status === "interrupted") return "ask";
-  return goal.status === "briefing" ? "idle" : "ok";
+  if (goal.stopped || goal.status === "interrupted") return "stop";
+  // Briefing: ✓ once GG Goals has replied (it has a conversation), else nothing yet.
+  if (goal.status === "briefing") return goal.latestSessionPath ? "ok" : "idle";
+  return "ok";
 }
 
 /**
@@ -838,6 +1193,7 @@ export function mergeModeSessions(
   self: string,
   marks: SessionMarks = NO_MARKS,
   background: readonly BackgroundSession[] = [],
+  settled: readonly SettledSession[] = [],
 ): ModeRow[] {
   const project: SidebarProject = {
     name: mode === "chat" ? "Chats" : "Videos",
@@ -846,18 +1202,21 @@ export function mergeModeSessions(
     busy: false,
   };
   const listed = arrangeByMarks(sessions, (x) => x.path, marks);
-  const pinned = (x: RecentSession): boolean => marks.pinned.has(sessionKey(x.path));
-  for (const s of withPinned(listed, pinned, SIDEBAR_MODE_ROWS)) {
+  const kept = (x: RecentSession): boolean => placedOut(x.path, marks);
+  for (const s of withPinned(listed, kept, SIDEBAR_MODE_ROWS)) {
     project.sessions.push({
       ...markFlags(s.path, marks),
       key: s.path,
+      conversationId: s.conversationId,
       title: rowTitle(s),
       path: s.path,
-      status: "ok",
+      status: savedStatus(s),
       windowLabel: null,
       here: false,
       mode,
       when: s.lastActiveDisplay,
+      ...(s.lastActiveMs !== undefined ? { activeMs: s.lastActiveMs } : {}),
+      ...(s.createdMs ? { createdMs: s.createdMs } : {}),
       chatAgent: s.chatAgent,
     });
   }
@@ -867,21 +1226,24 @@ export function mergeModeSessions(
     const row = at
       ? project.sessions.find((s) => s.path !== null && sessionKey(s.path) === at)
       : null;
+    const status = keptStatus(w, row, background);
     const live: SidebarSession = {
       key: w.sessionPath ?? `window:${w.label}`,
       title: liveTitle(w, row, mode === "chat" ? "New chat" : "New video"),
       path: w.sessionPath,
-      status: keptStatus(w, row, background),
+      status,
       windowLabel: w.label,
       here: w.label === self,
       mode,
-      when: "now",
+      when: liveWhen(w, row, status),
       chatAgent: row?.chatAgent,
+      ...(w.sessionPath ? markFlags(w.sessionPath, marks) : {}),
     };
     if (row) Object.assign(row, live);
     else project.sessions.unshift(live);
   }
   addBackgroundRows(project, background, mode);
+  markSettled(project, settled, mode);
   markBackground(project.sessions, background);
   project.busy = project.sessions.some((s) => s.status === "run");
   return project.sessions.map((session) => ({ session, project }));
@@ -900,14 +1262,22 @@ export function mergeGoals(
   background: readonly BackgroundSession[] = [],
 ): ModeRow[] {
   const isPinned = (g: GoalSummary): boolean => marks.pinned.has(goalPinKey(g.id));
+  const sectionOfGoal = (g: GoalSummary): string | undefined =>
+    sectionOf(marks, goalPinKey(g.id))?.id;
+  const kept = (g: GoalSummary): boolean => isPinned(g) || sectionOfGoal(g) !== undefined;
   const ordered = [...goals.filter(isPinned), ...goals.filter((g) => !isPinned(g))];
   const working = new Set(
     background.filter((b) => b.mode === "code" && bgStatus(b) === "run").map((b) => norm(b.cwd)),
   );
-  return withPinned(ordered, isPinned, SIDEBAR_MODE_ROWS).map((g) => {
+  return withPinned(ordered, kept, SIDEBAR_MODE_ROWS).map((g) => {
     const w = windows.find((x) => x.mode === "goal" && x.cwd && norm(x.cwd) === norm(g.path));
+    const section = sectionOfGoal(g);
+    const created = Date.parse(g.createdAt);
     const session: SidebarSession = {
       ...(isPinned(g) ? { pinned: true } : {}),
+      ...(section ? { section } : {}),
+      ...(g.lastActiveMs ? { activeMs: g.lastActiveMs } : {}),
+      ...(created ? { createdMs: created } : {}),
       goal: true,
       key: g.id,
       title: g.name,
@@ -935,62 +1305,124 @@ export function mergeGoals(
  */
 export function useModeList(
   view: SidebarView,
-  windows: readonly WindowSession[],
+  { windows, background, settled }: SidebarSessions,
   refreshSignal = 0,
-): { rows: ModeRow[]; loading: boolean; error: string | null } {
-  const [lists, setLists] = useState<{
-    view: SidebarView;
-    root: string;
-    sessions: RecentSession[];
-    goals: GoalSummary[];
-  } | null>(null);
+  home = false,
+): { rows: ModeRow[]; homeRows: ModeRow[]; loading: boolean; error: string | null } {
+  // Every mode's last list, so switching back to a mode shows its rows at once
+  // and refreshes quietly, instead of a skeleton every time.
+  const [lists, setLists] = useState<Partial<Record<SidebarView, ModeLists>>>({});
   const [error, setError] = useState<string | null>(null);
   const marks = useSessionMarks();
-  const background = useBackgroundSessions(windows);
+  const active = useRef(view);
   // A goal's saved state, or a chat's or video's file, moves on when its
   // session goes to or stops in the background.
   const backgroundSignal = view === "code" ? "" : backgroundKey(background);
 
   useEffect(() => {
+    active.current = view;
     if (view === "code") return;
     let cancelled = false;
     setError(null);
-    void (async () => {
-      try {
-        await waitForReady();
-        if (view === "goal") {
-          const goals = await listGoals();
-          if (!cancelled) setLists({ view, root: "", sessions: [], goals });
-          return;
-        }
-        const projects = (await getSettings())?.projectsRoot.trim() ?? "";
-        if (!projects) throw new Error("Set a projects folder in Settings first.");
-        const root =
-          view === "motion" ? motionWorkspacePath(projects) : chatWorkspacePath(projects);
-        const sessions = await listSessions(root, view === "motion" ? "motion" : "all");
-        if (!cancelled) setLists({ view, root, sessions, goals: [] });
-      } catch (e) {
+    void loadModeLists(view).then(
+      (loaded) => {
+        if (!cancelled) setLists((prev) => ({ ...prev, [view]: loaded }));
+      },
+      (e: unknown) => {
         if (!cancelled) setError(e instanceof Error ? e.message : String(e));
-      }
-    })();
+      },
+    );
     return () => {
       cancelled = true;
     };
   }, [view, refreshSignal, backgroundSignal]);
 
-  const rows = useMemo(() => {
-    if (!lists || lists.view !== view || view === "code") return [];
-    if (view === "goal") return mergeGoals(lists.goals, windows, windowLabel, marks, background);
-    return mergeModeSessions(
-      view,
-      lists.root,
-      lists.sessions,
-      windows,
-      windowLabel,
-      marks,
-      background,
-    );
-  }, [lists, view, windows, marks, background]);
-  const loading = view !== "code" && error === null && lists?.view !== view;
-  return { rows, loading, error };
+  // Reuse the first prefetch on Home, then refresh quietly on each return.
+  const homeSignal = home ? `${refreshSignal}:${backgroundKey(background)}` : null;
+  const prefetched = useRef(false);
+  useEffect(() => {
+    if (homeSignal === null && prefetched.current) return;
+    let cancelled = false;
+    for (const other of PREFETCH_VIEWS) {
+      if (other === active.current) continue;
+      void loadModeLists(other).then(
+        (loaded) => {
+          if (!cancelled && other !== active.current) {
+            prefetched.current = true;
+            setLists((prev) =>
+              homeSignal === null && prev[other] ? prev : { ...prev, [other]: loaded },
+            );
+          }
+        },
+        () => {
+          // One unavailable mode must not hide the others or block Home.
+        },
+      );
+    }
+    return () => {
+      cancelled = true;
+    };
+  }, [homeSignal]);
+
+  const continued = useContinuations();
+  const current = view === "code" ? undefined : lists[view];
+  const rowsFor = useCallback(
+    (mode: SidebarView, list: ModeLists | undefined): ModeRow[] => {
+      if (!list || mode === "code") return NO_ROWS;
+      if (mode === "goal") return mergeGoals(list.goals, windows, windowLabel, marks, background);
+      const { live, held, done } = continuedReports(windows, background, settled, continued);
+      const rows = mergeModeSessions(
+        mode,
+        list.root,
+        applyContinuations(list.sessions, continued),
+        live,
+        windowLabel,
+        marks,
+        held,
+        done,
+      );
+      if (continued.size) {
+        for (const { session } of rows)
+          if (session.path) session.key = firstFile(session.path, continued);
+      }
+      return rows;
+    },
+    [windows, marks, background, settled, continued],
+  );
+  const rows = useMemo(() => rowsFor(view, current), [rowsFor, view, current]);
+  const homeRows = useMemo(
+    () => (home ? PREFETCH_VIEWS.flatMap((mode) => rowsFor(mode, lists[mode])) : NO_ROWS),
+    [home, lists, rowsFor],
+  );
+  const loading = view !== "code" && error === null && !current;
+  // One object while nothing in it changed: the sidebar re-renders on a new one.
+  return useMemo(() => ({ rows, homeRows, loading, error }), [rows, homeRows, loading, error]);
+}
+
+const NO_ROWS: ModeRow[] = [];
+
+interface ModeLists {
+  root: string;
+  sessions: RecentSession[];
+  goals: GoalSummary[];
+}
+const PREFETCH_VIEWS: readonly SidebarView[] = ["chat", "goal", "motion"];
+
+/** One mode's sidebar list from the agent: goals, or the chat/motion folder's sessions. */
+async function loadModeLists(view: SidebarView): Promise<ModeLists> {
+  await waitForReady();
+  if (view === "goal") return { root: "", sessions: [], goals: await listGoals() };
+  const projects = (await getSettings())?.projectsRoot.trim() ?? "";
+  if (!projects) throw new Error("Set a projects folder in Settings first.");
+  const root = view === "motion" ? motionWorkspacePath(projects) : chatWorkspacePath(projects);
+  return {
+    root,
+    sessions: await listSessions(root, view === "motion" ? "motion" : "all"),
+    goals: [],
+  };
+}
+
+/** Pure: two plain-data values with the same content. */
+export function sameJson(a: unknown, b: unknown): boolean {
+  return a === b || JSON.stringify(a) === JSON.stringify(b);
 }

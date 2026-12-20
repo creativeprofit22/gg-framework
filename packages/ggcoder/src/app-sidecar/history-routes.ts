@@ -1,0 +1,797 @@
+import type http from "node:http";
+import { createHash } from "node:crypto";
+import { readFile, stat } from "node:fs/promises";
+import path from "node:path";
+import { environmentSecrets, type ToolResult, type ToolResultContent } from "@kenkaiiii/gg-ai";
+import { extractImageWarnings, normalizePromptMeta } from "@kenkaiiii/gg-core/desktop-session-ux";
+import type { PlayBubble } from "@kenkaiiii/gg-protocol";
+import { restoredAskAnswer } from "@kenkaiiii/gg-engine/internal/core/ask-user.js";
+import { restoreAppErrorPayload } from "@kenkaiiii/gg-engine/internal/app-error.js";
+import type {
+  KenTurnPayload,
+  AppMarkerPayload,
+} from "@kenkaiiii/gg-engine/internal/core/session-manager.js";
+import {
+  normalizeAutopilotMarkersForHistory,
+  normalizeAppMarkersForHistory,
+  normalizeKenTurnsForHistory,
+  getHistoryMessageVisibility,
+  replayMessagesInOrder,
+  restoreUserRow,
+  restoreAssistantTexts,
+  resolveRestoredCommand,
+  extractToolImagePaths,
+  extractToolVideoPaths,
+  extractProofFile,
+} from "@kenkaiiii/gg-engine/internal/core/session-history.js";
+import type { Proof, VisualMedia } from "@kenkaiiii/gg-protocol";
+import { imageSize } from "@kenkaiiii/gg-engine/internal/tools/device.js";
+import { PROMPT_COMMANDS } from "@kenkaiiii/gg-engine/internal/core/prompt-commands.js";
+import {
+  downscaleForPreview,
+  IMAGE_MEDIA_TYPES,
+} from "@kenkaiiii/gg-engine/internal/utils/image.js";
+import { readFileBounded } from "@kenkaiiii/gg-engine/internal/tools/operations.js";
+import { collectPersistedMcpToolFailures } from "../app-sidecar-tool-failures.js";
+import { restoreToolImages } from "../app-sidecar-image-history.js";
+import { json } from "./http.js";
+import { restoredGifPreview, restoredKieJob, restoredWorkerRows } from "./history-rows.js";
+import { type HistoryEntryForWire, type HistoryToolCall, detectHookKind } from "./history.js";
+import type { SessionRouteContext } from "./route-context.js";
+import type { AgentSession } from "@kenkaiiii/gg-engine/internal/core/agent-session.js";
+import { parsePrAnswer, prRefFromUrl } from "./pr-card.js";
+
+// Local Fork: /history-preview and /history share this transcript builder; the
+// worker/GIF/kie.ai row helpers live in history-rows.ts.
+export { restoredGifPreview, restoredWorkerRows };
+
+/**
+ * Downscaled previews by their source bytes, newest last: reopening a session
+ * (or another with the same screenshots) skips resizing every image again.
+ * Bounded by the previews' total size.
+ */
+const PREVIEW_CACHE_MAX_BYTES = 48 * 1024 * 1024;
+const previewCache = new Map<string, string>();
+let previewCacheBytes = 0;
+
+/** The base64 preview of an image, from its base64 (`data`) or raw bytes. */
+export async function cachedPreview(source: { data: string } | { raw: Buffer }): Promise<string> {
+  const hash = createHash("sha256");
+  if ("data" in source) hash.update("b64\0").update(source.data);
+  else hash.update("raw\0").update(source.raw);
+  const key = hash.digest("hex");
+  const hit = previewCache.get(key);
+  if (hit !== undefined) {
+    previewCache.delete(key);
+    previewCache.set(key, hit);
+    return hit;
+  }
+  const input = "data" in source ? Buffer.from(source.data, "base64") : source.raw;
+  const preview = (await downscaleForPreview(input)).toString("base64");
+  previewCache.set(key, preview);
+  previewCacheBytes += preview.length;
+  for (const [oldKey, old] of previewCache) {
+    if (previewCacheBytes <= PREVIEW_CACHE_MAX_BYTES) break;
+    previewCache.delete(oldKey);
+    previewCacheBytes -= old.length;
+  }
+  return preview;
+}
+
+/** Image previews resized at once while restoring: sharp works on the thread pool. */
+const PREVIEW_CONCURRENCY = 4;
+
+function createLimiter(max: number): <T>(task: () => Promise<T>) => Promise<T> {
+  let active = 0;
+  const waiting: Array<() => void> = [];
+  return async (task) => {
+    if (active >= max) await new Promise<void>((resolve) => waiting.push(resolve));
+    active++;
+    try {
+      return await task();
+    } finally {
+      active--;
+      waiting.shift()?.();
+    }
+  };
+}
+
+type ToolImage = { src: string; path?: string };
+
+const resultTexts = (content: ToolResultContent): string[] =>
+  typeof content === "string"
+    ? [content]
+    : content.flatMap((c) => (c.type === "text" && typeof c.text === "string" ? [c.text] : []));
+
+const exists = (p: string): Promise<boolean> =>
+  stat(p).then(
+    (s) => s.isFile(),
+    () => false,
+  );
+
+/** Recordings a browser/device result saved, with their posters, when the files still exist. */
+export async function toolResultVideos(
+  content: ToolResultContent,
+  toolName: string | undefined,
+): Promise<VisualMedia[]> {
+  if (toolName !== "browser" && toolName !== "device") return [];
+  const out: VisualMedia[] = [];
+  for (const text of resultTexts(content)) {
+    for (const file of extractToolVideoPaths(text)) {
+      if (!(await exists(file))) continue;
+      const poster = file.replace(/\.[^./\\]+$/, ".jpg");
+      const hasPoster = poster !== file && (await exists(poster));
+      // The poster is the video's own frame size: the card reserves it before loading.
+      const size = hasPoster
+        ? imageSize(await readFile(poster).catch(() => Buffer.alloc(0)))
+        : undefined;
+      out.push({
+        kind: "video",
+        path: file,
+        mediaType: file.endsWith(".webm") ? "video/webm" : "video/mp4",
+        ...(hasPoster ? { poster } : {}),
+        ...(size ? { width: size.width, height: size.height } : {}),
+      });
+    }
+  }
+  return out;
+}
+
+/** The Proof a proof result recorded, as it stands now on disk. */
+export async function toolResultProof(
+  content: ToolResultContent,
+  toolName: string | undefined,
+): Promise<Proof | null> {
+  if (toolName !== "proof") return null;
+  for (const text of resultTexts(content)) {
+    const file = extractProofFile(text);
+    if (!file) continue;
+    try {
+      return JSON.parse(await readFile(file, "utf8")) as Proof;
+    } catch {
+      return null;
+    }
+  }
+  return null;
+}
+
+/** Tools the chat shows as their own row; they stay out of tool blocks (gg-app tool-summary.ts). */
+const OWN_ROW_TOOLS = new Set([
+  "subagent",
+  "spawn_agent",
+  "generate_image",
+  "ask_user",
+  "enter_plan",
+  "exit_plan",
+]);
+/** A restored row's output: enough for its preview and a good look. */
+const HISTORY_TOOL_RESULT_CAP = 4_000;
+const TARGET_ARGS = ["command", "file_path", "path", "pattern", "url", "query", "name", "action"];
+
+/** The arguments a tool row words itself from; the rest (file bodies, edits) stays home. */
+export function slimToolArgs(args: Record<string, unknown>): Record<string, unknown> {
+  const out: Record<string, unknown> = {};
+  for (const key of TARGET_ARGS) {
+    const value = args[key];
+    if (typeof value === "string") out[key] = value.slice(0, 2_000);
+  }
+  if (Array.isArray(args.urls))
+    out.urls = args.urls.filter((u): u is string => typeof u === "string").slice(0, 10);
+  if (Array.isArray(args.files))
+    out.files = args.files
+      .map((f) =>
+        f && typeof f === "object" && typeof (f as { file_path?: unknown }).file_path === "string"
+          ? { file_path: (f as { file_path: string }).file_path }
+          : null,
+      )
+      .filter((f) => f !== null)
+      .slice(0, 50);
+  return out;
+}
+
+/** A tool result's words, cut to the history cap. */
+export function toolResultText(content: ToolResultContent): string {
+  const text =
+    typeof content === "string"
+      ? content
+      : content
+          .map((c) =>
+            c.type === "text" && "text" in c && typeof c.text === "string" ? c.text : "",
+          )
+          .filter(Boolean)
+          .join("\n");
+  return text.length > HISTORY_TOOL_RESULT_CAP
+    ? `${text.slice(0, HISTORY_TOOL_RESULT_CAP)}\n…`
+    : text;
+}
+
+/**
+ * The preview rows of one tool result's images (screenshots, generate_image),
+ * in order. Local Fork: paths come only from validated image metadata or files
+ * that still exist (app-sidecar-image-history.ts); previews use the shared cache.
+ */
+async function toolResultImages(
+  tr: ToolResult,
+  toolName: string | undefined,
+  limit: <T>(task: () => Promise<T>) => Promise<T>,
+): Promise<ToolImage[]> {
+  const toolImages = await restoreToolImages(tr, (data) => limit(() => cachedPreview({ data })));
+  // A generated GIF is stored as its first frame; replay it from its file.
+  await Promise.all(
+    toolImages.map(async (image) => {
+      const animated = await limit(() => restoredGifPreview(toolName, image.path));
+      if (animated) image.src = animated;
+    }),
+  );
+  // generate_image persists only its first image's pixels; the rest exist
+  // only on disk, so preview them from their files. Only generate_image's own
+  // text is trusted (an MCP server could fake it); skip silently if a file was
+  // moved or deleted since.
+  const extraPaths =
+    toolName === "generate_image"
+      ? extractToolImagePaths(resultTexts(tr.content).join("\n")).slice(toolImages.length)
+      : [];
+  const extras = await Promise.all(
+    extraPaths.map((extraPath) =>
+      limit(async (): Promise<ToolImage | null> => {
+        if (!path.isAbsolute(extraPath)) return null;
+        const animated = await restoredGifPreview(toolName, extraPath);
+        if (animated) return { src: animated, path: extraPath };
+        const mediaType = IMAGE_MEDIA_TYPES[path.extname(extraPath).toLowerCase()];
+        if (!mediaType) return null;
+        const raw = await readFileBounded(extraPath).catch(() => null);
+        if (!raw) return null;
+        const preview = await cachedPreview({ raw }).catch(() => null);
+        return preview ? { src: `data:${mediaType};base64,${preview}`, path: extraPath } : null;
+      }),
+    ),
+  );
+  return [...toolImages, ...extras.filter((row): row is ToolImage => row !== null)];
+}
+
+export function handleHistoryRoutes(
+  ctx: Pick<SessionRouteContext, "session" | "running">,
+  req: http.IncomingMessage,
+  res: http.ServerResponse,
+  url: string,
+  method: string,
+): boolean {
+  if (method === "GET" && url === "/history") {
+    // Reconstruct the transcript from persisted messages so resume is 1:1 with
+    // the live SSE stream. Walks ALL message types (not just user/assistant):
+    // tool result messages carry ImageContent blocks (screenshots,
+    // generate_image) that must re-render inline, and assistant tool_call
+    // blocks carry sub-agent delegations that must re-appear as group items.
+    //
+    // The `details` object (imagePreviews with path + downscaled preview) is
+    // event-only and never persisted — we reconstruct from the raw
+    // ImageContent in the tool result, downsampling on the sidecar side and
+    // extracting the path from the text block ("Generated image → /path").
+    void buildHistory(ctx.session, ctx.running).then(
+      (history) => json(res, 200, { history }),
+      (error: unknown) => json(res, 500, { error: String(error) }),
+    );
+    return true;
+  }
+
+  return false;
+}
+
+/** What a transcript is rebuilt from: a live session, or a saved one read without starting it. */
+export type HistorySource = Pick<
+  AgentSession,
+  | "loadCustomCommands"
+  | "getMessages"
+  | "getKenTurns"
+  | "getAutopilotMarkers"
+  | "getAppMarkers"
+  | "getMessageTime"
+> &
+  Partial<Pick<AgentSession, "getDisplayHistory">>;
+
+/** The transcript rows a session reopens with, 1:1 with what the live stream showed. */
+export async function buildHistory(
+  source: HistorySource,
+  /** The session is mid-run: a call with no result yet is still running, not finished. */
+  running = false,
+): Promise<HistoryEntryForWire[]> {
+  const commandCandidates = [...PROMPT_COMMANDS, ...(await source.loadCustomCommands())];
+  const transcript = (await source.getDisplayHistory?.()) ?? source;
+  const messages = transcript.getMessages();
+
+  // An Ideal hook is injected immediately after the assistant's candidate
+  // no-tool response. That response is review scratch, not a user-visible
+  // final answer. Live SSE drops it when the hook event arrives; mark the
+  // same assistant message here so resumed history stays identical.
+  const hiddenIdealDrafts = new Set<(typeof messages)[number]>();
+  for (let i = 0; i < messages.length - 1; i++) {
+    const draft = messages[i];
+    const hookPrompt = messages[i + 1];
+    if (draft?.role !== "assistant" || hookPrompt?.role !== "user") continue;
+    const restored = restoreUserRow(hookPrompt.content);
+    if (detectHookKind(restored.text) === "ideal") hiddenIdealDrafts.add(draft);
+  }
+
+  // Pre-index tool results by toolCallId so we can pair tool calls with
+  // their results (for sub-agent status + image extraction).
+  const toolResultMap = new Map<string, { content: ToolResultContent; isError: boolean }>();
+  // Tool name per call, so restore only trusts generate_image's own text
+  // when it reads extra images from disk (an MCP server could fake it).
+  const questionsById = new Map<string, unknown>();
+  const toolNameById = new Map<string, string>();
+  for (const msg of messages) {
+    if (msg.role === "assistant" && typeof msg.content !== "string") {
+      for (const c of msg.content) {
+        if (c.type !== "tool_call") continue;
+        toolNameById.set(c.id, c.name);
+        if (c.name === "ask_user") questionsById.set(c.id, c.args?.questions);
+      }
+    }
+    if (msg.role !== "tool") continue;
+    for (const tr of msg.content) {
+      toolResultMap.set(tr.toolCallId, {
+        content: tr.content,
+        isError: tr.isError ?? false,
+      });
+    }
+  }
+
+  // Start every image preview now, a few at a time; the replay below
+  // awaits each in transcript order, so the rows come out as before.
+  const limit = createLimiter(PREVIEW_CONCURRENCY);
+  const imagesByResult = new Map<object, Promise<ToolImage[]>>();
+  for (const msg of messages) {
+    if (msg.role !== "tool" || getHistoryMessageVisibility(msg) === "hidden") continue;
+    for (const tr of msg.content) {
+      const images = toolResultImages(tr, toolNameById.get(tr.toolCallId), limit);
+      // Awaited in the replay; this only keeps an early failure from going unhandled.
+      images.catch(() => {});
+      imagesByResult.set(tr, images);
+    }
+  }
+
+  const persistedMcpFailures = collectPersistedMcpToolFailures(
+    messages,
+    environmentSecrets(process.env),
+  );
+  const history: HistoryEntryForWire[] = [];
+
+  // Ken (mentor) turns to interleave: group by the non-system message count
+  // they were recorded after, so each lands right after that message. A
+  // turn becomes two wire rows: the `@Ken` question (user) + Ken's reply
+  // (assistant), both flagged `ken` so the webview tints them.
+  // Deduped; stale anchors are clamped to the last message (Ken turns
+  // carry real conversation, so they render at the end instead of
+  // vanishing).
+  const kenByCount = new Map<number, KenTurnPayload[]>();
+  for (const turn of normalizeKenTurnsForHistory(
+    transcript.getKenTurns(),
+    messages.filter((m) => m.role !== "system").length,
+  )) {
+    const list = kenByCount.get(turn.afterMessageCount) ?? [];
+    list.push(turn);
+    kenByCount.set(turn.afterMessageCount, list);
+  }
+  const flushKen = (count: number): void => {
+    const turns = kenByCount.get(count);
+    if (!turns) return;
+    kenByCount.delete(count);
+    for (const turn of turns) {
+      // Must equal gg-app/src/brand.ts MENTOR_HANDLE: the webview renders live
+      // mentor bubbles as `${MENTOR_HANDLE} ${question}` and reload must match.
+      history.push({ role: "user", text: `@Ken ${turn.question}`, ken: true });
+      history.push({ role: "assistant", text: turn.reply, ken: true });
+    }
+  };
+
+  // Autopilot verdict markers to interleave, same anchor scheme as Ken
+  // turns — each becomes a single assistant row the webview renders
+  // exactly like the live `autopilot` item (never a raw verdict string).
+  // Normalization pulls anchors left over from an unrebased compaction
+  // back to where the marker was actually written, so stale all-clear
+  // bubbles no longer bunch at the bottom of a reopened session.
+  const restoredMessageCount = messages.filter((m) => m.role !== "system").length;
+  const autopilotByCount = new Map<
+    number,
+    ReturnType<typeof normalizeAutopilotMarkersForHistory>
+  >();
+  for (const marker of normalizeAutopilotMarkersForHistory(
+    transcript.getAutopilotMarkers(),
+    restoredMessageCount,
+  )) {
+    const list = autopilotByCount.get(marker.afterMessageCount) ?? [];
+    list.push(marker);
+    autopilotByCount.set(marker.afterMessageCount, list);
+  }
+  const flushAutopilot = (count: number): void => {
+    const markers = autopilotByCount.get(count);
+    if (!markers) return;
+    autopilotByCount.delete(count);
+    for (const marker of markers) {
+      history.push({
+        role: "assistant",
+        text: "",
+        autopilot: {
+          phase: marker.phase,
+          ...(marker.reason !== undefined ? { reason: marker.reason } : {}),
+          ...(marker.body !== undefined ? { body: marker.body } : {}),
+          copySeed: marker.copySeed,
+        },
+      });
+    }
+  };
+
+  // App transcript markers (plan banner / task header / error rows /
+  // user-bubble hints), same anchor scheme. user_hint markers don't
+  // become rows — they decorate the user row at their anchor instead.
+  const appMarkersByCount = new Map<number, AppMarkerPayload[]>();
+  const userHintByCount = new Map<number, Record<string, unknown>>();
+  // Compaction-count markers pair with compacted summary rows in file
+  // order (FIFO), not by anchor — the summary user message is what
+  // positions the notice.
+  const compactionCounts: Array<{ originalCount: number; newCount: number }> = [];
+  for (const marker of normalizeAppMarkersForHistory(
+    transcript.getAppMarkers(),
+    restoredMessageCount,
+  )) {
+    if (marker.kind === "user_hint") {
+      userHintByCount.set(marker.afterMessageCount, marker.data);
+      continue;
+    }
+    if (marker.kind === "compaction") {
+      const d = marker.data;
+      if (typeof d.originalCount === "number" && typeof d.newCount === "number") {
+        compactionCounts.push({ originalCount: d.originalCount, newCount: d.newCount });
+      }
+      continue;
+    }
+    const list = appMarkersByCount.get(marker.afterMessageCount) ?? [];
+    list.push(marker);
+    appMarkersByCount.set(marker.afterMessageCount, list);
+  }
+  const flushAppMarkers = (count: number): void => {
+    const markers = appMarkersByCount.get(count);
+    if (!markers) return;
+    appMarkersByCount.delete(count);
+    for (const marker of markers) {
+      const d = marker.data;
+      if (marker.kind === "plan") {
+        history.push({
+          role: "assistant",
+          text: "",
+          plan: { reason: typeof d.reason === "string" ? d.reason : "" },
+        });
+      } else if (marker.kind === "task") {
+        history.push({
+          role: "assistant",
+          text: "",
+          task: { title: typeof d.title === "string" ? d.title : "" },
+        });
+      } else if (marker.kind === "security" && typeof d.rule === "string") {
+        history.push({
+          role: "assistant",
+          text: "",
+          security: { rule: d.rule, target: typeof d.target === "string" ? d.target : "" },
+        });
+      } else if (marker.kind === "pr_card") {
+        const ref = typeof d.url === "string" ? prRefFromUrl(d.url) : null;
+        const after = d.after === "ship" || d.after === "changes" ? d.after : undefined;
+        if (ref)
+          history.push({
+            role: "assistant",
+            text: "",
+            prCard: { ...ref, ...(after ? { after } : {}) },
+          });
+      } else if (marker.kind === "run_stopped") {
+        history.push({
+          role: "assistant",
+          text: "",
+          stopped: { source: typeof d.source === "string" ? d.source : null },
+        });
+      } else if (
+        marker.kind === "model_switch" &&
+        typeof d.from === "string" &&
+        typeof d.to === "string"
+      ) {
+        history.push({ role: "assistant", text: "", modelSwitch: { from: d.from, to: d.to } });
+      } else if (marker.kind === "checkout" && typeof d.text === "string") {
+        history.push({ role: "assistant", text: "", checkoutNotice: d.text });
+      } else if (marker.kind === "error" && typeof d.headline === "string") {
+        const error = restoreAppErrorPayload(d);
+        if (error) history.push({ role: "assistant", text: "", error });
+      } else if (marker.kind === "shell" && typeof d.command === "string") {
+        history.push({
+          role: "assistant",
+          text: "",
+          shell: {
+            runId: typeof d.runId === "string" ? d.runId : "",
+            command: d.command,
+            cwd: typeof d.cwd === "string" ? d.cwd : "",
+            exitCode: typeof d.exitCode === "number" ? d.exitCode : null,
+            durationMs: typeof d.durationMs === "number" ? d.durationMs : 0,
+            cancelled: d.cancelled === true,
+            output: typeof d.output === "string" ? d.output : "",
+            truncated: d.truncated === true,
+            ...(typeof d.error === "string" ? { error: d.error } : {}),
+          },
+        });
+      } else if (marker.kind === "interrupted_run") {
+        // Rendered as an error row: the run's tools already changed the
+        // repo, so the user needs to see it and decide what to do. We
+        // never replay it — that would duplicate those changes.
+        history.push({
+          role: "assistant",
+          text: "",
+          error: {
+            scope: "interrupted_run",
+            headline: "A run was interrupted",
+            message:
+              "Supah Coder stopped mid-run, so this turn is incomplete. Any files its tools already changed are still on disk.",
+            guidance: "Review the working tree, then re-send the request if you still want it.",
+          },
+        });
+      }
+    }
+  };
+  let nonSystemCount = 0;
+  // The turn so far, for its last tool block's "Worked for …": from the
+  // user's message to the turn's last row.
+  let turnStartAt: number | undefined;
+  let turnLastAt: number | undefined;
+  let turnLastTools: HistoryEntryForWire | null = null;
+  const closeTurn = (): void => {
+    if (turnLastTools?.tools && turnStartAt !== undefined && turnLastAt !== undefined)
+      turnLastTools.tools.turnMs = Math.max(0, turnLastAt - turnStartAt);
+    turnLastTools = null;
+    turnStartAt = undefined;
+    turnLastAt = undefined;
+  };
+  // Turns/markers recorded before any build message (anchor 0) render at
+  // the top.
+  flushKen(0);
+  flushAutopilot(0);
+  flushAppMarkers(0);
+
+  // A missing ancestor leaves one summary standing in for several old compactions.
+  const summaries = messages.filter((m) => getHistoryMessageVisibility(m) === "summary").length;
+  let nextCount = Math.max(0, compactionCounts.length - summaries);
+  await replayMessagesInOrder(
+    messages,
+    async (msg, count) => {
+      nonSystemCount = count;
+      const visibility = getHistoryMessageVisibility(msg);
+      if (visibility === "hidden") return;
+      if (msg.role !== "user") turnLastAt = source.getMessageTime(msg) ?? turnLastAt;
+
+      if (msg.role === "tool") {
+        // Explicit MCP failures stay visible after the temporary live-tool
+        // panel clears and after a full session reload.
+        for (const tr of msg.content) {
+          const failure = persistedMcpFailures.get(tr.toolCallId);
+          if (failure) {
+            history.push({
+              role: "assistant",
+              text: "",
+              mcpToolFailure: { name: failure.name, result: failure.result },
+            });
+          }
+        }
+        // Tool result messages: check for ImageContent blocks (screenshots,
+        // generated images) and emit a toolImages entry.
+        for (const tr of msg.content) {
+          const pending = imagesByResult.get(tr);
+          const toolImages = pending ? await pending : [];
+          const toolName = toolNameById.get(tr.toolCallId);
+          const textContent = resultTexts(tr.content).join("\n");
+          const imageWarnings = extractImageWarnings(textContent);
+          const kieJob = restoredKieJob(toolName, textContent, tr.isError === true);
+          if (toolImages.length > 0 || imageWarnings || kieJob) {
+            history.push({
+              role: "assistant",
+              text: imageWarnings,
+              toolImages,
+              ...(kieJob ? { kieJob } : {}),
+            });
+          }
+          if (toolName === "ask_user" && !tr.isError) {
+            const ask = restoredAskAnswer(
+              tr.toolCallId,
+              questionsById.get(tr.toolCallId),
+              resultTexts(tr.content).join("\n"),
+            );
+            if (ask) history.push({ role: "assistant", text: "", ask });
+          }
+          const toolVideos = await toolResultVideos(tr.content, toolName);
+          if (toolVideos.length > 0) history.push({ role: "assistant", text: "", toolVideos });
+          const proof = await toolResultProof(tr.content, toolName);
+          if (proof) history.push({ role: "assistant", text: "", proof });
+        }
+        return;
+      }
+
+      // User or assistant message — text/hook/command/compacted extraction,
+      // plus sub-agent group detection for assistant tool_calls.
+      if (msg.role === "user") {
+        // Rebuild the live bubble: strip the steering wrapper, drop
+        // attachment/file notes the model saw but the bubble never showed.
+        const restored = restoreUserRow(msg.content, msg.provenance);
+        const text = restored.text;
+        const hook = msg.provenance ? null : detectHookKind(text);
+        const compacted =
+          visibility === "summary" ||
+          (!msg.provenance && !hook && text.startsWith("[Previous conversation summary]"));
+        const hint = userHintByCount.get(nonSystemCount);
+        const hintMeta = normalizePromptMeta(hint);
+        // The typed invocation persisted alongside the prompt is
+        // authoritative. Reversing the expanded body only works while the
+        // template is byte-identical, and templates drift (edited
+        // `.gg/commands/*.md`, reworded built-ins, app-vs-CLI phrasing) —
+        // after which the resumed session dumped the raw multi-KB body
+        // instead of the `/name` chip. Older sessions have no hint, so the
+        // body match stays as the fallback.
+        const command =
+          !hook && !compacted
+            ? resolveRestoredCommand(
+                typeof hint?.command === "string" ? hint.command : null,
+                text,
+                commandCandidates,
+              )
+            : null;
+        // Autopilot injected this turn — live showed only the Ken-tinted
+        // marker for it, never a user bubble. Emitting one here would print
+        // the injected instruction a second time, unstyled.
+        //
+        // Pushed background-status updates are skipped for the same reason:
+        // the live run rendered no bubble for them, so showing them here
+        // would fill a reopened session with machine-facing status lines
+        // the user never saw while working.
+        const prAnswer = parsePrAnswer(hint?.prAnswer);
+        const play = parsePlayBubble(hint);
+        const at = source.getMessageTime(msg);
+        if (
+          (!msg.provenance || (!restored.autopilotInjected && !restored.notification)) &&
+          (text.trim() || restored.images.length > 0 || restored.attachments.length > 0)
+        ) {
+          if (!hook && !compacted) {
+            closeTurn();
+            turnStartAt = at;
+          }
+          history.push({
+            role: "user",
+            text: compacted ? "[Previous conversation summary]" : (command ?? text),
+            ...(at !== undefined && !compacted ? { at } : {}),
+            images: restored.images,
+            ...(restored.attachments.length > 0 ? { attachments: restored.attachments } : {}),
+            hook,
+            command: command !== null,
+            compacted,
+            // Continuation files are replayed oldest first, so their counts pair in order.
+            ...(compacted && nextCount < compactionCounts.length
+              ? { compactionCounts: compactionCounts[nextCount++] }
+              : {}),
+            // Same contract as the live send path: foreign or malformed
+            // highlight lists are dropped whole rather than rendered.
+            ...(hintMeta?.kenSent === true ? { kenSent: true } : {}),
+            ...(hintMeta?.enhancements ? { enhancements: hintMeta.enhancements } : {}),
+            ...(prAnswer ? { prAnswer } : {}),
+            ...(play ? { play } : {}),
+          });
+          // Live showed the video-capability warning right after the bubble.
+          if (restored.videoWarning) {
+            history.push({ role: "assistant", text: "", infoKind: "video_warning" });
+          }
+        }
+      } else if (!hiddenIdealDrafts.has(msg)) {
+        // Assistant: one wire row per persisted text block — live streaming
+        // splits bubbles at server_tool_call boundaries, and the persisted
+        // content keeps those blocks separate. Ideal-review candidate drafts
+        // are intentionally omitted to match the live pre-final hook flow.
+        const at = source.getMessageTime(msg);
+        for (const blockText of restoreAssistantTexts(msg.content)) {
+          history.push({
+            role: "assistant",
+            text: blockText,
+            ...(at !== undefined ? { at } : {}),
+            images: [],
+            hook: null,
+            command: false,
+            compacted: false,
+          });
+        }
+      }
+
+      // Assistant tool_call blocks: tool blocks, then sub-agent delegations.
+      if (msg.role === "assistant" && typeof msg.content !== "string") {
+        // Every other call joins the tool block the chat ended on, or starts
+        // one after text or any other row (as live).
+        const at = source.getMessageTime(msg);
+        const calls: HistoryToolCall[] = [];
+        for (const c of msg.content) {
+          if (c.type !== "tool_call" || OWN_ROW_TOOLS.has(c.name)) continue;
+          const result = toolResultMap.get(c.id);
+          calls.push({
+            id: c.id,
+            name: c.name,
+            args: slimToolArgs(c.args ?? {}),
+            isError: result?.isError ?? false,
+            ...(result ? { result: toolResultText(result.content) } : {}),
+            ...(at !== undefined ? { at } : {}),
+            ...(!result && running ? { running: true as const } : {}),
+          });
+        }
+        if (calls.length > 0) {
+          const last = history[history.length - 1];
+          if (last?.tools && last === turnLastTools) last.tools.calls.push(...calls);
+          else {
+            const entry: HistoryEntryForWire = { role: "assistant", text: "", tools: { calls } };
+            history.push(entry);
+            turnLastTools = entry;
+          }
+        }
+        const subagentCalls = msg.content.filter(
+          (
+            c,
+          ): c is typeof c & {
+            type: "tool_call";
+            id: string;
+            name: string;
+            args: Record<string, unknown>;
+          } => c.type === "tool_call" && (c.name === "subagent" || c.name === "spawn_agent"),
+        );
+        if (subagentCalls.length > 0) {
+          const agents = subagentCalls.flatMap((c) =>
+            restoredWorkerRows(c, toolResultMap.get(c.id)?.isError ?? null),
+          );
+          if (agents.length > 0) {
+            history.push({
+              role: "assistant",
+              text: "",
+              subagentGroup: agents,
+            });
+          }
+        }
+      }
+    },
+    (count) => {
+      // Markers flush after every physical message, including tools and
+      // provenance-hidden runtime context.
+      flushKen(count);
+      flushAutopilot(count);
+      flushAppMarkers(count);
+    },
+  );
+
+  closeTurn();
+  // Flush remaining Ken turns whose anchor is at/after the message count so
+  // none are dropped. Autopilot/app markers beyond the restored message
+  // count were already filtered above; any remaining marker here is valid.
+  for (const count of [...kenByCount.keys()].sort((a, b) => a - b)) flushKen(count);
+  for (const count of [...autopilotByCount.keys()].sort((a, b) => a - b)) flushAutopilot(count);
+  for (const count of [...appMarkersByCount.keys()].sort((a, b) => a - b)) flushAppMarkers(count);
+
+  return history;
+}
+
+/** A Play message or reply recorded on a user bubble's hint, or null. */
+export function parsePlayBubble(hint: Record<string, unknown> | undefined): PlayBubble | null {
+  for (const [key, kind] of [
+    ["playMessage", "message"],
+    ["playReply", "reply"],
+  ] as const) {
+    const value = hint?.[key];
+    if (typeof value === "object" && value !== null) {
+      const { from, title, project, sessionPath } = value as Record<string, unknown>;
+      if (typeof from === "string" && from) {
+        return {
+          kind,
+          from,
+          // A job's short title, and a reply's coder session (its Open work link).
+          ...(typeof title === "string" && title.trim() ? { title: title.trim() } : {}),
+          ...(typeof project === "string" && project ? { project } : {}),
+          ...(typeof sessionPath === "string" && sessionPath ? { sessionPath } : {}),
+        };
+      }
+    }
+  }
+  return null;
+}

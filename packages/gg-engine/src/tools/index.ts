@@ -14,7 +14,7 @@ import { createDebugTool, DebugManager } from "./debug.js";
 import { createDevAppTool, DevAppManager } from "./dev-app.js";
 import type { EditSource } from "../core/lsp/edit-telemetry.js";
 import { createReadTool } from "./read.js";
-import { getVideoByteLimit } from "@kenkaiiii/gg-core";
+import { getModelMedia } from "@kenkaiiii/gg-core";
 import { createWriteTool } from "./write.js";
 import { UiRegistry } from "../core/ui-registry.js";
 import { adoptionOperations } from "../core/ui-adoption.js";
@@ -51,6 +51,7 @@ import { createChecklistTool } from "./checklist.js";
 
 import { createSkillTool } from "./skill.js";
 import { BrowserManager, createBrowserTool } from "./browser.js";
+import { createProofTool } from "./proof.js";
 import { createGenerateImageTool, type GenerateImageAuth } from "./generate-image.js";
 import { createMediaModelsTool } from "./media-models.js";
 import { KIE_AUTH_KEY } from "@kenkaiiii/gg-core";
@@ -165,7 +166,11 @@ export interface CreateToolsOptions {
    * has OpenAI or kie.ai connected, `generate_image` is registered, whatever the
    * active chat provider. Omitted by callers that don't want image generation.
    */
-  authStorage?: GenerateImageAuth;
+  authStorage?: GenerateImageAuth & {
+    hasProviderAuth(provider: string): Promise<boolean>;
+    getStoredAccountId?(provider: string): string | undefined;
+    getStoredBaseUrl?(provider: string): string | undefined;
+  };
   /** The default image model id: used by `generate_image`, marked "(default)" by `media_models`. */
   getDefaultImageModel?: () => string | undefined;
   /**
@@ -211,7 +216,7 @@ export interface CreateToolsOptions {
    * detection happens once.
    */
   steroidsBin?: string | null;
-  /** Runs web_search as a separate provider request (Anthropic); see side-web-search.ts. */
+  /** Runs web_search as a separate provider request; see side-web-search.ts. */
   sideWebSearch?: SideWebSearch;
   /**
    * Include advisory-only tools (`ADVISORY_ONLY_TOOL_NAMES`: the read-only
@@ -236,6 +241,8 @@ export interface CreateToolsOptions {
   notifications?: AgentNotificationQueue;
   /** Callback after the `tasks` tool successfully adds, completes, or removes a task. */
   onTasksChanged?: () => void;
+  /** The session's file, recorded on each Proof so the app can link back to the run. */
+  getSessionPath?: () => string | undefined;
 }
 
 export interface CreateToolsResult {
@@ -351,11 +358,15 @@ export async function createTools(
     await opts?.onFileMutated?.(filePath);
   };
 
-  // Enable native video returns from the read tool for any video-capable model
-  // (Kimi/Moonshot, Gemini, MiniMax), each with its own per-model byte cap that
-  // drives auto-compression. Non-video models get `undefined` — video falls back
-  // to the plain binary-file notice, never offered to models that can't watch it.
-  const videoByteLimit = opts?.model ? getVideoByteLimit(opts.model) : undefined;
+  // Recheck the active credential on read: a ChatGPT plan can switch to/from a key mid-run.
+  const rebuildReadTool = (model: string): AgentTool =>
+    createReadTool(cwd, readFiles, ops, opts?.onFileRead, () =>
+      getModelMedia(
+        model,
+        opts?.authStorage?.getStoredAccountId?.("openai"),
+        opts?.getBaseUrl?.() ?? opts?.authStorage?.getStoredBaseUrl?.("openai"),
+      ),
+    );
   const programmaticProfile = createProgrammaticProfileTool(cwd, {
     localFilesystem: ops === localOperations,
     planModeRef,
@@ -367,7 +378,7 @@ export async function createTools(
     onFileMutated,
   });
   const tools: AgentTool[] = [
-    createReadTool(cwd, readFiles, ops, opts?.onFileRead, videoByteLimit),
+    rebuildReadTool(opts?.model ?? ""),
     createWriteTool(
       cwd,
       readFiles,
@@ -450,6 +461,10 @@ export async function createTools(
       : []),
     // Drives the dev app over a loopback control port on this machine.
     ...(devAppManager ? [createDevAppTool(cwd, devAppManager, planModeRef)] : []),
+    // Proofs live in the project's .gg/proof, so local operations only.
+    ...(ops === localOperations
+      ? [createProofTool(cwd, { getSessionPath: opts?.getSessionPath })]
+      : []),
   ];
 
   // Local corpus of real repos; only when the CLI is actually on this machine.
@@ -467,8 +482,7 @@ export async function createTools(
     );
   }
 
-  // Client web search. On Anthropic it runs the native search in a side
-  // request (sideWebSearch), so result pages stay out of the main context.
+  // The provider can substitute hosted search on the wire; keep the client fallback live.
   if (opts?.provider) {
     tools.push(createWebSearchTool(opts?.getNetworkPolicy, opts?.sideWebSearch));
   }
@@ -584,9 +598,6 @@ export async function createTools(
     );
   }
 
-  const rebuildReadTool = (model: string): AgentTool =>
-    createReadTool(cwd, readFiles, ops, opts?.onFileRead, getVideoByteLimit(model));
-
   const commandCreation =
     opts?.commandDiscovery === false || opts?.disableSubagents
       ? undefined
@@ -661,6 +672,8 @@ export { createTasksTool } from "./tasks.js";
 export { createChecklistTool } from "./checklist.js";
 export { createSkillTool } from "./skill.js";
 export { BrowserManager, createBrowserTool } from "./browser.js";
+export { createProofTool } from "./proof.js";
+export { createDeviceTool, DeviceState, type DeviceHandler } from "./device.js";
 export { createGenerateImageTool, type GenerateImageAuth } from "./generate-image.js";
 export { createMediaModelsTool, type MediaModelsAuth } from "./media-models.js";
 export { createEnterPlanTool } from "./enter-plan.js";

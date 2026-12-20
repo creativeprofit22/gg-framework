@@ -1,14 +1,16 @@
 {
   "schemaVersion": 1,
-  "date": "2026-12-12",
-  "label": "Agents can tidy your Roadmap with your say-so, and Mark done stops getting stuck",
+  "date": "2026-12-20",
+  "label": "Upstream 0.159.0: the Tools key, a guided first start and What's new on the rail, with your panes kept",
   "sections": [
     {
       "title": "New in your Local Fork",
       "items": [
-        "Your agent can now suggest archiving or deleting Roadmap phases, but nothing goes until you agree. The suggestion opens as a review listing the `Phases to archive` or `Phases to delete`, with `Reject` beside the button that carries it out, and it warns you if the Roadmap changed since it was written. Agents also can no longer edit your Project Notes files behind your back, in the app or in the terminal, so every Roadmap change goes through a review like this.",
-        "`Mark done` works when it should. It's no longer blocked by a leftover link to a session that has already stopped, and it now waits only while a session somewhere else is genuinely still working on that phase.",
-        "Deleting or restoring a phase no longer fails just because something else in your Notes changed at the same moment: it picks up the latest version and tries again, and only stops if that same phase was changed in the meantime."
+        "Everything upstream added through `0.159.0` is here: a guided first start with `Yaa` that lets you skip sign-in and look around first, `Send now`, `Send next` and `Edit` on every queued message, code cards with line numbers plus `Wrap` and `Copy` keys, and `Search` and `New session` right at the top of the sidebar. The `Upstream` tab tells the full story.",
+        "The `Tools` key sits on every pane's bottom row, beside `⋯`. It holds GG's own switches: `Autopilot`, `TLDR` for short answers in every Code session, and `Double-check`, which turns Enter in an empty message box into a question asking GG whether everything you asked for is really done. `Autopilot` and `TLDR` wait while a run is going; `Double-check` never does.",
+        "`What's new` now has its own gift key on the rail, just above `Settings`, so these notes are one click away from any pane.",
+        "Your workspace works the way it did. Split panes, sessions that open in the pane you're using, the `Commit` key, the Deck's `Git` panel and the `Opportunities` dial in the message box all stay, and the rail leaves out upstream's `Play` key because panes have no Play room.",
+        "The clockwork theme keeps its look through upstream's restyle. Code still sits on brass-edged plates with the file name on a brass tab, and `Usage` stays on the left of the bottom row so it never hides under the attach key. Trophies and XP are gone, as upstream retired them."
       ]
     }
   ]

@@ -1,5 +1,4 @@
 import { initScript, responses } from "../capture-screenshots.mjs";
-import { normalProgressSnapshot } from "./progress-fixtures.mjs";
 
 export const representativeReply = `This is a synthetic reading fixture, not a report of completed engineering work.
 
@@ -43,7 +42,6 @@ No tests, deployments, commits or account connections were performed by this fic
 export function fixtureResponses(state = "completed") {
   return {
     ...responses,
-    agent_progress: normalProgressSnapshot(),
     sidecar_port: null,
     agent_state: {
       ...responses.agent_state,

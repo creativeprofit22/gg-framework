@@ -1,7 +1,7 @@
-import { AgentPane, type Item as AgentPaneItem } from "./AgentPane";
+import { AgentPane } from "./AgentPane";
 import { WorkspaceShell } from "./WorkspaceShell";
 
-export type Item = AgentPaneItem;
+export type { Item, TranscriptImage } from "./transcript-item";
 
 export default function App(): React.ReactElement {
   return <WorkspaceShell renderPane={(props) => <AgentPane {...props} />} />;

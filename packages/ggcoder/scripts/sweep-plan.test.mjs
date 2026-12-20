@@ -564,6 +564,7 @@ test("engine limits copied into the planner and setup-sweep.md match the engine 
   assert.equal(stated(/whole reply under ([\d,]+) characters/), perAgentLimit);
   assert.equal(stated(/caps its total output at ([\d,]+) characters/), waitLimit);
   assert.equal(stated(/per-turn tool-result cap of ([\d,]+) characters/), cap);
-  assert.equal(stated(/as low as ([\d,]+)/), floor);
+  assert.equal(floor, 1, "engine floor changed: restate it in setup-sweep.md");
+  capture(doc, /lower cap \(15% of the window in characters, with no fixed minimum\)/, docWhere);
   assert.equal(stated(/`chunkChars`, default ([\d,]+)/), DEFAULT_SETTINGS.chunkChars);
 });

@@ -7,6 +7,7 @@ import {
   clearRuntimeModels,
   getAllModels,
   getModel,
+  getModelMedia,
   registerRuntimeModels,
   getAuthStorageKey,
   getAuthStorageKeys,
@@ -98,7 +99,7 @@ describe("model registry invariants", () => {
     expect(fastIds).toEqual([
       "claude-fable-5-2-fast",
       "claude-opus-5-5-fast",
-      "gpt-6.2-astra-fast",
+      "gpt-6.3-astra-fast",
       "gpt-6.2-sol-fast",
       "gpt-6.1-terra-fast",
       "gpt-6-luna-fast",
@@ -320,7 +321,7 @@ describe("GPT-6.2 Sol", () => {
       name: "GPT-6.2 Sol",
       provider: "openai",
       contextWindow: 1_050_000,
-      codexContextWindow: 272_000,
+      codexContextWindow: 500_000,
       maxOutputTokens: 128_000,
       supportsThinking: true,
       defaultThinkingLevel: "low",
@@ -331,16 +332,51 @@ describe("GPT-6.2 Sol", () => {
     });
     expect(getModelsForProvider("openai")).toContain(model);
     expect(getModel("gpt-6-sol")).toBeUndefined();
-    // Local Fork keeps GPT-6.2 Astra as the OpenAI default (upstream: GPT-6.2 Sol).
-    expect(getDefaultModel("openai").id).toBe("gpt-6.2-astra");
+    // Local Fork keeps GPT-6.3 Astra as the OpenAI default (upstream: GPT-6.2 Sol).
+    expect(getDefaultModel("openai").id).toBe("gpt-6.3-astra");
   });
 });
 
-describe("GPT-6.2 Astra", () => {
-  it("replaces GPT-6 Astra and retires the 6.1 Sol ids", () => {
-    expect(getModel("gpt-6.2-astra")?.name).toBe("GPT-6.2 Astra");
-    expect(getModel("gpt-6.2-astra-fast")?.billing).toBeDefined();
-    for (const retired of ["gpt-6-astra", "gpt-6-astra-fast", "gpt-6.1-sol", "gpt-6.1-sol-fast"]) {
+describe("GPT-6.3 Astra", () => {
+  it.each(["gpt-6.3-astra", "gpt-6.3-astra-fast"])(
+    "enables native media only on API keys for %s",
+    (model) => {
+      expect(getModelMedia(model)).toEqual({
+        supportsAudio: true,
+        supportsVideo: true,
+        videoByteLimit: 100 * 1024 * 1024,
+      });
+      expect(getModelMedia(model, "plan")).toEqual({
+        supportsAudio: false,
+        supportsVideo: false,
+        videoByteLimit: undefined,
+      });
+      expect(getModelMedia(model, undefined, "https://api.openai.com/v1/")).toEqual(
+        getModelMedia(model),
+      );
+      expect(getModelMedia(model, undefined, "https://proxy.example/v1")).toEqual({
+        supportsAudio: false,
+        supportsVideo: false,
+        videoByteLimit: undefined,
+      });
+      expect(getModelMedia("gpt-6.2-sol")).toMatchObject({
+        supportsAudio: false,
+        supportsVideo: false,
+      });
+    },
+  );
+
+  it("replaces GPT-6.2 Astra and keeps the older Astra and 6.1 Sol ids retired", () => {
+    expect(getModel("gpt-6.3-astra")?.name).toBe("GPT-6.3 Astra");
+    expect(getModel("gpt-6.3-astra-fast")?.billing).toBeDefined();
+    for (const retired of [
+      "gpt-6.2-astra",
+      "gpt-6.2-astra-fast",
+      "gpt-6-astra",
+      "gpt-6-astra-fast",
+      "gpt-6.1-sol",
+      "gpt-6.1-sol-fast",
+    ]) {
       expect(getModel(retired), `${retired} retired`).toBeUndefined();
     }
   });
@@ -349,7 +385,7 @@ describe("GPT-6.2 Astra", () => {
 describe("model registry context windows", () => {
   it("registers Astra as the OpenAI default and retires only GPT-5.5", () => {
     expect(getDefaultModel("openai")).toMatchObject({
-      id: "gpt-6.2-astra",
+      id: "gpt-6.3-astra",
       contextWindow: 1_050_000,
       codexContextWindow: 272_000,
       codexExperimentalContextWindow: 872_000,
@@ -367,16 +403,18 @@ describe("model registry context windows", () => {
   });
 
   it.each([
-    ["gpt-6.2-astra", 1_050_000],
+    ["gpt-6.3-astra", 1_050_000],
     ["gpt-6.2-sol", 1_050_000],
+    ["gpt-6.1-terra", 1_050_000],
     ["gpt-6-luna", 1_050_000],
   ] as const)("uses the %s public API context window without an OAuth account", (model, limit) => {
     expect(getContextWindow(model, { provider: "openai" })).toBe(limit);
   });
 
   it.each([
-    ["gpt-6.2-astra", 272_000],
-    ["gpt-6.2-sol", 272_000],
+    ["gpt-6.3-astra", 272_000],
+    ["gpt-6.2-sol", 500_000],
+    ["gpt-6.1-terra", 500_000],
     ["gpt-6-luna", 272_000],
   ] as const)("uses the %s Codex product window for OpenAI OAuth", (model, limit) => {
     const options = { provider: "openai" as const, accountId: "acct_123" };
@@ -391,15 +429,15 @@ describe("model registry context windows", () => {
       accountId: "acct_123",
       openAICodexContextProfile: "experimental" as const,
     };
-    expect(getContextWindow("gpt-6.2-astra", experimental)).toBe(872_000);
-    expect(getContextWindow("gpt-6.2-sol", experimental)).toBe(272_000);
+    expect(getContextWindow("gpt-6.3-astra", experimental)).toBe(872_000);
+    expect(getContextWindow("gpt-6.2-sol", experimental)).toBe(500_000);
     expect(
-      getContextWindow("gpt-6.2-astra", {
+      getContextWindow("gpt-6.3-astra", {
         provider: "openai",
         openAICodexContextProfile: "experimental",
       }),
     ).toBe(1_050_000);
-    expect(getModel("gpt-6.2-astra")?.maxOutputTokens).toBe(128_000);
+    expect(getModel("gpt-6.3-astra")?.maxOutputTokens).toBe(128_000);
   });
 
   it("caps custom OpenAI model IDs on Codex transport", () => {
@@ -500,11 +538,11 @@ describe("model registry context windows", () => {
     // openai/codex models.json `default_reasoning_level`: the deep-reasoning
     // models (Astra, GPT-6.2 Sol) ship "low", GPT-6 Luna "medium". Defaulting to
     // maxThinkingLevel made fresh Astra sessions reason at max effort.
-    expect(getDefaultThinkingLevel("gpt-6.2-astra")).toBe("low");
+    expect(getDefaultThinkingLevel("gpt-6.3-astra")).toBe("low");
     expect(getDefaultThinkingLevel("gpt-6.2-sol")).toBe("low");
     expect(getDefaultThinkingLevel("gpt-6-luna")).toBe("medium");
     // Ceilings are unchanged — users can still opt up.
-    expect(getModel("gpt-6.2-astra")?.maxThinkingLevel).toBe("ultra");
+    expect(getModel("gpt-6.3-astra")?.maxThinkingLevel).toBe("ultra");
     expect(getModel("gpt-6-luna")?.maxThinkingLevel).toBe("max");
   });
 
@@ -656,17 +694,16 @@ describe("model registry context windows", () => {
     expect(getModelsForProvider("gemini").map((model) => model.id)).toEqual([
       "gemini-3.1-flash-lite",
       "gemini-4-hydrogen",
-      "gemini-4-argon",
+      "gemini-4-neon",
       "gemini-4-carbon",
       "gemini-3.8-flash",
       "gemini-3.6-flash",
       "gemini-3.5-flash-lite",
-      "gemini-3-flash",
       "gemini-3.1-pro-preview",
     ]);
     for (const id of [
       "gemini-4-hydrogen",
-      "gemini-4-argon",
+      "gemini-4-neon",
       "gemini-4-carbon",
       "gemini-3.8-flash",
       "gemini-3.6-flash",
@@ -684,8 +721,10 @@ describe("model registry context windows", () => {
     }
     // Retired: Google routes gemini-3.7-flash to 3.8 Flash since 2026-10-08.
     expect(getModel("gemini-3.7-flash")).toBeUndefined();
+    // Retired: Google routes 4 Argon to 4 Carbon and 3.5 Flash to 3.6 Flash.
+    expect(getModel("gemini-4-argon")).toBeUndefined();
+    expect(getModel("gemini-3-flash")).toBeUndefined();
     expect(getContextWindow("gemini-3.1-flash-lite", { provider: "gemini" })).toBe(1_048_576);
-    expect(getContextWindow("gemini-3-flash", { provider: "gemini" })).toBe(1_048_576);
   });
 
   it("retargets deepseek-v4-pro to the 0813 stable build under the same id", () => {
@@ -724,7 +763,7 @@ describe("model registry context windows", () => {
 
   it("enables Qwen image/video input with bounded inline video payloads", () => {
     expect(getDefaultModel("openrouter")).toMatchObject({
-      id: "qwen/qwen3.8-max",
+      id: "qwen/qwen3.8-max-0902",
       supportsImages: true,
       supportsVideo: true,
       maxVideoBytes: 20 * 1024 * 1024,
@@ -850,7 +889,7 @@ describe("GPT-6.1 Terra", () => {
       costTier: "medium",
     });
     expect(getModel("gpt-6.1-terra-fast")?.billing).toBeDefined();
-    // Local Fork keeps GPT-6.2 Astra as the OpenAI default (upstream: GPT-6.2 Sol).
-    expect(getDefaultModel("openai").id).toBe("gpt-6.2-astra");
+    // Local Fork keeps GPT-6.3 Astra as the OpenAI default (upstream: GPT-6.2 Sol).
+    expect(getDefaultModel("openai").id).toBe("gpt-6.3-astra");
   });
 });

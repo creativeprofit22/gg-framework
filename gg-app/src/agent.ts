@@ -3,11 +3,10 @@
 // sidecar's plain-HTTP endpoints directly (mixed-content). Rust proxies for us:
 //   - invoke("agent_state" | "agent_prompt" | "agent_cancel")
 //   - listen("agent-event")  ← forwarded SSE frames
+import type { StopSource } from "./run-stopped";
 import { invoke } from "@tauri-apps/api/core";
 import type { ChatErrorData } from "./chat-error";
 import { getCurrentWebviewWindow } from "@tauri-apps/api/webviewWindow";
-import { error as logError, info as logInfo } from "@tauri-apps/plugin-log";
-import { toast } from "./toast";
 import { PRODUCT_DISPLAY_NAME } from "./brand";
 import { isSlashCommandsResponse } from "@kenkaiiii/gg-core/slash-command-contract";
 import {
@@ -164,18 +163,24 @@ export { PaneCopyError, copiedPaneRestoreTarget, copyPaneToNewWindow } from "./a
 export type { PaneCopyResult } from "./agent-pane-copy";
 // Local Fork: types the fork keeps in gg-core subpaths (GitHubCI, PromptSegment,
 // progress, MCP rows, sessions) stay there; the rest come from gg-protocol like upstream.
+import { error as pluginError, info as pluginInfo } from "@tauri-apps/plugin-log";
 import {
   isPermissionGranted,
   requestPermission,
   sendNotification,
 } from "@tauri-apps/plugin-notification";
-import { isNotificationsEnabled } from "./notifications";
+import { isNotificationsEnabled, setNotificationsEnabled } from "./notifications";
 import { parseFeatureMapSnapshot } from "./feature-map";
+import { toast } from "./toast";
 import { parseFixAllState } from "./fix-all";
+import { isGitHubPage, isGitOverview } from "./git-overview";
+import { parsePlayMemorySnapshot } from "./play-memory";
 import type {
   BackgroundSession,
+  CacheWarning,
   BackgroundSessionEnd,
   DiscoveredProject,
+  SessionContinuation,
   LivePreviewActivity,
   LivePreviewStatus,
   HfPullState,
@@ -205,10 +210,12 @@ import type {
   GoalSummary,
   RunProgress,
   RadioStation,
-  TrophyTier,
-  TrophyView as Trophy,
-  TrophySnapshot,
+  SkillInfo,
+  McpAddedServer,
+  McpImportSource,
   GitHubItem,
+  GitHubListKind,
+  GitHubPage,
   ChangedFile,
   GitOverview,
   GitShipState,
@@ -226,8 +233,55 @@ import type {
   PrCardData,
   PrRef,
   PrStatus,
+  PlayAskQuestion as PlayAskQuestionView,
+  PlayBubble,
+  PlayChannel,
+  PlayChannelCreateInput,
+  PlayChannelState,
+  PlayChannelUpdateInput,
+  PlayCoderState,
+  PlayCoderStatus,
+  PlayCritter,
+  PlayJobRecord,
+  PlayLead,
+  PlayMemory,
+  PlayMemoryKind,
+  PlayMemorySnapshot,
+  PlayRequest,
+  PlayRiskyKind,
+  PlayState,
+  PlayTint,
+  PlayWatch,
+  Proof,
+  ProofSummary,
+  AgentStreamInput,
+  AgentStreamOwner,
+  VisualMedia,
+  QueuedMessage,
+  StoppedDraft,
+  AnsweredQuestion,
+  PhoneStatus,
 } from "@kenkaiiii/gg-protocol";
 export type {
+  PlayAskQuestionView,
+  PlayBubble,
+  PlayChannel,
+  PlayChannelCreateInput,
+  PlayChannelState,
+  PlayChannelUpdateInput,
+  PlayCoderState,
+  PlayCoderStatus,
+  PlayCritter,
+  PlayJobRecord,
+  PlayLead,
+  PlayMemory,
+  PlayMemoryKind,
+  PlayMemorySnapshot,
+  PlayRequest,
+  PlayRiskyKind,
+  PlayState,
+  PlayTint,
+  PlayWatch,
   PrAnswer,
   PrCardData,
   PrRef,
@@ -235,6 +289,7 @@ export type {
   BackgroundSession,
   BackgroundSessionEnd,
   DiscoveredProject,
+  SessionContinuation,
   LivePreviewActivity,
   LivePreviewStatus,
   HfPullState,
@@ -264,10 +319,12 @@ export type {
   GoalSummary,
   RunProgress,
   RadioStation,
-  TrophyTier,
-  Trophy,
-  TrophySnapshot,
+  SkillInfo,
+  McpAddedServer,
+  McpImportSource,
   GitHubItem,
+  GitHubListKind,
+  GitHubPage,
   ChangedFile,
   GitOverview,
   GitShipState,
@@ -281,6 +338,22 @@ export type {
   SubscriptionUsageWindow,
   ChatAgentId,
   WorkspaceMode,
+};
+
+// A log write that fails (the bridge is gone) must not turn a handled error into a rejection.
+const logError = async (...args: Parameters<typeof pluginError>): Promise<void> => {
+  try {
+    await pluginError(...args);
+  } catch {
+    // Logging is best-effort.
+  }
+};
+const logInfo = async (...args: Parameters<typeof pluginInfo>): Promise<void> => {
+  try {
+    await pluginInfo(...args);
+  } catch {
+    // Logging is best-effort.
+  }
 };
 
 // Per-window event bus. The Rust side emits agent traffic with `emit_to` the
@@ -402,9 +475,32 @@ export type {
 export async function onModelsChanged(onChange: () => void): Promise<SafeTauriUnlisten> {
   return listenAppWindow("agent-models-changed", () => onChange());
 }
+export function isSessionContinuation(
+  event: SidecarEvent,
+): event is SidecarEvent & { data: SessionContinuation } {
+  if (event.type !== "session_continued" || !event.data || typeof event.data !== "object")
+    return false;
+  const { from, to } = event.data as Partial<SessionContinuation>;
+  return typeof from === "string" && !!from && typeof to === "string" && !!to && from !== to;
+}
+
 export interface MemoryChangeEvent extends SidecarEvent {
   type: "memory_change";
   data: { count: number };
+}
+
+export interface PlayMemoryChangeEvent extends SidecarEvent {
+  type: "play_memory_change";
+  /** The channel whose captain or user changed it; shared: the facts every captain reads. */
+  data: { channelId: string; shared: boolean };
+}
+
+export function isPlayMemoryChangeEvent(event: SidecarEvent): event is PlayMemoryChangeEvent {
+  if (event.type !== "play_memory_change" || typeof event.data !== "object" || !event.data) {
+    return false;
+  }
+  const data = event.data as { channelId?: unknown; shared?: unknown };
+  return typeof data.channelId === "string" && typeof data.shared === "boolean";
 }
 
 export function isMemoryChangeEvent(event: SidecarEvent): event is MemoryChangeEvent {
@@ -413,6 +509,29 @@ export function isMemoryChangeEvent(event: SidecarEvent): event is MemoryChangeE
     typeof event.data === "object" &&
     event.data !== null &&
     typeof (event.data as { count?: unknown }).count === "number"
+  );
+}
+
+export type { CacheWarning } from "@kenkaiiii/gg-protocol";
+
+export interface CacheWarningEvent extends SidecarEvent {
+  type: "cache_warning";
+  data: CacheWarning;
+}
+
+/** A `cache_warning` event carrying every field the chat row needs. */
+export function isCacheWarningEvent(event: SidecarEvent): event is CacheWarningEvent {
+  if (event.type !== "cache_warning" || typeof event.data !== "object" || !event.data) {
+    return false;
+  }
+  const data = event.data as Record<string, unknown>;
+  return (
+    typeof data.provider === "string" &&
+    typeof data.model === "string" &&
+    typeof data.modelName === "string" &&
+    Number.isFinite(data.reusePercent) &&
+    Number.isFinite(data.turns) &&
+    Number.isFinite(data.promptTokens)
   );
 }
 
@@ -520,6 +639,10 @@ export interface AgentState extends DesktopContextSnapshot, DesktopSessionUXStat
   gitBranch?: string | null;
   /** The project a GG-made worktree (`~/.gg/worktrees`) belongs to: the sidebar lists it under that project. */
   ggWorktreeOf?: string | null;
+  /** A Play session (a channel's captain or a coder): its window reports mode "play". */
+  play?: boolean;
+  /** A Play session's channel, and its coder's project (null: the captain). Absent on older sidecars. */
+  playAt?: { channelId: string; project: string | null } | null;
   /** True when the project cwd is inside a git work tree. */
   isGitRepo?: boolean;
   /** Tracked, staged, and untracked files not yet committed. */
@@ -538,9 +661,6 @@ export interface AgentState extends DesktopContextSnapshot, DesktopSessionUXStat
   gitHubBranchOnGitHub?: boolean | null;
   /** GitHub Actions for the current commit; null when no runs are available. */
   gitHubCI?: GitHubCI | null;
-  /** Raw Project Health from the sidecar (code mode); validate with
-   *  `parseProjectHealth` before use. null until the first scan lands. */
-  projectHealth?: unknown;
   /** Extra workspace roots added with /add-dir. Absent on older sidecars. */
   additionalRoots?: string[];
   /** True when the active model can accept native video input. */
@@ -551,6 +671,9 @@ export interface AgentState extends DesktopContextSnapshot, DesktopSessionUXStat
   /** Durable submitted-plan gate projected by GET /state and SSE ready snapshots.
    *  Absent on older sidecars; an explicit null means no server-owned gate. */
   pendingPlanReview?: PendingPlanReview | null;
+  /** TLDR mode: short replies in every Code session. App-wide, persisted
+   *  server-side; false outside Code, absent on older sidecars. */
+  tldr?: boolean;
   /** Provider of the model Ken (mentor + autopilot) uses next turn. */
   kenProvider?: string;
   /** The model Ken uses next turn — his pin when set, else GG Coder's model.
@@ -573,6 +696,14 @@ export interface AgentState extends DesktopContextSnapshot, DesktopSessionUXStat
   /** The run in progress, so a reopened window's activity bar picks up where it is
    *  (validate with `parseRunProgress`). Absent on older sidecars. */
   runProgress?: unknown;
+  /** The latest reply's text, so a window that joins mid-reply can show its start. */
+  streamingReply?: string;
+  /** The same for Ken's reply. */
+  kenStreamingReply?: string;
+  /** Pre-final hooks armed now: the reply streaming is a draft held back. */
+  armedHooks?: unknown;
+  /** Context compaction under way. */
+  compacting?: boolean;
 }
 
 /** A project task from the ~/.gg-tasks store (the agent's `tasks` tool). */
@@ -653,7 +784,8 @@ export async function getChecklist(paneId: string = "primary"): Promise<Checklis
       res.items.length > 64 ||
       !res.items.every(checklistEntry) ||
       new Set(res.items.map((item) => item.id)).size !== res.items.length ||
-      (res.detectionWarnings !== undefined && !checklistStrings(res.detectionWarnings, 300))
+      (res.detectionWarnings !== undefined && !checklistStrings(res.detectionWarnings, 300)) ||
+      (res.knowledgeOff !== undefined && typeof res.knowledgeOff !== "boolean")
     ) {
       await logError("agent_checklist returned an invalid snapshot");
       return null;
@@ -662,10 +794,22 @@ export async function getChecklist(paneId: string = "primary"): Promise<Checklis
       staleAfterDays: res.staleAfterDays,
       items: res.items,
       detectionWarnings: res.detectionWarnings ?? [],
+      knowledgeOff: res.knowledgeOff ?? false,
     };
   } catch (e) {
     await logError(`agent_checklist failed: ${String(e)}`);
     return null;
+  }
+}
+
+/** Leave project knowledge out of (or back in) this project's prompts. Throws when it can't be saved. */
+export async function setKnowledgeOff(off: boolean, paneId = "primary"): Promise<void> {
+  await waitForPaneReady(paneId);
+  try {
+    await invoke("agent_set_knowledge_off", { paneId, off });
+  } catch (e) {
+    await logError(`agent_set_knowledge_off failed: ${String(e)}`);
+    throw e;
   }
 }
 
@@ -834,6 +978,15 @@ export interface RecentSession {
   lastReply?: string;
   /** Display name of the model last in use; absent for foreign sessions. */
   model?: string;
+  /** Stable across checkpoints; absent from older sidecars and foreign stores. */
+  conversationId?: string;
+  /** Last activity and start, as epoch ms; absent from older sidecars. */
+  lastActiveMs?: number;
+  createdMs?: number;
+  /** How its last run ended (gg-protocol RecentSession); absent when it never ran. */
+  lastRun?: "completed" | "failed" | "aborted" | "unverified" | "unfinished";
+  /** The branch of the GG-made worktree it works in; absent for the project's own folder. */
+  branch?: string;
 }
 
 export interface SwitchModelResult extends ThinkingState {
@@ -884,35 +1037,11 @@ export async function getState(): Promise<AgentState> {
   };
 }
 
-// ── Progress (Ranks) ─────────────────────────────────────────────────────
-
-import { parseProgressSnapshot, type ProgressSnapshot } from "@kenkaiiii/gg-core/progress-contract";
-export type {
-  ProgressSnapshot,
-  RankLadderEntry,
-  LevelUpEvent,
-} from "@kenkaiiii/gg-core/progress-contract";
-
-/** Fetch the current XP/rank snapshot (initial paint; live updates ride `progress` frames). */
-export async function getProgress(): Promise<ProgressSnapshot> {
-  await waitForReady();
-  return parseProgressSnapshot(await invoke<unknown>("agent_progress", { paneId: "primary" }));
-}
-
-// ── Trophies ─────────────────────────────────────────────────────────────
-
-/** Every trophy, earned or not (initial paint; live updates ride `trophies` frames). */
-
 /** Sessions working with no window; kept current by `background_sessions` events. */
 export async function listBackgroundSessions(): Promise<BackgroundSession[]> {
   await waitForReady();
   const result = await invoke<{ sessions?: unknown }>("agent_background_sessions");
   return Array.isArray(result.sessions) ? (result.sessions as BackgroundSession[]) : [];
-}
-
-export async function getTrophies(): Promise<TrophySnapshot> {
-  await waitForReady();
-  return invoke<TrophySnapshot>("agent_trophies");
 }
 
 /** Non-2xx sidecar errors throw from the proxy; also reject a malformed body. */
@@ -1105,6 +1234,18 @@ export async function openUrlStrict(url: string): Promise<void> {
 let notifyAllowed = false;
 let notifyAsked = false;
 
+export async function enableNotifications(): Promise<boolean> {
+  try {
+    notifyAsked = true;
+    notifyAllowed = (await isPermissionGranted()) || (await requestPermission()) === "granted";
+    setNotificationsEnabled(notifyAllowed);
+    return notifyAllowed;
+  } catch (e) {
+    await logError(`Notification permission failed: ${String(e)}`);
+    return false;
+  }
+}
+
 /** Show an OS notification when the user has them switched on. */
 export async function notify(title: string, body: string): Promise<void> {
   if (!isNotificationsEnabled()) return;
@@ -1166,13 +1307,12 @@ export async function openProjectPath(
   paneId = "primary",
   kind: "path" | "url" = "path",
 ): Promise<void> {
+  let target = path;
   try {
-    await invoke("open_project_path", {
-      paneId,
-      path: kind === "url" ? projectUrlPath(path) : path,
-    });
+    target = kind === "url" ? projectUrlPath(path) : path;
+    await invoke("open_project_path", { paneId, path: target });
   } catch (e) {
-    toast(`Could not open file: ${String(e)}`, "error");
+    toast(`Couldn't open ${target}: ${String(e)}`, "error");
     await logError(`open_project_path failed: ${String(e)}`);
   }
 }
@@ -1534,6 +1674,7 @@ export interface CancelResult extends PhaseCancellationPersistenceResult {
   cancelled: boolean;
   runState: "idle" | "running" | "cancelling";
   drained: string;
+  draft?: StoppedDraft;
 }
 
 export interface CancelFailure {
@@ -1542,6 +1683,7 @@ export interface CancelFailure {
   runState?: "running" | "cancelling";
   message?: string;
   drained?: string;
+  draft?: StoppedDraft;
 }
 
 export class AgentCancelError extends Error {
@@ -1565,12 +1707,12 @@ export function parseCancelFailure(error: unknown): CancelFailure {
   return { error: "cancel_failed", message: text };
 }
 
-export async function cancel(): Promise<CancelResult> {
+export async function cancel(source: StopSource, paneId = "primary"): Promise<CancelResult> {
   try {
-    return await invoke<CancelResult>("agent_cancel", { paneId: "primary" });
+    return await invoke<CancelResult>("agent_cancel", { paneId, source });
   } catch (error) {
     const failure = parseCancelFailure(error);
-    await logError(`agent_cancel failed: ${JSON.stringify(failure)}`);
+    await logError(`agent_cancel failed: ${failure.reason ?? failure.error}`);
     throw new AgentCancelError(failure);
   }
 }
@@ -1679,6 +1821,20 @@ export async function setAutopilot(enabled: boolean): Promise<boolean> {
   }
 }
 
+/** Turn TLDR mode on or off. App-wide: every Code window follows (`tldr`
+ *  event), but the change still travels through a live pane's session. Returns
+ *  the new value. */
+export async function setTldr(enabled: boolean, paneId = "primary"): Promise<boolean> {
+  try {
+    await waitForPaneReady(paneId);
+    const res = await invoke<{ tldr?: boolean }>("agent_tldr_set", { paneId, enabled });
+    return res.tldr ?? enabled;
+  } catch (e) {
+    await logError(`agent_tldr_set failed: ${String(e)}`);
+    throw e;
+  }
+}
+
 /** Approve only the exact server-issued persisted plan checkpoint. */
 export async function acceptPlan(
   checkpointId: string,
@@ -1723,6 +1879,7 @@ export async function revisePlan(
  *  `hook` is set, this user message is an injected self-correction hook prompt
  *  and should render as the short hook notice, not the raw prompt body. */
 export interface HistoryEntry {
+  ask?: AnsweredQuestion;
   role: "user" | "assistant";
   text: string;
   /** Epoch ms the message was recorded, when known. */
@@ -1784,10 +1941,16 @@ export interface HistoryEntry {
   };
   /** Where the conversation reopened for its branch. */
   checkoutNotice?: string;
+  /** The user stopped the run here, and with what. */
+  stopped?: { source: string | null };
+  /** The model changed here: from one model id to another. */
+  modelSwitch?: { from: string; to: string };
   /** A PR card, at the place the live card went. */
   prCard?: PrCardData;
   /** On a user row: the PR card this message answered. */
   prAnswer?: PrAnswer;
+  /** On a user row: a Play message or reply, and who sent it. */
+  play?: PlayBubble;
   /** Tool-produced images rendered inline (same as live `images` items),
    *  reconstructed from ImageContent blocks in persisted tool results.
    *  `text` holds verbatim image warnings, rendered once before these images. */
@@ -1796,6 +1959,25 @@ export interface HistoryEntry {
   kieJob?: KieJobSummary;
   /** Failed MCP result restored as a durable transcript row. */
   mcpToolFailure?: { name: string; result: string };
+  /** Recordings a browser/device call saved (same as live `videos` items). */
+  toolVideos?: VisualMedia[];
+  /** A Proof card as its proof.json stands now (same as live `proof` items). */
+  proof?: Proof;
+  /** A run of tool calls between reply text (same as live `tools` items). */
+  tools?: {
+    calls: Array<{
+      id: string;
+      name: string;
+      args: Record<string, unknown>;
+      isError: boolean;
+      result?: string;
+      at?: number;
+      /** No result yet and the session is running: still going. */
+      running?: true;
+    }>;
+    /** The turn's last block: the turn's time, for "Worked for …". */
+    turnMs?: number;
+  };
   /** Sub-agent delegation group (same as live `subagent_group` items). */
   subagentGroup?: Array<{
     agentName?: string;
@@ -1813,6 +1995,28 @@ export async function listHistory(): Promise<HistoryEntry[]> {
   } catch (e) {
     await logError(`agent_history failed: ${String(e)}`);
     throw e;
+  }
+}
+
+/**
+ * A session's transcript before this window opens it (a hovered or just-clicked
+ * sidebar row), so it can show at once. Null when it can't be previewed (an
+ * archived conversation) or the read failed: the normal open still follows.
+ */
+export async function previewHistory(
+  sessionPath: string,
+  cwd: string,
+): Promise<HistoryEntry[] | null> {
+  // No waitForReady: only the daemon serves it (Rust waits for its port), so a
+  // launching window can show its chat before its own session has started.
+  try {
+    const res = await invoke<{ history?: HistoryEntry[] }>("agent_history_preview", {
+      path: sessionPath,
+      cwd,
+    });
+    return res.history ?? null;
+  } catch {
+    return null;
   }
 }
 
@@ -1847,6 +2051,7 @@ export type AuthMethod = "oauth" | "apikey";
  * endpoints/credentials (currently only Xiaomi: Token Plan vs. API Credits).
  */
 export interface ApiKeyVariant {
+  connected?: boolean;
   /** Storage key in auth.json (distinct from the provider `value`). */
   key: string;
   /** Display label, e.g. "Token Plan" or "API Credits". */
@@ -1966,10 +2171,17 @@ export async function authStatus(): Promise<AuthProvider[]> {
   return (await readAuthStatus()).providers ?? [];
 }
 
-/** True when the agent has something to run on: a connected provider or a local endpoint. */
-export async function hasModelSource(): Promise<boolean> {
+export async function modelSources(): Promise<{ providers: AuthProvider[]; local: boolean }> {
   const status = await readAuthStatus();
-  return status.localConnected === true || (status.providers ?? []).some((p) => p.connected);
+  return {
+    providers: (status.providers ?? []).filter((p) => p.connected),
+    local: status.localConnected === true,
+  };
+}
+
+export async function hasModelSource(): Promise<boolean> {
+  const sources = await modelSources();
+  return sources.local || sources.providers.length > 0;
 }
 
 /**
@@ -2156,12 +2368,34 @@ export async function setRadioVolume(volume: number): Promise<number> {
   return Number.isFinite(res.volume) ? res.volume : volume;
 }
 
-/** One user prompt waiting for its own run to start after the current one. */
-export interface QueuedMessage {
-  id: string;
-  text: string;
-  /** Already handed to the agent, which reads it at its next turn: no longer cancellable. */
-  delivering?: boolean;
+export type { QueuedMessage, StoppedDraft };
+
+/** Switch a queued message between steering this turn and waiting for the next. */
+export async function setQueuedMode(
+  id: string,
+  mode: "steer" | "next",
+  paneId = "primary",
+): Promise<boolean> {
+  try {
+    await waitForPaneReady(paneId);
+    const res = await invoke<{ changed?: boolean }>("agent_queued_mode", { paneId, id, mode });
+    return res.changed === true;
+  } catch (e) {
+    await logError(`agent_queued_mode failed: ${String(e)}`);
+    return false;
+  }
+}
+
+/** Stop the run and send this queued message as a fresh turn. */
+export async function sendQueuedNow(id: string, paneId = "primary"): Promise<boolean> {
+  try {
+    await waitForPaneReady(paneId);
+    const res = await invoke<{ sent?: boolean }>("agent_queued_send_now", { paneId, id });
+    return res.sent === true;
+  } catch (e) {
+    await logError(`agent_queued_send_now failed: ${String(e)}`);
+    return false;
+  }
 }
 
 /**
@@ -2242,9 +2476,24 @@ export async function setThinkingLevel(
 }
 
 /** The Git panel's issues, pull requests and changed files for this project. */
-export async function getGitOverview(): Promise<GitOverview> {
-  await waitForReady();
-  return invoke<GitOverview>("agent_git_overview");
+export async function getGitOverview(paneId = "primary"): Promise<GitOverview> {
+  await waitForPaneReady(paneId);
+  const overview = await invoke<unknown>("agent_git_overview", { paneId });
+  if (isGitOverview(overview)) return overview;
+  await logError("agent_git_overview returned an invalid overview");
+  throw new Error("Unreadable git overview");
+}
+
+export async function getGitHubPage(
+  kind: GitHubListKind,
+  after: string,
+  paneId = "primary",
+): Promise<GitHubPage> {
+  await waitForPaneReady(paneId);
+  const page = await invoke<unknown>("agent_git_github_page", { paneId, kind, after });
+  if (isGitHubPage(page)) return page;
+  await logError("agent_git_github_page returned an invalid page");
+  throw new Error("Unreadable GitHub page");
 }
 
 /** What the Git panel's ship button would do now, and why it can't when it can't. */
@@ -2296,6 +2545,18 @@ export type {
   GitLocalBranch,
   GitRemoteBranch,
 } from "@kenkaiiii/gg-core/git-branch-contract";
+
+/** Whether this project's new pull requests get its latest Proof (off by default). */
+export async function setShipProofPublish(
+  enabled: boolean,
+  paneId = "primary",
+): Promise<NonNullable<GitShipStatus["proof"]>> {
+  await waitForPaneReady(paneId);
+  return invoke<NonNullable<GitShipStatus["proof"]>>("agent_git_ship_proof", {
+    paneId,
+    enabled,
+  });
+}
 
 /** The branch switcher's list: local branches by recent use plus origin-only ones. */
 export async function getGitBranches(
@@ -2381,6 +2642,18 @@ export async function listCommands(): Promise<SlashCommand[] | null> {
   } catch (e) {
     await logError(`agent_commands failed: ${String(e)}`);
     return null;
+  }
+}
+
+/** List the skills the `$` picker offers; empty when the sidecar can't say. */
+export async function listSkills(paneId = "primary"): Promise<SkillInfo[]> {
+  try {
+    await waitForPaneReady(paneId);
+    const res = await invoke<{ skills: SkillInfo[] }>("agent_skills", { paneId });
+    return res.skills ?? [];
+  } catch (e) {
+    await logError(`agent_skills failed: ${String(e)}`);
+    return [];
   }
 }
 
@@ -2570,11 +2843,24 @@ export async function getPermissionsStatus(): Promise<PermissionsStatus> {
 
 /** Open the OS's permission-grant screen (macOS: System Settings → Privacy &
  *  Security → Full Disk Access). No-op on platforms where it's not applicable. */
-export async function openPermissionsSettings(): Promise<void> {
+export async function openPermissionsSettings(
+  pane: "fullDiskAccess" | "screenRecording" | "accessibility" | "automation" = "fullDiskAccess",
+): Promise<boolean> {
   try {
-    await invoke("open_permissions_settings");
+    await invoke("open_permissions_settings", { pane });
+    return true;
   } catch (e) {
     await logError(`open_permissions_settings failed: ${String(e)}`);
+    return false;
+  }
+}
+
+// Expanding the window is best-effort; Home also works at setup size.
+export async function finishOnboarding(reducedMotion: boolean): Promise<void> {
+  try {
+    await invoke("finish_onboarding", { reducedMotion });
+  } catch (e) {
+    await logError(`finish_onboarding failed: ${String(e)}`);
   }
 }
 
@@ -2595,6 +2881,7 @@ export async function createProject(name: string): Promise<string> {
  */
 export async function listProjects(): Promise<DiscoveredProject[]> {
   try {
+    await waitForReady();
     const res = await invoke<{ projects: DiscoveredProject[] }>("agent_projects", {
       paneId: "primary",
     });
@@ -2691,6 +2978,120 @@ export async function setCritterModel(
   paneId = "primary",
 ): Promise<{ critterModel: string | null }> {
   return invoke<{ critterModel: string | null }>("agent_set_critter_model", { paneId, model });
+}
+
+// ── Play ─────────────────────────────────────────────────────────────────
+
+/** Play's channels, each captain's and coder's status and the open requests; kept current by `play_state` events. */
+export async function getPlayState(): Promise<PlayState> {
+  await waitForReady();
+  return invoke<PlayState>("agent_play_state");
+}
+
+/** Start a channel from its name; it gets its own captain. */
+export async function createPlayChannel(input: PlayChannelCreateInput): Promise<PlayChannel> {
+  await waitForReady();
+  const res = await invoke<{ channel: PlayChannel }>("agent_play_channel_create", { input });
+  return res.channel;
+}
+
+/** Rename a channel, or turn its CI or PR watcher on or off. */
+export async function updatePlayChannel(
+  id: string,
+  input: PlayChannelUpdateInput,
+): Promise<PlayChannel> {
+  await waitForReady();
+  const res = await invoke<{ channel: PlayChannel }>("agent_play_channel_update", { id, input });
+  return res.channel;
+}
+
+/** Turn one project's CI or PR watcher on or off. */
+export function setPlayProjectWatch(
+  id: string,
+  folder: string,
+  watch: Partial<PlayWatch>,
+): Promise<PlayChannel> {
+  return updatePlayChannel(id, { projectWatch: { folder, watch } });
+}
+
+/**
+ * Add one more project to a channel (it's read and described); returns the new list.
+ * `watch` sets its own watchers, else it uses the channel's default.
+ */
+export async function addPlayFolder(
+  id: string,
+  path: string,
+  watch?: Partial<PlayWatch>,
+): Promise<string[]> {
+  await waitForReady();
+  const res = await invoke<{ folders: string[] }>("agent_play_folder_add", {
+    id,
+    path,
+    ...(watch ? { watch } : {}),
+  });
+  return res.folders;
+}
+
+/** Take a project off a channel's list; returns the new list. */
+export async function removePlayFolder(id: string, path: string): Promise<string[]> {
+  await waitForReady();
+  const res = await invoke<{ folders: string[] }>("agent_play_folder_remove", { id, path });
+  return res.folders;
+}
+
+/** Set a channel project's description; returns the channel's descriptions. */
+export async function setPlayProjectAbout(
+  id: string,
+  folder: string,
+  text: string,
+): Promise<Record<string, string>> {
+  await waitForReady();
+  const res = await invoke<{ about: Record<string, string> }>("agent_play_about_set", {
+    id,
+    folder,
+    text,
+  });
+  return res.about;
+}
+
+/** Read a channel project again; its new description arrives with the next play state. */
+export async function refreshPlayProjectAbout(id: string, folder: string): Promise<void> {
+  await waitForReady();
+  await invoke("agent_play_about_refresh", { id, folder });
+}
+
+/** A channel captain's memory and the shared facts about the user; throws when unreadable. */
+export async function playMemory(channelId: string): Promise<PlayMemorySnapshot> {
+  await waitForReady();
+  const raw = await invoke<unknown>("agent_play_memory", { id: channelId });
+  const snapshot = parsePlayMemorySnapshot(raw);
+  if (!snapshot) {
+    await logError("agent_play_memory returned an invalid snapshot");
+    throw new Error("Couldn't read this channel's memory.");
+  }
+  return snapshot;
+}
+
+/** Delete one memory entry (the channel's, or a shared fact); throws the sidecar's reason. */
+export async function deletePlayMemory(channelId: string, memoryId: string): Promise<void> {
+  await waitForReady();
+  await invoke("agent_play_memory_delete", { id: channelId, memoryId });
+}
+
+/** Delete a channel; its conversations stay where they were stored. */
+export async function removePlayChannel(id: string): Promise<void> {
+  await waitForReady();
+  await invoke("agent_play_channel_remove", { id });
+}
+
+/** Answer a captain's or coder's open question from the requests tray. */
+export async function answerPlayRequest(
+  sessionId: string,
+  askId: string,
+  answers: Record<string, string | string[]>,
+): Promise<void> {
+  await waitForReady();
+  await invoke("agent_play_answer", { sessionId, askId, answers });
 }
 
 /** Delete a Goal: its folder and coordinator sessions. Attached context is untouched. */
@@ -2835,6 +3236,19 @@ export async function selectWorkspace(
   });
 }
 
+/** Rust's answer to a switch that a newer one in the same window replaced. */
+const SUPERSEDED_SELECTION = "session selection was superseded";
+
+/** A switch dropped for a newer one: not a failure, the newer switch is what opens. */
+export function isSupersededSelection(e: unknown): boolean {
+  return (e instanceof Error ? e.message : String(e)) === SUPERSEDED_SELECTION;
+}
+
+/** Re-point this window at a coding project. */
+export async function selectProject(cwd: string, sessionPath?: string): Promise<void> {
+  await selectWorkspace("code", cwd, sessionPath);
+}
+
 /** The active project/session Rust can restore into this webview. */
 export interface RestoreTarget {
   mode: WorkspaceMode;
@@ -2890,10 +3304,62 @@ export function revealWhatsNewWindow(): Promise<void> {
   return invoke("reveal_whatsnew_window");
 }
 
+// ── Close guard ─────────────────────────────────────────────────────────────
+
+/** Rust asking this window to confirm a quit or close that would stop agents. */
+export interface CloseGuardPrompt {
+  id: number;
+  kind: "quit" | "window";
+  count: number;
+  titles: string[];
+}
+
+export async function onCloseGuard(cb: (prompt: CloseGuardPrompt) => void): Promise<() => void> {
+  return await appWindow.listen<CloseGuardPrompt>("close-guard", (e) => cb(e.payload));
+}
+
+/** True when this window should show the prompt; false when it's stale or shown natively. */
+export async function ackCloseGuard(id: number): Promise<boolean> {
+  try {
+    return await invoke<boolean>("close_guard_ack", { id });
+  } catch (e) {
+    await logError(`close_guard_ack failed: ${String(e)}`);
+    return false;
+  }
+}
+
+export async function answerCloseGuard(id: number, confirm: boolean): Promise<void> {
+  try {
+    await invoke("close_guard_answer", { id, confirm });
+  } catch (e) {
+    await logError(`close_guard_answer failed: ${String(e)}`);
+  }
+}
+
+/** Held ⌘Q filled its bar: quit now. */
+export async function quitApp(): Promise<void> {
+  try {
+    await invoke("quit_app");
+  } catch (e) {
+    await logError(`quit_app failed: ${String(e)}`);
+  }
+}
+
+/** How many agents quitting would stop; 0 when unknown. */
+export async function runningAgentCount(): Promise<number> {
+  try {
+    return await invoke<number>("running_agent_count");
+  } catch (e) {
+    await logError(`running_agent_count failed: ${String(e)}`);
+    return 0;
+  }
+}
+
 // ── macOS menu-bar tray ────────────────────────────────────────────────────
 
 /** An action picked from the macOS menu-bar menu. */
-export type TrayIntent = "update" | "new-chat" | "new-code" | "remote" | "settings";
+export type TrayIntent =
+  "update" | "settings" | "play" | "new-code" | "new-chat" | "new-goal" | "new-motion";
 
 /**
  * Subscribe THIS window to tray actions routed to it. Returns an unlisten fn.
@@ -2935,18 +3401,6 @@ export async function setTrayBackground(sessions: readonly BackgroundSession[]):
     await invoke("set_tray_background", { sessions });
   } catch (e) {
     await logError(`set_tray_background failed: ${String(e)}`);
-  }
-}
-
-/**
- * Tell the tray whether Remote (the Telegram serve loop) is running, so its menu
- * item reads "Remote" or "Remote · Turn off".
- */
-export async function setRemoteActive(active: boolean): Promise<void> {
-  try {
-    await invoke("set_remote_active", { active });
-  } catch (e) {
-    await logError(`set_remote_active failed: ${String(e)}`);
   }
 }
 
@@ -2999,11 +3453,15 @@ export async function onWindowOrder(cb: (e: WindowOrderEvent) => void): Promise<
 
 // ── Live sessions across windows (Rust's window_sessions.rs) ───────────────
 
-/** A session's state as the sidebar shows it. */
-export type SessionStatus = "run" | "ask" | "bad" | "ok" | "idle";
+/**
+ * A session's state as the sidebar shows it. `ask`: a question waits on you;
+ * `plan`: a plan waits for review; `limited`: it hit a usage or rate limit.
+ */
+export type SessionStatus = "run" | "ask" | "plan" | "limited" | "bad" | "ok" | "stop" | "idle";
 
 /** The kind of session a window holds; a Goal is a code window with a goal. */
-export type WindowSessionMode = "code" | "chat" | "goal" | "motion";
+/** "play": a Play session, which Code's, Chat's and Motion's lists all skip. */
+export type WindowSessionMode = "code" | "chat" | "goal" | "motion" | "play";
 
 /** What one workspace window is working on right now. */
 export interface WindowSession {
@@ -3243,6 +3701,40 @@ export async function hfPullCancel(): Promise<void> {
   }
 }
 
+// ── Phone (GG Coder Mobile, through the relay) ───────────
+
+export type { PhoneStatus, PairedPhone } from "@kenkaiiii/gg-protocol";
+
+/** The phone link: relay, paired phones, and any pairing code on show. */
+export async function getPhoneStatus(): Promise<PhoneStatus> {
+  await waitForReady();
+  return invoke<PhoneStatus>("agent_phone_status");
+}
+
+/** Set the relay phones connect through; throws with a user-facing message. */
+export async function setPhoneRelay(url: string): Promise<PhoneStatus> {
+  await waitForReady();
+  return invoke<PhoneStatus>("agent_phone_relay", { url });
+}
+
+/** Show a fresh single-use pairing code (five minutes). */
+export async function startPhonePairing(): Promise<PhoneStatus> {
+  await waitForReady();
+  return invoke<PhoneStatus>("agent_phone_pair", { cancel: false });
+}
+
+/** Withdraw the pairing code on show. */
+export async function cancelPhonePairing(): Promise<PhoneStatus> {
+  await waitForReady();
+  return invoke<PhoneStatus>("agent_phone_pair", { cancel: true });
+}
+
+/** Unpair a phone; its access ends at once. */
+export async function unpairPhone(id: string): Promise<PhoneStatus> {
+  await waitForReady();
+  return invoke<PhoneStatus>("agent_phone_unpair", { id });
+}
+
 // ── Telegram serve (remote control via Telegram) ───────────
 
 /** Telegram config status. `configured` is false until a bot token + user id
@@ -3454,6 +3946,8 @@ export interface AddMcpResult {
   error?: string;
   /** True when the server needs an interactive OAuth login before it connects. */
   requiresAuth?: boolean;
+  /** Every server the paste added (JSON can hold several); the fields above are the first. */
+  added?: McpAddedServer[];
 }
 
 type McpManagementAction = "load" | "add" | "remove" | "login" | "switch";
@@ -3703,8 +4197,6 @@ export interface PaneAgentClient extends NotesClient {
   deleteMemory(id: string): Promise<MemorySnapshot>;
   listJiwa(): Promise<JiwaSnapshot>;
   deleteJiwa(id: string): Promise<JiwaSnapshot>;
-  getProgress(): Promise<ProgressSnapshot>;
-  getTrophies(): Promise<TrophySnapshot>;
   getSubscriptionUsage(
     provider: SubscriptionUsageProvider,
   ): Promise<SubscriptionUsageProviderSnapshot>;
@@ -3726,7 +4218,7 @@ export interface PaneAgentClient extends NotesClient {
     action: "answer" | "cancel",
     answers?: Record<string, string | string[]>,
   ): Promise<void>;
-  cancel(): Promise<CancelResult>;
+  cancel(source?: StopSource): Promise<CancelResult>;
   retryCancelledRoadmapStatus(): Promise<PhaseCancellationPersistenceResult>;
   sendKenPrompt(text: string, target: KenTarget): Promise<void>;
   cancelKen(ken: KenRunIdentity): Promise<void>;
@@ -3745,6 +4237,15 @@ export interface PaneAgentClient extends NotesClient {
   getShellTrust(): Promise<boolean>;
   setShellTrust(trusted: boolean): Promise<boolean>;
   cancelQueued(id: string): Promise<boolean | null>;
+  setQueuedMode(id: string, mode: "steer" | "next"): Promise<boolean>;
+  sendQueuedNow(id: string): Promise<boolean>;
+  /** Throws when it can't be saved. */
+  setKnowledgeOff(off: boolean): Promise<void>;
+  /** App-wide, carried by this pane's live session. */
+  setTldr(enabled: boolean): Promise<boolean>;
+  listSkills(): Promise<SkillInfo[]>;
+  getGitHubPage(kind: GitHubListKind, after: string): Promise<GitHubPage>;
+  setShipProofPublish(enabled: boolean): Promise<NonNullable<GitShipStatus["proof"]>>;
   exportTranscriptName(): Promise<string | null>;
   saveTranscript(path: string): Promise<{ path: string; bytes: number }>;
   authOAuthStart(provider: string, options?: { account?: "new" }): Promise<void>;
@@ -3790,6 +4291,12 @@ export interface PaneAgentClient extends NotesClient {
   stopServe(): Promise<void>;
   listMcpServers(cwd?: string): Promise<McpServerRow[]>;
   addMcpServer(line: string, scope: "global" | "project", cwd?: string): Promise<AddMcpResult>;
+  listMcpImportSources(cwd?: string): Promise<McpImportSource[]>;
+  importMcpServers(
+    items: { app: string; name: string }[],
+    scope: "global" | "project",
+    cwd?: string,
+  ): Promise<McpAddedServer[]>;
   loginMcpServer(name: string, scope: "global" | "project", cwd?: string): Promise<void>;
   removeMcpServer(
     name: string,
@@ -4125,14 +4632,6 @@ export function createPaneAgentClient(paneId: string): PaneAgentClient {
       await ready();
       return call("agent_delete_jiwa", { id });
     },
-    getProgress: async () => {
-      await ready();
-      return parseProgressSnapshot(await call<unknown>("agent_progress"));
-    },
-    getTrophies: async () => {
-      await ready();
-      return call("agent_trophies");
-    },
     getSubscriptionUsage: async (provider) => {
       await ready();
       return call("agent_usage", { provider });
@@ -4196,9 +4695,9 @@ export function createPaneAgentClient(paneId: string): PaneAgentClient {
         await call("agent_ask_user", { id, action, answers: answers ?? null }),
       );
     },
-    async cancel() {
+    async cancel(source) {
       try {
-        return await call<CancelResult>("agent_cancel");
+        return await call<CancelResult>("agent_cancel", source ? { source } : {});
       } catch (e) {
         throw new AgentCancelError(parseCancelFailure(e));
       }
@@ -4269,6 +4768,13 @@ export function createPaneAgentClient(paneId: string): PaneAgentClient {
         return null;
       }
     },
+    setQueuedMode: (id, mode) => setQueuedMode(id, mode, paneId),
+    sendQueuedNow: (id) => sendQueuedNow(id, paneId),
+    setKnowledgeOff: (off) => setKnowledgeOff(off, paneId),
+    setTldr: (enabled) => setTldr(enabled, paneId),
+    listSkills: () => listSkills(paneId),
+    getGitHubPage: (kind, after) => getGitHubPage(kind, after, paneId),
+    setShipProofPublish: (enabled) => setShipProofPublish(enabled, paneId),
     async exportTranscriptName() {
       try {
         await ready();
@@ -4469,6 +4975,22 @@ export function createPaneAgentClient(paneId: string): PaneAgentClient {
         throw mcpManagementError("load", error);
       }
     },
+    listMcpImportSources: async (cwd) => {
+      await ready();
+      const res = await call<{ sources?: McpImportSource[] }>("agent_mcp_import_sources", {
+        cwd: cwd ?? null,
+      });
+      return res.sources ?? [];
+    },
+    importMcpServers: async (items, scope, cwd) => {
+      await ready();
+      const res = await call<{ results?: McpAddedServer[] }>("agent_mcp_import", {
+        items,
+        scope,
+        cwd: cwd ?? null,
+      });
+      return res.results ?? [];
+    },
     addMcpServer: async (line, scope, cwd) => {
       await ready();
       try {
@@ -4508,4 +5030,84 @@ export function createPaneAgentClient(paneId: string): PaneAgentClient {
       }
     },
   };
+}
+
+export type {
+  AgentStreamFrame,
+  AgentStreamInput,
+  AgentStreamOwner,
+  Proof,
+  ProofStage,
+  ProofSummary,
+  VisualMedia,
+} from "@kenkaiiii/gg-protocol";
+
+/** This window's project Proofs, newest first. */
+export async function listProofs(paneId = "primary"): Promise<ProofSummary[]> {
+  await waitForPaneReady(paneId);
+  const r = await invoke<{ proofs: ProofSummary[] }>("agent_proofs", { paneId });
+  return r.proofs;
+}
+
+/** One Proof as it stands now. */
+export async function getProof(id: string, paneId = "primary"): Promise<Proof> {
+  await waitForPaneReady(paneId);
+  const r = await invoke<{ proof: Proof }>("agent_proof", { paneId, id });
+  return r.proof;
+}
+
+// Only the bytes are shared. A mounted card may still need its URL after eviction.
+const mediaBlobs = new Map<string, Promise<Blob>>();
+const MAX_MEDIA_BLOBS = 40;
+
+export async function proofMediaUrl(
+  path: string,
+  mediaType: string,
+  paneId = "primary",
+): Promise<string> {
+  // Panes can hold different projects, so the same relative path is per pane.
+  const key = `${paneId}\u0000${path}`;
+  let pending = mediaBlobs.get(key);
+  if (!pending) {
+    pending = (async () => {
+      await waitForPaneReady(paneId);
+      const bytes = await invoke<ArrayBuffer>("agent_proof_media", { paneId, path });
+      return new Blob([bytes], { type: mediaType });
+    })();
+    mediaBlobs.set(key, pending);
+    pending.catch(() => {
+      if (mediaBlobs.get(key) === pending) mediaBlobs.delete(key);
+    });
+    if (mediaBlobs.size > MAX_MEDIA_BLOBS) mediaBlobs.delete(mediaBlobs.keys().next().value!);
+  }
+  return URL.createObjectURL(await pending);
+}
+
+export interface AgentStreamStatus {
+  source: "browser" | "device" | null;
+  owner: AgentStreamOwner;
+  watching: boolean;
+}
+
+export async function getAgentStreamStatus(paneId = "primary"): Promise<AgentStreamStatus> {
+  await waitForPaneReady(paneId);
+  return invoke<AgentStreamStatus>("agent_stream_status", { paneId });
+}
+
+/** Start or stop live frames of the agent's browser or device (`agent_stream` events). */
+export async function watchAgentStream(
+  on: boolean,
+  paneId = "primary",
+): Promise<AgentStreamStatus> {
+  await waitForPaneReady(paneId);
+  return invoke<AgentStreamStatus>("agent_stream_watch", { paneId, on });
+}
+
+/** Take over, give back, or send input while the user drives. */
+export async function sendAgentStreamInput(
+  input: AgentStreamInput,
+  paneId = "primary",
+): Promise<{ owner: AgentStreamOwner }> {
+  await waitForPaneReady(paneId);
+  return invoke<{ owner: AgentStreamOwner }>("agent_stream_input", { paneId, input });
 }

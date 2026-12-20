@@ -13,7 +13,7 @@ async function pane(
   shared: AppSidecarProjectAutopilotState,
   cwd: string,
   mode = "code",
-  load = async () => false,
+  load: (cwd: string) => Promise<boolean> = async () => false,
 ) {
   const source = await readFile(new URL("./app-sidecar.ts", import.meta.url), "utf8");
   const file = ts.createSourceFile("sidecar.ts", source, ts.ScriptTarget.Latest, true);
@@ -92,6 +92,13 @@ async function pane(
     cwd,
     projectAutopilot: shared,
     loadAutopilot: load,
+    // dispose() also ends the live agent view and any device recording.
+    agentStreamCtx: { appWatch: null },
+    deviceState: undefined,
+    // createSession starts this read early; read lazily here, like initialize() does.
+    get autopilotPending() {
+      return load(cwd);
+    },
     session,
     broadcast: events,
     autopilotCancelled: false,
@@ -152,7 +159,15 @@ async function pane(
     // Upstream 0.130 Feature map: a code session's watch is released on dispose.
     featureMap: null,
     // Upstream 0.131 Fix all and run progress: no run here; dispose lets the empty folder go.
-    runProgress: { snapshot: () => null },
+    runProgress: {
+      snapshot: () => null,
+      streamingReply: () => "",
+      kenStreamingReply: () => "",
+      armedHooks: () => [],
+      compacting: () => false,
+    },
+    // TLDR mode only applies to plain Code panes; off here, so deps.tldr() isn't read.
+    tldrApplies: false,
     fixAll: null,
     fixAllCheckout: { setLive: () => {} },
     fixAllCleanup: { closed: async () => {} },

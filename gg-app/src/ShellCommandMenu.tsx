@@ -1,13 +1,18 @@
 import { useEffect, useRef } from "react";
-import { ClockCounterClockwiseIcon, TerminalIcon } from "./phosphor-icons";
 import type { ShellSuggestion } from "./agent";
+import { FadeText } from "./FadeText";
+import { keepInputFocus, menuOptionId } from "./menu-rows";
 import { useScrollEdges } from "./popover";
 import { shellSuggestionNote } from "./shell-menu";
+import { Icon } from "./Icon";
+import type { IconName } from "./icons";
 
 interface Props {
   suggestions: readonly ShellSuggestion[];
   /** Highlighted index (driven by ↑/↓ in the input). */
   activeIndex: number;
+  /** The listbox id the message box points at. */
+  listId?: string;
   /** This project runs commands without asking; offer to turn that off. */
   trusted: boolean;
   onRevokeTrust: () => void;
@@ -23,6 +28,7 @@ interface Props {
 export function ShellCommandMenu({
   suggestions,
   activeIndex,
+  listId = "composer-shell-commands",
   trusted,
   onRevokeTrust,
   onSelect,
@@ -43,28 +49,42 @@ export function ShellCommandMenu({
   }, [activeIndex]);
 
   return (
-    <div className="slash-menu shell-commands" role="group" aria-label="Shell commands">
-      <div ref={scrollRef} className="pop-scroll slash-scroll" onScroll={onScroll}>
+    <div className="slash-menu shell-commands">
+      <div className="slash-menu-title" aria-hidden="true">
+        Shell commands
+      </div>
+      <div
+        ref={scrollRef}
+        id={listId}
+        className="pop-scroll slash-scroll"
+        role="listbox"
+        aria-label="Shell commands"
+        onScroll={onScroll}
+      >
         {suggestions.map((s, i) => {
           const active = i === activeIndex;
           const note = shellSuggestionNote(s);
-          const Icon = s.count > 0 ? ClockCounterClockwiseIcon : TerminalIcon;
+          const icon: IconName = s.count > 0 ? "history" : "prompt";
           return (
             <button
               key={s.command}
               type="button"
+              id={menuOptionId(listId, i)}
+              role="option"
+              aria-selected={active}
+              tabIndex={-1}
               data-idx={i}
               className={`slash-item mention-item shell-menu-item${active ? " active" : ""}`}
               onMouseEnter={() => onHover(i)}
               // Keep the caret in the input, as the other pickers do.
-              onMouseDown={(e) => e.preventDefault()}
+              onMouseDown={keepInputFocus}
               onClick={() => onSelect(s)}
             >
-              <span className="mention-icon">
-                <Icon size={14} />
+              <span className="menu-lead">
+                <Icon name={icon} size={16} />
               </span>
-              <span className="shell-menu-command">{s.command}</span>
-              {note && <span className="shell-menu-note">{note}</span>}
+              <FadeText className="shell-menu-command">{s.command}</FadeText>
+              {note && <FadeText className="shell-menu-note">{note}</FadeText>}
             </button>
           );
         })}

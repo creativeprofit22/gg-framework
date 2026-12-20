@@ -2,7 +2,7 @@ import { useEffect, useState } from "react";
 import { openProjectPath, readChatImage } from "./agent";
 import { basename } from "./tool-format";
 import { ImageCard } from "./ImageCard";
-import type { TranscriptImage } from "./AgentPane";
+import type { TranscriptImage } from "./transcript-item";
 
 interface Loaded {
   path: string;

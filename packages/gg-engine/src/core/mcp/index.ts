@@ -30,6 +30,9 @@ export {
   getServer,
   globalMcpPath,
   projectMcpPath,
+  normalizeForeignEntry,
+  parseForeignServer,
+  sanitizeServerName,
 } from "./store.js";
 export type { MCPScope, ScopedServer } from "./store.js";
 export {
@@ -47,6 +50,10 @@ export { parseBuiltinMcpSettings } from "./builtin-settings.js";
 export type { BuiltinMcpSetting, BuiltinMcpSettings } from "./builtin-settings.js";
 export { parseMcpAddCommand } from "./parse-add-command.js";
 export type { ParsedAddCommand } from "./parse-add-command.js";
+export { parseMcpInput } from "./parse-input.js";
+export { findForeignMcpServers, FOREIGN_APP_LABELS } from "./import.js";
+export type { ForeignApp, ForeignMcpServer } from "./import.js";
+export type { ParsedMcpInput } from "./parse-input.js";
 export {
   McpToolGuard,
   hiddenToolCallMessage,

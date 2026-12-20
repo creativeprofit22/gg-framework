@@ -119,6 +119,8 @@ export const DEFERRED_TOOL_NAMES: readonly string[] = [
   "research_corpus",
   "git_history",
   "browser",
+  "device",
+  "proof",
   "debug",
   "dev_app",
   "generate_image",

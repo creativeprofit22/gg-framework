@@ -1,27 +1,36 @@
 import { useEffect, useRef } from "react";
 import type { SlashCommand } from "./agent";
+import { FadeText } from "./FadeText";
+import { emptyMenuText, keepInputFocus, MenuEmptyRow, menuOptionId } from "./menu-rows";
 import { useScrollEdges } from "./popover";
-import { slashOptionId } from "./slash-menu-keys";
+import { Icon } from "./Icon";
+import type { IconName } from "./icons";
+
+/** A row of the `/` menu: an agent command, or one the app runs itself. */
+export type MenuCommand = SlashCommand & { icon?: IconName };
 
 interface Props {
-  /** Listbox id the input points at via aria-controls. */
-  id: string;
-  commands: readonly SlashCommand[];
+  commands: readonly MenuCommand[];
+  /** What was typed after `/`, for the empty row. */
+  query?: string;
   /** Highlighted index (driven by ↑/↓ in the input). */
   activeIndex: number;
-  onSelect: (command: SlashCommand) => void;
+  /** The listbox id the message box points at. */
+  listId?: string;
+  onSelect: (command: MenuCommand) => void;
   onHover: (index: number) => void;
 }
 
 /**
  * Upward command palette anchored to the chat input. Lists the slash
- * commands matching the current `/prefix` — with name + description. Keyboard
+ * commands matching the current `/prefix`: glyph, `/name`, description. Keyboard
  * nav (↑/↓/Enter/Esc) lives in the input's onKeyDown; this is presentational.
  */
 export function SlashMenu({
-  id,
   commands,
+  query = "",
   activeIndex,
+  listId = "composer-commands",
   onSelect,
   onHover,
 }: Props): React.ReactElement {
@@ -29,47 +38,52 @@ export function SlashMenu({
   const onScroll = useScrollEdges(scrollRef, true);
   // Keep the active row scrolled into view as the selection moves.
   useEffect(() => {
-    // Look up by this menu's option id: split panes can each have a menu open.
-    document.getElementById(slashOptionId(id, activeIndex))?.scrollIntoView({ block: "nearest" });
-  }, [id, activeIndex]);
+    scrollRef.current
+      ?.querySelector(`.slash-item[data-idx="${activeIndex}"]`)
+      ?.scrollIntoView({ block: "nearest" });
+  }, [activeIndex]);
 
   return (
-    <div className="slash-menu">
-      <div id={`${id}-title`} className="slash-menu-title">
-        plays
+    <div className="slash-menu slash-commands">
+      <div className="slash-menu-title" aria-hidden="true">
+        Commands
       </div>
       <div
         ref={scrollRef}
-        id={id}
-        role="listbox"
-        aria-labelledby={`${id}-title`}
+        id={listId}
         className="pop-scroll slash-scroll"
+        role="listbox"
+        aria-label="Commands"
         onScroll={onScroll}
       >
+        {commands.length === 0 && <MenuEmptyRow text={emptyMenuText("commands", query)} />}
         {commands.map((cmd, i) => {
           const active = i === activeIndex;
           return (
             <button
               key={cmd.name}
               type="button"
-              id={slashOptionId(id, i)}
+              id={menuOptionId(listId, i)}
               role="option"
               aria-selected={active}
               tabIndex={-1}
               data-idx={i}
               className={`slash-item${active ? " active" : ""}`}
-              // Keep focus (and the caret) in the composer while clicking a row.
-              onMouseDown={(event) => event.preventDefault()}
               onMouseEnter={() => onHover(i)}
+              // Keep focus (and the caret) in the composer while clicking a row.
+              onMouseDown={keepInputFocus}
               onClick={() => onSelect(cmd)}
             >
-              <span className="slash-name">/{cmd.name}</span>
+              <span className="menu-lead">
+                <Icon name={cmd.icon ?? "prompt"} size={16} />
+              </span>
+              <FadeText className="slash-name">{`/${cmd.name}`}</FadeText>
               {active && cmd.argumentHint && (
                 <span className="slash-hint" title={cmd.argumentHint}>
                   {cmd.argumentHint}
                 </span>
               )}
-              <span className="slash-desc">{cmd.description}</span>
+              <FadeText className="slash-desc">{cmd.description}</FadeText>
             </button>
           );
         })}

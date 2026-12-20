@@ -1,4 +1,5 @@
-import { useEffect, useLayoutEffect, useRef } from "react";
+import { useCallback, useEffect, useLayoutEffect, useRef } from "react";
+import { continuesSession } from "./session-continuations";
 import { sessionKey } from "./session-marks";
 
 // Unsent composer text, kept per session so switching sessions never carries
@@ -52,9 +53,11 @@ export function withDraft(
   return next;
 }
 
-function saveDraft(storage: Storage, key: string, text: string): void {
+function saveDraft(storage: Storage, key: string, text: string, previous?: string): void {
   try {
-    storage.setItem(DRAFTS_KEY, JSON.stringify(withDraft(readDrafts(storage), key, text)));
+    const drafts = readDrafts(storage);
+    if (previous) delete drafts[previous];
+    storage.setItem(DRAFTS_KEY, JSON.stringify(withDraft(drafts, key, text)));
   } catch {
     // Storage full or unavailable: the draft just isn't kept.
   }
@@ -68,9 +71,9 @@ function saveDraft(storage: Storage, key: string, text: string): void {
 export function useSessionDrafts(
   key: string | null,
   input: string,
-  setInput: (text: string) => void,
+  setInput: React.Dispatch<React.SetStateAction<string>>,
   storage: Storage = localStorage,
-): void {
+): (text: string) => void {
   const ownerRef = useRef<string | null>(null);
   // Set while the window is between sessions (state cleared for a switch).
   const switchingRef = useRef(false);
@@ -87,7 +90,8 @@ export function useSessionDrafts(
     if (ownerRef.current !== null) saveDraft(storage, ownerRef.current, inputRef.current);
   };
 
-  useEffect(() => {
+  // Restore before paint so a saved draft never flashes an empty prompt.
+  useLayoutEffect(() => {
     if (key === null) {
       if (ownerRef.current !== null) switchingRef.current = true;
       return;
@@ -104,11 +108,10 @@ export function useSessionDrafts(
       }
       return;
     }
-    if (!switching && owner.startsWith(NEW_PREFIX) && !key.startsWith(NEW_PREFIX)) {
-      // The new session saved its first message: same session, same draft.
-      saveDraft(storage, owner, "");
+    const firstSave = !switching && owner.startsWith(NEW_PREFIX) && !key.startsWith(NEW_PREFIX);
+    if (firstSave || continuesSession(owner, key)) {
       ownerRef.current = key;
-      saveDraft(storage, key, inputRef.current);
+      saveDraft(storage, key, inputRef.current, owner);
       return;
     }
     flush();
@@ -132,4 +135,15 @@ export function useSessionDrafts(
     };
     // eslint-disable-next-line react-hooks/exhaustive-deps
   }, []);
+
+  // A Stop response may arrive after this window has switched sessions.
+  return useCallback(
+    (text: string) => {
+      if (!key || !text) return;
+      const append = (prev: string) => (prev.trim() ? `${prev}\n\n${text}` : text);
+      if (ownerRef.current && continuesSession(key, ownerRef.current)) setInput(append);
+      else saveDraft(storage, key, append(readDrafts(storage)[key] ?? ""));
+    },
+    [key, setInput, storage],
+  );
 }

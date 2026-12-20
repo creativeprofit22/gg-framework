@@ -3,8 +3,7 @@ import { describe, expect, it } from "vitest";
 // Guard: every looping CSS animation must follow the window's motion level.
 // A loop that ignores `--loop-play-state` keeps repainting in background
 // windows (see `:root[data-motion]` in App.css): that is how the plan-mode
-// shimmer, the signal arcs and the scorecard's rank shimmer were missed by
-// the old hand-kept pause list.
+// shimmer and the signal arcs were missed by the old hand-kept pause list.
 
 /** Every stylesheet next to this test, as text, keyed by "./Name.css". */
 const SHEETS = import.meta.glob<string>("./*.css", {
@@ -121,6 +120,34 @@ describe("looping CSS animations", () => {
   });
 });
 
+// Guard: the preview/map slot keeps its panel mounted while closed (opacity 0,
+// zero width). Its loops must rest there and play again once it opens.
+describe("closed side panel", () => {
+  const css = (SHEETS["./Studio.css"] ?? "").replace(/\/\*[\s\S]*?\*\//g, "");
+  const bodies = (selector: string): string[] =>
+    [...css.matchAll(/([^{}]+)\{([^{}]*)\}/g)]
+      .filter((m) => (m[1] ?? "").split(",").some((s) => s.trim() === selector))
+      .map((m) => m[2] ?? "");
+
+  it("pauses its loops while it is closed", () => {
+    expect(bodies(".studio-aside:not([data-open])").join("\n")).toMatch(
+      /--loop-play-state:\s*paused;/,
+    );
+  });
+
+  it("lets them play again once it is open", () => {
+    // Open, nothing overrides the window's own level, so focus resumes them.
+    for (const selector of [".studio-aside", ".studio-aside[data-open]", ".studio-aside-panel"]) {
+      expect(bodies(selector).join("\n"), selector).not.toContain("--loop-play-state");
+    }
+    // The loop it was added for reads the switch.
+    const preview = SHEETS["./AppPreview.css"] ?? "";
+    const sweep = /\.pv-progress::before \{([^}]*)\}/.exec(preview)?.[1] ?? "";
+    expect(sweep).toContain("pv-sweep");
+    expect(sweep).toContain(`animation-play-state: ${LOOP_STATE}`);
+  });
+});
+
 // Guard: the What's new window follows the Studio: the app's sans and the
 // theme's tokens, so it reads right in light and dark alike.
 describe("What's new window", () => {
@@ -134,8 +161,11 @@ describe("What's new window", () => {
   });
 
   it("draws every surface and ink from theme tokens", () => {
-    expect(rule(".whatsnew-window")).toContain("background: var(--panel-solid)");
-    expect(rule(".wn-board")).toContain("background: var(--field-solid)");
+    expect(rule(".whatsnew-window")).toContain(
+      "linear-gradient(var(--panel), var(--panel)), var(--panel-solid)",
+    );
+    expect(rule(".wn-board")).toContain("background: var(--field)");
+    expect(rule(".wn-board")).toContain("border: 1px solid var(--hairline)");
     expect(rule(".whatsnew-highlight")).toContain("color: var(--bright)");
   });
 });
@@ -178,6 +208,31 @@ describe("streamed word wipe", () => {
     const rule = /\.markdown \.md-word \{([^}]*)\}/.exec(css)?.[1] ?? "";
     expect(rule).toContain("ink-wipe");
     expect(rule).not.toMatch(/background-clip|text-fill-color/);
+  });
+
+  it("fades emoji words without the glyph clip", () => {
+    // WebKit paints a colour emoji inside a text clip as a solid blob.
+    const css = SHEETS["./Studio.css"] ?? "";
+    const rule = /\.markdown \.md-word\.md-pict \{([^}]*)\}/.exec(css)?.[1] ?? "";
+    expect(rule).toContain("ink-fade");
+    expect(css).not.toMatch(/@keyframes ink-fade \{[^@]*background-clip/);
+  });
+});
+
+describe("the turn's lane", () => {
+  // The working line and the time under a turn's last reply swap in one frame; equal
+  // heights keep the chat still, and the line must never fold its height while leaving.
+  it("gives the working line's slot and the turn's time lane one height", () => {
+    const studio = SHEETS["./Studio.css"] ?? "";
+    const line = SHEETS["./WorkingLine.css"] ?? "";
+    const time = /\.tool-block > \.msg-time \{([^}]*)\}/.exec(studio)?.[1] ?? "";
+    const slot = /\.turn-lane \{([^}]*)\}/.exec(line)?.[1] ?? "";
+    expect(time).toMatch(/height: var\(--turn-lane\)/);
+    expect(slot).toMatch(/height: var\(--turn-lane\)/);
+    expect(time).not.toMatch(/margin|padding/);
+    const leave = /@keyframes working-leave \{([\s\S]*?)\n\}/.exec(line)?.[1] ?? "";
+    expect(leave).toContain("opacity");
+    expect(leave).not.toMatch(/height|margin/);
   });
 });
 

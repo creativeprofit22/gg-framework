@@ -28,6 +28,19 @@ to make that work:
    dependency trees, pnpm symlinks dereferenced) into
    `src-tauri/sidecar/node_modules/`.
 
+   **Windows ships it packed.** On win32, `bundle-sidecar.mjs` ends with
+   `scripts/pack-sidecar.mjs`, which writes `src-tauri/sidecar-packed/`:
+   `deps.tar` (`node_modules`), `app.tar` (`app-sidecar.mjs`, `skills/`,
+   `motion/`, `live-preview/`) and `manifest.json` with a content key for each.
+   `src-tauri/tauri.windows.conf.json` swaps `bundle.resources` to that folder,
+   so the unsigned installer writes 3 sidecar files instead of ~8,700 (antivirus
+   scanning each one froze users' PCs). On launch `src-tauri/src/sidecar_runtime.rs`
+   unpacks them once per key into
+   `%LOCALAPPDATA%\com.ggcoder.app\sidecar-runtime\<depsKey>\[node_modules | app-<appKey>]`,
+   then deletes versions unused for two days and the loose `sidecar/` an older
+   install left behind. macOS (nested signing) and Linux (read-only install) keep
+   the plain folder.
+
 At runtime the Rust shell resolves both from the bundle in production and falls
 back to the workspace in dev (`src-tauri/src/lib.rs`, `resolve_node` /
 `resolve_sidecar`): a debug build, or `GG_NODE_BIN` / `GG_SIDECAR_PATH` being
@@ -42,9 +55,8 @@ Marked `external` and copied next to the bundle:
 - `@mozilla/readability`, `linkedom`, `turndown`, `turndown-plugin-gfm` — used by
   web-fetch HTML→markdown.
 - `unpdf` — PDF text extraction.
-- `playwright`, `@huggingface/transformers`, `ogg-opus-decoder` — heavy optional
-  deps that are **lazy-loaded** and degrade gracefully if a platform variant is
-  absent.
+- `playwright` — heavy optional dep that is **lazy-loaded** and degrades
+  gracefully if a platform variant is absent.
 
 Because each OS/arch bundle is built on its own CI runner, the copied `sharp`
 binary always matches the target. Other-platform `@img/sharp-*` variants are
@@ -69,7 +81,7 @@ overwrite those signatures with unsigned files.
 ### macOS code signing of nested binaries
 
 Apple notarization requires every embedded Mach-O (the staged Node runtime and
-the sidecar's native addons: sharp, libvips, onnxruntime, fsevents) to carry a
+the sidecar's native addons: sharp, libvips, fsevents) to carry a
 Developer ID signature + secure timestamp + hardened runtime. Tauri signs the
 app shell and the `externalBin` it knows about, but not arbitrary
 `bundle.resources`, so the release workflow runs `scripts/sign-nested-macos.sh`

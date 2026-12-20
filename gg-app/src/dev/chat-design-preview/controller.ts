@@ -3,8 +3,6 @@ import "./styles/reading.css";
 import "./styles/role-markers.css";
 import "./styles/yaatuber-light.css";
 import "./styles/code-surfaces.css";
-import "./styles/rank-scorecard.css";
-import "./styles/rank-colors.css";
 import "./styles/autopilot.css";
 
 type Selection = {

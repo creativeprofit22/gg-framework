@@ -2,6 +2,7 @@ import { describe, expect, it } from "vitest";
 import { readFileSync } from "node:fs";
 import { getSafeToolEnv, withoutQwenRuntimeSecret } from "./safe-env.js";
 import { childSubAgentEnv } from "./subagent-shared.js";
+import { expandServerVars } from "../core/mcp/expand-vars.js";
 
 const key = "sk-sp-fake-child-canary";
 describe("Qwen subprocess credential boundary", () => {
@@ -31,9 +32,24 @@ describe("Qwen subprocess credential boundary", () => {
   it("filters MCP after merging explicit overrides at the actual transport construction", () => {
     const source = readFileSync(new URL("../core/mcp/client.ts", import.meta.url), "utf8");
     // Upstream gg-safe adds the package cooldown env between the two; the
-    // filter must still wrap the fully merged environment, config.env last.
+    // filter must still wrap the fully merged environment, the `${VAR}`-expanded
+    // live.env last.
     expect(source).toMatch(
-      /env: withoutQwenRuntimeSecret\(\{\s*\.\.\.process\.env,\s*\.\.\.cooldownEnv,\s*\.\.\.config\.env,?\s*\}\)/,
+      /env: withoutQwenRuntimeSecret\(\{\s*\.\.\.process\.env,\s*\.\.\.cooldownEnv,\s*\.\.\.live\.env,?\s*\}\)/,
     );
+  });
+  it("strips the secret key even when MCP env expansion fills it from the parent", () => {
+    const { config } = expandServerVars(
+      {
+        name: "s",
+        command: "x",
+        env: { QWEN_CLOUD_TOKEN_PLAN_KEY: "${QWEN_CLOUD_TOKEN_PLAN_KEY}" },
+      },
+      { QWEN_CLOUD_TOKEN_PLAN_KEY: key },
+    );
+    expect(config.env?.QWEN_CLOUD_TOKEN_PLAN_KEY).toBe(key);
+    expect(withoutQwenRuntimeSecret({ PATH: "/fake/bin", ...config.env })).toEqual({
+      PATH: "/fake/bin",
+    });
   });
 });

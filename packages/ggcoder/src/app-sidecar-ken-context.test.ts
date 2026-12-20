@@ -76,7 +76,7 @@ async function withStore(
     await run(async (sessionId, transient = false) => {
       const session = new AgentSession({
         provider: "openai",
-        model: "gpt-6.2-astra",
+        model: "gpt-6.3-astra",
         cwd,
         sessionId,
         transient,

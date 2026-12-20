@@ -1,11 +1,11 @@
 import { lazy, Suspense, useCallback, useLayoutEffect, useEffect, useState } from "react";
+import { Icon } from "./Icon";
+import type { IconName } from "./icons";
 import { createPortal } from "react-dom";
 import { getVersion } from "@tauri-apps/api/app";
-import { StudioIcon, type StudioIconName } from "./studio-icons";
 import { EmbeddedModal } from "./modal-embed";
 import { SettingsModal } from "./SettingsModal";
 import { LoginScreen } from "./LoginScreen";
-import { RemotePage } from "./RemotePage";
 import { McpPage, type McpPaneClient } from "./McpPage";
 import { SteroidsPage } from "./SteroidsPage";
 import { SettingsReadyProvider, useSettingsPageGate } from "./settings-ready";
@@ -19,6 +19,12 @@ import { SettingsManualProvider } from "./settings-ui";
 const AboutPage = lazy(() =>
   import("./AboutPage").then((module) => ({ default: module.AboutPage })),
 );
+// Phone pairing carries a QR encoder; like About, it loads when opened.
+const RemotePage = lazy(() =>
+  import("./RemotePage").then((module) => ({ default: module.RemotePage })),
+);
+
+const LAZY_TABS: ReadonlySet<SettingsTabId> = new Set(["about", "remote"]);
 
 export type SettingsTabId = "general" | "providers" | "remote" | "mcp" | "steroids" | "about";
 
@@ -38,7 +44,7 @@ interface Props {
 interface SettingsTabDef {
   readonly id: SettingsTabId;
   readonly label: string;
-  readonly icon: StudioIconName;
+  readonly icon: IconName;
   /** What the page is for, under its title. */
   readonly sub: string;
   /** Extra words the search matches. */
@@ -53,17 +59,17 @@ const GROUPS: readonly (readonly [string, readonly SettingsTabDef[]])[] = [
       {
         id: "general",
         label: "General",
-        icon: "gear",
+        icon: "cog",
         sub: `How ${PRODUCT_DISPLAY_NAME} looks and behaves`,
         keywords:
           "appearance theme dark light reading text size spacing sound keep awake project folder disk access window azure openai build",
       },
       {
         id: "remote",
-        label: "Remote",
-        icon: "plane",
-        sub: "Talk to your sessions from Telegram while you're away",
-        keywords: "telegram bot serve phone",
+        label: "Phone",
+        icon: "phone",
+        sub: "Get GG Coder for iPhone and pair it with this computer",
+        keywords: "phone mobile iphone ios app testflight download pair qr code remote",
       },
     ],
   ],
@@ -87,7 +93,7 @@ const GROUPS: readonly (readonly [string, readonly SettingsTabDef[]])[] = [
       {
         id: "steroids",
         label: "Steroids",
-        icon: "bolt",
+        icon: "find",
         sub: "Lets your agent read current code from real repos first. Free and offline",
         keywords: "code search repos",
       },
@@ -125,6 +131,7 @@ function SettingsNav({
   readonly tab: SettingsTabId;
   readonly onSelect: (id: SettingsTabId) => void;
   readonly onBack: () => void;
+  /** Local Fork: pages that need the user (Steroids not connected). */
   readonly alert: ReadonlySet<SettingsTabId>;
 }): React.ReactElement {
   const [query, setQuery] = useState("");
@@ -143,13 +150,13 @@ function SettingsNav({
     <nav className="side cs-side" aria-label="Settings">
       <div className="cs-top">
         <button type="button" className="ghost" aria-label="Back" title="Back" onClick={onBack}>
-          <StudioIcon name="back" />
+          <Icon name="back" />
         </button>
       </div>
       <div className="side-scroll">
         <h2 className="cs-title">Settings</h2>
         <label className="cs-search">
-          <StudioIcon name="search" size={14} />
+          <Icon name="find" />
           <input
             type="search"
             placeholder="Search"
@@ -198,7 +205,7 @@ function SettingsNav({
                       document.getElementById(`settings-tab-${next.id}`)?.focus();
                     }}
                   >
-                    <StudioIcon name={t.icon} />
+                    <Icon name={t.icon} />
                     <span>{t.label}</span>
                     {alert.has(t.id) && (
                       <span className="cs-alert" aria-label="needs attention">
@@ -245,18 +252,23 @@ export function SettingsScreen({
   const [switched, setSwitched] = useState(false);
   // Each page stays hidden until its first load lands (settings-ready.tsx).
   const gate = useSettingsPageGate(tab);
-  // True once the About chunk has mounted. It then keeps its own hold until its
-  // version is read (see AboutPage), so the screen's hold below covers only the
-  // download.
-  const [aboutMounted, setAboutMounted] = useState(false);
-  const aboutChunkMounted = useCallback(() => setAboutMounted(true), []);
+  // Lazy pages whose chunk has mounted. Each then keeps its own hold until its
+  // first read lands (see AboutPage, RemotePage), so the screen's hold below
+  // covers only the download.
+  const [mountedChunks, setMountedChunks] = useState<ReadonlySet<SettingsTabId>>(new Set());
+  const chunkMounted = useCallback(
+    (id: SettingsTabId) => setMountedChunks((prev) => new Set(prev).add(id)),
+    [],
+  );
+  const aboutChunkMounted = useCallback(() => chunkMounted("about"), [chunkMounted]);
+  const remoteChunkMounted = useCallback(() => chunkMounted("remote"), [chunkMounted]);
   const { hold } = gate;
   useLayoutEffect(() => {
-    if (tab !== "about" || aboutMounted) return;
-    // From opening About until its chunk arrives, so the tab never paints
+    if (!LAZY_TABS.has(tab) || mountedChunks.has(tab)) return;
+    // From opening a lazy page until its chunk arrives, so the tab never paints
     // empty and then fills in.
     return hold();
-  }, [tab, aboutMounted, hold]);
+  }, [tab, mountedChunks, hold]);
 
   useEffect(() => {
     void waitForReady()
@@ -307,7 +319,12 @@ export function SettingsScreen({
                   </EmbeddedModal>
                 )}
                 {tab === "providers" && <LoginScreen />}
-                {tab === "remote" && <RemotePage />}
+                {tab === "remote" && (
+                  <Suspense fallback={null}>
+                    <RemotePage />
+                    <ChunkMounted onMounted={remoteChunkMounted} />
+                  </Suspense>
+                )}
                 {tab === "mcp" && <McpPage client={mcpClient} />}
                 {tab === "steroids" && <SteroidsPage status={steroids} onStatus={setSteroids} />}
                 {tab === "about" && (

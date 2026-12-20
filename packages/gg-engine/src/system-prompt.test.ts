@@ -9,10 +9,14 @@ import {
   buildSubAgentSystemPrompt,
   buildSystemPrompt,
   collectProjectContext,
+  KNOWLEDGE_INDEX_MAX_BYTES,
   PROJECT_CONTEXT_MAX_BYTES,
+  readKnowledgeIndex,
   renderApprovedPlanSection,
 } from "./system-prompt.js";
 import { buildKenSystemPrompt } from "./core/ken-prompt.js";
+import { setKnowledgeOff } from "./core/knowledge-switch.js";
+import { configureAppDataDir } from "@kenkaiiii/gg-core";
 import { resolveContextLimits } from "./core/context-limits.js";
 import type { LanguageId } from "./core/language-detector.js";
 
@@ -362,8 +366,8 @@ describe("buildSystemPrompt", () => {
     expect(prompt).toContain(
       "Before the card, write just enough to choose: the direct answer or what you found, in one to three plain sentences",
     );
-    // Optional offers on cards turned every discussion reply into a question
-    // and a plan before the user had finished talking it through.
+    // Local Fork: the fork's discussion rule replaces upstream's "For discussion
+    // alone, answer directly" wording (fork-pre-0159 assertion kept).
     expect(prompt).toContain(
       'While the user is asking or discussing, answer and stop: no question card, no "want me to…?" offer and no plan',
     );
@@ -461,6 +465,30 @@ describe("buildSystemPrompt", () => {
     expect(prompt).toContain("completing tasks end-to-end");
   });
 
+  it.each([true, false])(
+    "distinguishes follow-through from new work (ask_user: %s)",
+    async (withCard) => {
+      const tools = ["read", "edit", "bash"];
+      if (withCard) tools.push("ask_user");
+      const prompt = await buildSystemPrompt(
+        await makeProject(),
+        undefined,
+        false,
+        undefined,
+        tools,
+      );
+      expect(prompt).toContain("Verify what the user will actually test");
+      expect(prompt).toContain(
+        "On follow-up questions, check and finish missed steps in the agreed task",
+      );
+      expect(prompt).toContain("say what was missing and what you did");
+      expect(prompt).toContain("Honor read-only requests");
+      expect(prompt).toContain("Questions alone don't authorize new work");
+      // Local Fork: the fork keeps its "answer and stop" discussion rule beside
+      // upstream's follow-through line; the two don't conflict.
+    },
+  );
+
   it("preserves critical operating rules concisely", async () => {
     const cwd = await makeProject({ "AGENTS.md": "Project rules win." });
     const prompt = await buildSystemPrompt(cwd, undefined, true, undefined, [
@@ -483,7 +511,7 @@ describe("buildSystemPrompt", () => {
       "Be exact about status (changed, tested, released)",
       "Mention commits only if you made one or were asked",
       "Take safe, reversible steps without asking",
-      "Do the requested task fully, nothing adjacent",
+      "Infer the goal from context",
       "Read before editing; follow existing conventions",
       // Replay-tested on gpt-6-astra against the pi agent: batching moved a
       // 7-file refactor from one edit per turn to all 7 in one response.
@@ -500,7 +528,7 @@ describe("buildSystemPrompt", () => {
       "Research only an unresolved API, design choice, or risk: local/installed source first",
       "web_search` then `web_fetch",
       "say when one couldn't run",
-      "A question about code is not permission to edit it",
+      "Questions alone don't authorize new work",
       "Never install packages, delete data, commit/push, publish, or touch git config unless asked",
       // Codex head-to-head: fix + regression test together when the cause is
       // clear (7/8 in replay) instead of write → run → fix → re-run.
@@ -707,10 +735,12 @@ describe("buildSystemPrompt", () => {
     // .gg/local-fixes) add ~1,200 chars over upstream. Upstream 0.115 then added the
     // new-skills line (+~200), the plan-mode refresh (+300), "fix broken things
     // without asking" (+~100, #152) and the card lead-in; upstream 0.120 added the
-    // speed-up checking line (+155 each). Caps are measured merged sizes
-    // (4,779 / 5,532 / 5,327) rounded up to the next 100.
-    expect(measurements.normal.characters).toBeLessThan(4_800);
-    expect(measurements.planMode.characters).toBeLessThan(5_600);
+    // speed-up checking line (+155 each). Upstream 0.159 added the follow-up
+    // questions line (+~170) and the fork kept its plan-mode indexing rule and
+    // marker timing. Caps are measured merged sizes (4,851 / 5,662 / 5,349)
+    // rounded up to the next 100.
+    expect(measurements.normal.characters).toBeLessThan(4_900);
+    expect(measurements.planMode.characters).toBeLessThan(5_700);
     expect(measurements.typescriptProjectContextToolsSkills.characters).toBeLessThan(5_400);
     expect(measurements.planMode.characters).toBeGreaterThan(measurements.normal.characters);
     expect(measurements.typescriptProjectContextToolsSkills.characters).toBeGreaterThan(
@@ -1168,5 +1198,103 @@ describe("renderApprovedPlanSection", () => {
     });
     expect(section).toContain("write `[DONE:n]` (e.g. `[DONE:1]`) in your reply text");
     expect(section).toContain("a marker inside a tool call");
+    // Regression: steps finished without a marker were caught up at the end
+    // of a later status reply, reading as work done after it.
+    expect(section).toContain("Write it the moment that step is finished");
+  });
+});
+
+describe("project knowledge", () => {
+  const INDEX =
+    "Stamp: abc123\n\n- [API routes](api-routes.md) · when: adding an endpoint · covers: `src/api/**`";
+
+  it("renders the index after Project Context when .gg/knowledge/index.md exists", async () => {
+    const cwd = await makeProject({ "AGENTS.md": "Rules.", ".gg/knowledge/index.md": INDEX });
+
+    const prompt = await buildSystemPrompt(cwd);
+
+    expect(sectionIndex(prompt, "## Project Context")).toBeLessThan(
+      sectionIndex(prompt, "## Project knowledge"),
+    );
+    expect(prompt).toContain("[API routes](api-routes.md)");
+    expect(prompt).toContain("read the entries in `.gg/knowledge/`");
+    expect(sectionIndex(prompt, "## Project knowledge")).toBeLessThan(
+      prompt.indexOf("<!-- uncached -->"),
+    );
+  });
+
+  it("leaves the prompt unchanged without an index", async () => {
+    const cwd = await makeProject({ ".gg/knowledge/index.md": "  \n" });
+
+    expect(await readKnowledgeIndex(cwd)).toBeNull();
+    expect(await buildSystemPrompt(cwd)).not.toContain("## Project knowledge");
+  });
+
+  it("uses a supplied snapshot instead of reading the file", async () => {
+    const cwd = await makeProject({ ".gg/knowledge/index.md": INDEX });
+
+    const withNone = await buildSystemPrompt(
+      cwd,
+      undefined,
+      false,
+      undefined,
+      undefined,
+      undefined,
+      undefined,
+      { knowledgeIndex: null },
+    );
+    expect(withNone).not.toContain("## Project knowledge");
+  });
+
+  it("caps a long index on a line boundary and points at the file", async () => {
+    const line = "- [Entry](entry.md) · when: building a thing · covers: `src/**`\n";
+    const cwd = await makeProject({ ".gg/knowledge/index.md": line.repeat(200) });
+
+    const index = await readKnowledgeIndex(cwd);
+
+    expect(index).not.toBeNull();
+    expect(Buffer.byteLength(index!, "utf-8")).toBeLessThan(KNOWLEDGE_INDEX_MAX_BYTES + 100);
+    expect(index).toContain("read .gg/knowledge/index.md for the rest");
+    expect(index!.split("\n_Index truncated")[0].trimEnd().endsWith("`src/**`")).toBe(true);
+  });
+
+  it("reaches code-writing children but not children without project context", async () => {
+    const cwd = await makeProject({ ".gg/knowledge/index.md": INDEX });
+
+    const withContext = await buildSubAgentSystemPrompt("You are Bee.", {
+      cwd,
+      toolNames: ["read"],
+    });
+    const without = await buildSubAgentSystemPrompt("You are Owl.", {
+      cwd,
+      toolNames: ["read"],
+      context: "none",
+    });
+
+    expect(withContext).toContain("## Project knowledge");
+    expect(withContext).toContain("[API routes](api-routes.md)");
+    expect(without).not.toContain("## Project knowledge");
+  });
+
+  it("leaves the index out of main and sub-agent prompts when switched off", async () => {
+    const cwd = await makeProject({ ".gg/knowledge/index.md": INDEX });
+    const dataDir = await makeProject();
+    configureAppDataDir(dataDir);
+    try {
+      await setKnowledgeOff(cwd, true);
+
+      expect(await readKnowledgeIndex(cwd)).toBeNull();
+      expect(await buildSystemPrompt(cwd)).not.toContain("## Project knowledge");
+      const child = await buildSubAgentSystemPrompt("You are Bee.", { cwd, toolNames: ["read"] });
+      expect(child).not.toContain("## Project knowledge");
+      await expect(fs.readFile(path.join(cwd, ".gg/knowledge/index.md"), "utf-8")).resolves.toBe(
+        INDEX,
+      );
+
+      await setKnowledgeOff(cwd, false);
+      expect(await buildSystemPrompt(cwd)).toContain("## Project knowledge");
+    } finally {
+      configureAppDataDir(undefined);
+    }
   });
 });

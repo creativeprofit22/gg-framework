@@ -1,5 +1,5 @@
 import { useCallback, useEffect, useRef, useState, type KeyboardEvent } from "react";
-import { TrashIcon } from "./phosphor-icons";
+import { Icon } from "./Icon";
 import {
   deleteJiwa,
   deleteMemory,
@@ -228,7 +228,7 @@ export function MemoryModal({ onClose }: Props): React.ReactElement {
                       disabled={deletingKey === `${activeTab}:${entry.id}`}
                       onClick={() => void remove(activeTab, entry)}
                     >
-                      <TrashIcon size={14} aria-hidden="true" />
+                      <Icon name="trash" />
                     </Pill>
                   </td>
                 </tr>

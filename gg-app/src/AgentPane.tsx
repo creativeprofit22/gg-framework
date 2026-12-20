@@ -6,9 +6,7 @@ import {
   isPendingAskSnapshot,
 } from "@kenkaiiii/gg-core/desktop-session-ux";
 import {
-  createElement,
   lazy,
-  memo,
   Suspense,
   useCallback,
   useContext,
@@ -21,17 +19,16 @@ import {
   type SetStateAction,
 } from "react";
 import { createChatLayoutMotion } from "./chat-layout-motion";
-import { createEntranceLifetime, dissolveInVisible, enterTranscriptRow } from "./transcript-motion";
+import { createEntranceLifetime, dissolveInVisible } from "./transcript-motion";
 import { getCurrentWebview } from "@tauri-apps/api/webview";
 import { open, save } from "@tauri-apps/plugin-dialog";
 import { theme } from "./theme";
 import { QueuedBar } from "./QueuedBar";
+import { queuedWithoutBubble } from "./queued-bubble";
 import { WorkingBeam } from "./WorkingBeam";
-import { ChatErrorNotice } from "./ChatErrorNotice";
 import { showScreen } from "./view-transition";
 import { nextDockHeight } from "./dock-height";
-import { parseProjectHealth } from "./project-health";
-import { activeChatErrorId, readChatError, type ChatErrorItem } from "./chat-error";
+import { activeChatErrorId, readChatError } from "./chat-error";
 import { usePaneSwapViewState, type RegisterPaneSwapViewState } from "./usePaneSwapViewState";
 import { ActionMetal } from "./ActionMetal";
 import { PressureGauge } from "./PressureGauge";
@@ -43,7 +40,11 @@ import { LivePreviewPanel } from "./LivePreviewPanel";
 import { livePreviewAvailable } from "./livePreviewAvailable";
 import { previewStart } from "./preview-start";
 import { useLivePreview } from "./useLivePreview";
-import { chatTitle, firstPromptTitle, firstUserPrompt } from "./chat-title";
+import {
+  firstPromptTitle,
+  firstUserPrompt,
+  sessionTitleOf as chatSessionTitle,
+} from "./chat-title";
 import { createPortal } from "react-dom";
 import { AppPreview, type PickedOnPage } from "./AppPreview";
 import { useAppPreview } from "./useAppPreview";
@@ -59,8 +60,7 @@ import {
   fitPlaceholder,
   type FieldTextBox,
 } from "./composer-placeholder";
-import { ProgrammaticChat, ProgrammaticExecutionEvidenceView } from "./ProgrammaticChat";
-import type { ProgrammaticExecutionEvidence } from "@kenkaiiii/gg-core/programmatic-chat-contract";
+import { ProgrammaticChat } from "./ProgrammaticChat";
 import {
   PromptSubmissionError,
   type ContinuationCommitRequest,
@@ -79,7 +79,7 @@ import {
   onTrayIntent,
   takeTrayIntent,
   setUpdateAvailable,
-  setRemoteActive as setRemoteActiveIPC,
+  readSettings,
   windowLabel,
   setWindowTitle,
   getDroppedPathInfo,
@@ -98,7 +98,6 @@ import {
   type TrayIntent,
   type ChecklistEntry,
   type PromptSegment,
-  type AskUserPrompt,
   type PaneAgentClient,
   type PaneSessionTarget,
   type ShellSuggestion,
@@ -126,12 +125,9 @@ import { useFeatureMap } from "./useFeatureMap";
 import { FixesPanel } from "./FixesPanel";
 import { fixAllBadge } from "./fix-all";
 import { useFixAll } from "./useFixAll";
-import { MessageTime, TimeMarker, useFinalReplies, useTimeMarkers } from "./TimeMarker";
-import type { TimeLabel } from "./time-marker";
+import { useFinalReplies } from "./TimeMarker";
 import { useSessionAttachments } from "./session-attachments";
-import { changesReply, latestPrCards, prCardAnswers, prCardItem, shipReply } from "./pr-card";
-import { PrCard } from "./PrCard";
-import { planOutcomes } from "./plan-outcome";
+import { changesReply, latestPrCards, prCardItem, shipReply } from "./pr-card";
 import { createSafeTauriUnlisten, type SafeTauriUnlisten } from "./tauri-listener";
 import { ActivityBar } from "./ActivityBar";
 import { KenActivityBar } from "./KenActivityBar";
@@ -139,16 +135,11 @@ import { useTaskActivity } from "./useTaskActivity";
 import { useKenMentor } from "./useKenMentor";
 import { useAutopilot } from "./useAutopilot";
 import { useAgentEvents } from "./useAgentEvents";
-import { HookNotice, type HookKind, type VerificationReason } from "./HookNotice";
-import { PlanDecisionNotice, type PlanDecision } from "./PlanDecisionNotice";
-import { StreamingMarkdown } from "./StreamingMarkdown";
-import { createLiveTextStore, LiveTextContext, useLiveText } from "./live-text";
+import { type PlanDecision } from "./PlanDecisionNotice";
+import { createLiveTextStore, LiveTextContext } from "./live-text";
 import { LiveToolPanel } from "./LiveToolPanel";
-import { SubAgentFeed, type SubAgentLine } from "./SubAgentFeed";
 import { collectFloorAgents, type CritterGroup } from "./floor-agents";
 import { AsciiLane } from "./AsciiLane";
-import { CritterMark } from "./CritterMark";
-import { KEN_CRITTER } from "./KenPowerBanner";
 import { openImage } from "./ImageViewer";
 import { emptyTranscriptStatus } from "./transcript-status";
 import {
@@ -159,12 +150,12 @@ import {
   tallyGoal,
   type GoalTally,
 } from "./goal-progress";
-import type { LiveToolEntry, ShellItem } from "./transcript-item";
-import { ShellBlock } from "./ShellBlock";
-import type { ShellActions } from "./useShellRuns";
+import { lastIssuedId, nextId, type Item, type LiveToolEntry } from "./transcript-item";
 import { GoalSettingsModal } from "./GoalSettingsModal";
-import { CompactionNotice } from "./CompactionNotice";
-import { ModelSelect } from "./ModelSelect";
+import type { ModelSelect } from "./ModelSelect";
+import { TranscriptRows } from "./TranscriptRows";
+import type { QueueActions } from "./TranscriptRow";
+import { useStableProps } from "./stable-props";
 import { SlashMenu } from "./SlashMenu";
 import {
   orderSlashMatches,
@@ -189,10 +180,27 @@ import { filterShellSuggestions, shellEnterPicks } from "./shell-menu";
 import { ReferencedFiles, appendReferencedFiles, parseReferencedFiles } from "./ReferencedFiles";
 import { TasksModal, type TasksLoadState } from "./TasksModal";
 import { ChecklistScreen, type ChecklistLoad, type ChecklistNotice } from "./ChecklistScreen";
+import { checklistSetupRun } from "./checklist-setup";
+import { AskPanel } from "./AskPanel";
+import {
+  advanceAsk,
+  askAllowsText,
+  askFlowFor,
+  askPlaceholder,
+  askValueOf,
+  backAsk,
+  canAnswer,
+  escAction,
+  freshAskFlow,
+  pageAnswer,
+  togglePick,
+  type AskFlow,
+} from "./ask-flow";
 import { ProjectNotes, type ProjectNotesPromptActions } from "./ProjectNotes";
 import { MemoryModal } from "./MemoryModal";
 import { ShimmerText } from "./ShimmerText";
-import { MotionStarters } from "./MotionStarters";
+import { MOTION_STARTERS } from "./motion-starters";
+import { chatWorkspacePath, motionWorkspacePath } from "./motion-workspace";
 import { ComposerStarters } from "./ComposerStarters";
 import { CHAT_STARTERS, CODE_STARTERS, TASKS_DRAFT_PROMPT } from "./session-starters";
 import { ConfirmModal } from "./ConfirmModal";
@@ -202,30 +210,26 @@ import {
 } from "./ContinuationConfirmationModal";
 import { LocalUpdateConfirmModal } from "./LocalUpdateConfirmModal";
 import { InitGitModal } from "./InitGitModal";
-import { PlanModeLogo } from "./PlanModeLogo";
 import { AsciiNotice, KenPowerBanner } from "./KenPowerBanner";
+import { doubleCheckPrompt, setDoubleCheck, useDoubleCheck } from "./double-check";
 import { VerifyPlanNotice } from "./VerifyPlanNotice";
 import { PlanReviewModal } from "./PlanReviewModal";
 import { ReviewDock, type ReviewDockItem } from "./ReviewDock";
 import { McpElicitModal } from "./McpElicitModal";
 import { WindowLayoutButton } from "./WindowLayoutButton";
 import { ProjectPicker } from "./ProjectPicker";
-import { ChatPicker } from "./ChatPicker";
 import { BackButton } from "./BackButton";
 import { Badge } from "./Badge";
-// Lazy: Goals is an opt-in surface; keep its picker out of the startup bundle.
-const GoalPicker = lazy(() =>
-  import("./GoalPicker").then((module) => ({ default: module.GoalPicker })),
+// Lazy: Goals is an opt-in surface; keep its setup page out of the startup bundle.
+const GoalSetup = lazy(() =>
+  import("./GoalSetup").then((module) => ({ default: module.GoalSetup })),
 );
-import { SettingsModal } from "./LazySettingsModal";
 import { initialEntryView, type EntryView } from "./app-entry-view";
 import { submitDisposition } from "./submit-disposition";
 import { Toaster } from "./Toaster";
-import { RankBadge } from "./RankBadge";
-import { ScorecardPanel } from "./Scorecard";
-import { ProjectHealthPanel } from "./ProjectHealthBadge";
 import {
   DeckMenu,
+  DeckSwitches,
   LiveKey,
   MapKey,
   TitleBarActions,
@@ -234,25 +238,17 @@ import {
 import { Deck, type DeckPanelId } from "./Deck";
 import { ContextMeter } from "./ContextMeter";
 import "./Deck.css";
-import "./Trophies.css";
 import { formatWorkspaceTitle } from "./workspace-title";
-import { useProgress } from "./useProgress";
-import { useTrophies } from "./useTrophies";
-import { TrophyUnlock } from "./TrophyUnlock";
 import { SettingsScreen, type SettingsTabId } from "./SettingsScreen";
-import { KenPromptActionProvider, Markdown } from "./LazyMarkdown";
+import { KenPromptActionProvider } from "./LazyMarkdown";
 import { PaneIdContext, PaneIdProvider } from "./pane-context";
 import { TranscriptSkeleton } from "./Skeleton";
-import { ImageGenCard } from "./image-gen/ImageGenCard";
-import { KieJobMeta, KieJobOutcome } from "./image-gen/KieJobResult";
-import { jobOutcomeItem, type ImageJobOutcomeItem, type LiveKieJob } from "./image-gen/kie-job";
-import type { KieJobSummary } from "@kenkaiiii/gg-core/media";
+import { jobOutcomeItem } from "./image-gen/kie-job";
 import { useAppUpdate, type UpdateInfo } from "./update";
 import { HomeView, type HomeCard } from "./HomeView";
 import { HomeLead } from "./HomeLead";
-import { paradeOf, type ParadeWalker } from "./CritterParade";
-import { projectCritter } from "./critter-silhouette";
-import { StudioIcon } from "./studio-icons";
+import { CHAT_PHRASES, GOAL_WORDS, MOTION_PHRASES } from "./AsciiHero";
+import { Icon } from "./Icon";
 import { StatusGlyph } from "./StatusGlyph";
 import { WorkspaceHomeContext } from "./workspace-home-data";
 import { formatBuildIdentity } from "./build-info";
@@ -265,20 +261,15 @@ import {
 import { shouldConfirmLocalUpdate } from "./local-update-confirmation";
 import { recoverPromptLabel } from "./prompt-labels";
 import { playSound } from "./sounds";
-import { segmentDoneMarkers, hasDoneMarker, countPlanSteps } from "./plan-steps";
+import { countPlanSteps } from "./plan-steps";
 import {
   ArrowUpIcon,
   PaperclipIcon,
-  AtIcon,
-  FileTextIcon,
-  FilmStripIcon,
   GitBranchIcon,
   ListChecksIcon,
   SparkleIcon,
   SquareIcon,
-  XIcon,
 } from "./phosphor-icons";
-import { replyMarkKey, useReplyMark } from "./reply-marks";
 import { ActionDial, type DialOption } from "./ActionDial";
 import { DispatchSelector } from "./DispatchSelector";
 import type { SecondAgent } from "./ModelPanel";
@@ -292,24 +283,19 @@ import {
   type ComposerActionId,
 } from "./composer-actions";
 import { AttachmentBar, PickedElementBar } from "./AttachmentBar";
-import { AskBand } from "./AskBand";
 import {
   dropSupersededAsks,
+  closeAsks,
+  firstOpenAskId,
   isExpiredAskError,
   mergeAskAnswers,
   reconcilePendingAsks,
   type AskAnswerDelta,
 } from "./ask-user";
 import { glowPlacement, glowStateFor, glowVars, type GlowState } from "./window-glow";
-import {
-  type DraftEnhancement,
-  EnhancedSegments,
-  followDraftEdit,
-  rebaseSegments,
-} from "./PromptEnhancement";
+import { type DraftEnhancement, followDraftEdit, rebaseSegments } from "./PromptEnhancement";
 import { EnhanceDissolve } from "./EnhanceDissolve";
 import { toast } from "./toast";
-import { SecurityNotice } from "./SecurityNotice";
 import { takeNewBlockedSkillMessages } from "./blocked-skills";
 import { collapseSecurityRows, takeNewSecurityNotices } from "./security-notices";
 import {
@@ -324,7 +310,6 @@ import {
 import { RoadmapPhaseDraftReviewModal } from "./RoadmapPhaseDraftReviewModal";
 import { useRoadmapDraft } from "./useRoadmapDraft";
 import { describeRoadmapDraft } from "./roadmap-phase-draft-state";
-import { ToolImageCard } from "./ToolImageCard";
 import { trimOlderToolImages } from "./transcript-images";
 import {
   deriveKenPromptTitle,
@@ -406,35 +391,6 @@ const PLACEHOLDER_SHUFFLE_FRAME_MS = 24;
 const VIDEO_CAPABILITY_WARNING =
   "This model can't watch video directly. The agent can still extract frames or audio with ffmpeg if needed — switch to a video-capable model (Kimi, MiniMax, MiMo) for native video analysis.";
 
-const ALL_CLEAR_VARIATIONS = [
-  "All clear. Looks good to me.",
-  "Checks out. Nothing left to flag.",
-  "Nice, this holds up. Nothing more from me.",
-  "Solid work. I've got no notes.",
-  "Yep, that covers it. All good.",
-  "Looks right to me — ship it.",
-  "Clean pass. Nothing to add here.",
-  "That does the job. No complaints.",
-  "Good to go, no issues found.",
-  "This holds together. All clear.",
-] as const;
-
-function stableIndex(seed: string, modulo: number): number {
-  let hash = 2166136261;
-  for (let i = 0; i < seed.length; i++) {
-    hash ^= seed.charCodeAt(i);
-    hash = Math.imul(hash, 16777619);
-  }
-  return (hash >>> 0) % modulo;
-}
-
-function allClearCopy(seed: string | undefined, fallbackId: number): string {
-  const index = seed
-    ? stableIndex(seed, ALL_CLEAR_VARIATIONS.length)
-    : fallbackId % ALL_CLEAR_VARIATIONS.length;
-  return ALL_CLEAR_VARIATIONS[index];
-}
-
 function shufflePlaceholderFrame(target: string, frame: number): string {
   const revealCount = Math.ceil((target.length * frame) / PLACEHOLDER_SHUFFLE_FRAMES);
   return Array.from(target, (char, index) => {
@@ -444,161 +400,10 @@ function shufflePlaceholderFrame(target: string, frame: number): string {
   }).join("");
 }
 
-// ── Transcript model ───────────────────────────────────────
-// Tool activity lives in the pinned LiveToolPanel except durable MCP failures.
-// Exported (type-only) so the Ken mentor hook can produce/typecheck ken + error
-// transcript items without a runtime import cycle.
-export type Item =
-  // `command` marks a workflow slash command — rendered as just the short
-  // `/name` with a highlight + shimmer, never the expanded prompt body.
-  // `label` overrides what's shown with a friendly shimmer phrase (e.g.
-  // "Initializing Git…") while the full prompt still goes to the agent.
-  | {
-      kind: "user";
-      id: number;
-      /** Server-assigned continuation acceptance identity, distinct from the UI row ID. */
-      acceptedMessageId?: string;
-      text: string;
-      // Epoch ms the message was sent; drives time markers and the hover time.
-      at?: number;
-      command?: boolean;
-      label?: string;
-      images?: string[];
-      /** Attached files and videos, shown by name (images ride `images`). */
-      attachments?: AttachmentChip[];
-      files?: string[];
-      // Corrected-term segments from the prompt enhancer, when this message was
-      // sent unedited straight after an enhance. Drives the highlighted bubble.
-      enhancements?: PromptSegment[];
-      // True while this message is still waiting in the mid-run steering queue.
-      // Rendered dimmed until an authoritative queue snapshot confirms delivery.
-      queued?: boolean;
-      queueId?: string;
-      promoted?: boolean;
-      // True when this prompt was addressed to Ken (`@Ken …`). Renders the bubble
-      // in Ken's color so the transcript shows it went to the mentor, not GG Coder.
-      ken?: boolean;
-      // True when this bubble came from clicking a "Send to GG Coder" button on
-      // one of Ken's recommended prompts. Renders as a shimmering "Sent to GG
-      // Coder" label in Ken's color (like a slash command shows `/name`), instead
-      // of the full prompt body that was actually sent to GG Coder.
-      kenSent?: boolean;
-      // Sent from a PR card's Ship it / Request changes: the card it answered.
-      prAnswer?: PrAnswer;
-    }
-  | { kind: "assistant"; id: number; text: string; at?: number }
-  // A PR the agent opened or found: shown after the run's reply, with Ship it /
-  // Request changes. `after` marks the card that moved past the run its answer started.
-  | { kind: "pr_card"; id: number; pr: PrRef; after?: "ship" | "changes" }
-  // Ken Kai (mentor agent) reply — magenta-tinted bubble + "Ken Kai" badge,
-  // streamed from the ken_* SSE events. Never mistaken for GG Coder.
-  | { kind: "ken"; id: number; text: string }
-  | { kind: "info"; id: number; text: string }
-  // A safety guard blocked something (or found an infected installed package).
-  | { kind: "security"; id: number; rule: string; target: string; count?: number }
-  | { kind: "programmatic_execution_evidence"; id: number; items: ProgrammaticExecutionEvidence[] }
-  | {
-      kind: "mcp_tool_failure";
-      id: number;
-      name: string;
-      result: string;
-      displayName?: string;
-    }
-  // Structured error (see gg-ai's formatError): headline always answers "is this
-  // me or them", message is the raw detail (omitted when redundant with the
-  // headline), guidance is the action line (retry / switch model / log in /
-  // wait until a reset time). `text` is a legacy fallback for older items.
-  | ChatErrorItem
-  // Agent self-correction hook notice (ideal review / loop-break / re-grounding),
-  // rendered as a working critter row with critter-themed wording.
-  | { kind: "hook"; id: number; hook: HookKind; verificationReason?: VerificationReason }
-  // Images produced by a tool (screenshot / read of an image file).
-  | {
-      kind: "images";
-      id: number;
-      images: TranscriptImage[];
-      caption?: string;
-      /** A kie.ai job's saved paths, credits and time, shown under the images. */
-      kieJob?: KieJobSummary;
-    }
-  // A kie.ai image job that ended without its image (time-out, cancel, failure).
-  | ImageJobOutcomeItem
-  // Image generation in progress — a shimmering square placeholder that gets
-  // replaced by the final image when the tool result arrives.
-  | {
-      kind: "generating_image";
-      id: number;
-      prompt: string;
-      toolCallId: string;
-      /** An animated GIF was asked for. */
-      gif: boolean;
-      /** Date.now() when the call started, for the progress estimate. */
-      startedAt: number;
-      /** The kie.ai job's reported state and timing, once one arrives. */
-      job?: LiveKieJob;
-    }
-  // Plan-mode entry banner (ASCII logo + optional reason).
-  | { kind: "plan"; id: number; reason: string }
-  // What the user did with a reviewed plan: an amber critter row.
-  | { kind: "plan_decision"; id: number; decision: PlanDecision }
-  // A question from the `ask_user` tool — clickable options rendered in the
-  // thread. The turn is blocked until the answers are sent, or until the run
-  // ends without them (`cancelled`, which closes the band).
-  | {
-      kind: "ask";
-      id: number;
-      prompt: AskUserPrompt;
-      /** Answers so far. Partial until every question in the band has one. */
-      answers?: Record<string, string | string[]>;
-      /** The complete set reached the blocked tool call. */
-      sent?: boolean;
-      /** Answered in this window just now (it moved to the end as a new row). */
-      answeredLive?: boolean;
-      cancelled?: boolean;
-      /** Soft deadline passed: the agent went on; an answer is still delivered late. */
-      deferred?: boolean;
-    }
-  // A task kicked off from the Tasks modal (shown at the top of its session).
-  | { kind: "task"; id: number; title: string }
-  // Sub-agents delegated in a turn — a live, in-chat feed of each one's tools.
-  | { kind: "subagent_group"; id: number; agents: SubAgentLine[]; aborted?: boolean }
-  // Context compaction — shimmering "compacting…" while running, then a quiet
-  // "compacted · N → M messages" summary when done.
-  | {
-      kind: "compaction";
-      id: number;
-      status: "running" | "done";
-      originalCount?: number;
-      newCount?: number;
-    }
-  // Autopilot Ken verdict — emitted by the auto-review loop and rendered like a
-  // normal @Ken reply bubble (Ken dot + text), not a separate marker style.
-  // `phase` selects the message: he prompted GG Coder (with the `body` he sent),
-  // gave the all-clear, needs a human (with `reason`), or hit the round cap.
-  // A command the user ran themselves with `!cmd` (upstream 0.100.0).
-  | ShellItem
-  | {
-      kind: "autopilot";
-      id: number;
-      phase: "prompted" | "done" | "human" | "capped" | "plan_approved";
-      reason?: string;
-      body?: string;
-      /** Stable seed from persisted marker data so resumed all-clear copy doesn't flicker. */
-      copySeed?: string;
-    };
-
-export interface TranscriptImage {
-  /** data: URL (base64) ready to drop into <img src>; dropped for older images, which reload from `path`. */
-  src?: string;
-  /** Source file path, shown as a caption + used as a stable key. */
-  path?: string;
-}
-
-let idSeq = 0;
-const nextId = (): number => ++idSeq;
+// Play rows never show in a pane.
+const NO_PLAY_ROWS: ReadonlySet<number> = new Set();
 
 // BLACK_CIRCLE — ⏺ on mac (matches the TUI figure).
-const DOT = "\u23FA";
 
 function hasDraggedFiles(dataTransfer: DataTransfer | null): boolean {
   return Array.from(dataTransfer?.types ?? []).includes("Files");
@@ -833,13 +638,13 @@ function folderNameOf(cwd: string | undefined): string {
  * own way into each mode, since the window rail only reaches the focused pane.
  */
 function PaneHome({
-  walkers,
+  critters,
   cards,
   appUpdate,
   onEntry,
   onSettings,
 }: {
-  walkers: readonly ParadeWalker[];
+  critters: readonly string[];
   cards: readonly HomeCard[];
   appUpdate: UpdateInfo;
   onEntry: (entry: Exclude<PaneEntry, "home">) => void;
@@ -847,20 +652,17 @@ function PaneHome({
 }): React.ReactElement {
   return (
     <section className="pane-home" aria-label="Home">
-      <HomeView
-        walkers={walkers}
-        cards={cards}
-        lead={
-          <>
+      <HomeView critters={critters} cards={cards}>
+        <div className="sugg-head">
+          <span className="sugg-lead">
             <span className="pane-home-product">{PRODUCT_DISPLAY_NAME}</span>
             <HomeLead appUpdate={appUpdate} />
-          </>
-        }
-      >
+          </span>
+        </div>
         <button type="button" className="start-deck" onClick={() => onEntry("code")}>
           <span className="ph">Open a project to start a session</span>
           <span className="send" aria-hidden="true">
-            <StudioIcon name="up" size={14} />
+            <Icon name="send" />
           </span>
         </button>
         <div className="pane-home-actions">
@@ -868,13 +670,13 @@ function PaneHome({
             Open projects
           </button>
           <button type="button" className="ghost-link" onClick={() => onEntry("chat")}>
-            Open chats
+            New chat
           </button>
           <button type="button" className="ghost-link" onClick={() => onEntry("motion")}>
-            Open motion
+            New video
           </button>
           <button type="button" className="ghost-link" onClick={() => onEntry("goal")}>
-            Open goals
+            New goal
           </button>
           <button type="button" className="ghost-link" onClick={onSettings}>
             Settings
@@ -907,6 +709,7 @@ export function AgentPane(props: AgentPaneProps): React.ReactElement {
     sendKenPrompt,
     cancelKen,
     setAutopilot,
+    setTldr,
     cancel,
     newSession,
     listModels,
@@ -916,6 +719,8 @@ export function AgentPane(props: AgentPaneProps): React.ReactElement {
     listCommands,
     listHistory,
     cancelQueued,
+    setQueuedMode,
+    sendQueuedNow,
     exportTranscriptName,
     saveTranscript,
     listTasks,
@@ -925,9 +730,6 @@ export function AgentPane(props: AgentPaneProps): React.ReactElement {
     deleteTask,
     searchFiles,
     enhancePrompt,
-    getServeStatus,
-    startServe,
-    stopServe,
     acceptPlan: acceptPlanIPC,
     revisePlan: revisePlanIPC,
   } = client;
@@ -1024,7 +826,7 @@ export function AgentPane(props: AgentPaneProps): React.ReactElement {
     captureKenTarget,
     captureKenRun,
     captureKenOperation,
-  } = useKenMentor({ setItems, nextId, liveText });
+  } = useKenMentor({ setItems, nextId, liveText, client });
   // Ken's face talks on the reply he is streaming right now: the last row,
   // while his run is live. Only that row's props change, so memo holds.
   const currentErrorId = useMemo(() => activeChatErrorId(items), [items]);
@@ -1034,18 +836,7 @@ export function AgentPane(props: AgentPaneProps): React.ReactElement {
   // compact transcript markers + a "Ken reviewing…" flag. Separate hook, same
   // shared setItems/nextId pattern as useKenMentor.
   const { autopilotReviewing, handleAutopilotEvent } = useAutopilot({ setItems, nextId });
-  const { snapshot: progress, levelUp, levelUpNonce, levelUpOrigin } = useProgress(client);
-  const trophies = useTrophies(client);
-  // The unlock files into THIS pane's trophies key, not another split pane's.
   const paneRootRef = useRef<HTMLDivElement>(null);
-  const trophyKeyScope = useCallback(() => paneRootRef.current, []);
-  const [xpChips, setXpChips] = useState<Array<{ id: string; label: string }>>([]);
-  const lastProgressXpRef = useRef<number | null>(null);
-  // Local Fork: the level-up badge flourish survives the one-row title bar —
-  // it appears in the title bar only while a level/rank celebration plays.
-  const [rankCelebrateNonce, setRankCelebrateNonce] = useState<string | null>(null);
-  // Upstream's level-up notice over the chat (it replaced the confetti).
-  const [levelNotice, setLevelNotice] = useState<{ key: string; label: string } | null>(null);
   const [input, setInput] = useState("");
   const [shellSuggestions, setShellSuggestions] = useState<ShellSuggestion[]>([]);
   const [shellIndex, setShellIndex] = useState(0);
@@ -1161,6 +952,8 @@ export function AgentPane(props: AgentPaneProps): React.ReactElement {
   // is toggled. Null = not showing; the banner clears itself via `onDone`
   // once its slide-out animation finishes.
   const [kenPowerBanner, setKenPowerBanner] = useState<"on" | "off" | null>(null);
+  // "TLDR IS ON/OFF", said over the chat like Ken's; the latest switch wins.
+  const [tldrBanner, setTldrBanner] = useState<"on" | "off" | null>(null);
   const [autopilotPending, setAutopilotPending] = useState<(() => boolean) | null>(null);
   const autopilotPendingRef = useRef<(() => boolean) | null>(null);
   const [running, setRunning] = useState(false);
@@ -1418,11 +1211,6 @@ export function AgentPane(props: AgentPaneProps): React.ReactElement {
   const [needsProject, setNeedsProject] = useState(true);
   const [workspaceMode, setWorkspaceMode] = useState<WorkspaceMode>("code");
   commandModeRef.current = workspaceMode;
-  const rawProjectHealth = state?.projectHealth;
-  const projectHealth = useMemo(
-    () => (workspaceMode === "code" ? parseProjectHealth(rawProjectHealth) : null),
-    [workspaceMode, rawProjectHealth],
-  );
   // False until the boot-time workspace-restore check resolves.
   const [restoreChecked, setRestoreChecked] = useState(false);
   // Every window starts from the mode-neutral home screen before choosing Code or Chat.
@@ -1524,10 +1312,6 @@ export function AgentPane(props: AgentPaneProps): React.ReactElement {
   const appUpdate = useAppUpdate();
 
   // ── macOS menu-bar tray ───────────────────────────────────────────────────
-  // Settings opened from the tray. Owned HERE, not by HomeScreen, because the
-  // tray targets a WINDOW and that window may be showing Home, a picker, or a
-  // live workspace — only App renders in all three.
-  const [showTraySettings, setShowTraySettings] = useState(false);
   // Bumped to ask HomeScreen to re-read serve/auth state after the tray changed
   // it. A counter, not a boolean, so repeat tray clicks always re-fire.
   const [homeRefreshSignal, setHomeRefreshSignal] = useState(0);
@@ -1538,10 +1322,9 @@ export function AgentPane(props: AgentPaneProps): React.ReactElement {
   const sidebarProjects = homeData;
   const refreshHome = homeData.refresh;
 
-  const closeTraySettings = useCallback((): void => {
-    setShowTraySettings(false);
-    // Home gates Code/Chat on the projects folder + a provider; re-read them in
-    // case this modal is where they were just set.
+  // Home gates Code/Chat on the projects folder + a provider; re-read them once
+  // Settings (where they may just have been set) closes.
+  const settingsClosed = useCallback((): void => {
     setHomeRefreshSignal((n) => n + 1);
     refreshHome();
   }, [refreshHome]);
@@ -1553,73 +1336,35 @@ export function AgentPane(props: AgentPaneProps): React.ReactElement {
     if (ownsWindowGlobals) void setUpdateAvailable(updateVersion);
   }, [ownsWindowGlobals, updateVersion]);
 
-  // Remote (the Telegram serve loop) lives in the sidecar, so the tray can't
-  // know its state — poll it and push it down, which keeps the menu item's label
-  // honest even when Remote is toggled from Home or another window. Nothing in
-  // React renders it, so this returns the value instead of holding state; Rust
-  // is the one that needs it, and it already de-dupes unchanged pushes.
-  const syncRemote = useCallback(async (): Promise<boolean> => {
-    if (!ownsWindowGlobals) return false;
-    try {
-      await waitForReady();
-      const { running } = await getServeStatus();
-      void setRemoteActiveIPC(running);
-      return running;
-    } catch {
-      return false;
-    }
-  }, [getServeStatus, ownsWindowGlobals, waitForReady]);
-
-  useEffect(() => {
-    if (!ownsWindowGlobals) return;
-    void syncRemote();
-    const id = setInterval(() => void syncRemote(), 30_000);
-    return () => clearInterval(id);
-  }, [ownsWindowGlobals, syncRemote]);
-
   const applyTrayIntent = useCallback(
     (intent: TrayIntent): void => {
       switch (intent) {
         case "update":
           void appUpdate.install();
           break;
-        // Route to the session picker for the requested mode. On Home that's the
-        // entry view; over an open workspace it's the picker overlay, which keeps
-        // the running session intact until a different one is chosen.
+        // Each mode starts straight into work (upstream's direct starts): Chat and
+        // Motion open a fresh session, Code its projects, Goal its setup page.
         case "new-chat":
-        case "new-code": {
-          const mode = intent === "new-chat" ? "chat" : "code";
-          setWorkspaceMode(mode);
-          if (needsProject) setEntryView(mode === "chat" ? "chats" : "projects");
-          else setShowPicker(true);
+          showEntryRef.current("chat");
           break;
-        }
-        // A toggle, matching the menu item's label. Re-read the live status
-        // first rather than trusting the poll, so a stale cache can't start a
-        // second serve loop or stop one the user just started elsewhere.
-        case "remote":
-          void syncRemote()
-            .then(async (running) => {
-              if (running) {
-                await stopServe();
-                toast("Remote is off.", "success");
-              } else {
-                await startServe();
-                toast("Remote is on.", "success");
-              }
-            })
-            .catch((e: unknown) => toast(`Remote failed: ${String(e)}`, "error"))
-            .finally(() => {
-              void syncRemote();
-              setHomeRefreshSignal((n) => n + 1);
-            });
+        case "new-motion":
+          showEntryRef.current("motion");
+          break;
+        case "new-code":
+          showEntryRef.current("code");
+          break;
+        case "new-goal":
+          showEntryRef.current("goal");
+          break;
+        // Local Fork: no Play room in a pane.
+        case "play":
           break;
         case "settings":
-          setShowTraySettings(true);
+          paneActionsRef.current.openSettings("general");
           break;
       }
     },
-    [appUpdate, needsProject, startServe, stopServe, syncRemote],
+    [appUpdate],
   );
 
   // The handler is re-created on most renders (it closes over `appUpdate`, a
@@ -1676,7 +1421,6 @@ export function AgentPane(props: AgentPaneProps): React.ReactElement {
   const [liveFromId, setLiveFromId] = useState(Number.POSITIVE_INFINITY);
   const entrances = useMemo(() => createEntranceLifetime(liveFromId), [liveFromId]);
   // The chat never leaves the screen for the checklist any more (deck panel).
-  const chatView = useMemo(() => ({ visible: true }), []);
   // Children consume before playback. This parent effect also settles messages
   // received while Activity is hidden, when their own effects cannot run.
   useLayoutEffect(() => {
@@ -1889,44 +1633,6 @@ export function AgentPane(props: AgentPaneProps): React.ReactElement {
     requestAnimationFrame(() => inputRef.current?.focus());
   }, []);
 
-  const showXpChip = useCallback((label: string) => {
-    const id = `${Date.now()}-${Math.random().toString(36).slice(2)}`;
-    playSound("xp");
-    setXpChips((chips) => [...chips.slice(-2), { id, label }]);
-    window.setTimeout(() => {
-      setXpChips((chips) => chips.filter((chip) => chip.id !== id));
-    }, 1700);
-  }, []);
-
-  useEffect(() => {
-    if (!progress) return;
-    const previous = lastProgressXpRef.current;
-    lastProgressXpRef.current = progress.xp;
-    if (previous == null) return;
-    const gained = progress.xp - previous;
-    // Chip + sound only in the window whose run earned the XP — other windows
-    // still receive the frame (badge/percent update) but stay quiet.
-    if (gained > 0 && progress.origin) showXpChip(`+${gained} XP`);
-  }, [progress, showXpChip]);
-
-  useEffect(() => {
-    if (!levelUp || !levelUpNonce) return;
-    toast(
-      levelUp.rankChanged ? `Rank up! → ${levelUp.rankName}` : `Level up! → Level ${levelUp.to}`,
-      "success",
-      5200,
-    );
-    // Level/rank visuals show everywhere; sound only plays in the earning window.
-    if (levelUpOrigin) playSound("levelUp");
-    setRankCelebrateNonce(levelUpNonce);
-    const clearRank = window.setTimeout(() => setRankCelebrateNonce(null), 2400);
-    setLevelNotice({ key: levelUpNonce, label: `LEVEL ${levelUp.to}` });
-
-    return () => {
-      window.clearTimeout(clearRank);
-    };
-  }, [levelUp, levelUpNonce, levelUpOrigin]);
-
   // Re-pin to the bottom before every paint — but only while pinned. The live
   // tool panel + activity bar (.liveregion) grow/shrink below the transcript as
   // tools run and finish; since the transcript is a flexible sibling, that
@@ -2103,7 +1809,7 @@ export function AgentPane(props: AgentPaneProps): React.ReactElement {
   // the transcript's covers a new chat before the next state refresh.
   const chatHeaderTitle =
     workspaceMode === "chat"
-      ? chatTitle(
+      ? chatSessionTitle(
           state?.sessionTitle ??
             items.find(
               (item): item is Extract<Item, { kind: "user" }> =>
@@ -2813,7 +2519,7 @@ export function AgentPane(props: AgentPaneProps): React.ReactElement {
       setHydrated(true);
     } finally {
       if (hydrationEventsRef.current === pending) hydrationEventsRef.current = null;
-      if (isCurrent()) setLiveFromId(idSeq + 1);
+      if (isCurrent()) setLiveFromId(lastIssuedId() + 1);
     }
   }, [
     client,
@@ -3365,11 +3071,11 @@ export function AgentPane(props: AgentPaneProps): React.ReactElement {
   const defaultRepoName = (state?.cwd ?? "").split(/[\\/]/).filter(Boolean).pop() ?? "";
 
   // Home: the parade is the projects' own critters (upstream).
-  const homeWalkers = paradeOf(
+  // The critters on the hero's letters are the projects' own (upstream Home).
+  const homeCritters =
     sidebarProjects.projects.length > 0
-      ? sidebarProjects.projects.slice(0, 4).map((p) => projectCritter(p.path))
-      : ["fox", "owl", "crab", "bunny"],
-  );
+      ? sidebarProjects.projects.slice(0, 4).map((p) => p.path)
+      : ["fox", "owl", "crab", "bunny"];
   const openSettingsTab = (tab: SettingsTabId): void => {
     setSettingsTab(tab);
     setEntryView("settings");
@@ -3446,6 +3152,17 @@ export function AgentPane(props: AgentPaneProps): React.ReactElement {
         onPick: () => fillComposer(`Triage the ${issues} open GitHub issues by size.`),
       });
   }
+
+  // Motion's starting points: each fills the start of a request to finish (upstream).
+  if (workspaceMode === "motion")
+    for (const starter of MOTION_STARTERS)
+      sessionCards.push({
+        id: starter.label,
+        icon: "play",
+        text: starter.label,
+        title: starter.hint,
+        onPick: () => fillComposer(starter.prompt),
+      });
 
   const showStarters =
     hydrated &&
@@ -3638,6 +3355,7 @@ export function AgentPane(props: AgentPaneProps): React.ReactElement {
     autopilotPendingRef.current = isCurrent;
     setAutopilotPending(() => isCurrent);
     setKenPowerBanner(null);
+    setTldrBanner(null);
     try {
       const confirmed = await setAutopilot(next);
       if (!isCurrent()) return;
@@ -3653,6 +3371,22 @@ export function AgentPane(props: AgentPaneProps): React.ReactElement {
       if (autopilotPendingRef.current === isCurrent) {
         autopilotPendingRef.current = null;
         if (mountedRef.current) setAutopilotPending(null);
+      }
+    }
+  }
+
+  async function handleTldrChange(next: boolean): Promise<void> {
+    if (blockUnconfirmedSession()) return;
+    const isCurrent = capturePromptSession();
+    setKenPowerBanner(null);
+    try {
+      const confirmed = await setTldr(next);
+      if (!isCurrent()) return;
+      setState((previous) => (previous ? { ...previous, tldr: confirmed } : previous));
+      setTldrBanner(confirmed ? "on" : "off");
+    } catch (error) {
+      if (isCurrent()) {
+        toast(`Could not change TLDR: ${taskErrorMessage(error)}. Try again.`, "error");
       }
     }
   }
@@ -3706,15 +3440,6 @@ export function AgentPane(props: AgentPaneProps): React.ReactElement {
   // schedule that comes due mid-sentence deletes what the user was typing.
   // Returns whether the prompt was dispatched; `onError` replaces the default
   // failure report for callers (the checklist) that surface it themselves.
-  // Project Health → agent. The prompt (from the sidecar) has the agent check
-  // the findings and ask with ask_user before fixing anything. Like a checklist
-  // run it leaves the composer draft alone and returns to the chat.
-  function reviewProjectHealth(prompt: string, label: string): boolean {
-    if (!submitText(prompt, label, { keepInput: true })) return false;
-    setDeckPanel(null);
-    return true;
-  }
-
   // The ship key's "Ask GG to fix": a failed or blocked commit/push goes to
   // the agent the same way, leaving the draft alone.
   function askAgentFromGit(prompt: string, label: string): boolean {
@@ -4097,9 +3822,13 @@ export function AgentPane(props: AgentPaneProps): React.ReactElement {
             preview={appPreview}
             project={previewProject}
             overlay={previewOverlay}
-            toolsHost={null}
-            liveKey={
-              previewShown ? <LiveKey state={liveKeyState} open onToggle={closePreview} /> : null
+            // Local Fork: the pane's Live key heads its own preview (closes it).
+            tabs={
+              previewShown ? (
+                <div className="head-keys">
+                  <LiveKey state={liveKeyState} open onToggle={closePreview} />
+                </div>
+              ) : null
             }
             onClose={closePreview}
             onPick={pickIntoComposer}
@@ -4116,8 +3845,11 @@ export function AgentPane(props: AgentPaneProps): React.ReactElement {
             open
             project={previewProject}
             overlay={props.mapHost?.overlay ?? false}
-            toolsHost={null}
-            mapKey={<MapKey id={mapKeyId} open onToggle={closeMap} />}
+            tabs={
+              <div className="head-keys">
+                <MapKey id={mapKeyId} open onToggle={closeMap} />
+              </div>
+            }
             running={running}
             fixAll={canFeatureMap ? fixAll : null}
             onClose={closeMap}
@@ -4128,9 +3860,30 @@ export function AgentPane(props: AgentPaneProps): React.ReactElement {
 
   // Return to chat without consuming the draft. Agent setup runs the existing
   // /init workflow; audits require a recorded result, never an inferred pass.
+  // Saved per user in ~/.gg; the next turn of any session here hears the change (upstream).
+  const [knowledgeSwitching, setKnowledgeSwitching] = useState(false);
+  async function handleSetKnowledgeOff(item: ChecklistEntry, off: boolean): Promise<void> {
+    if (knowledgeSwitching) return;
+    setKnowledgeSwitching(true);
+    setChecklistNotice(null);
+    try {
+      await client.setKnowledgeOff(off);
+      await refreshChecklist();
+    } catch {
+      setChecklistNotice({
+        id: item.id,
+        checkedAt: item.checkedAt,
+        message: `Couldn't turn project knowledge ${off ? "off" : "on"}. Try again.`,
+      });
+    } finally {
+      setKnowledgeSwitching(false);
+    }
+  }
+
   function handleRunChecklistItem(item: ChecklistEntry): void {
-    const setup = item.id === "agent-setup";
-    const prompt = setup ? "/init" : item.runPrompt;
+    const setupCommand = checklistSetupRun(item.id)?.command ?? null;
+    const setup = setupCommand !== null;
+    const prompt = setupCommand ?? item.runPrompt;
     if (prompt === null || running || checklistRunRef.current || !readyRef.current) return;
     const run = { id: item.id, checkedAt: item.checkedAt, expectsRecord: !setup };
     checklistRunRef.current = run;
@@ -4143,13 +3896,13 @@ export function AgentPane(props: AgentPaneProps): React.ReactElement {
       setChecklistNotice({
         id: item.id,
         checkedAt: item.checkedAt,
-        message: setup
-          ? "Couldn't start /init. Try again."
+        message: setupCommand
+          ? `Couldn't start ${setupCommand}. Try again.`
           : "Couldn't start this check. Try again.",
       });
     };
     if (
-      submitText(prompt, setup ? "/init" : `Checking ${item.title}`, {
+      submitText(prompt, setupCommand ?? `Checking ${item.title}`, {
         keepInput: true,
         onError: failed,
       })
@@ -4159,10 +3912,6 @@ export function AgentPane(props: AgentPaneProps): React.ReactElement {
       failed();
     }
   }
-
-  const typingAskRef = useRef<{ itemId: number; promptId: string; questionId: string } | null>(
-    null,
-  );
 
   // A PR card's buttons reply with fixed words and name the card in the
   // prompt's meta, so the answer holds even if the user edits the words.
@@ -4185,8 +3934,6 @@ export function AgentPane(props: AgentPaneProps): React.ReactElement {
     });
   }, []);
   // Each plan row's decision, so its PLAN MODE banner can turn into the outcome.
-  const planOutcomeById = useMemo(() => planOutcomes(items), [items]);
-  const timeMarkerById = useTimeMarkers(items);
   const finalReplyIds = useFinalReplies(items, running);
   // Retry is offered only on a turn-ending reply to a plain typed prompt.
   const retryPromptById = useMemo(() => {
@@ -4215,7 +3962,41 @@ export function AgentPane(props: AgentPaneProps): React.ReactElement {
     [],
   );
   const replyMarkScope = state?.sessionPath || state?.cwd || "";
-  const prAnswerById = useMemo(() => prCardAnswers(items), [items]);
+  // The current error's model picker: Ken's errors switch Ken's model.
+  const currentError = items.find((it) => it.id === currentErrorId);
+  const kenError =
+    currentError?.kind === "error" &&
+    (currentError.scope === "ken_error" || currentError.scope === "autopilot_error");
+  const errorPicker = useStableProps<React.ComponentProps<typeof ModelSelect>>({
+    models,
+    currentModel: (kenError ? state?.kenModel : undefined) ?? state?.model ?? "",
+    onSelect: kenError ? onSelectKenModel : onSelectModel,
+    disabled: running || kenRunning || autopilotReviewing,
+    title: kenError ? `Switch ${MENTOR_DISPLAY_NAME}'s model` : "Switch model",
+    label:
+      currentError?.kind === "error" && currentError.reason === "usage_limit"
+        ? "Switch provider"
+        : "Choose model",
+    color: theme.primary,
+  });
+  // The shared transcript has no "new since you looked" marker in a pane.
+  const newMarkerRef = useRef<HTMLDivElement>(null);
+  // Queued bubbles act on THIS pane's queue (never the primary pane's).
+  const queueActions = useMemo<QueueActions>(
+    () => ({
+      cancel: (id) => void cancelQueued(id),
+      setMode: (id, mode) => void setQueuedMode(id, mode),
+      sendNow: (id) => void sendQueuedNow(id),
+      // Only a confirmed cancel hands the text back, so it is never sent twice.
+      edit: (id, text) =>
+        void cancelQueued(id).then((cancelled) => {
+          if (!cancelled) return;
+          setInput((prev) => (prev.trim() ? `${prev.replace(/\s+$/, "")}\n\n${text}` : text));
+          requestAnimationFrame(() => inputRef.current?.focus());
+        }),
+    }),
+    [cancelQueued, setQueuedMode, sendQueuedNow],
+  );
 
   const hasOpenAsk = useCallback((): boolean => {
     return items.some((item) => item.kind === "ask" && !item.sent && !item.cancelled);
@@ -4235,27 +4016,19 @@ export function AgentPane(props: AgentPaneProps): React.ReactElement {
     setItems((current) =>
       current.flatMap((item) => (capturedIds.has(item.id) ? dropSupersededAsks([item]) : [item])),
     );
-    if (typingAskRef.current && capturedIds.has(typingAskRef.current.itemId))
-      typingAskRef.current = null;
   }, [items, setItems]);
 
   // Queue entries a bubble may still cancel (one already handed to the agent can't be).
-  const cancellableQueueIds = useMemo(
-    () => new Set(queuedMessages.filter((m) => !m.delivering).map((m) => m.id)),
-    [queuedMessages],
-  );
   // Stable, so passing it doesn't defeat the transcript rows' memo. Queue events
   // own the outcome: a confirmed cancel removes the bubble (useAgentEvents).
   const cancelQueuedMessage = useCallback((id: string) => void cancelQueued(id), [cancelQueued]);
   // Local Fork: queue entries with no bubble here (queued before this pane attached,
   // or by Ken) would otherwise be invisible and uncancellable, so the strip keeps them.
-  const bubbleQueueIds = items
-    .flatMap((it) => (it.kind === "user" && it.queued && it.queueId ? [it.queueId] : []))
-    .join(" ");
-  const strayQueuedMessages = useMemo(() => {
-    const onBubble = new Set(bubbleQueueIds ? bubbleQueueIds.split(" ") : []);
-    return queuedMessages.filter((m) => !onBubble.has(m.id));
-  }, [bubbleQueueIds, queuedMessages]);
+  // Same matcher as the bubbles' controls, so one entry never shows two sets of them.
+  const strayQueuedMessages = useMemo(
+    () => queuedWithoutBubble(items, queuedMessages),
+    [items, queuedMessages],
+  );
   // Sub-agent groups for the critter floor. Recomputed with `items`, but the
   // floor compares group identities and ignores token-only re-renders.
   const critterGroups = useMemo(
@@ -4425,14 +4198,95 @@ export function AgentPane(props: AgentPaneProps): React.ReactElement {
     [client, items],
   );
 
-  const handleAskType = useCallback(
-    (itemId: number, promptId: string, questionId: string, seed = ""): void => {
-      typingAskRef.current = { itemId, promptId, questionId };
-      if (seed) setInput(seed);
-      requestAnimationFrame(() => inputRef.current?.focus());
-    },
-    [],
-  );
+  // The open question is asked in the message box (AskPanel), oldest first
+  // (upstream). Its page, picks and the text typed on pages already left start
+  // over whenever a different question takes the box. Answers and cancels go
+  // through this pane's client, never the primary pane's.
+  const openAskItem = useMemo(() => {
+    const id = firstOpenAskId(items);
+    const it = id === null ? undefined : items.find((row) => row.id === id);
+    return it?.kind === "ask" ? it : null;
+  }, [items]);
+  const openAskPromptId = openAskItem?.prompt.id ?? null;
+  const doubleCheckOn = useDoubleCheck();
+  const doubleCheck = doubleCheckPrompt({
+    on: doubleCheckOn && hydrated,
+    code: workspaceMode === "code" && state !== null && !state.goal,
+    idle:
+      !running && !kenRunning && !autopilotReviewing && openAskItem === null && planReview === null,
+    empty:
+      input === "" &&
+      !attachmentsLoading &&
+      attachments.length === 0 &&
+      mentionedPaths.length === 0,
+  });
+  const openAskItemId = openAskItem?.id ?? null;
+  const [askFlowState, setAskFlowState] = useState<AskFlow>(() => freshAskFlow(null));
+  const askFlow = askFlowFor(askFlowState, openAskItemId);
+  const askQuestion = openAskItem?.prompt.questions[askFlow.page] ?? null;
+  const askPicks = askQuestion ? (askFlow.picks[askQuestion.id] ?? []) : [];
+  const askReady = askQuestion !== null && canAnswer(askQuestion, askPicks, input);
+  const askLast = openAskItem !== null && askFlow.page >= openAskItem.prompt.questions.length - 1;
+  // Local Fork: the last page can send what is answered so far (a blank optional
+  // text question must not hold the turn hostage); the rest reach the agent unanswered.
+  const askPartial = useMemo(() => {
+    if (!openAskItem) return null;
+    const answers: Record<string, string | string[]> = {};
+    for (const [index, q] of openAskItem.prompt.questions.entries()) {
+      const text = index === askFlow.page ? input : (askFlow.texts[q.id] ?? "");
+      const answer = pageAnswer(q, askFlow.picks[q.id] ?? [], text);
+      if (answer !== null) answers[q.id] = answer;
+    }
+    return Object.keys(answers).length > 0 ? answers : null;
+  }, [openAskItem, askFlow, input]);
+  const askCanSubmit = askReady || (askLast && askPartial !== null);
+  const askEsc = openAskItem ? escAction(askFlow.page, askReady || input.trim() !== "") : "none";
+  const updateAskFlow = (change: (flow: AskFlow) => AskFlow): void =>
+    setAskFlowState((cur) => change(askFlowFor(cur, openAskItemId)));
+
+  function pickAskOption(value: string): void {
+    const q = askQuestion;
+    if (!q) return;
+    updateAskFlow((flow) => ({
+      ...flow,
+      picks: { ...flow.picks, [q.id]: togglePick(q, flow.picks[q.id] ?? [], value) },
+    }));
+  }
+
+  function askBack(): void {
+    if (!openAskItem) return;
+    const back = backAsk(openAskItem.prompt, askFlow, input);
+    if (!back) return;
+    setAskFlowState(back.flow);
+    setInput(back.input);
+  }
+
+  // Next stores this page's answer; the last page sends every answer at once.
+  function submitAskPage(): void {
+    if (!openAskItem) return;
+    const step = advanceAsk(openAskItem.prompt, askFlow, input);
+    if (step.kind === "stay" && askLast && askPartial !== null) {
+      setInput("");
+      handleAskAnswer(openAskItem.id, openAskItem.prompt.id, askPartial, true);
+      return;
+    }
+    if (step.kind === "stay") return;
+    setSlashIndex(0);
+    if (step.kind === "page") {
+      setAskFlowState(step.flow);
+      setInput(step.input);
+      return;
+    }
+    setInput("");
+    handleAskAnswer(openAskItem.id, openAskItem.prompt.id, step.answers, true);
+  }
+
+  // × or Esc: the agent hears the user dismissed it, and the chat says it was cancelled.
+  function closeAsk(): void {
+    if (!openAskPromptId) return;
+    void client.answerAskUser(openAskPromptId, "cancel").catch(() => {});
+    setItems((prev) => closeAsks(prev, [openAskPromptId]));
+  }
 
   const { createAuthoritativeNewSession, restorePromptToComposer, commitPreparedContinuation } =
     useKenPromptActions({
@@ -4920,15 +4774,17 @@ export function AgentPane(props: AgentPaneProps): React.ReactElement {
       return;
     }
     const trimmed = input.trim();
-    const typedAsk = typingAskRef.current;
-    if (typedAsk && trimmed) {
-      typingAskRef.current = null;
-      setInput("");
-      setSlashIndex(0);
-      handleAskAnswer(typedAsk.itemId, typedAsk.promptId, { [typedAsk.questionId]: trimmed });
+    // While a question is open the box answers it: the agent's tool call is
+    // blocked on it, so this text is the ANSWER, not a new prompt.
+    if (openAskItem) {
+      submitAskPage();
       return;
     }
     if (!readyRef.current || planReview !== null) return;
+    if (doubleCheck !== null) {
+      submitText(doubleCheck);
+      return;
+    }
     if (!trimmed && attachments.length === 0 && mentionedPaths.length === 0) return;
 
     // `!cmd` runs a command for the user, in the project folder, with no agent
@@ -5482,25 +5338,43 @@ export function AgentPane(props: AgentPaneProps): React.ReactElement {
       setEntryView("home");
       return;
     }
-    const mode: WorkspaceMode = entry === "chat" || entry === "motion" ? entry : "code";
-    setWorkspaceMode(mode);
-    // Over an open session the picker overlays it (like the tray's New Chat);
-    // a goal list over a plain session, or the reverse, goes through Home's.
+    // Chat and Motion open a fresh session in their workspace folder (upstream).
+    if (entry === "chat" || entry === "motion") {
+      openFresh(entry);
+      return;
+    }
+    setWorkspaceMode("code");
+    // Over an open session the picker overlays it; a new goal over a plain
+    // session, or a project over a goal, goes through Home's.
     if (!needsProject && (entry === "goal") === Boolean(state?.goal)) {
       setShowPicker(true);
       return;
     }
     setShowPicker(false);
     setNeedsProject(true);
-    setEntryView(
-      entry === "chat"
-        ? "chats"
-        : entry === "motion"
-          ? "motion"
-          : entry === "goal"
-            ? "goals"
-            : "projects",
-    );
+    setEntryView(entry === "goal" ? "goals" : "projects");
+  };
+  // A fresh Chat or Motion session in this pane, in the mode's workspace folder.
+  const openFresh = (mode: "chat" | "motion"): void => {
+    const agent = mode === "chat" ? (state?.chatAgent ?? "general") : "general";
+    void readSettings()
+      .then(async (settings) => {
+        const root = settings.projectsRoot.trim();
+        if (!root) throw new Error("set a workspace folder in Settings first");
+        if (mode === "motion") await bindPickerMotion(motionWorkspacePath(root), undefined);
+        else await bindPickerChat(chatWorkspacePath(root), undefined, agent);
+      })
+      .then(() => {
+        setWorkspaceMode(mode);
+        setShowPicker(false);
+        handlePickerChosen();
+      })
+      .catch((e: unknown) =>
+        toast(
+          `Couldn't start a new ${mode === "motion" ? "video" : "chat"}: ${e instanceof Error ? e.message : String(e)}`,
+          "error",
+        ),
+      );
   };
   const openSessionTarget = async (next: PaneSessionTarget): Promise<void> => {
     const selected = { ...next, sessionPath: next.sessionPath ?? null };
@@ -5652,7 +5526,7 @@ export function AgentPane(props: AgentPaneProps): React.ReactElement {
           {entryView === "home" ? (
             // Local Fork: the pane's own entry point (upstream's Home moved to the window).
             <PaneHome
-              walkers={homeWalkers}
+              critters={homeCritters}
               cards={startCards}
               appUpdate={appUpdate}
               onEntry={(entry) => showEntryRef.current(entry)}
@@ -5667,30 +5541,27 @@ export function AgentPane(props: AgentPaneProps): React.ReactElement {
               onClose={() => {
                 setEntryView("home");
                 // Settings may have changed the folder or providers.
-                setHomeRefreshSignal((n) => n + 1);
+                settingsClosed();
               }}
             />
-          ) : entryView === "chats" ? (
-            <ChatPicker
-              onChosen={handlePickerChosen}
-              onClose={() => setEntryView("home")}
-              waitForCatalogReady={catalogClient.waitForReady}
-              discoverSessions={catalogClient.listSessions}
-              bindChat={bindPickerChat}
-            />
           ) : entryView === "goals" ? (
-            <Suspense fallback={null}>
-              <GoalPicker openGoal={bindPickerProject} onChosen={handleGoalChosen} />
-            </Suspense>
-          ) : entryView === "motion" ? (
-            <ChatPicker
-              mode="motion"
-              onChosen={handlePickerChosen}
-              onClose={() => setEntryView("home")}
-              waitForCatalogReady={catalogClient.waitForReady}
-              discoverSessions={catalogClient.listSessions}
-              bindChat={bindPickerMotion}
-            />
+            // The sidebar lists the goals; this page starts a new one over Home.
+            <>
+              <PaneHome
+                critters={homeCritters}
+                cards={startCards}
+                appUpdate={appUpdate}
+                onEntry={(entry) => showEntryRef.current(entry)}
+                onSettings={() => openSettingsTab("general")}
+              />
+              <Suspense fallback={null}>
+                <GoalSetup
+                  openGoal={bindPickerProject}
+                  onClose={() => setEntryView("home")}
+                  onChosen={handleGoalChosen}
+                />
+              </Suspense>
+            </>
           ) : (
             <ProjectPicker
               onChosen={handlePickerChosen}
@@ -5704,7 +5575,6 @@ export function AgentPane(props: AgentPaneProps): React.ReactElement {
               onClose={() => setEntryView("home")}
             />
           )}
-          {showTraySettings && <SettingsModal onClose={closeTraySettings} />}
           <Toaster />
         </div>
       </>
@@ -5731,18 +5601,11 @@ export function AgentPane(props: AgentPaneProps): React.ReactElement {
     return (
       <>
         <div className="app studio-main" style={{ background: theme.background }}>
-          {workspaceMode === "chat" ? (
-            <ChatPicker
-              initialAgent={state?.chatAgent ?? "general"}
-              bindChat={bindPickerChat}
-              {...pickerProps}
-            />
-          ) : workspaceMode === "motion" ? (
-            <ChatPicker mode="motion" bindChat={bindPickerMotion} {...pickerProps} />
-          ) : state?.goal ? (
+          {state?.goal ? (
             <Suspense fallback={null}>
-              <GoalPicker
+              <GoalSetup
                 openGoal={bindPickerProject}
+                onClose={() => setShowPicker(false)}
                 onChosen={() => {
                   setShowPicker(false);
                   handleGoalChosen();
@@ -5758,7 +5621,6 @@ export function AgentPane(props: AgentPaneProps): React.ReactElement {
               {...pickerProps}
             />
           )}
-          {showTraySettings && <SettingsModal onClose={closeTraySettings} />}
         </div>
       </>
     );
@@ -5773,10 +5635,9 @@ export function AgentPane(props: AgentPaneProps): React.ReactElement {
           onClose={() => {
             setSessionSettingsOpen(false);
             // Settings may have changed the folder or providers.
-            setHomeRefreshSignal((n) => n + 1);
+            settingsClosed();
           }}
         />
-        {showTraySettings && <SettingsModal onClose={closeTraySettings} />}
       </div>
     );
   }
@@ -5954,15 +5815,6 @@ export function AgentPane(props: AgentPaneProps): React.ReactElement {
         trailing={
           <>
             {roadmapDraftTrigger}
-            {rankCelebrateNonce && (
-              <div className="rank-badge-wrap">
-                <RankBadge
-                  snapshot={progress}
-                  celebrateNonce={rankCelebrateNonce}
-                  onClick={() => setDeckPanel("scorecard")}
-                />
-              </div>
-            )}
             {previewPortal}
             {mapPortal}
             <TitleBarActions
@@ -5977,7 +5829,6 @@ export function AgentPane(props: AgentPaneProps): React.ReactElement {
                     : "stopped"
               }
               onGoalPauseChange={state?.goal?.phase === "active" ? setGoalPaused : undefined}
-              xpChips={xpChips}
               running={running || planReview !== null}
               dirtyCount={state?.gitDirtyFileCount ?? 0}
               needsGitInit={needsGitInit}
@@ -6074,17 +5925,12 @@ export function AgentPane(props: AgentPaneProps): React.ReactElement {
         <div ref={transcriptFrameRef} className="transcript-frame">
           {workspaceMode === "code" && kenPowerBanner ? (
             <KenPowerBanner mode={kenPowerBanner} onDone={() => setKenPowerBanner(null)} />
-          ) : (
-            levelNotice && (
-              <AsciiNotice
-                key={levelNotice.key}
-                label={levelNotice.label}
-                // Local Fork: names the notice for the pane's tests.
-                className="level-notice"
-                onDone={() => setLevelNotice(null)}
-              />
-            )
-          )}
+          ) : workspaceMode === "code" && tldrBanner ? (
+            <AsciiNotice
+              label={tldrBanner === "on" ? "TLDR IS ON" : "TLDR IS OFF"}
+              onDone={() => setTldrBanner(null)}
+            />
+          ) : null}
           <div
             className="transcript clk-enamel-face"
             ref={attachTranscript}
@@ -6109,7 +5955,17 @@ export function AgentPane(props: AgentPaneProps): React.ReactElement {
                       </button>
                     </div>
                   ) : status === "ready" ? (
-                    <HomeView walkers={homeWalkers} cards={sessionCards} />
+                    <HomeView
+                      critters={homeCritters}
+                      cards={sessionCards}
+                      {...(state?.goal
+                        ? { phrases: GOAL_WORDS, heading: "New goal" }
+                        : workspaceMode === "chat"
+                          ? { phrases: CHAT_PHRASES, heading: "What's on your mind" }
+                          : workspaceMode === "motion"
+                            ? { phrases: MOTION_PHRASES, heading: "Let's make a video" }
+                            : {})}
+                    />
                   ) : emptyTranscriptStatus(status) ? (
                     <div className="line transcript-reveal" style={{ color: theme.textDim }}>
                       {`\u273b ${emptyTranscriptStatus(status)}`}
@@ -6117,73 +5973,30 @@ export function AgentPane(props: AgentPaneProps): React.ReactElement {
                   ) : null)}
                 <KenPromptActionProvider value={kenPromptDispatcher}>
                   <LiveTextContext.Provider value={liveText}>
-                    {items.map((it) =>
-                      createElement(TranscriptRow, {
-                        key: it.id,
-                        item: it,
-                        view: chatView,
-                        animateIn: it.id >= liveFromId,
-                        consumeEntrance: entrances.consume,
-                        kenTalking: it.id === talkingKenId,
-                        timeMarker: timeMarkerById.get(it.id),
-                        replyTime: finalReplyIds.has(it.id),
-                        errorActive: it.id === currentErrorId,
-                        errorModelPicker:
-                          it.kind === "error" && it.id === currentErrorId ? (
-                            <ModelSelect
-                              models={models}
-                              currentModel={
-                                it.scope === "ken_error" || it.scope === "autopilot_error"
-                                  ? (state?.kenModel ?? state?.model ?? "")
-                                  : (state?.model ?? "")
-                              }
-                              onSelect={
-                                it.scope === "ken_error" || it.scope === "autopilot_error"
-                                  ? onSelectKenModel
-                                  : onSelectModel
-                              }
-                              disabled={running || kenRunning || autopilotReviewing}
-                              title={
-                                it.scope === "ken_error" || it.scope === "autopilot_error"
-                                  ? `Switch ${MENTOR_DISPLAY_NAME}'s model`
-                                  : "Switch model"
-                              }
-                              label={
-                                it.reason === "usage_limit" ? "Switch provider" : "Choose model"
-                              }
-                              color={theme.primary}
-                            />
-                          ) : undefined,
-                        onImageLoad: maybeScrollToBottom,
-                        onAskAnswer: handleAskAnswer,
-                        onAskType: handleAskType,
-                        queueId:
-                          it.kind === "user" &&
-                          it.queued &&
-                          it.queueId !== undefined &&
-                          cancellableQueueIds.has(it.queueId)
-                            ? it.queueId
-                            : undefined,
-                        onCancelQueued: cancelQueuedMessage,
-                        shellActions,
-                        planOutcome: it.kind === "plan" ? planOutcomeById.get(it.id) : undefined,
-                        ...(it.kind === "assistant"
-                          ? {
-                              markScope: replyMarkScope,
-                              retryPrompt: running ? undefined : retryPromptById.get(it.id),
-                              onRetry: retryReply,
-                            }
-                          : {}),
-                        ...(it.kind === "pr_card"
-                          ? {
-                              prAnswer: prAnswerById.get(it.id),
-                              running,
-                              onPrShip: shipPr,
-                              onPrRequestChanges: requestPrChanges,
-                            }
-                          : {}),
-                      }),
-                    )}
+                    <TranscriptRows
+                      items={items}
+                      mountedItems={items}
+                      liveFromId={liveFromId}
+                      consumeEntrance={entrances.consume}
+                      talkingKenId={talkingKenId}
+                      finalReplyTimes={finalReplyIds}
+                      playHidden={NO_PLAY_ROWS}
+                      playRuns={NO_PLAY_ROWS}
+                      currentErrorId={currentErrorId}
+                      errorPicker={currentErrorId === null ? undefined : errorPicker}
+                      onContentGrow={maybeScrollToBottom}
+                      queuedMessages={queuedMessages}
+                      queueActions={queueActions}
+                      shellActions={shellActions}
+                      running={running}
+                      shipPr={shipPr}
+                      requestPrChanges={requestPrChanges}
+                      firstNewId={null}
+                      newMarkerRef={newMarkerRef}
+                      markScope={replyMarkScope}
+                      retryPrompts={running ? undefined : retryPromptById}
+                      onRetry={retryReply}
+                    />
                   </LiveTextContext.Provider>
                 </KenPromptActionProvider>
                 {workspaceMode === "code" && (
@@ -6259,37 +6072,15 @@ export function AgentPane(props: AgentPaneProps): React.ReactElement {
           {/* Starting points sit just above the activity bar, only for an empty,
               loaded, ready conversation. They fill the composer (never send) and
               hide as soon as the user types or attaches something. */}
-          {showStarters &&
-            (workspaceMode === "motion" ? (
-              <MotionStarters onPick={fillComposer} />
-            ) : (
-              <ComposerStarters
-                starters={workspaceMode === "chat" ? CHAT_STARTERS : CODE_STARTERS}
-                label="Ways to start"
-                onPick={fillComposer}
-              />
-            ))}
+          {showStarters && workspaceMode !== "motion" && (
+            <ComposerStarters
+              starters={workspaceMode === "chat" ? CHAT_STARTERS : CODE_STARTERS}
+              label="Ways to start"
+              onPick={fillComposer}
+            />
+          )}
           {!toolsHidden && <LiveToolPanel entries={liveToolFeed} />}
         </div>
-
-        {/* One trophy at a time, in the order earned; it files itself into this
-            pane's deck trophies key. Only the pane whose action earned it queues it.
-            Local Fork: in the dock, in flow just above the deck, so it takes its
-            room from the conversation (--dock-h) instead of covering the input.
-            By design, while the Goal Workers view is open this chat Activity is
-            hidden (effects suspended, deck key hidden too), so an earned trophy
-            stays queued in useTrophies and its card, motion and chime play on
-            return to chat. Locked in by trophies-panes.test.tsx. */}
-        {trophies.queue[0] && (
-          <TrophyUnlock
-            key={trophies.queue[0].id}
-            trophy={trophies.queue[0]}
-            snapshot={trophies.snapshot}
-            onOpenTrophies={() => setDeckPanel("trophies")}
-            onDone={trophies.shift}
-            keyScope={trophyKeyScope}
-          />
-        )}
 
         <Deck
           focused={props.focused !== false}
@@ -6318,8 +6109,6 @@ export function AgentPane(props: AgentPaneProps): React.ReactElement {
           tasks={tasks}
           schedules={schedules}
           onStopSchedule={stopSchedule}
-          projectHealth={projectHealth}
-          onReviewHealth={reviewProjectHealth}
           tools={{
             preview: canLivePreview
               ? {
@@ -6386,25 +6175,12 @@ export function AgentPane(props: AgentPaneProps): React.ReactElement {
                         activeId={checklistRunId}
                         notice={checklistNotice}
                         onRun={handleRunChecklistItem}
+                        knowledgeSwitching={knowledgeSwitching}
+                        onSetKnowledgeOff={(item, off) => void handleSetKnowledgeOff(item, off)}
                         onRetry={() => {
                           setChecklistLoad({ kind: "loading" });
                           void refreshChecklist();
                         }}
-                      />
-                    ),
-                  }
-                : undefined,
-            // Goal windows show the attached project's score too (Usage →
-            // Project Health), so the breakdown must open there as well.
-            health:
-              workspaceMode === "code"
-                ? {
-                    title: "Project Health",
-                    body: (
-                      <ProjectHealthPanel
-                        health={projectHealth}
-                        onReview={reviewProjectHealth}
-                        onDone={() => closeDeckPanel("health")}
                       />
                     ),
                   }
@@ -6427,9 +6203,6 @@ export function AgentPane(props: AgentPaneProps): React.ReactElement {
                   ),
                 }
               : undefined,
-            scorecard: progress
-              ? { title: "Scorecard", body: <ScorecardPanel snapshot={progress} /> }
-              : undefined,
             brain:
               workspaceMode === "chat"
                 ? {
@@ -6438,8 +6211,6 @@ export function AgentPane(props: AgentPaneProps): React.ReactElement {
                   }
                 : undefined,
           }}
-          progress={progress}
-          trophies={trophies.snapshot}
           usageExtras={
             windowTotal > 1 &&
             windowIndex !== null && (
@@ -6450,6 +6221,20 @@ export function AgentPane(props: AgentPaneProps): React.ReactElement {
                 Window {windowIndex} of {windowTotal}
               </span>
             )
+          }
+          switches={
+            workspaceMode === "code" && !state?.goal ? (
+              <DeckSwitches
+                running={running}
+                autopilot={state?.autopilot ?? false}
+                autopilotReviewing={autopilotReviewing}
+                onAutopilotChange={(next) => void handleAutopilotChange(next)}
+                tldr={state?.tldr ?? false}
+                onTldrChange={(next) => void handleTldrChange(next)}
+                doubleCheck={doubleCheckOn}
+                onDoubleCheckChange={setDoubleCheck}
+              />
+            ) : null
           }
           menu={
             <DeckMenu
@@ -6475,8 +6260,6 @@ export function AgentPane(props: AgentPaneProps): React.ReactElement {
               }
               livePreviewRunning={livePreview.status?.running ?? false}
               onOpenFeatureMap={canFeatureMap ? closeDeckThen(openMap) : undefined}
-              hasHealth={projectHealth !== null}
-              onOpenHealth={() => setDeckPanel("health")}
               onOpenRadio={() => setDeckPanel("radio")}
               onOpenGoalSettings={state?.goal ? () => setDeckPanel("goal") : undefined}
               canExport={items.length > 0}
@@ -6598,7 +6381,7 @@ export function AgentPane(props: AgentPaneProps): React.ReactElement {
                 ) : (
                   slashOpen && (
                     <SlashMenu
-                      id={slashListId}
+                      listId={slashListId}
                       commands={slashMatches}
                       activeIndex={clampedSlashIndex}
                       onSelect={pickSlashCommand}
@@ -6638,6 +6421,20 @@ export function AgentPane(props: AgentPaneProps): React.ReactElement {
                     isRecent={mention?.query === ""}
                     onSelect={pickMentionFile}
                     onHover={setFileIndex}
+                  />
+                )}
+                {/* Gone in the same commit as the answer: a panel kept for an exit fade
+                    held the box tall, so the chat rose for the answer and then dropped. */}
+                {openAskItem && (
+                  <AskPanel
+                    prompt={openAskItem.prompt}
+                    page={askFlow.page}
+                    picks={askPicks}
+                    deferred={openAskItem.deferred}
+                    kenLeft={openAskItem.kenLeft}
+                    onPick={pickAskOption}
+                    onClose={closeAsk}
+                    closesOnEsc={askEsc === "close"}
                   />
                 )}
                 <PickedElementBar
@@ -6726,8 +6523,13 @@ export function AgentPane(props: AgentPaneProps): React.ReactElement {
                       rows={1}
                       aria-label="Message"
                       data-composer-input=""
+                      data-double-check={(!askQuestion && doubleCheck !== null) || undefined}
                       // No-input commands stay keyboard-submittable while preventing edits.
-                      readOnly={enhanceAnim !== null || noInputSlashCommand !== null}
+                      readOnly={
+                        enhanceAnim !== null ||
+                        noInputSlashCommand !== null ||
+                        (askQuestion !== null && !askAllowsText(askQuestion))
+                      }
                       disabled={planReview !== null}
                       title={
                         noInputSlashCommand
@@ -6741,13 +6543,15 @@ export function AgentPane(props: AgentPaneProps): React.ReactElement {
                         activeIndex: clampedSlashIndex,
                       })}
                       placeholder={
-                        planReview !== null
-                          ? "Approve or dismiss the pending plan to continue…"
-                          : workspaceMode === "chat"
-                            ? "Ask anything…"
-                            : workspaceMode === "motion"
-                              ? "Describe a video, paste a link, or drop a PDF…"
-                              : displayPlaceholder
+                        askQuestion
+                          ? askPlaceholder(askQuestion, askPicks.length > 0)
+                          : planReview !== null
+                            ? "Approve or dismiss the pending plan to continue…"
+                            : workspaceMode === "chat"
+                              ? "Ask anything…"
+                              : workspaceMode === "motion"
+                                ? "Describe a video, paste a link, or drop a PDF…"
+                                : (doubleCheck ?? displayPlaceholder)
                       }
                       onPaste={(event) => {
                         if (noInputSlashCommandRef.current) {
@@ -6799,6 +6603,32 @@ export function AgentPane(props: AgentPaneProps): React.ReactElement {
                         if (enhanceAnim) {
                           e.preventDefault();
                           return;
+                        }
+                        // A question owns the box's keys: digits pick while the field is
+                        // empty, Enter goes on, Esc goes back or closes (never stops the
+                        // run, which is waiting on this answer).
+                        if (openAskItem && askQuestion) {
+                          const options = askQuestion.options ?? [];
+                          const plain = !e.metaKey && !e.ctrlKey && !e.altKey;
+                          if (plain && /^[1-9]$/.test(e.key) && input === "") {
+                            const option = options[Number(e.key) - 1];
+                            if (option) {
+                              e.preventDefault();
+                              pickAskOption(askValueOf(option));
+                            }
+                            return;
+                          }
+                          if (e.key === "Enter" && !e.shiftKey) {
+                            e.preventDefault();
+                            if (askCanSubmit) submitAskPage();
+                            return;
+                          }
+                          if (e.key === "Escape") {
+                            e.preventDefault();
+                            if (askEsc === "back") askBack();
+                            else if (askEsc === "close") closeAsk();
+                            return;
+                          }
                         }
                         const slashAction =
                           slashOpen && !mentionOpen && slashToken !== null
@@ -6913,6 +6743,25 @@ export function AgentPane(props: AgentPaneProps): React.ReactElement {
                         windowFocused && props.windowFocused !== false && props.focused !== false
                       }
                     />
+                    {openAskItem && askFlow.page > 0 && (
+                      <button
+                        type="button"
+                        className="btn btn-sm btn-ghost ask-back"
+                        onClick={askBack}
+                      >
+                        Back
+                      </button>
+                    )}
+                    {openAskItem && (
+                      <button
+                        type="button"
+                        className="btn btn-sm btn-primary ask-next"
+                        disabled={!askCanSubmit}
+                        onClick={submitAskPage}
+                      >
+                        {askLast ? "Submit" : "Next"}
+                      </button>
+                    )}
                     {sendStopping && (
                       <span className="dispatch-stop-word" aria-hidden="true">
                         Stop
@@ -6920,6 +6769,7 @@ export function AgentPane(props: AgentPaneProps): React.ReactElement {
                     )}
                     <button
                       type="button"
+                      hidden={openAskItem !== null}
                       className={`icon-circle icon-circle-primary composer-send-icon clk-lever${sendStopping ? " is-stop icon-circle-stop" : " clk-lever-send"}`}
                       aria-label={
                         shellMode
@@ -6955,7 +6805,8 @@ export function AgentPane(props: AgentPaneProps): React.ReactElement {
                               attachmentsLoading ||
                               (!input.trim() &&
                                 attachments.length === 0 &&
-                                mentionedPaths.length === 0)
+                                mentionedPaths.length === 0 &&
+                                doubleCheck === null)
                       }
                       // The send key is the only Stop control (the activity bars have none).
                       // A command runs alongside the agent, so mid-run this is Run, not Stop.
@@ -7141,593 +6992,9 @@ export function AgentPane(props: AgentPaneProps): React.ReactElement {
       {/* Settings reached from the menu-bar tray. Rendered in every view branch
           (Home, picker, workspace) because the tray targets a WINDOW and can't
           know which of the three it is showing. */}
-      {showTraySettings && <SettingsModal onClose={closeTraySettings} />}
     </div>
   );
   return <PaneIdProvider value={paneId}>{content}</PaneIdProvider>;
 }
-
-/**
- * A GG Coder reply. While it streams, its text comes from the live-text store
- * (`useLiveText`), so new chunks re-render this row alone, not the pane.
- */
-/** A finished reply's stamp row: copy, retry (when offered) and mark helpful. */
-function ReplyStamps({
-  text,
-  markScope,
-  retryPrompt,
-  onRetry,
-}: {
-  text: string;
-  markScope: string;
-  retryPrompt?: string;
-  onRetry?: (prompt: string) => void;
-}): React.ReactElement {
-  const [marked, toggleMarked] = useReplyMark(replyMarkKey(markScope, text));
-  const copy = (): void => {
-    void navigator.clipboard
-      .writeText(text)
-      .then(() => toast("Copied", "success", 1500))
-      .catch(() => toast("Couldn't copy to the clipboard.", "error"));
-  };
-  return (
-    <div className="reply-stamps" role="group" aria-label="Reply actions">
-      <button
-        type="button"
-        className="reply-stamp clk-ticker-stamp clk-ticker-stamp-copy"
-        aria-label="Copy reply"
-        title="Copy reply"
-        onClick={copy}
-      />
-      {retryPrompt !== undefined && onRetry && (
-        <button
-          type="button"
-          className="reply-stamp clk-ticker-stamp clk-ticker-stamp-retry"
-          aria-label="Retry this prompt"
-          title="Retry this prompt"
-          onClick={() => onRetry(retryPrompt)}
-        />
-      )}
-      <button
-        type="button"
-        className="reply-stamp clk-ticker-stamp clk-ticker-stamp-thumb"
-        aria-label="Mark helpful"
-        aria-pressed={marked}
-        title={marked ? "Marked helpful (kept on this computer)" : "Mark helpful"}
-        onClick={toggleMarked}
-      />
-    </div>
-  );
-}
-
-function AssistantReply({
-  id,
-  text: stored,
-  at,
-  onGrow,
-  markScope,
-  retryPrompt,
-  onRetry,
-}: {
-  id: number;
-  text: string;
-  /** When the reply arrived; shown on hover under its last text. */
-  at?: number;
-  onGrow?: () => void;
-  /** Set to show the stamp row; marks are kept per this scope (the session). */
-  markScope?: string;
-  /** The prompt to resend, when this reply offers Retry. */
-  retryPrompt?: string;
-  onRetry?: (prompt: string) => void;
-}): React.ReactElement {
-  const { text, streaming } = useLiveText(id, stored);
-  // Split out [DONE:n] plan-step markers so each renders as a "✓ Step n"
-  // completion row instead of leaking the raw marker into the prose.
-  const segments = hasDoneMarker(text)
-    ? segmentDoneMarkers(text)
-    : [{ kind: "text" as const, text }];
-  // Step rows that arrive mid-stream dissolve in; ones already in the reply
-  // when it mounted (restored history) don't.
-  const [mountedSegments] = useState(segments.length);
-  let lastText = -1;
-  segments.forEach((seg, i) => {
-    if (seg.kind === "text") lastText = i;
-  });
-  const copyText = segments
-    .flatMap((seg) => (seg.kind === "text" ? [seg.text.trim()] : []))
-    .filter(Boolean)
-    .join("\n\n");
-  const showStamps = markScope !== undefined && !streaming && copyText !== "";
-  return (
-    <>
-      {segments.map((seg, i) =>
-        seg.kind === "done" ? (
-          <div
-            key={i}
-            className={`plan-step-done${i >= mountedSegments ? " dissolve-in" : ""}`}
-            data-swap-row={`${id}-${i}`}
-          >
-            <span className="plan-step-check" aria-hidden="true">
-              {"\u2713"}
-            </span>
-            <span className="plan-step-label">{`Step ${seg.stepNum} completed`}</span>
-          </div>
-        ) : (
-          <div key={i} className="assistant-msg" data-swap-row={`${id}-${i}`}>
-            <span className="assistant-dot" style={{ color: theme.primary }}>
-              {DOT}
-            </span>
-            <div className="assistant-text">
-              <StreamingMarkdown text={seg.text} streaming={streaming} onGrow={onGrow} />
-              {at !== undefined && i === lastText && <MessageTime at={at} />}
-            </div>
-            {showStamps && i === lastText && (
-              <ReplyStamps
-                text={copyText}
-                markScope={markScope}
-                retryPrompt={retryPrompt}
-                onRetry={onRetry}
-              />
-            )}
-          </div>
-        ),
-      )}
-    </>
-  );
-}
-
-/** Ken's mark and name on their own row above his reply (the mark walks while he types). */
-function KenByline({ talking = false }: { talking?: boolean }): React.ReactElement {
-  return (
-    <div className="ken-byline">
-      <CritterMark critter={KEN_CRITTER} size={18} walking={talking} />
-      <span className="ken-byline-name">Ken</span>
-    </div>
-  );
-}
-
-/**
- * Ken Kai's reply: his byline (mark and name) on its own row above the text.
- * The Markdown component special-cases ```prompt fences into a "Send to GG
- * Coder" button. Streams through the live-text store like `AssistantReply`.
- */
-function KenReply({
-  id,
-  text: stored,
-  talking,
-  onGrow,
-}: {
-  id: number;
-  text: string;
-  talking: boolean;
-  onGrow?: () => void;
-}): React.ReactElement {
-  const { text, streaming } = useLiveText(id, stored);
-  return (
-    <div className="assistant-msg ken-msg" data-swap-row={id} data-talking={talking || undefined}>
-      <KenByline talking={talking} />
-      <div className="assistant-text">
-        <StreamingMarkdown text={text} streaming={streaming} onGrow={onGrow} />
-      </div>
-    </div>
-  );
-}
-
-// ── Row renderers ──────────────────────────────────────────
-// Memoized per row. While a reply streams, its text grows in the live-text
-// store (live-text.ts) and only that row re-renders, via `useLiveText`; `items`
-// changes when rows are added, finished or removed. Those updates keep the SAME
-// object reference for every untouched row, and `onImageLoad` is a stable
-// useCallback, so a default shallow `memo` re-renders only the rows whose
-// `item` actually changed and the rest bail out.
-// Entrance wrapper (upstream 9494aa2c): live rows keep a stable wrapper and
-// consume entrance eligibility once; the body below renders the row itself.
-const TranscriptRow = memo(function TranscriptRow({
-  view,
-  animateIn = false,
-  consumeEntrance,
-  ...rest
-}: React.ComponentProps<typeof TranscriptRowBody> & {
-  view: { readonly visible: boolean };
-  animateIn?: boolean;
-  consumeEntrance: (id: number) => boolean;
-}): React.ReactElement | null {
-  const entranceRef = useRef<HTMLDivElement>(null);
-  const itemId = rest.item.id;
-  useLayoutEffect(() => {
-    if (!view.visible || !animateIn) return;
-    const el = entranceRef.current;
-    if (!consumeEntrance(itemId)) {
-      for (const word of el?.querySelectorAll(".md-word") ?? []) {
-        for (const animation of word.getAnimations?.() ?? []) animation.cancel();
-      }
-      return;
-    }
-    if (el) return enterTranscriptRow(el);
-  }, [animateIn, consumeEntrance, itemId, view]);
-  const row = createElement(TranscriptRowBody, { ...rest, animateIn });
-  if (!animateIn) return row;
-  return (
-    <div ref={entranceRef} data-kind={rest.item.kind}>
-      {row}
-    </div>
-  );
-});
-
-const TranscriptRowBody = memo(function TranscriptRowBody({
-  item,
-  kenTalking = false,
-  errorActive = false,
-  errorModelPicker,
-  onImageLoad,
-  onAskAnswer,
-  onAskType,
-  queueId,
-  onCancelQueued,
-  shellActions,
-  planOutcome,
-  prAnswer,
-  running = false,
-  onPrShip,
-  onPrRequestChanges,
-  timeMarker,
-  replyTime = false,
-  markScope,
-  retryPrompt,
-  onRetry,
-  animateIn = false,
-}: {
-  item: Item;
-  /** This is the Ken reply currently streaming in, so his face talks. */
-  kenTalking?: boolean;
-  errorActive?: boolean;
-  errorModelPicker?: React.ReactNode;
-  onImageLoad?: () => void;
-  onAskAnswer?: (
-    itemId: number,
-    promptId: string,
-    delta: AskAnswerDelta,
-    sendNow?: boolean,
-  ) => void;
-  onAskType?: (itemId: number, promptId: string, questionId: string, seed?: string) => void;
-  /** Set while this queued bubble can still be cancelled. */
-  queueId?: string;
-  onCancelQueued?: (id: string) => void;
-  shellActions?: ShellActions;
-  /** A decided plan's banner reads its outcome. */
-  planOutcome?: PlanDecision;
-  /** A PR card's answer, from a later user message. */
-  prAnswer?: "ship" | "changes";
-  running?: boolean;
-  onPrShip?: (pr: PrRef) => void;
-  onPrRequestChanges?: (pr: PrRef) => void;
-  /** For a user row: the time marker above it, when one is due. */
-  timeMarker?: TimeLabel;
-  /** For a reply: it ends its turn, so it shows its time. */
-  replyTime?: boolean;
-  /** For a reply: where its helpful mark is kept (shows the stamp row). */
-  markScope?: string;
-  /** For a turn-ending reply to a plain prompt while idle: the prompt Retry resends. */
-  retryPrompt?: string;
-  onRetry?: (prompt: string) => void;
-  /** A row that just arrived (its time marker decodes in). */
-  animateIn?: boolean;
-}): React.ReactElement | null {
-  const paneId = useContext(PaneIdContext);
-  /** The user's bubble: Ken's "Sent to GG Coder", a command chip, or the message. */
-  function userBubble(item: Extract<Item, { kind: "user" }>): React.ReactElement {
-    if (item.kenSent) {
-      // Sent from a Ken "Send to GG Coder" button: show a shimmering "Sent to GG
-      // Coder" in Ken's color (like a slash command shows `/name`), not the
-      // full prompt body. The full body still went to GG Coder.
-      return (
-        <div
-          data-swap-row={item.id}
-          className={`user-msg command labelled user-ken-sent${item.queued ? " queued" : ""}`}
-        >
-          {item.queued && <span className="queued-pill">queued</span>}
-          <span className="command-shimmer" style={{ color: theme.ken }}>
-            Sent to {PRODUCT_DISPLAY_NAME}
-          </span>
-        </div>
-      );
-    }
-    if (item.command) {
-      // Workflow command: show just the short `/name` (or a friendly `label`
-      // phrase) with a highlight + shimmer sweep. The full expanded prompt
-      // was sent to the agent. Labels read as prose, so drop the mono font.
-      return (
-        <div
-          data-swap-row={item.id}
-          className={`user-msg command clk-order-slip${item.label ? " labelled" : ""}`}
-        >
-          <span className="order-slip-pin clk-order-slip-pin" aria-hidden="true" />
-          <span className="command-shimmer" style={{ color: theme.commandColor }}>
-            {item.label ?? item.text}
-          </span>
-        </div>
-      );
-    }
-    return (
-      <div
-        data-swap-row={item.id}
-        className={`user-msg${item.ken ? " user-ken" : " clk-order-slip"}${item.queued ? " queued" : ""}${item.promoted ? " promoted" : ""}`}
-      >
-        {!item.ken && <span className="order-slip-pin clk-order-slip-pin" aria-hidden="true" />}
-        {/* Kept mounted through the promotion beat so it can fade out; hidden
-                from screen readers once the message stops actually being queued. */}
-        {(item.queued || item.promoted) && (
-          <span
-            className="queued-tag"
-            aria-hidden={item.promoted}
-            title="Sends at the agent's next turn"
-          >
-            <span className="queued-pill">queued</span>
-            {item.queued && queueId !== undefined && onCancelQueued && (
-              <button
-                type="button"
-                className="queued-cancel"
-                title="Cancel this queued message"
-                aria-label="Cancel queued message"
-                onClick={() => onCancelQueued(queueId)}
-              >
-                <XIcon size={12} weight="bold" aria-hidden="true" />
-              </button>
-            )}
-          </span>
-        )}
-        {item.images && item.images.length > 0 && (
-          <div className="user-img-row">
-            {item.images.map((src, i) => (
-              <button
-                key={i}
-                type="button"
-                className="user-img-open"
-                aria-label="Open attached image"
-                title="Open in image viewer"
-                onClick={(e) => openImage(src, e.currentTarget)}
-              >
-                <img className="user-img" src={src} alt="" onLoad={onImageLoad} />
-              </button>
-            ))}
-          </div>
-        )}
-        {item.enhancements && item.enhancements.some((s) => s.kind === "term") ? (
-          <EnhancedSegments segments={item.enhancements} />
-        ) : (
-          item.text
-        )}
-        {((item.attachments && item.attachments.length > 0) ||
-          (item.files && item.files.length > 0)) && (
-          <div className="user-files-row">
-            {item.attachments?.map((a, i) => (
-              <span key={`attachment-${i}`} className="user-file-chip" title={a.name}>
-                {a.kind === "video" ? (
-                  <FilmStripIcon size={11} aria-hidden style={{ color: theme.textMuted }} />
-                ) : (
-                  <FileTextIcon size={11} aria-hidden style={{ color: theme.textMuted }} />
-                )}
-                <span>{a.name}</span>
-              </span>
-            ))}
-            {item.files?.map((p) => (
-              <span key={p} className="user-file-chip" title={p}>
-                <AtIcon size={11} style={{ color: theme.accent }} />
-                <span style={{ color: theme.code }}>{p}</span>
-              </span>
-            ))}
-          </div>
-        )}
-      </div>
-    );
-  }
-  switch (item.kind) {
-    case "user": {
-      const bubble = userBubble(item);
-      if (item.at === undefined && !timeMarker) return bubble;
-      return (
-        <div className="user-turn">
-          {timeMarker && (
-            <TimeMarker long={timeMarker.long} short={timeMarker.short} animateIn={animateIn} />
-          )}
-          {item.at !== undefined ? (
-            <div className="user-line">
-              <MessageTime at={item.at} />
-              {bubble}
-            </div>
-          ) : (
-            bubble
-          )}
-        </div>
-      );
-    }
-    case "assistant":
-      return (
-        <AssistantReply
-          id={item.id}
-          text={item.text}
-          at={replyTime ? item.at : undefined}
-          onGrow={onImageLoad}
-          markScope={markScope}
-          retryPrompt={retryPrompt}
-          onRetry={onRetry}
-        />
-      );
-    case "ken":
-      return <KenReply id={item.id} text={item.text} talking={kenTalking} onGrow={onImageLoad} />;
-    case "autopilot": {
-      // Autopilot Ken's verdict, rendered like a normal @Ken reply (his face +
-      // teal-framed text) rather than its own marker style. The text is his verdict as
-      // prose: for a PROMPT he shows what he sent GG Coder back to do; the
-      // terminal verdicts read as short Ken one-liners. `done` rotates through
-      // several casual Ken lines (picked deterministically off the item's
-      // stable id, so it never flickers on re-render) instead of always
-      // repeating the exact same sentence turn after turn.
-      const copy: Record<Extract<Item, { kind: "autopilot" }>["phase"], string> = {
-        prompted: item.body?.trim()
-          ? `Sending ${PRODUCT_DISPLAY_NAME} back in:\n\n${item.body.trim()}`
-          : `Sending ${PRODUCT_DISPLAY_NAME} back in for another pass.`,
-        done: [allClearCopy(item.copySeed, item.id), item.reason?.trim()]
-          .filter(Boolean)
-          .join("\n\n"),
-        human: item.reason?.trim() ? item.reason.trim() : "Need you to weigh in on this one.",
-        capped: "Paused autopilot after 3 rounds. Take a look before I keep going.",
-        plan_approved: [
-          "Plan looks solid. Approved it — implementation is underway.",
-          item.reason?.trim(),
-        ]
-          .filter(Boolean)
-          .join("\n\n"),
-      };
-      return (
-        <div className="assistant-msg ken-msg" data-swap-row={item.id}>
-          <KenByline />
-          <div className="assistant-text">
-            <Markdown>{copy[item.phase]}</Markdown>
-          </div>
-        </div>
-      );
-    }
-    case "programmatic_execution_evidence":
-      return <ProgrammaticExecutionEvidenceView items={item.items} />;
-    case "info":
-      return (
-        <div className="line info" data-swap-row={item.id} style={{ color: theme.textDim }}>
-          {item.text}
-        </div>
-      );
-    case "shell":
-      return (
-        <div data-swap-row={item.id}>
-          <ShellBlock item={item} actions={shellActions} onGrow={onImageLoad} />
-        </div>
-      );
-    case "security":
-      return (
-        <div data-swap-row={item.id}>
-          <SecurityNotice
-            rule={item.rule}
-            target={item.target}
-            count={item.count}
-            variantKey={String(item.id)}
-          />
-        </div>
-      );
-    case "mcp_tool_failure": {
-      const label = item.displayName ?? item.name.replace(/^mcp__/, "").replace("__", " / ");
-      return (
-        <div
-          className="line error"
-          data-swap-row={item.id}
-          role="status"
-          aria-label={`Failed MCP tool: ${label}`}
-        >
-          <div style={{ color: theme.error, fontWeight: 600 }}>Failed</div>
-          <div style={{ color: theme.text }}>{label}</div>
-          <div style={{ color: theme.textDim, whiteSpace: "pre-wrap" }}>{item.result}</div>
-        </div>
-      );
-    }
-    case "error":
-      return (
-        <div data-swap-row={item.id}>
-          <ChatErrorNotice
-            error={item}
-            active={errorActive}
-            modelPicker={errorModelPicker}
-            onContentGrow={onImageLoad}
-          />
-        </div>
-      );
-    case "hook":
-      return (
-        <HookNotice
-          hook={item.hook}
-          variantKey={`hook-${item.id}`}
-          verificationReason={item.verificationReason}
-        />
-      );
-    case "images":
-      return (
-        <div className="img-grid" data-swap-row={item.id}>
-          {item.images.map((img, i) => (
-            <ToolImageCard key={img.path ?? i} image={img} paneId={paneId} onLoad={onImageLoad} />
-          ))}
-          {item.kieJob && <KieJobMeta summary={item.kieJob} paneId={paneId} />}
-        </div>
-      );
-    case "image_job_outcome":
-      return (
-        <div data-swap-row={item.id}>
-          <KieJobOutcome prompt={item.prompt} summary={item.kieJob} paneId={paneId} />
-        </div>
-      );
-    case "generating_image":
-      return (
-        <div className="img-grid" data-swap-row={item.id}>
-          <ImageGenCard
-            prompt={item.prompt}
-            gif={item.gif}
-            startedAt={item.startedAt}
-            job={item.job}
-          />
-        </div>
-      );
-    case "plan":
-      return <PlanModeLogo reason={item.reason} outcome={planOutcome} />;
-    case "pr_card":
-      return (
-        <PrCard
-          pr={item.pr}
-          paneId={paneId}
-          answer={prAnswer}
-          after={item.after}
-          running={running}
-          onShip={(pr) => onPrShip?.(pr)}
-          onRequestChanges={(pr) => onPrRequestChanges?.(pr)}
-        />
-      );
-    case "plan_decision":
-      return <PlanDecisionNotice decision={item.decision} variantKey={String(item.id)} />;
-    case "ask":
-      return (
-        <AskBand
-          prompt={item.prompt}
-          answers={item.answers}
-          sent={item.sent}
-          answeredLive={item.answeredLive}
-          cancelled={item.cancelled}
-          deferred={item.deferred}
-          onAnswer={(delta, sendNow) => onAskAnswer?.(item.id, item.prompt.id, delta, sendNow)}
-          onTypeInstead={(questionId, seed) =>
-            onAskType?.(item.id, item.prompt.id, questionId, seed)
-          }
-        />
-      );
-    case "task":
-      return (
-        <div className="line task-row" data-swap-row={item.id}>
-          <span className="task-row-glyph" style={{ color: theme.primary }}>
-            {"\u25B8 "}
-          </span>
-          <span style={{ color: theme.textMuted }}>{"Task: "}</span>
-          <span style={{ color: theme.text, fontWeight: 600 }}>{item.title}</span>
-        </div>
-      );
-    case "subagent_group":
-      return <SubAgentFeed agents={item.agents} aborted={item.aborted} />;
-    case "compaction":
-      return (
-        <CompactionNotice
-          status={item.status}
-          variantKey={`compaction-${item.id}`}
-          originalCount={item.originalCount}
-          newCount={item.newCount}
-        />
-      );
-    default:
-      return null;
-  }
-});
 
 export default AgentPane;

@@ -17,6 +17,13 @@ export interface PreparedAttachment extends AppAttachment {
   path?: string;
 }
 
+// Keep the original only as long as the prepared image lives, without trusting a mutable upload path.
+const originals = new WeakMap<PreparedAttachment, AppAttachment>();
+
+export function draftAttachment(prepared: PreparedAttachment): AppAttachment {
+  return originals.get(prepared) ?? prepared;
+}
+
 export async function prepareAttachments(
   cwd: string,
   attachments: AppAttachment[],
@@ -55,7 +62,7 @@ export async function prepareAttachments(
     try {
       await fs.writeFile(filePath, buf);
       await fs.access(filePath, fs.constants.R_OK);
-      out.push({ ...prepared, path: filePath });
+      prepared.path = filePath;
     } catch {
       // Only validated images retain usable inline bytes. Videos use the read tool.
       if (prepared.kind !== "image") {
@@ -63,8 +70,10 @@ export async function prepareAttachments(
           `Could not save attachment "${safe}" for reading. Nothing was sent; retry after checking the project upload folder.`,
         );
       }
-      out.push({ ...prepared });
+      delete prepared.path;
     }
+    if (prepared.kind === "image" && prepared.data !== a.data) originals.set(prepared, a);
+    out.push(prepared);
   }
   return out;
 }

@@ -1,12 +1,13 @@
 import fs from "node:fs/promises";
 import path from "node:path";
 import { setImmediate as nextTick } from "node:timers/promises";
-import ts from "typescript";
+import type ts from "typescript";
+import { typescript } from "./lazy-typescript.js";
 import { runBackgroundGit } from "../utils/git.js";
 import { FEATURE_MAP_FILE, type FeatureMapManifest } from "./feature-map-manifest.js";
-import { isGeneratedPath, isTestPath } from "./project-health-scan.js";
+import { isGeneratedPath, isTestPath } from "./source-paths.js";
 
-// Measures the project for the Feature map. Modelled on project-health-scan: files come from
+// Measures the project for the Feature map. Files come from
 // `git ls-files`, every read is bounded, and facts are cached per file by mtime + size, so a
 // re-check after an edit reads only the files that changed. Full passes yield to the event loop
 // every few files so an agent streaming in the same process never stalls.
@@ -193,7 +194,7 @@ export function langOf(rel: string): FileLang {
 const MODEL_ID =
   /["'`]((?:claude-(?:opus|sonnet|haiku)|gpt-\d|gemini-\d|glm-\d|kimi-k\d)[\w.-]*)["'`]/gi;
 const PROMPTY = /\b(You are (?:a|an)\b|system prompt|systemPrompt)\b/;
-// Words that are a bug on any screen. A project's own banned words come from its AGENTS.md.
+// Words that are a bug on any screen. A project's own banned words come from its CLAUDE.md (or AGENTS.md).
 const JARGON = /\b(undefined|null|NaN)\b|\[object Object\]/;
 // A TODO that links its issue is tracked work, not forgotten work.
 const TODO = /\b(TODO|FIXME|HACK|XXX)\b/g;
@@ -208,25 +209,39 @@ const HELPER_STOP = new Set([
 const LITERAL_COLOR = /#[0-9a-f]{3,8}\b|\b(rgb|rgba|hsl|hsla)\(\s*\d/i;
 const TOKEN_FAMILIES = ["--fs-", "--radius-", "--space-", "--z-"] as const;
 
-const DECISIONS = new Set<ts.SyntaxKind>([
-  ts.SyntaxKind.IfStatement,
-  ts.SyntaxKind.ConditionalExpression,
-  ts.SyntaxKind.ForStatement,
-  ts.SyntaxKind.ForInStatement,
-  ts.SyntaxKind.ForOfStatement,
-  ts.SyntaxKind.WhileStatement,
-  ts.SyntaxKind.DoStatement,
-  ts.SyntaxKind.CatchClause,
-  ts.SyntaxKind.CaseClause,
-]);
-const LOGICAL = new Set<ts.SyntaxKind>([
-  ts.SyntaxKind.AmpersandAmpersandToken,
-  ts.SyntaxKind.BarBarToken,
-  ts.SyntaxKind.QuestionQuestionToken,
-  ts.SyntaxKind.AmpersandAmpersandEqualsToken,
-  ts.SyntaxKind.BarBarEqualsToken,
-  ts.SyntaxKind.QuestionQuestionEqualsToken,
-]);
+interface BranchKinds {
+  readonly decisions: ReadonlySet<ts.SyntaxKind>;
+  readonly logical: ReadonlySet<ts.SyntaxKind>;
+}
+let branchKinds: BranchKinds | undefined;
+
+/** The syntax kinds that count as a decision; built on first use (see lazy-typescript.ts). */
+function branchKindSets(): BranchKinds {
+  if (branchKinds) return branchKinds;
+  const ts = typescript();
+  branchKinds = {
+    decisions: new Set<ts.SyntaxKind>([
+      ts.SyntaxKind.IfStatement,
+      ts.SyntaxKind.ConditionalExpression,
+      ts.SyntaxKind.ForStatement,
+      ts.SyntaxKind.ForInStatement,
+      ts.SyntaxKind.ForOfStatement,
+      ts.SyntaxKind.WhileStatement,
+      ts.SyntaxKind.DoStatement,
+      ts.SyntaxKind.CatchClause,
+      ts.SyntaxKind.CaseClause,
+    ]),
+    logical: new Set<ts.SyntaxKind>([
+      ts.SyntaxKind.AmpersandAmpersandToken,
+      ts.SyntaxKind.BarBarToken,
+      ts.SyntaxKind.QuestionQuestionToken,
+      ts.SyntaxKind.AmpersandAmpersandEqualsToken,
+      ts.SyntaxKind.BarBarEqualsToken,
+      ts.SyntaxKind.QuestionQuestionEqualsToken,
+    ]),
+  };
+  return branchKinds;
+}
 
 export interface WorstFunction {
   /** Decision points: if, loops, case, catch, ternaries and runs of &&, || or ??. */
@@ -238,6 +253,7 @@ export interface WorstFunction {
 const NO_FUNCTION: WorstFunction = { branches: 0, name: "", line: 0 };
 
 function functionName(node: ts.FunctionLikeDeclaration, sf: ts.SourceFile): string {
+  const ts = typescript();
   if (ts.isConstructorDeclaration(node)) return "constructor";
   const own = node.name;
   if (own && (ts.isIdentifier(own) || ts.isStringLiteral(own) || ts.isPrivateIdentifier(own)))
@@ -255,6 +271,8 @@ function functionName(node: ts.FunctionLikeDeclaration, sf: ts.SourceFile): stri
  * same operator (`a && b && c`) counts once, as in cognitive complexity.
  */
 export function worstJsFunction(text: string, rel: string): WorstFunction {
+  const ts = typescript();
+  const { decisions: DECISIONS, logical: LOGICAL } = branchKindSets();
   const kind = /\.tsx$/.test(rel)
     ? ts.ScriptKind.TSX
     : /\.[cm]?ts$/.test(rel)

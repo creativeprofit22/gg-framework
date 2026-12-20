@@ -11,6 +11,7 @@ import {
   type ForegroundLimitSettings,
 } from "./tools/foreground-limits.js";
 import { DEFAULT_CONCURRENCY_SETTINGS, type ConcurrencySettings } from "./core/machine-profile.js";
+import { DEFAULT_COMPACTION_THRESHOLD } from "./core/compaction/policy.js";
 
 export type ThemeName =
   "dark" | "light" | "dark-ansi" | "light-ansi" | "dark-daltonized" | "light-daltonized";
@@ -156,7 +157,7 @@ export function loadSavedSettings(
   const filePath = settingsFilePath ?? getAppPaths().settingsFile;
   const result: SavedSettings = {
     autoCompact: true,
-    compactThreshold: 0.85,
+    compactThreshold: DEFAULT_COMPACTION_THRESHOLD,
     thinkingEnabled: false,
     theme: "auto",
     idealReviewEnabled: true,

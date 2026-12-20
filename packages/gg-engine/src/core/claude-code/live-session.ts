@@ -1,12 +1,11 @@
 import { randomUUID } from "node:crypto";
-import {
-  query as sdkQuery,
-  type EffortLevel,
-  type Options as SdkOptions,
-  type Query,
-  type SDKMessage,
-  type SDKRateLimitInfo,
-  type SDKUserMessage,
+import type {
+  EffortLevel,
+  Options as SdkOptions,
+  Query,
+  SDKMessage,
+  SDKRateLimitInfo,
+  SDKUserMessage,
 } from "@anthropic-ai/claude-agent-sdk";
 import type { AssistantMessage, Message, ThinkingLevel, UserMessage } from "@kenkaiiii/gg-ai";
 import type { AgentEvent, AgentOptions, AgentResult } from "@kenkaiiii/gg-agent";
@@ -19,6 +18,7 @@ import {
   toSdkUserMessage,
 } from "./events.js";
 import type { ClaudeCodeProcess } from "./complete.js";
+import { claudeAgentSdk } from "./lazy-sdk.js";
 import {
   CLAUDE_CODE_MCP_SERVER,
   createToolBridge,
@@ -264,7 +264,7 @@ export class ClaudeCodeLiveSession {
     });
 
     // Steering not yet placed in our transcript, and how many of those went to Claude Code.
-    let unplaced: Message[] = [];
+    const unplaced: Message[] = [];
     let unplacedSent = 0;
     // Sends Claude Code hasn't answered yet: each result lists the uuids it consumed.
     // A send that misses the running turn gets a turn (and result) of its own.
@@ -278,11 +278,11 @@ export class ClaudeCodeLiveSession {
       push(toSdkUserMessage(toSdkUserContent(message.content as UserMessage["content"])));
     };
     const placeSteering = function* (): Generator<AgentEvent> {
-      for (const message of unplaced) {
+      while (unplaced.length > 0) {
+        const message = unplaced.shift()!;
         messages.push(message);
         yield { type: "steering_message", content: message.content };
       }
-      unplaced = [];
       unplacedSent = 0;
     };
     /** Takes queued steering; returns how many messages went to Claude Code. */
@@ -313,7 +313,7 @@ export class ClaudeCodeLiveSession {
     this.runs++;
     this.sink = channel;
     if (fresh) {
-      this.start(messages, options);
+      await this.start(messages, options);
     } else {
       log("INFO", "claude-code", "process reused", { run: this.runs });
       if (this.claudeSessionId) cc.onSessionId?.(this.claudeSessionId);
@@ -481,12 +481,11 @@ export class ClaudeCodeLiveSession {
         // Output that raced the run's end (an exit right after `result`) is judged as idle output.
         for (const item of channel.takeRest()) if (item.kind !== "event") this.deliver(item);
       }
+      // The session flushes this array even when the SDK failed before its next checkpoint.
+      if (aborted || unplaced.length > 0) mapper.pairDanglingToolCalls(INTERRUPTED_NOTE);
+      messages.push(...unplaced);
     }
 
-    if (aborted) {
-      mapper.pairDanglingToolCalls(INTERRUPTED_NOTE);
-      unplaced.forEach((m) => messages.push(m));
-    }
     if (hitMaxTurns) {
       yield { type: "max_turns", totalTurns: mapper.turn, maxTurns: options.maxTurns ?? 0 };
     }
@@ -495,7 +494,7 @@ export class ClaudeCodeLiveSession {
     return { message, totalTurns: mapper.turn, totalUsage: { ...mapper.totalUsage } };
   }
 
-  private start(messages: readonly Message[], options: ClaudeCodeLoopOptions): void {
+  private async start(messages: readonly Message[], options: ClaudeCodeLoopOptions): Promise<void> {
     const cc = options.claudeCode;
     const bridge = this.bridge!;
     this.effort = effortForThinking(options.thinking);
@@ -532,7 +531,10 @@ export class ClaudeCodeLiveSession {
           }
         : { thinking: { type: "disabled" as const } }),
     };
-    const q = (cc.query ?? sdkQuery)({ prompt: this.input, options: sdkOptions });
+    const q = (cc.query ?? (await claudeAgentSdk()).query)({
+      prompt: this.input,
+      options: sdkOptions,
+    });
     this.q = q;
     log("INFO", "claude-code", "process started", {
       model: options.model,

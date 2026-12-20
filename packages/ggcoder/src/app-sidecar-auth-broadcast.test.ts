@@ -14,6 +14,11 @@ import {
 } from "@kenkaiiii/gg-core/git-branch-contract";
 import { afterAll, afterEach, beforeAll, beforeEach, describe, expect, it } from "vitest";
 import { bundleFromSource } from "./test-support/source-bundle.js";
+import {
+  APP_MARKER_CUSTOM_KIND,
+  SessionManager,
+} from "@kenkaiiii/gg-engine/internal/core/session-manager.js";
+import { chatAgentSessionsDir, chatWorkspaceDir } from "./chat-agents/shared.js";
 
 /**
  * Boots the REAL app sidecar daemon and drives it over HTTP, because the bug
@@ -268,6 +273,17 @@ describe("daemon session authorization", () => {
       json: { error: "daemon authentication required" },
     });
   });
+
+  it("previews a session file by path only with the native bootstrap credential", async () => {
+    const missing = path.join(tmpProject, "missing.jsonl");
+    const route = `/history-preview?path=${encodeURIComponent(missing)}&cwd=${encodeURIComponent(tmpProject)}`;
+    expect(await request("GET", route)).toEqual({
+      status: 401,
+      json: { error: "daemon authentication required" },
+    });
+    const authorized = await request("GET", route, { daemonAuth: true });
+    expect(authorized.status).toBe(404);
+  });
 });
 async function printSidecarLogTail(): Promise<void> {
   const logFile = path.join(tmpHome, ".gg", "gg-app-sidecar.log");
@@ -285,12 +301,12 @@ describe("loopback daemon auth", () => {
   });
 
   it("rejects requests with a wrong token", async () => {
-    const res = await request("GET", "/progress", { token: "wrong-" + "token" });
+    const res = await request("GET", "/sessions/background", { token: "not-the-token" });
     expect(res.status).toBe(401);
   });
 
   it("rejects requests with a non-loopback Host (DNS rebinding)", async () => {
-    const res = await request("GET", "/progress", { host: "attacker.example" });
+    const res = await request("GET", "/sessions/background", { host: "attacker.example" });
     expect(res.status).toBe(403);
   });
 });
@@ -369,6 +385,81 @@ describe("a goal window reconnecting", () => {
     }
     expect(state.json.isGitRepo).toBe(true);
     expect(state.json.gitDirtyFileCount).toBe(2);
+  });
+});
+
+// Local Fork: upstream's "two windows on one checkout" tests are left out: the fork
+// never moves a window into a GG worktree (it refuses worktree moves on pick/resume).
+describe("returning to Chat from Code", () => {
+  beforeEach(async () => {
+    const code = await createSession();
+    const connected = await request("POST", "/auth/apikey", {
+      session: code,
+      body: { provider: "anthropic", key: "sk-test-key" },
+    });
+    expect(connected.status).toBe(200);
+  });
+
+  it("restores a specialist without a handoff when the client omits the agent", async () => {
+    const cwd = chatWorkspaceDir(tmpProject);
+    const root = chatAgentSessionsDir(path.join(tmpHome, ".gg", "sessions"), "research");
+    const saved = await new SessionManager(root).create(cwd, "anthropic", "claude-sonnet-5");
+    const opened = await request("POST", "/session", {
+      body: { mode: "chat", cwd, sessionPath: saved.path },
+      // Local Fork: reopening a saved conversation by path needs the daemon secret.
+      daemonAuth: true,
+    });
+    expect(opened.status).toBe(200);
+    expect(opened.json.sessionPath).toBe(saved.path);
+    const session = opened.json.sessionId as string;
+    expect((await request("GET", "/state", { session })).json.chatAgent).toBe("research");
+  });
+
+  it("reopens General's transcript with the agent it was handed to", async () => {
+    const cwd = chatWorkspaceDir(tmpProject);
+    const root = chatAgentSessionsDir(path.join(tmpHome, ".gg", "sessions"), "general");
+    const timestamp = new Date().toISOString();
+    const saved = await new SessionManager(root).create(cwd, "anthropic", "claude-sonnet-5", {
+      initialEntries: [
+        {
+          type: "message",
+          id: "m1",
+          parentId: null,
+          timestamp,
+          message: { role: "user", content: "Remember my morning walk" },
+        },
+        {
+          type: "custom",
+          id: "handoff",
+          parentId: null,
+          timestamp,
+          kind: APP_MARKER_CUSTOM_KIND,
+          data: {
+            version: 1,
+            kind: "agent_handoff",
+            afterMessageCount: 1,
+            data: { chatAgent: "therapist" },
+          },
+        },
+      ],
+    });
+
+    // The sidebar names the folder's agent; the rail remembers the active one.
+    for (const chatAgent of ["general", "therapist"]) {
+      const opened = await request("POST", "/session", {
+        body: { mode: "chat", cwd, sessionPath: saved.path, chatAgent },
+        daemonAuth: true,
+      });
+      expect(opened.status).toBe(200);
+      expect(opened.json.sessionPath).toBe(saved.path);
+      const session = opened.json.sessionId as string;
+      expect((await request("GET", "/state", { session })).json.chatAgent).toBe("therapist");
+      const history = await request("GET", "/history", { session });
+      expect(history.json.history).toContainEqual(
+        expect.objectContaining({ role: "user", text: "Remember my morning walk" }),
+      );
+      await request("DELETE", `/session/${session}?detach=1`);
+    }
   });
 });
 
@@ -524,7 +615,7 @@ describe("OpenAI auth-state fan-out", () => {
     for (const session of [windowA, windowB]) {
       const switched = await request("POST", "/model", {
         session,
-        body: { model: "gpt-6.2-astra" },
+        body: { model: "gpt-6.3-astra" },
       });
       expect(switched.status).toBe(200);
     }
@@ -565,7 +656,7 @@ describe("OpenAI auth-state fan-out", () => {
     for (const session of [windowA, windowB]) {
       const switched = await request("POST", "/model", {
         session,
-        body: { model: "gpt-6.2-astra" },
+        body: { model: "gpt-6.3-astra" },
       });
       expect(switched.status).toBe(200);
       const stream = await openEventStream(session);

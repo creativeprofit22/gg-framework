@@ -33,6 +33,7 @@ function paneStatus(paneId: string): {
   return { ready: true, error: null, ...pane };
 }
 export const bridge = {
+  override: undefined as ((command: string, payload: unknown) => unknown) | undefined,
   unknown: [] as string[],
   prompts: [] as unknown[],
   checklist: "loaded",
@@ -57,6 +58,8 @@ mockWindows("main");
 mockIPC(
   (command, payload) => {
     const paneId = String((payload as { paneId?: unknown } | undefined)?.paneId ?? "primary");
+    const answer = bridge.override?.(command, payload);
+    if (answer !== undefined) return answer;
     switch (command) {
       case "agent_pane_create":
       case "agent_pane_restore":
@@ -80,26 +83,6 @@ mockIPC(
       case "set_remote_active":
       case "agent_prewarm":
         return null;
-      case "agent_progress":
-        return {
-          level: 1,
-          rankName: "Fixture",
-          tier: 1,
-          tierName: "Fixture",
-          tierGlyph: "",
-          effectId: "",
-          xp: 0,
-          xpIntoLevel: 0,
-          xpForLevel: 100,
-          percent: 0,
-          streak: { current: 0, best: 0 },
-          totals: { prompts: 0, commits: 0, linesShipped: 0, projects: 0 },
-          xpBySource: { prompts: 0, commits: 0, streakBonus: 0 },
-          memberSince: "2026-10-07",
-          ladder: [],
-          levelUp: null,
-          eventNonce: null,
-        };
       case "agent_serve_status":
         return { running: false, configured: false };
       case "agent_radio_state":
@@ -162,19 +145,6 @@ mockIPC(
         };
       case "plugin:app|version":
         return "0.0.0-fixture";
-      case "app_settings_get":
-        return { projectsRoot: "/fictional", configured: true };
-      case "app_auth_status":
-        return { providers: [] };
-      case "agent_trophies":
-        return {
-          trophies: [],
-          categories: [],
-          earned: 0,
-          total: 0,
-          unlocked: [],
-          eventNonce: null,
-        };
       case "agent_roadmap_phase_draft_get":
         return { status: "ok", draft: null };
       case "agent_notes_get":
@@ -212,6 +182,23 @@ mockIPC(
       case "agent_cancel_queued":
         return { cancelled: true };
       case "agent_ask_user":
+        return null;
+      case "app_settings_get":
+        return { projectsRoot: "/fictional", configured: true };
+      case "app_auth_status":
+        return { providers: [], localConnected: false };
+      case "agent_projects":
+        return { projects: [] };
+      case "agent_background_sessions":
+        return { sessions: [] };
+      case "agent_sessions":
+        return { sessions: [], hasMore: false };
+      case "agent_goals":
+        return { goals: [] };
+      case "list_window_sessions":
+        return [];
+      case "report_window_session":
+      case "set_tray_background":
         return null;
       case "agent_fix_all_state":
         return {

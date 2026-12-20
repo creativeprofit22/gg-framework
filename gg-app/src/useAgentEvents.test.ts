@@ -22,14 +22,23 @@ vi.mock("./agent", async (importOriginal) => ({
   listModels: vi.fn().mockResolvedValue([]),
   isRoadmapPhaseDraftChangeEvent: (event: SidecarEvent) =>
     event.type === "roadmap_phase_draft_change",
+  getState: vi.fn().mockResolvedValue({}),
+  // The payload check itself is covered in cache-warning.test.ts.
+  isCacheWarningEvent: (e: { type: string }) => e.type === "cache_warning",
+  isSessionContinuation: (await importOriginal<typeof AgentModule>()).isSessionContinuation,
 }));
 
-import { listModels } from "./agent";
+import { getState, listModels } from "./agent";
 import { playSound } from "./sounds";
 import { createRunEndPayload, type RunOutcome } from "@kenkaiiii/gg-core/desktop-session-ux";
 import { useAutopilot } from "./useAutopilot";
 import { useKenMentor } from "./useKenMentor";
-import { useAgentEvents, type AgentEventsDeps } from "./useAgentEvents";
+import {
+  parsePlanProgress,
+  playBubbleOf,
+  useAgentEvents,
+  type AgentEventsDeps,
+} from "./useAgentEvents";
 import { createLiveTextStore } from "./live-text";
 import * as planSteps from "./plan-steps";
 import type { Item } from "./App";
@@ -661,6 +670,51 @@ describe("useAgentEvents", () => {
     ]);
   });
 
+  it("shows a message sent from the phone as a user bubble", () => {
+    const { hook, getItems } = setup();
+    act(() =>
+      hook.result.current.handleEvent(
+        ev("phone_prompt", {
+          text: "how's it going?",
+          queued: false,
+          attachments: [{ kind: "file", name: "spec.pdf" }],
+        }),
+      ),
+    );
+    expect(getItems()).toEqual([
+      expect.objectContaining({
+        kind: "user",
+        text: "how's it going?",
+        attachments: [{ kind: "file", name: "spec.pdf" }],
+      }),
+    ]);
+  });
+
+  it("shows a cache warning as an info row", () => {
+    const { hook, getItems } = setup();
+    act(() =>
+      hook.result.current.handleEvent(
+        ev("cache_warning", {
+          provider: "openai",
+          model: "gpt-6.3-astra",
+          modelName: "GPT-6.3 Astra",
+          reusePercent: 4,
+          turns: 3,
+          promptTokens: 85_000,
+        }),
+      ),
+    );
+    expect(getItems()).toEqual([
+      {
+        kind: "info",
+        id: expect.any(Number),
+        text: expect.stringContaining(
+          "Prompt caching isn't working for GPT-6.3 Astra: only 4% of the last 3 requests",
+        ),
+      },
+    ]);
+  });
+
   it("updates task activity before an autopilot delegate consumes its event", () => {
     const { hook, deps } = setup(
       () => false,
@@ -900,7 +954,7 @@ describe("useAgentEvents", () => {
       hook.result.current.handleEvent(
         ev("ready", {
           provider: "openai",
-          model: "gpt-6.2-astra",
+          model: "gpt-6.3-astra",
           accountId: null,
           openAICodexContextProfile: "stable",
           contextTokens: 136_000,
@@ -953,7 +1007,7 @@ describe("useAgentEvents", () => {
       hook.result.current.handleEvent(
         ev("ready", {
           provider: "openai",
-          model: "gpt-6.2-astra",
+          model: "gpt-6.3-astra",
           accountId: "account-live",
           openAICodexContextProfile: "stable",
           contextTokens: 136_000,
@@ -1642,11 +1696,13 @@ describe("useAgentEvents", () => {
     expect(getState()?.sessionPath).toBe("/s/new.jsonl");
   });
 
-  it("keeps the conversation's title when an accepted plan's build resets the session", () => {
-    const { hook, getState } = setup(undefined, {
+  it("keeps the conversation and title when an accepted plan's build resets the context", () => {
+    const { hook, deps, getItems, pushUserItem, getState } = setup(undefined, {
       sessionTitle: "plan the thing",
       sessionPath: "/s/plan.jsonl",
     });
+    pushUserItem("plan the thing", false);
+    deps.pendingPlanDecisionRef.current = "accepted";
 
     act(() =>
       hook.result.current.handleEvent(
@@ -1657,6 +1713,10 @@ describe("useAgentEvents", () => {
         }),
       ),
     );
+    expect(getItems()).toMatchObject([
+      { kind: "user", text: "plan the thing" },
+      { kind: "plan_decision", decision: "accepted" },
+    ]);
     expect(getState()?.sessionTitle).toBe("plan the thing");
     // Regression: the build's file only arrived at the run's end, so the sidebar listed it twice.
     expect(getState()?.sessionPath).toBe("/s/build.jsonl");
@@ -1738,6 +1798,86 @@ describe("useAgentEvents", () => {
     items = getItems();
     expect(items).toHaveLength(1);
     expect(items[0]).toMatchObject({ kind: "assistant", text: "Hello world" });
+  });
+
+  it("puts back the start of a reply joined midway, so its code fence isn't lost", async () => {
+    vi.mocked(getState).mockResolvedValueOnce({
+      streamingReply: "Options:\n\n```html\n<div>a</div>",
+    } as AgentState);
+    const { hook, getItems } = setup();
+    await act(async () => {
+      hook.result.current.handleEvent(ev("text_delta", { text: "<div>a</div>", offset: 18 }));
+      await Promise.resolve();
+    });
+    act(() => {
+      hook.result.current.handleEvent(ev("text_delta", { text: "\n```", offset: 30 }));
+      hook.result.current.endStreamingText();
+    });
+    expect(getItems()).toMatchObject([
+      { kind: "assistant", text: "Options:\n\n```html\n<div>a</div>\n```" },
+    ]);
+  });
+
+  it("leaves a joined reply alone when the sidecar has moved on to another", async () => {
+    vi.mocked(getState).mockResolvedValueOnce({ streamingReply: "Something else" } as AgentState);
+    const { hook, getItems } = setup();
+    await act(async () => {
+      hook.result.current.handleEvent(ev("text_delta", { text: "tail", offset: 40 }));
+      await Promise.resolve();
+      hook.result.current.endStreamingText();
+    });
+    expect(getItems()).toMatchObject([{ kind: "assistant", text: "tail" }]);
+  });
+
+  it("fills the middle of a reply its dropped stream missed", async () => {
+    vi.mocked(getState).mockResolvedValueOnce({
+      streamingReply: "One two three four",
+    } as AgentState);
+    const { hook, getItems } = setup();
+    await act(async () => {
+      hook.result.current.handleEvent(ev("text_delta", { text: "One ", offset: 0 }));
+      // " two " never arrived.
+      hook.result.current.handleEvent(ev("text_delta", { text: "three", offset: 8 }));
+      await Promise.resolve();
+    });
+    act(() => {
+      hook.result.current.handleEvent(ev("text_delta", { text: " four", offset: 13 }));
+      hook.result.current.endStreamingText();
+    });
+    expect(getItems()).toMatchObject([{ kind: "assistant", text: "One two three four" }]);
+  });
+
+  it("holds a draft for a hook armed before the window joined, with the draft's start filled in", async () => {
+    vi.mocked(getState).mockResolvedValueOnce({ streamingReply: "Draft answer" } as AgentState);
+    const { hook, getItems } = setup();
+    await act(async () => {
+      hook.result.current.handleEvent(
+        ev("ready", { running: true, armedHooks: ["ideal"], compacting: false }),
+      );
+      hook.result.current.handleEvent(ev("text_delta", { text: "answer", offset: 6 }));
+      await Promise.resolve();
+    });
+    expect(getItems().filter((it) => it.kind === "assistant")).toEqual([]);
+    // The run ended without the review: the held draft was the answer, whole.
+    act(() => {
+      hook.result.current.handleEvent(ev("agent_done", {}));
+      hook.result.current.endStreamingText();
+    });
+    expect(getItems().filter((it) => it.kind === "assistant")).toMatchObject([
+      { text: "Draft answer" },
+    ]);
+  });
+
+  it("shows a compaction already under way when the window joins, and closes it when it ends", () => {
+    const { hook, getItems } = setup();
+    act(() => {
+      hook.result.current.handleEvent(ev("ready", { running: true, compacting: true }));
+    });
+    expect(getItems()).toMatchObject([{ kind: "compaction", status: "running" }]);
+    act(() => {
+      hook.result.current.handleEvent(ev("compaction_end", { compacted: true, newCount: 3 }));
+    });
+    expect(getItems()).toMatchObject([{ kind: "compaction", status: "done", newCount: 3 }]);
   });
 
   it("gives each model turn's text its own bubble, but keeps an auto-continued reply in one", () => {
@@ -2441,6 +2581,49 @@ describe("useAgentEvents", () => {
     });
   });
 
+  it("plays recordings inline and keeps one Proof card that moves to its verdict", () => {
+    const { hook, getItems } = setup();
+    const proof = (stage: string) => ({
+      id: "p1",
+      title: "Login",
+      stage,
+      target: "web",
+      steps: [{ title: "Sign in", status: stage === "pass" ? "pass" : "pending" }],
+      evidence: [],
+      plan: ["Sign in"],
+    });
+    act(() => {
+      hook.result.current.handleEvent(
+        ev("tool_call_end", { toolCallId: "p", isError: false, details: { proof: proof("plan") } }),
+      );
+      hook.result.current.handleEvent(
+        ev("tool_call_end", {
+          toolCallId: "b",
+          isError: false,
+          details: {
+            videos: [
+              {
+                path: "/p/.gg/browser/video-1.mp4",
+                poster: "/p/.gg/browser/video-1.jpg",
+                mediaType: "video/mp4",
+                durationMs: 9000,
+              },
+            ],
+          },
+        }),
+      );
+      hook.result.current.handleEvent(
+        ev("tool_call_end", { toolCallId: "q", isError: false, details: { proof: proof("pass") } }),
+      );
+    });
+    expect(getItems().find((it) => it.kind === "videos")).toMatchObject({
+      videos: [{ kind: "video", path: "/p/.gg/browser/video-1.mp4", durationMs: 9000 }],
+    });
+    const cards = getItems().filter((it) => it.kind === "proof");
+    expect(cards).toHaveLength(1);
+    expect(cards[0]).toMatchObject({ proof: { id: "p1", stage: "pass" } });
+  });
+
   it("turn_end accumulates output tokens across turns", () => {
     const { hook, setTokens } = setup();
     act(() => {
@@ -2514,6 +2697,14 @@ describe("useAgentEvents", () => {
       );
     });
     expect(getState()).toMatchObject({ kenModel: "claude-opus-5-5", kenModelOverride: false });
+  });
+
+  it("tldr updates the switch when another window turns TLDR mode on or off", () => {
+    const { hook, getState } = setup();
+    act(() => hook.result.current.handleEvent(ev("tldr", { tldr: true })));
+    expect(getState()).toMatchObject({ tldr: true });
+    act(() => hook.result.current.handleEvent(ev("tldr", { tldr: false })));
+    expect(getState()).toMatchObject({ tldr: false });
   });
 
   it("plan_exit opens the human review modal when autopilot is off", () => {
@@ -3709,5 +3900,60 @@ describe("PR cards", () => {
     expect(after).toHaveLength(1);
     expect(after[0]).toMatchObject({ after: "ship" });
     expect(after[0]?.id).not.toBe(cards[0]?.id);
+  });
+});
+
+describe("playBubbleOf", () => {
+  it("reads who sent a delivered Play message or reply", () => {
+    expect(playBubbleOf({ playMessage: { from: "Kapitan", messageId: "m1" } })).toEqual({
+      kind: "message",
+      from: "Kapitan",
+    });
+    expect(playBubbleOf({ playReply: { from: "site", messageId: "m1" } })).toEqual({
+      kind: "reply",
+      from: "site",
+    });
+    expect(
+      playBubbleOf({
+        playReply: { from: "site", messageId: "m2", project: "/w/site", sessionPath: "/s/1.jsonl" },
+      }),
+    ).toEqual({ kind: "reply", from: "site", project: "/w/site", sessionPath: "/s/1.jsonl" });
+    expect(
+      playBubbleOf({ playMessage: { from: "Kapitan", messageId: "m3", title: "Fix login" } }),
+    ).toEqual({ kind: "message", from: "Kapitan", title: "Fix login" });
+    // Channel posts are gone: a frame carrying one is no Play bubble.
+    expect(playBubbleOf({ playPost: { from: "Fern" } })).toBeNull();
+    expect(playBubbleOf({ playMessage: { from: "" } })).toBeNull();
+    expect(playBubbleOf({})).toBeNull();
+  });
+});
+
+describe("parsePlanProgress step titles", () => {
+  it("keeps the plan's step titles, one per step", () => {
+    const p = parsePlanProgress({ total: 2, completed: [1], steps: ["Engine", "App", "Extra"] });
+    expect(p.steps).toEqual(["Engine", "App"]);
+    expect([...p.completed]).toEqual([1]);
+  });
+
+  it("has no titles from an older sidecar", () => {
+    expect(parsePlanProgress({ total: 3, completed: [] }).steps).toEqual([]);
+  });
+});
+
+describe("model switch line", () => {
+  it("adds a line when the model changes mid-chat, and merges back-to-back switches", () => {
+    const { hook, deps, getItems, getState, pushUserItem } = setup();
+    deps.stateRef.current = getState();
+    pushUserItem("hi", false);
+    act(() => {
+      hook.result.current.handleEvent(ev("model_change", { provider: "openai", model: "gpt-5" }));
+    });
+    act(() => {
+      hook.result.current.handleEvent(ev("model_change", { provider: "openai", model: "gpt-5.5" }));
+    });
+    expect(getItems().slice(1)).toEqual([
+      { kind: "model_switch", id: expect.any(Number), from: "claude-opus-5-5", to: "gpt-5.5" },
+    ]);
+    expect(getState()?.model).toBe("gpt-5.5");
   });
 });

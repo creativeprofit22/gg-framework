@@ -102,6 +102,49 @@ describe("prompt display metadata validation", () => {
 });
 
 describe("AgentSession queue — takeNextQueuedMessage", () => {
+  it("carries media through queue and delivery snapshots, without sending bytes on every update", async () => {
+    const session = await makeSession();
+    const image = {
+      kind: "image" as const,
+      name: "x.png",
+      mediaType: "image/png",
+      data: "AAAA",
+      path: "/x.png",
+    };
+    const file = {
+      kind: "file" as const,
+      name: "notes.txt",
+      mediaType: "text/plain",
+      data: "YQ==",
+      path: "/notes.txt",
+    };
+    agentLoopMock.mockImplementation(async function* (
+      messages: unknown[],
+      opts: { getSteeringMessages: () => Array<{ content: unknown }> | null },
+    ) {
+      session.queueMessage("reference", [image, file]);
+      const [entry] = session.listQueuedMessages();
+      expect(entry).toEqual({ id: expect.any(String), text: "reference" });
+      const row = {
+        ...entry,
+        images: ["data:image/png;base64,AAAA"],
+        attachments: [{ kind: "file", name: "notes.txt" }],
+      };
+      expect(session.listQueuedMessages(true)).toEqual([row]);
+      const [taken] = opts.getSteeringMessages()!;
+      expect(session.listQueuedMessages(true)).toEqual([{ ...row, delivering: true }]);
+      messages.push(taken);
+      yield { type: "steering_message", content: taken!.content };
+      expect(session.listQueuedMessages(true)).toEqual([]);
+      yield { type: "agent_done" };
+    });
+    try {
+      await session.prompt("start");
+    } finally {
+      await session.dispose();
+    }
+  });
+
   it("returns queued messages FIFO with attachments preserved, then null", async () => {
     const session = await makeSession();
     try {
@@ -132,7 +175,6 @@ describe("AgentSession queue — takeNextQueuedMessage", () => {
       expect(a).toEqual({ id: "q1", text: "first", attachments: [] });
       const b = session.takeNextQueuedMessage();
       expect(b?.text).toBe("second");
-      // Attachments survive the take — drainQueue would have dropped them.
       expect(b?.attachments).toEqual([att]);
       expect(b?.id).toBe("q2");
       expect(b?.meta).toEqual({
@@ -157,6 +199,30 @@ describe("AgentSession queue — takeNextQueuedMessage", () => {
       // Already taken — a subsequent cancel-path drain finds nothing.
       expect(session.drainQueue()).toBe("");
       expect(session.getQueuedCount()).toBe(0);
+    } finally {
+      await session.dispose();
+    }
+  });
+
+  it("hands Stop the attachments and ids of both held and image-only messages once", async () => {
+    const session = await makeSession();
+    const image = {
+      kind: "image" as const,
+      name: "look.png",
+      mediaType: "image/png",
+      data: "AAAA",
+    };
+    try {
+      session.queueMessage("later", [image], undefined, { next: true });
+      session.queueMessage("", [image]);
+      const [a, b] = session.listQueuedMessages();
+      const collect = vi.fn();
+      expect(session.drainQueue(collect)).toBe("later");
+      expect(session.drainQueue(collect)).toBe("");
+      expect(collect.mock.calls).toEqual([
+        [a!.id, [image]],
+        [b!.id, [image]],
+      ]);
     } finally {
       await session.dispose();
     }
@@ -197,7 +263,12 @@ describe("AgentSession queue — deferred prompts", () => {
       // Upstream: drained steering stays listed as `delivering` until it lands in the transcript.
       expect(session.listQueuedMessages()).toEqual([
         expect.objectContaining({ text: "steer now", delivering: true }),
-        ...["first", "second", "third"].map((text) => ({ id: expect.any(String), text })),
+        // Deferred prompts carry upstream's `next` flag (sent after the run).
+        ...["first", "second", "third"].map((text) => ({
+          id: expect.any(String),
+          text,
+          next: true,
+        })),
       ]);
 
       const deferred = session.listQueuedMessages().filter((m) => !m.delivering);
@@ -371,6 +442,66 @@ describe("AgentSession queue — delivery", () => {
       });
       expect(seen[1]).toEqual({ list: [], cancelled: false, drains: 1 });
       expect(drains).toEqual([0]);
+    } finally {
+      await session.dispose();
+    }
+  }, 15_000);
+});
+
+describe("AgentSession queue — next-turn mode", () => {
+  it("steers only steer entries mid-run and keeps held ones queued", async () => {
+    const session = await makeSession();
+    const seen: { steered: unknown[]; list: unknown; wakes: number }[] = [];
+    agentLoopMock.mockImplementation(async function* (
+      messages: unknown[],
+      opts: {
+        getSteeringMessages: () => Array<{ content: unknown }> | null;
+        onSteeringAvailable: (listener: () => void) => () => void;
+      },
+    ) {
+      let wakes = 0;
+      const off = opts.onSteeringAvailable(() => (wakes += 1));
+      session.queueMessage("later please", [], undefined, { next: true });
+      session.queueMessage("now please");
+      const steered = opts.getSteeringMessages() ?? [];
+      seen.push({ steered, list: session.listQueuedMessages(), wakes });
+      off();
+      messages.push({ role: "assistant", content: "done" });
+      yield { type: "agent_done", totalTurns: 1, totalUsage: { inputTokens: 0, outputTokens: 0 } };
+    });
+    try {
+      await session.prompt("start");
+      expect(seen[0]!.steered).toHaveLength(1);
+      expect(JSON.stringify(seen[0]!.steered)).toContain("now please");
+      expect(seen[0]!.wakes).toBe(1);
+      expect(seen[0]!.list).toEqual([
+        { id: expect.any(String), text: "now please", delivering: true },
+        { id: expect.any(String), text: "later please", next: true },
+      ]);
+      expect(session.takeNextQueuedMessage()?.text).toBe("later please");
+    } finally {
+      await session.dispose();
+    }
+  }, 15_000);
+
+  it("switches modes, moves to the front, and refuses gone entries", async () => {
+    const session = await makeSession();
+    try {
+      session.queueMessage("one");
+      session.queueMessage("two");
+      const [a, b] = session.listQueuedMessages();
+      expect(session.setQueuedMessageMode(b!.id, "next", { front: true })).toBe(true);
+      expect(session.listQueuedMessages()).toEqual([
+        { id: b!.id, text: "two", next: true },
+        { id: a!.id, text: "one" },
+      ]);
+      expect(session.setQueuedMessageMode(b!.id, "steer")).toBe(true);
+      expect(session.listQueuedMessages()[0]).toEqual({ id: b!.id, text: "two" });
+      session.cancelQueuedMessage(a!.id);
+      expect(session.setQueuedMessageMode(a!.id, "next")).toBe(false);
+      // A normal Stop still drains held messages back to the draft.
+      session.setQueuedMessageMode(b!.id, "next");
+      expect(session.drainQueue()).toBe("two");
     } finally {
       await session.dispose();
     }

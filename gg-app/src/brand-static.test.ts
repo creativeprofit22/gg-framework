@@ -11,10 +11,10 @@ import updatePolicySource from "./update-policy.ts?raw";
 describe("static Supah Coder branding", () => {
   it("brands the web document and installer surfaces", () => {
     expect(indexHtml).toContain("<title>Supah Coder</title>");
-    expect(installerPagesSource).toContain("Drag Supah Coder into Applications");
-    // DMG background, NSIS sidebar and header: upstream's lettered wordmark, in the fork's name.
-    expect(installerPagesSource.match(/wordmark\("Supah Coder",/g)).toHaveLength(3);
-    expect(installerPagesSource).toContain('lettered "Supah Coder"');
+    // Upstream's 0.159 installer art carries no lettering (Finder and Windows
+    // supply the text), so no installer surface can show upstream's name.
+    expect(installerPagesSource).toContain("Finder and Windows supply all localised text");
+    expect(installerPagesSource).not.toMatch(/wordmark\(|lettered/u);
     expect(installerPagesSource).not.toContain("GG Coder");
   });
 

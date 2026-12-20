@@ -193,7 +193,7 @@ describe("ModelSelect — native popup", () => {
     );
 
     expect(screen.getByLabelText("Switch model").getAttribute("title")).toBe(
-      "Switch model — Ollama",
+      "Switch model\nOllama",
     );
   });
 });

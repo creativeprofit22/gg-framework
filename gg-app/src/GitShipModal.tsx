@@ -8,7 +8,7 @@ import {
   type GitShipStatus,
 } from "./agent";
 import { Modal } from "./Modal";
-import { PixelCheck } from "./PixelCheck";
+import { Icon } from "./Icon";
 import { ShimmerText } from "./ShimmerText";
 import { ModalDismissButton } from "./modal-embed";
 import { FormActions, FormField, Pill, SetNote, TextArea } from "./settings-ui";
@@ -362,7 +362,7 @@ export function ShipButton({
   if (action.kind === "none") {
     return (
       <span className="clean-mark" title={action.reason ?? undefined}>
-        <PixelCheck />
+        <Icon name="check" size={14} />
         <span>Clean</span>
       </span>
     );

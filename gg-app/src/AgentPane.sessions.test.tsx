@@ -53,9 +53,6 @@ vi.mock("@tauri-apps/api/webviewWindow", async () =>
 vi.mock("./useKenMentor", async (importOriginal) =>
   (await import("./test-support/agent-pane-harness")).kenMentorModuleMock(importOriginal),
 );
-vi.mock("./useProgress", async (importOriginal) =>
-  (await import("./test-support/agent-pane-harness")).progressModuleMock(importOriginal),
-);
 vi.mock("./useAgentEvents", async (importOriginal) =>
   (await import("./test-support/agent-pane-harness")).agentEventsModuleMock(importOriginal),
 );
@@ -178,31 +175,25 @@ describe("empty session starting points", () => {
     expect(within(group).queryByRole("button", { name: "Fix a bug" })).toBeNull();
   });
 
-  it("offers video ideas in a motion session that fill the composer and hide while typing", async () => {
+  // Upstream: Motion's starters are the empty video page's cards, under its own phrases.
+  it("offers video ideas as a motion session's page cards that fill the composer", async () => {
     const pane = client("empty-motion-starters", 1);
     vi.mocked(pane.getState).mockResolvedValue({ ...agentState("azure:gpt-test"), mode: "motion" });
     render(<AgentPane client={pane} target={motionTarget} />);
 
-    const group = await screen.findByRole("group", { name: "Video ideas to start from" });
+    const [first] = MOTION_STARTERS;
+    const card = await screen.findByRole("button", { name: first.label });
+    expect(card.closest(".sugg")).toBeTruthy();
+    expect(
+      within(screen.getByRole("list", { name: "Suggestions" })).getAllByRole("listitem"),
+    ).toHaveLength(3);
+    expect(card.getAttribute("title")).toBe(first.hint);
+    expect(screen.getByRole("heading", { name: "Let's make a video" })).toBeTruthy();
     expect(screen.queryByRole("group", { name: "Ways to start" })).toBeNull();
 
-    const [first] = MOTION_STARTERS;
-    const firstButton = within(group).getAllByRole("button")[0];
-    if (!firstButton) throw new Error("expected a motion starter button");
-    expect(firstButton.textContent).toContain(first.label);
-    fireEvent.click(firstButton);
-
+    fireEvent.click(card);
     const input = screen.getByRole("textbox") as HTMLTextAreaElement;
     expect(input.value).toBe(first.prompt);
-    expect(pane.sendPrompt).not.toHaveBeenCalled();
-    expect(screen.queryByRole("group", { name: "Video ideas to start from" })).toBeNull();
-
-    fireEvent.change(input, { target: { value: "" } });
-    expect(await screen.findByRole("group", { name: "Video ideas to start from" })).toBeTruthy();
-    fireEvent.change(input, { target: { value: "my own video" } });
-    expect(screen.queryByRole("group", { name: "Video ideas to start from" })).toBeNull();
-    fireEvent.change(input, { target: { value: "" } });
-    expect(await screen.findByRole("group", { name: "Video ideas to start from" })).toBeTruthy();
     expect(pane.sendPrompt).not.toHaveBeenCalled();
   });
 
@@ -465,6 +456,12 @@ describe("AgentPane question acknowledgement", () => {
     question: "Allow this action?",
     options: [{ label: "Allow action", value: "allow" }],
   };
+  // The open question is asked in the message box (AskPanel): pick, then Submit.
+  const PANEL = { name: "GG Coder needs your answer" } as const;
+  function answer(label: RegExp | string): void {
+    fireEvent.click(screen.getByRole("radio", { name: label }));
+    fireEvent.click(screen.getByRole("button", { name: "Submit" }));
+  }
 
   it.each(["ready", "state"] as const)(
     "restores exact creation review through %s without replaying approval (mocked native IPC)",
@@ -495,22 +492,23 @@ describe("AgentPane question acknowledgement", () => {
         ...agentState("azure:gpt-test"),
         ...(source === "state" ? { pendingAsks: [prompt] } : {}),
       });
-      const { container } = render(<AgentPane client={pane} target={target} />);
+      render(<AgentPane client={pane} target={target} />);
       await waitFor(() => expect(pane.subscribe).toHaveBeenCalled());
       await waitFor(() => expect(pane.listHistory).toHaveBeenCalled());
       if (source === "ready")
         act(() => emit("ready", { ...agentState("azure:gpt-test"), pendingAsks: [prompt] }));
-      await screen.findByRole("button", { name: /Create reviewed files/ });
+      await screen.findByRole("radio", { name: /Create reviewed files/ });
       act(() => {
         emit("ready", { ...agentState("azure:gpt-test"), pendingAsks: [structuredClone(prompt)] });
         emit("ask_user", prompt);
       });
-      expect(container.querySelectorAll(".ask-band")).toHaveLength(1);
+      expect(screen.getAllByRole("group", PANEL)).toHaveLength(1);
+      expect(screen.getAllByRole("radio", { name: /Create reviewed files/ })).toHaveLength(1);
       expect(screen.getByText(prompt.questions[0].detail)).toBeTruthy();
       expect(screen.getByText("Creation does not run them")).toBeTruthy();
       expect(pane.answerAskUser).not.toHaveBeenCalled();
       expect(pane.sendPrompt).not.toHaveBeenCalled();
-      fireEvent.click(screen.getByRole("button", { name: /Create reviewed files/ }));
+      answer(/Create reviewed files/);
       await waitFor(() =>
         expect(pane.answerAskUser).toHaveBeenCalledExactlyOnceWith("ask-reconnect", "answer", {
           approval: "host-exact-content-nonce",
@@ -548,7 +546,8 @@ describe("AgentPane question acknowledgement", () => {
       ],
     };
     act(() => emit("ask_user", creation));
-    fireEvent.click(await screen.findByRole("button", { name: /Create reviewed files/ }));
+    await screen.findByRole("radio", { name: /Create reviewed files/ });
+    answer(/Create reviewed files/);
     await waitFor(() =>
       expect(pane.answerAskUser).toHaveBeenCalledExactlyOnceWith("create-files-request", "answer", {
         "create-files": "create-content-nonce",
@@ -588,6 +587,7 @@ describe("AgentPane question acknowledgement", () => {
       },
     ]);
     const input = await screen.findByRole("textbox");
+    await waitFor(() => expect(screen.queryByRole("group", PANEL)).toBeNull());
     fireEvent.change(input, { target: { value: "/fixture" } });
     fireEvent.click(await screen.findByText("/fixture-count"));
     expect((input as HTMLTextAreaElement).value.trim()).toBe("/fixture-count");
@@ -595,7 +595,7 @@ describe("AgentPane question acknowledgement", () => {
     expect(pane.sendPrompt).not.toHaveBeenCalled();
     // The native host owns dispatch and emits a different question; renderer must not infer approval.
     act(() => emit("ask_user", run));
-    await screen.findByRole("button", { name: /Run reviewed command/ });
+    await screen.findByRole("radio", { name: /Run reviewed command/ });
     act(() => {
       emit("ready", { ...agentState("azure:gpt-test"), pendingAsks: [structuredClone(run)] });
       emit("ask_user_answered", {
@@ -604,17 +604,17 @@ describe("AgentPane question acknowledgement", () => {
         answers: { "create-files": "create-content-nonce" },
       });
     });
-    // Resolved creation remains in history; only the run card is actionable.
-    expect(container.querySelectorAll(".ask-band")).toHaveLength(2);
+    // Resolved creation remains in history as its record; only the run is asked.
+    expect(container.querySelectorAll(".ask-band")).toHaveLength(1);
     expect(container.querySelectorAll(".ask-band.is-done")).toHaveLength(1);
-    expect(screen.getAllByRole("group", { name: "GG Coder needs your answer" })).toHaveLength(1);
-    expect(screen.queryByRole("button", { name: /Create reviewed files/ })).toBeNull();
+    expect(screen.getAllByRole("group", PANEL)).toHaveLength(1);
+    expect(screen.queryByRole("radio", { name: /Create reviewed files/ })).toBeNull();
     expect(pane.answerAskUser).toHaveBeenCalledTimes(1);
-    expect(screen.getByRole("button", { name: /Run reviewed command/ })).toBeTruthy();
+    expect(screen.getByRole("radio", { name: /Run reviewed command/ })).toBeTruthy();
     expect(
       screen.getByRole("heading", { name: "What AI found: 1 idea, nothing you need to do" }),
     ).toBeTruthy();
-    fireEvent.click(screen.getByRole("button", { name: /Run reviewed command/ }));
+    answer(/Run reviewed command/);
     await waitFor(() =>
       expect(pane.answerAskUser).toHaveBeenNthCalledWith(2, "run-command-request", "answer", {
         "run-command": "run-content-nonce",
@@ -643,17 +643,17 @@ describe("AgentPane question acknowledgement", () => {
     render(<AgentPane client={pane} target={target} />);
     await waitFor(() => expect(pane.subscribe).toHaveBeenCalled());
     act(() => emit("ask_user", prompt));
-    fireEvent.click(await screen.findByRole("button", { name: "Typecheck" }));
+    fireEvent.click(await screen.findByRole("checkbox", { name: /Typecheck/ }));
     act(() =>
       emit("ready", { ...agentState("azure:gpt-test"), pendingAsks: [structuredClone(prompt)] }),
     );
-    expect(screen.getByRole("button", { name: "Typecheck" }).getAttribute("aria-pressed")).toBe(
+    expect(screen.getByRole("checkbox", { name: /Typecheck/ }).getAttribute("aria-checked")).toBe(
       "true",
     );
-    expect(screen.getByRole("button", { name: "Confirm 1 selected" })).toBeTruthy();
+    expect(screen.getByRole("button", { name: "Submit" })).toHaveProperty("disabled", false);
     expect(pane.answerAskUser).not.toHaveBeenCalled();
     act(() => emit("ready", { ...agentState("azure:gpt-test"), pendingAsks: [] }));
-    expect(screen.queryByRole("button", { name: "Confirm 1 selected" })).toBeNull();
+    expect(screen.queryByRole("button", { name: "Submit" })).toBeNull();
     expect(pane.answerAskUser).not.toHaveBeenCalled();
   });
 
@@ -687,34 +687,29 @@ describe("AgentPane question acknowledgement", () => {
           ],
         }),
       );
-      // Picks are sent from the band's foot (upstream 0.93.1), so ticking and
-      // unticking leaves the multi-select cleared rather than confirmed.
-      fireEvent.click(await screen.findByRole("button", { name: "Typecheck" }));
-      // Capture the second question's composer target before reopening the first.
-      if (source === "typed") fireEvent.keyDown(document, { key: "C" });
-      fireEvent.click(screen.getByRole("button", { name: "Typecheck" }));
+      // Ticking and unticking leaves the multi-select cleared: the page can't go on.
+      fireEvent.click(await screen.findByRole("checkbox", { name: /Typecheck/ }));
+      fireEvent.click(screen.getByRole("checkbox", { name: /Typecheck/ }));
+      expect(screen.getByRole("button", { name: "Next" })).toHaveProperty("disabled", true);
+      fireEvent.keyDown(screen.getByRole("textbox"), { key: "Enter" });
+      expect(screen.getByText("Which checks?")).toBeTruthy();
+      expect(pane.answerAskUser).not.toHaveBeenCalled();
+      expect(pane.sendPrompt).not.toHaveBeenCalled();
+      fireEvent.click(screen.getByRole("checkbox", { name: /Tests/ }));
+      fireEvent.click(screen.getByRole("button", { name: "Next" }));
+      await screen.findByText("Then what?");
       if (source === "typed") {
         fireEvent.change(screen.getByRole("textbox"), { target: { value: "Continue" } });
         fireEvent.keyDown(screen.getByRole("textbox"), { key: "Enter" });
       } else {
-        fireEvent.click(screen.getByRole("button", { name: /Continue/ }));
+        fireEvent.click(screen.getByRole("radio", { name: /Continue/ }));
+        fireEvent.click(screen.getByRole("button", { name: "Submit" }));
       }
-      expect(pane.answerAskUser).not.toHaveBeenCalled();
-      expect(pane.sendPrompt).not.toHaveBeenCalled();
-      expect(
-        container.querySelector('[data-ask-question="checks"]')?.hasAttribute("data-ask-answered"),
-      ).toBe(false);
-      expect(screen.getByRole("button", { name: /Continue/ })).toHaveProperty(
-        "ariaPressed",
-        "true",
-      );
-      fireEvent.click(screen.getByRole("button", { name: "Tests" }));
-      expect(pane.answerAskUser).not.toHaveBeenCalled();
-      fireEvent.click(screen.getByRole("button", { name: "Send answers" }));
       expect(pane.answerAskUser).toHaveBeenCalledExactlyOnceWith("ask-clear", "answer", {
         checks: ["Tests"],
         then: "Continue",
       });
+      expect(pane.sendPrompt).not.toHaveBeenCalled();
       expect(container.querySelector(".ask-band.is-done")).toBeNull();
       await act(async () => acknowledgement.resolve());
       expect(container.querySelector(".ask-band.is-done")).not.toBeNull();
@@ -731,14 +726,15 @@ describe("AgentPane question acknowledgement", () => {
     const { container } = render(<AgentPane client={pane} target={target} />);
     await waitFor(() => expect(pane.subscribe).toHaveBeenCalled());
     act(() => emit("ask_user", { id: "ask-1", questions: [question] }));
-    fireEvent.click(await screen.findByRole("button", { name: /Allow action/ }));
-    fireEvent.click(screen.getByRole("button", { name: /Allow action/ }));
+    await screen.findByRole("radio", { name: /Allow action/ });
+    answer(/Allow action/);
+    fireEvent.click(screen.getByRole("button", { name: "Submit" }));
     expect(pane.answerAskUser).toHaveBeenCalledTimes(1);
     expect(container.querySelector(".ask-band.is-done")).toBeNull();
     await act(async () => acknowledgement.reject(new Error("session not ready")));
     expect(container.querySelector(".ask-band.is-done")).toBeNull();
-    expect(screen.getByRole("button", { name: /Allow action/ })).toBeTruthy();
-    fireEvent.click(screen.getByRole("button", { name: /Allow action/ }));
+    expect(screen.getByRole("radio", { name: /Allow action/ })).toBeTruthy();
+    answer(/Allow action/);
     await waitFor(() => expect(container.querySelector(".ask-band.is-done")).not.toBeNull());
   });
 
@@ -756,10 +752,11 @@ describe("AgentPane question acknowledgement", () => {
     const { container } = render(<AgentPane client={pane} target={target} />);
     await waitFor(() => expect(pane.subscribe).toHaveBeenCalled());
     act(() => emit("ask_user", { id: "ask-1", questions: [question] }));
-    fireEvent.click(await screen.findByRole("button", { name: /Allow action/ }));
+    await screen.findByRole("radio", { name: /Allow action/ });
+    answer(/Allow action/);
     await waitFor(() => expect(container.querySelector(".ask-band.is-closed")).not.toBeNull());
     expect(container.querySelector(".ask-band.is-done")).toBeNull();
-    expect(screen.queryByRole("button", { name: /Allow action/ })).toBeNull();
+    expect(screen.queryByRole("radio", { name: /Allow action/ })).toBeNull();
     expect(pane.answerAskUser).toHaveBeenCalledTimes(1);
   });
 
@@ -784,8 +781,11 @@ describe("AgentPane question acknowledgement", () => {
       });
     });
     expect(container.querySelector(".ask-band.is-closed")).toBeNull();
-    expect(container.querySelector(".ask-deferred-note")?.textContent).toContain("stopped waiting");
-    fireEvent.click(await screen.findByRole("button", { name: /Allow action/ }));
+    expect(container.querySelector(".ask-deferred-note")?.textContent).toContain(
+      "your answer will still be sent",
+    );
+    await screen.findByRole("radio", { name: /Allow action/ });
+    answer(/Allow action/);
     await waitFor(() => expect(pane.answerAskUser).toHaveBeenCalledTimes(1));
     expect(vi.mocked(pane.answerAskUser).mock.calls[0]?.slice(0, 2)).toEqual(["ask-1", "answer"]);
     expect(pane.sendPrompt).not.toHaveBeenCalled();
@@ -802,16 +802,16 @@ describe("AgentPane question acknowledgement", () => {
       emit("ask_user", { id: "ask-1", questions: [question] });
       emit("run_end", { cancelled: true });
     });
-    await screen.findByRole("button", { name: /Allow action/ });
+    await screen.findByRole("radio", { name: /Allow action/ });
     act(() => emit("ask_user_settled", { id: "ask-1", action: "cancel" }));
-    expect(screen.queryByRole("button", { name: /Allow action/ })).toBeNull();
+    expect(screen.queryByRole("radio", { name: /Allow action/ })).toBeNull();
   });
 
   // Regression: 2026-09-25 uimaxxxing session. A card with an optional text
   // question (or a multi-select ticked but not confirmed) could never complete,
   // had no send control, and the user could only stop the run — which the agent
   // then saw as an UNKNOWN outcome.
-  it("sends a partly answered band, including unconfirmed multi-select ticks", async () => {
+  it("sends a partly answered question from its last page, including multi-select ticks", async () => {
     nativeMocks.realMentor = true;
     const pane = client("ask-partial", 1);
     const emit = liveEvents(pane);
@@ -838,13 +838,17 @@ describe("AgentPane question acknowledgement", () => {
         ],
       }),
     );
-    const send = await screen.findByRole("button", { name: "Send answers" });
-    expect(send).toHaveProperty("disabled", true);
-    fireEvent.click(screen.getByRole("button", { name: /High/ }));
-    fireEvent.click(screen.getByRole("button", { name: "Baseline" }));
-    // Neither the ticked multi nor the blank optional text commits the band.
+    expect(await screen.findByRole("button", { name: "Next" })).toHaveProperty("disabled", true);
+    fireEvent.click(screen.getByRole("radio", { name: /High/ }));
+    fireEvent.click(screen.getByRole("button", { name: "Next" }));
+    fireEvent.click(await screen.findByRole("checkbox", { name: /Baseline/ }));
+    fireEvent.click(screen.getByRole("button", { name: "Next" }));
+    await screen.findByText("Anything to add? (optional)");
+    // Neither the ticked multi nor the blank optional text commits the question.
     expect(pane.answerAskUser).not.toHaveBeenCalled();
-    expect(screen.getByText(/2 of 3 answered/)).toBeTruthy();
+    expect(screen.getByTitle("Question 3 of 3")).toBeTruthy();
+    const send = screen.getByRole("button", { name: "Submit" });
+    expect(send).toHaveProperty("disabled", false);
     fireEvent.click(send);
     expect(pane.answerAskUser).toHaveBeenCalledExactlyOnceWith("ask-partial", "answer", {
       pB: "High",
@@ -853,24 +857,21 @@ describe("AgentPane question acknowledgement", () => {
     await waitFor(() => expect(container.querySelector(".ask-band.is-done")).not.toBeNull());
   });
 
-  it.each([
-    ["typed", false],
-    ["toolbar", false],
-    ["typed", true],
-    ["toolbar", true],
-  ] as const)(
-    "settles live approval only after %s send acceptance=%s",
-    async (source, accepted) => {
+  // Toolbar sends (the Commit key) go through the prompt path while a question
+  // is open; the message box itself answers the question (upstream AskPanel).
+  it.each([false, true])(
+    "settles live approval only after toolbar send acceptance=%s",
+    async (accepted) => {
       nativeMocks.realMentor = true;
-      const pane = client(`ask-rejected-${source}`, 1);
+      const pane = client(`ask-rejected-toolbar-${accepted}`, 1);
       const emit = liveEvents(pane);
       const submission = deferred<AgentModule.PromptSubmissionResult>();
       vi.mocked(pane.sendPrompt).mockReturnValueOnce(submission.promise);
       // Toolbar sends can race the running-state event from the host.
       vi.mocked(pane.getState).mockResolvedValue({
         ...agentState("azure:gpt-test"),
-        running: source === "typed",
-        runState: source === "typed" ? "running" : "idle",
+        running: false,
+        runState: "idle",
         // The 0.91 title bar shows the commit key only with dirty files.
         gitDirtyFileCount: 1,
       });
@@ -886,15 +887,10 @@ describe("AgentPane question acknowledgement", () => {
       const { container } = render(<AgentPane client={pane} target={target} />);
       await waitFor(() => expect(pane.listCommands).toHaveBeenCalled());
       act(() => emit("ask_user", { id: "ask-1", questions: [question] }));
-      await screen.findByRole("button", { name: /Allow action/ });
-      if (source === "typed") {
-        fireEvent.change(screen.getByRole("textbox"), { target: { value: "Change direction" } });
-        fireEvent.keyDown(screen.getByRole("textbox"), { key: "Enter" });
-      } else {
-        fireEvent.click(await screen.findByTitle("Run /commit"));
-      }
+      await screen.findByRole("radio", { name: /Allow action/ });
+      fireEvent.click(await screen.findByTitle("Run /commit"));
       await waitFor(() => expect(pane.sendPrompt).toHaveBeenCalledOnce());
-      expect(screen.getByRole("button", { name: /Allow action/ })).toBeTruthy();
+      expect(screen.getByRole("radio", { name: /Allow action/ })).toBeTruthy();
       expect(container.querySelector(".user-msg")).toBeNull();
       if (accepted) {
         act(() =>
@@ -906,8 +902,8 @@ describe("AgentPane question acknowledgement", () => {
         await act(async () =>
           submission.resolve({ queued: true, count: 1, queueId: "q1", steers: true }),
         );
-        expect(screen.getByRole("button", { name: /Allow next action/ })).toBeTruthy();
-        expect(screen.queryByRole("button", { name: /Allow action/ })).toBeNull();
+        expect(screen.getByRole("radio", { name: /Allow next action/ })).toBeTruthy();
+        expect(screen.queryByRole("radio", { name: /Allow action/ })).toBeNull();
         expect(container.querySelectorAll(".user-msg")).toHaveLength(1);
         expect(container.querySelector(".queued-pill")).toBeNull();
         expect(pane.answerAskUser).not.toHaveBeenCalled();
@@ -917,7 +913,7 @@ describe("AgentPane question acknowledgement", () => {
       expect(await screen.findByText("Prompt status is uncertain")).toBeTruthy();
       expect(container.querySelector(".queued-pill")).toBeNull();
       expect(container.querySelector(".user-msg")).toBeNull();
-      fireEvent.click(screen.getByRole("button", { name: /Allow action/ }));
+      answer(/Allow action/);
       await waitFor(() =>
         expect(pane.answerAskUser).toHaveBeenCalledWith("ask-1", "answer", { approval: "allow" }),
       );
@@ -925,93 +921,81 @@ describe("AgentPane question acknowledgement", () => {
     },
   );
 
-  it.each([false, true])(
-    "replays real controller question settlement on acceptance=%s",
-    async (accepted) => {
-      vi.useRealTimers();
-      nativeMocks.realMentor = true;
-      const { requirePromptSubmissionResult } =
-        await vi.importActual<typeof AgentModule>("./agent");
-      await withRealSidecar(
-        async ({ project, manager, open, request, subscribe }) => {
-          const saved = await manager.create(project, "openai", "gpt-5", {
-            openAICodexContextProfile: "stable",
-          });
-          const logicalId = await open(saved.path, "chat");
-          const pane = client(logicalId, 1);
-          const emit = liveEvents(pane);
-          vi.mocked(pane.getState).mockResolvedValue(agentState("azure:gpt-test"));
-          vi.mocked(pane.sendPrompt).mockImplementation(async (text, attachments, meta) => {
-            const response = await request("/prompt", logicalId, { text, attachments, meta });
-            if (!response.ok) throw new Error(`HTTP ${response.status}`);
-            return requirePromptSubmissionResult(await response.json());
-          });
-          vi.mocked(pane.answerAskUser).mockImplementation(async (id, action, answers) => {
-            const response = await request(`/ask/${id}`, logicalId, { action, answers });
-            if (!response.ok) throw new Error(`HTTP ${response.status}`);
-          });
-          try {
-            const { container } = render(<AgentPane client={pane} target={target} />);
-            await waitFor(() => expect(pane.listCommands).toHaveBeenCalled());
-            const stream = await subscribe(logicalId, (event) =>
-              act(() => emit(event.type, event.data)),
+  // While a question is open, text typed in the message box is its answer, never a new prompt.
+  it("answers a live approval with typed text instead of sending a prompt", async () => {
+    nativeMocks.realMentor = true;
+    const pane = client("ask-typed-answer", 1);
+    const emit = liveEvents(pane);
+    vi.mocked(pane.getState).mockResolvedValue({
+      ...agentState("azure:gpt-test"),
+      running: true,
+      runState: "running",
+    });
+    const { container } = render(<AgentPane client={pane} target={target} />);
+    await waitFor(() => expect(pane.subscribe).toHaveBeenCalled());
+    act(() => emit("ask_user", { id: "ask-1", questions: [question] }));
+    await screen.findByRole("radio", { name: /Allow action/ });
+    fireEvent.change(screen.getByRole("textbox"), { target: { value: "Change direction" } });
+    fireEvent.keyDown(screen.getByRole("textbox"), { key: "Enter" });
+    await waitFor(() =>
+      expect(pane.answerAskUser).toHaveBeenCalledWith("ask-1", "answer", {
+        approval: "Change direction",
+      }),
+    );
+    expect(pane.sendPrompt).not.toHaveBeenCalled();
+    await waitFor(() => expect(container.querySelector(".ask-band.is-done")).not.toBeNull());
+  });
+
+  it("answers through the real controller and settles the question as answered", async () => {
+    vi.useRealTimers();
+    nativeMocks.realMentor = true;
+    await withRealSidecar(
+      async ({ project, manager, open, request, subscribe }) => {
+        const saved = await manager.create(project, "openai", "gpt-5", {
+          openAICodexContextProfile: "stable",
+        });
+        const logicalId = await open(saved.path, "chat");
+        const pane = client(logicalId, 1);
+        const emit = liveEvents(pane);
+        vi.mocked(pane.getState).mockResolvedValue(agentState("azure:gpt-test"));
+        vi.mocked(pane.answerAskUser).mockImplementation(async (id, action, answers) => {
+          const response = await request(`/ask/${id}`, logicalId, { action, answers });
+          if (!response.ok) throw new Error(`HTTP ${response.status}`);
+        });
+        try {
+          const { container } = render(<AgentPane client={pane} target={target} />);
+          await waitFor(() => expect(pane.listCommands).toHaveBeenCalled());
+          const stream = await subscribe(logicalId, (event) =>
+            act(() => emit(event.type, event.data)),
+          );
+          await act(async () => {
+            expect((await request("/prompt", logicalId, { text: "Ask for approval" })).status).toBe(
+              202,
             );
-            await act(async () => {
-              expect(
-                (await request("/prompt", logicalId, { text: "Ask for approval" })).status,
-              ).toBe(202);
-              await stream.waitFor("ask_user");
-            });
-            await screen.findByRole("button", { name: /Allow action/ });
-            const askId = stream.events.find((event) => event.type === "ask_user")!.data.id;
-            expect(askId).toMatch(/^ask-[0-9a-f-]+-1$/);
-            const text = accepted ? "Change direction" : "/research";
-            const input = screen.getByRole("textbox");
-            fireEvent.change(input, { target: { value: text } });
-            fireEvent.keyDown(input, { key: "Enter" });
-            if (accepted) {
-              await waitFor(() =>
-                expect(screen.queryByRole("button", { name: /Allow action/ })).toBeNull(),
-              );
-              await act(async () => {
-                await stream.waitFor("ask_user_settled");
-              });
-              expect(
-                stream.events
-                  .filter((event) => event.type === "ask_user_settled")
-                  .map((event) => event.data),
-              ).toEqual([{ id: askId, action: "cancel" }]);
-              expect(pane.answerAskUser).not.toHaveBeenCalled();
-            } else {
-              await screen.findByText("Prompt status is uncertain");
-              expect((input as HTMLTextAreaElement).value).toBe(text);
-              expect(container.querySelector(".ask-band.is-done")).toBeNull();
-              expect(stream.events.filter((event) => event.type === "ask_user_settled")).toEqual(
-                [],
-              );
-              fireEvent.click(screen.getByRole("button", { name: /Allow action/ }));
-              await waitFor(() =>
-                expect(container.querySelector(".ask-band.is-done")).not.toBeNull(),
-              );
-              // The HTTP receipt can update the card before its SSE notification arrives.
-              await act(async () => {
-                await stream.waitFor("ask_user_settled");
-              });
-              expect(
-                stream.events
-                  .filter((event) => event.type === "ask_user_settled")
-                  .map((event) => event.data),
-              ).toEqual([{ id: askId, action: "answer" }]);
-            }
-          } finally {
-            cleanup();
-          }
-        },
-        { parkQuestion: true },
-      );
-    },
-    60_000,
-  );
+            await stream.waitFor("ask_user");
+          });
+          await screen.findByRole("radio", { name: /Allow action/ });
+          const askId = stream.events.find((event) => event.type === "ask_user")!.data.id;
+          expect(askId).toMatch(/^ask-[0-9a-f-]+-1$/);
+          answer(/Allow action/);
+          await waitFor(() => expect(container.querySelector(".ask-band.is-done")).not.toBeNull());
+          // The HTTP receipt can update the card before its SSE notification arrives.
+          await act(async () => {
+            await stream.waitFor("ask_user_settled");
+          });
+          expect(
+            stream.events
+              .filter((event) => event.type === "ask_user_settled")
+              .map((event) => event.data),
+          ).toEqual([{ id: askId, action: "answer" }]);
+          expect(pane.sendPrompt).not.toHaveBeenCalled();
+        } finally {
+          cleanup();
+        }
+      },
+      { parkQuestion: true },
+    );
+  }, 60_000);
 
   it("preserves live approval when Ken's Continue here send is rejected", async () => {
     nativeMocks.realMentor = true;
@@ -1023,10 +1007,10 @@ describe("AgentPane question acknowledgement", () => {
     act(() => emit("ask_user", { id: "ask-1", questions: [question] }));
     fireEvent.click(sendButton);
     await waitFor(() => expect(pane.sendPrompt).toHaveBeenCalledOnce());
-    expect(screen.getByRole("button", { name: /Allow action/ })).toBeTruthy();
+    expect(screen.getByRole("radio", { name: /Allow action/ })).toBeTruthy();
     await act(async () => submission.reject(new Error("HTTP 409: programmatic_execution_busy")));
     expect(document.querySelector(".user-ken-sent")).toBeNull();
-    fireEvent.click(screen.getByRole("button", { name: /Allow action/ }));
+    answer(/Allow action/);
     await waitFor(() =>
       expect(pane.answerAskUser).toHaveBeenCalledWith("ask-1", "answer", { approval: "allow" }),
     );
@@ -1054,9 +1038,11 @@ describe("AgentPane question acknowledgement", () => {
       emit("run_end", {});
     });
     expect(container.querySelectorAll(".ask-band.is-closed")).toHaveLength(1);
-    expect(screen.queryByRole("button", { name: /Allow action/ })).toBeNull();
-    expect(screen.getByRole("button", { name: /Other action/ })).toBeTruthy();
+    expect(screen.queryByRole("radio", { name: /Allow action/ })).toBeNull();
+    expect(screen.getByRole("radio", { name: /Other action/ })).toBeTruthy();
     act(() => emit("ask_user_settled", { id: "ask-2", action: "cancel" }));
+    expect(screen.queryByRole("group", PANEL)).toBeNull();
+    fireEvent.keyDown(screen.getByRole("textbox"), { key: "1" });
     fireEvent.keyDown(document, { key: "1" });
     expect(pane.answerAskUser).not.toHaveBeenCalled();
   });

@@ -1,3 +1,4 @@
+import path from "node:path";
 import { loadSavedSettings, projectScopeAllowed } from "@kenkaiiii/gg-engine/internal/config.js";
 import type {
   AgentSession,
@@ -16,6 +17,12 @@ import {
   type ScopedServer,
 } from "@kenkaiiii/gg-engine/internal/core/mcp/index.js";
 
+/** A Settings retry: only the server saved in this scope (and folder, for project scope). */
+export interface McpReadyProbe {
+  scope: MCPScope;
+  cwd: string;
+}
+
 /**
  * One server's config as a session in `cwd` would load it at startup:
  * project scope wins over global, and project servers count only when the
@@ -27,7 +34,9 @@ export async function effectiveMcpServer(
   cwd: string,
   settingsFile: string,
   builtinDeps?: BuiltinLookupDeps,
+  probe?: McpReadyProbe,
 ): Promise<MCPServerConfig | undefined> {
+  if (probe?.scope === "project" && path.resolve(probe.cwd) !== path.resolve(cwd)) return;
   const settings = loadSavedSettings(settingsFile);
   const allowProject = projectScopeAllowed(
     settings.trustProjectMcpServers,
@@ -40,7 +49,10 @@ export async function effectiveMcpServer(
   });
   return scoped.find(
     (s) =>
-      s.config.name === name && !s.unavailableReason && (allowProject || s.scope !== "project"),
+      s.config.name === name &&
+      !s.unavailableReason &&
+      (!probe || s.scope === probe.scope) &&
+      (allowProject || s.scope !== "project"),
   )?.config;
 }
 
@@ -110,12 +122,16 @@ export async function syncMcpServerAcross(
   targets: Iterable<{ id: string; cwd: string; session: AgentSession }>,
   name: string,
   settingsFile: string,
+  probe?: McpReadyProbe,
 ): Promise<Map<string, McpServerChange | null>> {
   // Entries keep the targets' order, not the order the sessions finish in.
   const entries = await Promise.all(
     [...targets].map(async (target): Promise<[string, McpServerChange | null]> => {
       try {
-        const config = await effectiveMcpServer(name, target.cwd, settingsFile);
+        if (probe && !target.session.needsMcpRetry(name)) return [target.id, null];
+        const config = await effectiveMcpServer(name, target.cwd, settingsFile, undefined, probe);
+        // A Settings probe may revive an existing connection, never add or remove one.
+        if (probe) return [target.id, config ? await target.session.retryMcpServer(config) : null];
         return [target.id, await target.session.applyMcpServerChange(name, config)];
       } catch (err) {
         log("WARN", "app-sidecar", "mcp live sync failed", {

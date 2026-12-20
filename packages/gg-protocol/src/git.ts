@@ -1,3 +1,4 @@
+import type { ProofSummary } from "./proof.js";
 /** An open issue or pull request on the project's GitHub repo. */
 export interface GitHubItem {
   number: number;
@@ -7,6 +8,19 @@ export interface GitHubItem {
   updatedAt: string;
   /** Pull requests only. */
   draft?: boolean;
+}
+
+export type GitHubListKind = "issues" | "pulls";
+
+export interface GitHubPageInfo {
+  totalCount: number;
+  // Opaque GitHub cursor, null on the last page.
+  nextCursor: string | null;
+}
+
+export interface GitHubPage {
+  items: GitHubItem[];
+  pageInfo: GitHubPageInfo;
 }
 
 export interface ChangedFile {
@@ -26,6 +40,8 @@ export interface GitOverview {
   /** null when GitHub couldn't be asked (no gh, not signed in, not GitHub). */
   issues: GitHubItem[] | null;
   pulls: GitHubItem[] | null;
+  // Older sidecars return only the first two lists, without paging.
+  pagination?: Record<GitHubListKind, GitHubPageInfo | null>;
   changes: ChangedFile[];
 }
 
@@ -88,6 +104,11 @@ export interface GitShipStatus {
   action: GitShipAction;
   /** Why shipping is unavailable right now (the agent is working), or null. */
   locked: string | null;
+  /**
+   * Whether a new pull request gets the project's latest Proof (opt-in per
+   * project, off by default), and that Proof. Absent from older sidecars.
+   */
+  proof?: { publish: boolean; latest: ProofSummary | null };
 }
 
 export interface GitCommitMessage {

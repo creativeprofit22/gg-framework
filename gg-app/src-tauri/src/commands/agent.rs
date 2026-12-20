@@ -160,122 +160,6 @@ pub(crate) async fn agent_delete_jiwa(
     Ok(body)
 }
 
-// Decode separately so HTTP failures can never become successful progress data.
-pub(crate) fn decode_progress_response(
-    status: reqwest::StatusCode,
-    bytes: &[u8],
-) -> Result<serde_json::Value, String> {
-    let body = serde_json::from_slice::<serde_json::Value>(bytes);
-    if !status.is_success() {
-        let detail = body
-            .as_ref()
-            .ok()
-            .and_then(|value| {
-                value
-                    .get("message")
-                    .and_then(|v| v.as_str())
-                    .or_else(|| value.get("error").and_then(|v| v.as_str()))
-            })
-            .unwrap_or_else(|| {
-                status
-                    .canonical_reason()
-                    .unwrap_or("sidecar request failed")
-            });
-        return Err(format!(
-            "Progress request failed (HTTP {}): {}. Try again after restarting the app.",
-            status.as_u16(),
-            detail
-        ));
-    }
-    body.map_err(|_| "Progress is unavailable: the daemon returned invalid JSON. Try again after restarting the app.".to_string())
-}
-
-#[cfg(test)]
-pub(crate) mod progress_response_tests {
-    use super::decode_progress_response;
-    use reqwest::StatusCode;
-
-    #[test]
-    fn progress_response_rejects_http_errors() {
-        for (code, detail) in [
-            (401, "unauthorized"),
-            (403, "forbidden"),
-            (500, "internal error"),
-        ] {
-            let body = serde_json::json!({"error": detail}).to_string();
-            let error =
-                decode_progress_response(StatusCode::from_u16(code).unwrap(), body.as_bytes())
-                    .unwrap_err();
-            assert!(error.contains(&format!("HTTP {}", code)));
-            assert!(error.contains(detail));
-            assert!(error.contains("restarting the app"));
-        }
-    }
-
-    #[test]
-    fn progress_response_prefers_message_and_retains_status_for_non_json_errors() {
-        let error = decode_progress_response(
-            StatusCode::FORBIDDEN,
-            br#"{"message":"access denied","error":"fallback"}"#,
-        )
-        .unwrap_err();
-        assert!(error.contains("access denied"));
-        assert!(!error.contains("fallback"));
-        let error =
-            decode_progress_response(StatusCode::INTERNAL_SERVER_ERROR, b"not json").unwrap_err();
-        assert!(error.contains("HTTP 500"));
-        assert!(error.contains("Internal Server Error"));
-    }
-
-    #[test]
-    fn progress_response_rejects_invalid_json_and_recovers() {
-        assert!(decode_progress_response(StatusCode::OK, b"not json")
-            .unwrap_err()
-            .contains("invalid JSON"));
-        // Shape validation is owned by the shared frontend contract, not duplicated in Rust.
-        let body = serde_json::json!({"level": 1, "streak": {"current": 0, "best": 0}});
-        assert_eq!(
-            decode_progress_response(StatusCode::OK, body.to_string().as_bytes()).unwrap(),
-            body
-        );
-    }
-}
-
-/// Proxy: daemon-global progress; Home must work without a project session.
-#[tauri::command]
-pub(crate) async fn agent_progress(
-    webview: WebviewWindow,
-    _pane_id: String,
-    client: tauri::State<'_, reqwest::Client>,
-) -> Result<serde_json::Value, String> {
-    let port = port_for(&webview).ok_or("daemon not ready")?;
-    let res = client
-        .get(format!("{}/progress", sidecar_base(port)))
-        .send()
-        .await
-        .map_err(|e| e.to_string())?;
-    let status = res.status();
-    let bytes = res.bytes().await.map_err(|e| e.to_string())?;
-    decode_progress_response(status, &bytes)
-}
-
-/// Proxy: every trophy, earned or not. Daemon-level like progress (trophies
-/// are app-wide), so no session header.
-#[tauri::command]
-pub(crate) async fn agent_trophies(
-    webview: WebviewWindow,
-    _pane_id: String,
-    client: tauri::State<'_, reqwest::Client>,
-) -> Result<serde_json::Value, String> {
-    let port = port_for(&webview).ok_or("daemon not ready")?;
-    let res = client
-        .get(format!("{}/trophies", sidecar_base(port)))
-        .send()
-        .await
-        .map_err(|e| e.to_string())?;
-    sidecar_json(res).await
-}
-
 /// Proxy: sessions still working after their window switched away
 /// (`GET /sessions/background`). Daemon-level, so no session header.
 #[tauri::command]
@@ -595,15 +479,28 @@ pub(crate) async fn sidecar_get_json(
 ) -> Result<serde_json::Value, String> {
     let port = port_for(webview).ok_or("daemon not ready")?;
     let gg_sid = pane_session_for(webview, pane_id).ok_or("session not ready")?;
-    let res = client
-        .get(format!("{}{}", sidecar_base(port), path))
-        .header("x-gg-session", &gg_sid)
+    get_session_json(client, &sidecar_base(port), &gg_sid, path, &[]).await
+}
+
+/// GET `path` (plus `query`) for one session. Split out so tests can drive it
+/// against a local listener.
+pub(crate) async fn get_session_json(
+    client: &reqwest::Client,
+    base_url: &str,
+    session_id: &str,
+    path: &str,
+    query: &[(&str, &str)],
+) -> Result<serde_json::Value, String> {
+    let mut req = client
+        .get(format!("{base_url}{path}"))
+        .header("x-gg-session", session_id)
         // Local reads (history, export) can only be slow on this machine, so
         // they are bounded far tighter than the client's default backstop.
-        .timeout(std::time::Duration::from_secs(60))
-        .send()
-        .await
-        .map_err(|e| e.to_string())?;
+        .timeout(std::time::Duration::from_secs(60));
+    if !query.is_empty() {
+        req = req.query(query);
+    }
+    let res = req.send().await.map_err(|e| e.to_string())?;
     sidecar_json(res).await
 }
 
@@ -645,6 +542,44 @@ pub(crate) async fn agent_history(
     client: tauri::State<'_, reqwest::Client>,
 ) -> Result<serde_json::Value, String> {
     sidecar_get_json(&webview, &pane_id, &client, "/history").await
+}
+
+/// Proxy: a session's transcript before this window has opened it (a hovered or
+/// just-clicked sidebar row), from the daemon's open session or else its file.
+#[tauri::command]
+pub(crate) async fn agent_history_preview(
+    webview: WebviewWindow,
+    client: State<'_, reqwest::Client>,
+    daemon: State<'_, Daemon>,
+    path: String,
+    cwd: String,
+) -> Result<serde_json::Value, String> {
+    // The daemon alone serves it, so a launching window can show its chat
+    // before its own session has started.
+    let port = await_daemon_port(webview.app_handle()).await?;
+    let res = history_preview_request(&client, &daemon.auth_token, port, &path, &cwd)?
+        .timeout(std::time::Duration::from_secs(60))
+        .send()
+        .await
+        .map_err(|e| e.to_string())?;
+    sidecar_json(res).await
+}
+
+// Local Fork: reading a session file by path needs the daemon secret, as
+// reopening one by path does.
+pub(crate) fn history_preview_request(
+    client: &reqwest::Client,
+    auth_token: &Mutex<Option<String>>,
+    port: u16,
+    path: &str,
+    cwd: &str,
+) -> Result<reqwest::RequestBuilder, String> {
+    let route = format!(
+        "/history-preview?path={}&cwd={}",
+        super::agent_admin::urlencoding(path),
+        super::agent_admin::urlencoding(cwd)
+    );
+    super::agent_admin::play_request(client, auth_token, reqwest::Method::GET, port, &route)
 }
 
 /// Proxy: export this window's session as Markdown.
@@ -1124,6 +1059,51 @@ pub(crate) async fn agent_cancel_queued(
     sidecar_json(res).await
 }
 
+/// Proxy: switch a queued message between steering this turn (`steer`) and
+/// waiting for the next one (`next`). Returns `{ changed, queued }`.
+#[tauri::command]
+pub(crate) async fn agent_queued_mode(
+    webview: WebviewWindow,
+    client: State<'_, reqwest::Client>,
+    pane_id: Option<String>,
+    id: String,
+    mode: String,
+) -> Result<serde_json::Value, String> {
+    let port = port_for(&webview).ok_or("daemon not ready")?;
+    let pane_id = pane_id.as_deref().unwrap_or(PRIMARY_PANE_ID);
+    let gg_sid = pane_session_for(&webview, pane_id).ok_or("session not ready")?;
+    post_session_json(
+        &client,
+        &sidecar_base(port),
+        &gg_sid,
+        "/queued/mode",
+        &serde_json::json!({ "id": id, "mode": mode }),
+    )
+    .await
+}
+
+/// Proxy: stop the run and send this queued message as a fresh turn.
+/// Returns `{ sent }`.
+#[tauri::command]
+pub(crate) async fn agent_queued_send_now(
+    webview: WebviewWindow,
+    client: State<'_, reqwest::Client>,
+    pane_id: Option<String>,
+    id: String,
+) -> Result<serde_json::Value, String> {
+    let port = port_for(&webview).ok_or("daemon not ready")?;
+    let pane_id = pane_id.as_deref().unwrap_or(PRIMARY_PANE_ID);
+    let gg_sid = pane_session_for(&webview, pane_id).ok_or("session not ready")?;
+    post_session_json(
+        &client,
+        &sidecar_base(port),
+        &gg_sid,
+        "/queued/send-now",
+        &serde_json::json!({ "id": id }),
+    )
+    .await
+}
+
 /// Proxy: stop a background task by id. Returns `{ message }`.
 #[tauri::command]
 pub(crate) async fn agent_kill_task(
@@ -1277,16 +1257,10 @@ pub(crate) async fn agent_tasks(
 pub(crate) async fn agent_git_overview(
     webview: WebviewWindow,
     client: State<'_, reqwest::Client>,
+    pane_id: Option<String>,
 ) -> Result<serde_json::Value, String> {
-    let port = port_for(&webview).ok_or("daemon not ready")?;
-    let gg_sid = session_for(&webview).ok_or("session not ready")?;
-    let res = client
-        .get(format!("{}/git/overview", sidecar_base(port)))
-        .header("x-gg-session", &gg_sid)
-        .send()
-        .await
-        .map_err(|e| e.to_string())?;
-    sidecar_json(res).await
+    let pane_id = pane_id.as_deref().unwrap_or(PRIMARY_PANE_ID);
+    sidecar_get_json(&webview, pane_id, &client, "/git/overview").await
 }
 
 /// Fetch the branch switcher's list for one session. Split from the command so
@@ -1314,6 +1288,27 @@ pub(crate) async fn get_git_branches(
         .await
         .map_err(|e| e.to_string())?;
     sidecar_json(res).await
+}
+
+/// Proxy: one more page of the Git panel's GitHub list (`kind`) after `after`.
+#[tauri::command]
+pub(crate) async fn agent_git_github_page(
+    webview: WebviewWindow,
+    client: State<'_, reqwest::Client>,
+    pane_id: Option<String>,
+    kind: String,
+    after: String,
+) -> Result<serde_json::Value, String> {
+    let pane_id = pane_id.as_deref().unwrap_or(PRIMARY_PANE_ID);
+    sidecar_get_json(&webview, pane_id, &client, &github_page_path(&kind, &after)).await
+}
+
+pub(crate) fn github_page_path(kind: &str, after: &str) -> String {
+    format!(
+        "/git/github-page?kind={}&after={}",
+        urlencoding(kind),
+        urlencoding(after)
+    )
 }
 
 /// Proxy: local branches by recent use plus origin-only ones, for the switcher.
@@ -1763,6 +1758,28 @@ pub(crate) async fn agent_delete_task(
     parse_sidecar_json_response(status, &body)
 }
 
+/// Proxy: switch project knowledge off (or back on) for this window's project.
+/// Per user; the `.gg/knowledge/` files stay.
+#[tauri::command]
+pub(crate) async fn agent_set_knowledge_off(
+    webview: WebviewWindow,
+    client: State<'_, reqwest::Client>,
+    pane_id: Option<String>,
+    off: bool,
+) -> Result<serde_json::Value, String> {
+    let port = port_for(&webview).ok_or("daemon not ready")?;
+    let pane_id = pane_id.as_deref().unwrap_or(PRIMARY_PANE_ID);
+    let gg_sid = pane_session_for(&webview, pane_id).ok_or("session not ready")?;
+    post_session_json(
+        &client,
+        &sidecar_base(port),
+        &gg_sid,
+        "/knowledge/switch",
+        &serde_json::json!({ "off": off }),
+    )
+    .await
+}
+
 /// Proxy: accept the exact server-issued persisted plan checkpoint.
 #[tauri::command]
 pub(crate) async fn agent_accept_plan(
@@ -1849,12 +1866,14 @@ pub(crate) async fn agent_cancel(
     webview: WebviewWindow,
     pane_id: String,
     client: tauri::State<'_, reqwest::Client>,
+    source: Option<String>,
 ) -> Result<serde_json::Value, String> {
     let port = port_for(&webview).ok_or("daemon not ready")?;
     let gg_sid = pane_session_for(&webview, &pane_id).ok_or("session not ready")?;
     let response = client
         .post(format!("{}/cancel", sidecar_base(port)))
         .header("x-gg-session", &gg_sid)
+        .json(&serde_json::json!({ "source": source }))
         .send()
         .await
         .map_err(|e| e.to_string())?;
@@ -1973,6 +1992,28 @@ pub(crate) async fn agent_autopilot_set(
     let port = port_for(&webview).ok_or("daemon not ready")?;
     let gg_sid = pane_session_for(&webview, &pane_id).ok_or("session not ready")?;
     post_autopilot(&client, &sidecar_base(port), &gg_sid, enabled).await
+}
+
+/// Proxy: turn TLDR mode on or off. It is app-wide: the sidecar saves it and
+/// applies it to every Code window.
+#[tauri::command]
+pub(crate) async fn agent_tldr_set(
+    webview: WebviewWindow,
+    client: State<'_, reqwest::Client>,
+    pane_id: Option<String>,
+    enabled: bool,
+) -> Result<serde_json::Value, String> {
+    let port = port_for(&webview).ok_or("daemon not ready")?;
+    let pane_id = pane_id.as_deref().unwrap_or(PRIMARY_PANE_ID);
+    let gg_sid = pane_session_for(&webview, pane_id).ok_or("session not ready")?;
+    post_session_json(
+        &client,
+        &sidecar_base(port),
+        &gg_sid,
+        "/tldr",
+        &serde_json::json!({ "enabled": enabled }),
+    )
+    .await
 }
 
 /// Proxy: run a command the user typed as `!cmd` in this pane's project.
@@ -2118,6 +2159,17 @@ pub(crate) async fn agent_commands(
         .await
         .map_err(|e| e.to_string())?;
     sidecar_json(res).await
+}
+
+/// Proxy: list the skills the message box's `$` picker offers.
+#[tauri::command]
+pub(crate) async fn agent_skills(
+    webview: WebviewWindow,
+    client: State<'_, reqwest::Client>,
+    pane_id: Option<String>,
+) -> Result<serde_json::Value, String> {
+    let pane_id = pane_id.as_deref().unwrap_or(PRIMARY_PANE_ID);
+    sidecar_get_json(&webview, pane_id, &client, "/skills").await
 }
 
 /// Proxy: list models available to the logged-in providers.
@@ -3151,6 +3203,103 @@ mod tests {
             String::from_utf8_lossy(&request).to_string()
         });
         (address, server)
+    }
+
+    #[test]
+    fn history_preview_sends_the_daemon_secret_and_no_session() {
+        let client = http_client_builder().build().unwrap();
+        let token = Mutex::new(Some("secret".to_string()));
+        let req = history_preview_request(&client, &token, 4242, "/s/a b.jsonl", "/work")
+            .unwrap()
+            .build()
+            .unwrap();
+        assert_eq!(
+            req.url().as_str(),
+            "http://127.0.0.1:4242/history-preview?path=/s/a%20b.jsonl&cwd=/work"
+        );
+        assert_eq!(req.headers()["x-gg-daemon-token"], "secret");
+        assert!(req.headers().get("x-gg-session").is_none());
+        let missing = Mutex::new(None);
+        assert!(history_preview_request(&client, &missing, 4242, "/s/a.jsonl", "/work").is_err());
+    }
+
+    // Upstream 0.159 proxies, moved onto the originating pane's session: each
+    // must reach the daemon with that pane's `x-gg-session`, never the window's.
+    #[test]
+    fn upstream_session_posts_carry_the_pane_session() {
+        let cases = [
+            (
+                "/queued/mode",
+                serde_json::json!({ "id": "q1", "mode": "steer" }),
+            ),
+            ("/queued/send-now", serde_json::json!({ "id": "q1" })),
+            ("/knowledge/switch", serde_json::json!({ "off": true })),
+            ("/tldr", serde_json::json!({ "enabled": false })),
+            (
+                "/mcp/import",
+                serde_json::json!({
+                    "items": [{ "app": "claude", "name": "fs" }],
+                    "scope": "project",
+                    "cwd": "/work"
+                }),
+            ),
+        ];
+        for (route, body) in cases {
+            let (address, server) =
+                one_shot_json_listener(reqwest::StatusCode::OK, r#"{"ok":true}"#);
+            let result = tauri::async_runtime::block_on(post_session_json(
+                &token_client(),
+                &format!("http://{address}"),
+                "pane-session",
+                route,
+                &body,
+            ));
+            let request = server.join().unwrap();
+            let lower = request.to_ascii_lowercase();
+            assert_eq!(result, Ok(serde_json::json!({ "ok": true })), "{route}");
+            assert!(
+                request.starts_with(&format!("POST {route} HTTP/1.1")),
+                "unexpected request: {request}"
+            );
+            assert!(lower.contains("x-gg-session: pane-session"), "{route}");
+            assert!(lower.contains("x-gg-token: daemon-token"), "{route}");
+            assert!(request.ends_with(&body.to_string()), "{route}: {request}");
+        }
+    }
+
+    #[test]
+    fn upstream_session_reads_carry_the_pane_session() {
+        let github = github_page_path("pulls", "cursor/2&2");
+        assert_eq!(github, "/git/github-page?kind=pulls&after=cursor/2%262");
+        let cases: [(&str, &[(&str, &str)], String); 3] = [
+            ("/skills", &[], "/skills".to_string()),
+            (
+                "/mcp/import-sources",
+                &[("cwd", "/work/my proj")],
+                "/mcp/import-sources?cwd=%2Fwork%2Fmy+proj".to_string(),
+            ),
+            (github.as_str(), &[], github.clone()),
+        ];
+        for (path, query, expected) in cases {
+            let (address, server) =
+                one_shot_json_listener(reqwest::StatusCode::OK, r#"{"ok":true}"#);
+            let result = tauri::async_runtime::block_on(get_session_json(
+                &token_client(),
+                &format!("http://{address}"),
+                "pane-session",
+                path,
+                query,
+            ));
+            let request = server.join().unwrap();
+            let lower = request.to_ascii_lowercase();
+            assert_eq!(result, Ok(serde_json::json!({ "ok": true })), "{path}");
+            assert!(
+                request.starts_with(&format!("GET {expected} HTTP/1.1")),
+                "unexpected request: {request}"
+            );
+            assert!(lower.contains("x-gg-session: pane-session"), "{path}");
+            assert!(lower.contains("x-gg-token: daemon-token"), "{path}");
+        }
     }
 
     #[test]

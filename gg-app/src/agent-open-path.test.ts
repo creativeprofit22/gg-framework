@@ -102,7 +102,7 @@ describe("openProjectPath", () => {
   it("shows native failures without rejecting fire-and-forget callers", async () => {
     invoke.mockRejectedValueOnce("file not found");
     await expect(openProjectPath("missing.md")).resolves.toBeUndefined();
-    expect(toast).toHaveBeenCalledWith("Could not open file: file not found", "error");
+    expect(toast).toHaveBeenCalledWith("Couldn't open missing.md: file not found", "error");
   });
 });
 

@@ -1,7 +1,7 @@
 import type React from "react";
 import { workflowQueuePolicyError } from "@kenkaiiii/gg-engine/internal/core/workflow-busy-policy.js";
 import type { ImageAttachment } from "@kenkaiiii/gg-engine/internal/utils/image.js";
-import { getModel } from "@kenkaiiii/gg-engine/internal/core/model-registry.js";
+import { getModel, getModelMedia } from "@kenkaiiii/gg-engine/internal/core/model-registry.js";
 import {
   CUSTOM_OVERRIDABLE_PROMPT_COMMANDS,
   getPromptCommand,
@@ -26,6 +26,8 @@ interface PromptCommandSubmitOptions {
   trimmed: string;
   inputImages: ImageAttachment[];
   currentModel: string;
+  accountId?: string;
+  baseUrl?: string;
   setLastUserMessage: (message: string) => void;
   setDoneStatus: (status: { verb: string; durationMs: number; toolsUsed: string[] } | null) => void;
   finalizeSubmittedUserItem: (item: UserItem) => void;
@@ -41,6 +43,8 @@ export async function submitPromptCommand({
   trimmed,
   inputImages,
   currentModel,
+  accountId,
+  baseUrl,
   setLastUserMessage,
   setDoneStatus,
   finalizeSubmittedUserItem,
@@ -107,7 +111,7 @@ export async function submitPromptCommand({
 
   const modelInfo = getModel(currentModel);
   const modelSupportsImages = modelInfo?.supportsImages ?? true;
-  const modelSupportsVideo = modelInfo?.supportsVideo ?? false;
+  const modelSupportsVideo = getModelMedia(currentModel, accountId, baseUrl).supportsVideo;
   const userContent = buildUserContentWithAttachments(
     fullPrompt,
     inputImages,

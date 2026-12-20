@@ -1,3 +1,5 @@
+import { proofFromDetails, upsertProof, videosFromDetails } from "./proof-items";
+import { stoppedText } from "./run-stopped";
 import { useCallback, useEffect, useRef } from "react";
 import type { Dispatch, MutableRefObject, SetStateAction } from "react";
 import { isProgrammaticExecutionResult } from "@kenkaiiii/gg-core/programmatic-chat-contract";
@@ -11,6 +13,9 @@ import {
   parseContextProfileEligibility,
   listCommands as listPrimaryCommands,
   listModels as listPrimaryModels,
+  getState as getPrimaryState,
+  isCacheWarningEvent,
+  isSessionContinuation,
   type SidecarEvent,
   type SubAgentStatePayload,
   type ToolCallStartPayload,
@@ -26,10 +31,13 @@ import {
   type PaneAgentClient,
   isRoadmapPhaseDraftChangeEvent,
   type PrCardData,
+  type PlayBubble,
+  type PlayState,
 } from "./agent";
 import type { RoadmapPhaseDraft } from "@kenkaiiii/gg-core/roadmap-workflow";
 import { isPhaseLaunchErrorEvent } from "./notes-types";
 import { prCardItem, withPrCards } from "./pr-card";
+import { cacheWarningText } from "./cache-warning";
 import {
   closeAsks,
   completeAskFromSidecar,
@@ -45,13 +53,20 @@ import {
   isPendingAskSnapshot,
   resolveRunEndOutcome,
 } from "@kenkaiiii/gg-core/desktop-session-ux";
-import { formatTokenCount } from "./ActivityBar";
+import { formatElapsed, formatTokenCount } from "./activity-format";
 import { parseRunProgress } from "./task-activity";
-import type { LiveToolEntry } from "./transcript-item";
+import { filledReply } from "./live-text";
+import type { LiveToolEntry, ToolRow } from "./transcript-item";
+import { addModelSwitch } from "./model-switch";
 
 /** Pure: an approved plan's progress, from a `plan_progress` event or a state frame. */
-export function parsePlanProgress(value: unknown): { total: number; completed: Set<number> } {
-  const d = (value ?? {}) as { total?: unknown; completed?: unknown };
+export function parsePlanProgress(value: unknown): {
+  total: number;
+  completed: Set<number>;
+  /** Step titles in order; may be shorter than `total` (an older sidecar sends none). */
+  steps: string[];
+} {
+  const d = (value ?? {}) as { total?: unknown; completed?: unknown; steps?: unknown };
   const total =
     typeof d.total === "number" && Number.isFinite(d.total) ? Math.max(0, Math.floor(d.total)) : 0;
   const completed = new Set(
@@ -62,7 +77,10 @@ export function parsePlanProgress(value: unknown): { total: number; completed: S
         )
       : [],
   );
-  return { total, completed };
+  const steps = Array.isArray(d.steps)
+    ? d.steps.slice(0, total).map((step) => (typeof step === "string" ? step : ""))
+    : [];
+  return { total, completed, steps };
 }
 
 /** Pure: the message queue from a state frame; null when the sidecar didn't send one. */
@@ -130,12 +148,76 @@ export interface ImagePreview {
 /** Hooks that fire in place of a final answer, so their draft must be held. */
 export type PreFinalHookKind = Extract<HookKind, "ideal" | "verification">;
 
-function formatElapsed(ms: number): string {
-  const s = Math.round(ms / 1000);
-  if (s < 60) return `${s}s`;
-  const m = Math.floor(s / 60);
-  const r = s % 60;
-  return r > 0 ? `${m}m ${r}s` : `${m}m`;
+/** A tool's output kept on its chat row; the row shows less (see ToolActivity). */
+const TOOL_RESULT_CAP = 64_000;
+
+/**
+ * Pure: a started tool call joins the chat's open tool block, the last row of
+ * a run still going, or starts a new block after text or any other row.
+ */
+export function withToolStart(prev: Item[], row: ToolRow, id: number): Item[] {
+  const last = prev[prev.length - 1];
+  if (last?.kind === "tools" && last.endedAt === undefined) {
+    if (last.tools.some((t) => t.toolCallId === row.toolCallId)) return prev;
+    return [...prev.slice(0, -1), { ...last, tools: [...last.tools, row] }];
+  }
+  return [...prev, { kind: "tools", id, tools: [row], startedAt: row.at }];
+}
+
+/** Pure: a finished tool call fills in its row, wherever its block is. */
+export function withToolEnd(
+  prev: Item[],
+  toolCallId: string,
+  isError: boolean,
+  result: string | undefined,
+): Item[] {
+  for (let i = prev.length - 1; i >= 0; i--) {
+    const it = prev[i];
+    if (it.kind !== "tools") continue;
+    const index = it.tools.findIndex((t) => t.toolCallId === toolCallId);
+    if (index === -1) continue;
+    const tools = [...it.tools];
+    tools[index] = {
+      ...tools[index],
+      status: "done",
+      isError,
+      ...(result !== undefined ? { result: result.slice(0, TOOL_RESULT_CAP) } : {}),
+    };
+    const next = [...prev];
+    next[i] = { ...it, tools };
+    return next;
+  }
+  return prev;
+}
+
+/**
+ * Pure: close a run's tool blocks. Rows still running are done (the run is
+ * over), and the run's last block carries the turn's time for its header.
+ */
+export function withToolsClosed(
+  prev: Item[],
+  fromItemId: number,
+  endedAt: number,
+  turnMs: number,
+): Item[] {
+  let lastIndex = -1;
+  for (let i = prev.length - 1; i >= 0; i--) {
+    const it = prev[i];
+    if (it.kind === "tools" && it.id > fromItemId) {
+      lastIndex = i;
+      break;
+    }
+  }
+  if (lastIndex === -1) return prev;
+  return prev.map((it, i) => {
+    if (it.kind !== "tools" || it.id <= fromItemId || it.endedAt !== undefined) return it;
+    return {
+      ...it,
+      endedAt,
+      ...(i === lastIndex ? { turnMs } : {}),
+      tools: it.tools.map((t) => (t.status === "running" ? { ...t, status: "done" as const } : t)),
+    };
+  });
 }
 
 type PlanReviewEventIdentity = Pick<PendingPlanReview, "checkpointId" | "generation">;
@@ -181,7 +263,8 @@ export interface RunEnd {
  * mirrors the memoized handler reads without re-subscribing.
  */
 export interface AgentEventsDeps {
-  client?: Pick<PaneAgentClient, "listCommands" | "listModels">;
+  client?: Pick<PaneAgentClient, "listCommands" | "listModels"> &
+    Partial<Pick<PaneAgentClient, "getState">>;
   setItems: Dispatch<SetStateAction<Item[]>>;
   nextId: () => number;
   /** Ken (mentor) event delegate — consulted first; ken events early-return. */
@@ -228,7 +311,7 @@ export interface AgentEventsDeps {
   planTotalRef: MutableRefObject<number>;
   planReviewPathRef: MutableRefObject<string | null>;
   pendingPlanTotalRef: MutableRefObject<number | null>;
-  /** A plan decision whose session_reset is due: its row leads the fresh transcript. */
+  /** A plan decision waiting for the build checkpoint. */
   pendingPlanDecisionRef: MutableRefObject<PlanDecision | null>;
   stickToBottomRef: MutableRefObject<boolean>;
   /** Notifies session-mutation callers after the reset has been applied locally. */
@@ -241,6 +324,8 @@ export interface AgentEventsDeps {
   onGoalNeedsResume?: () => void;
   /** A run ended (any outcome). */
   onRunEnd?: (run: RunEnd) => void;
+  /** Play's team or requests changed (app-wide `play_state`). */
+  onPlayState?: (state: PlayState) => void;
 }
 
 export interface AgentEvents {
@@ -310,9 +395,11 @@ export function useAgentEvents(deps: AgentEventsDeps): AgentEvents {
     liveText,
     onGoalNeedsResume,
     onRunEnd,
+    onPlayState,
   } = deps;
   const listCommands = client?.listCommands ?? listPrimaryCommands;
   const listModels = client?.listModels ?? listPrimaryModels;
+  const getState = client?.getState ?? getPrimaryState;
 
   // ── Event-machine private refs (used nowhere outside this hook) ──
   const streamingIdRef = useRef<number | null>(null);
@@ -445,6 +532,67 @@ export function useAgentEvents(deps: AgentEventsDeps): AgentEvents {
     [flushChunks, liveText, nextId, setItems],
   );
 
+  // Where the current reply stands: `replyEndRef` in the sidecar's count
+  // (each chunk's `offset` + length), `replyLenRef` in this window's text. They
+  // part when the window missed text: it joined mid-reply (a ```html block
+  // showed without its opening fence, as raw tags), or its stream dropped.
+  const replyEndRef = useRef(0);
+  const replyLenRef = useRef(0);
+  // The draft held under arming, and the bubble it was released into, if any.
+  const heldSegRef = useRef<{ releasedTo: number | null; dropped: boolean } | null>(null);
+
+  // Put back the text this window missed, from the sidecar's copy of the reply.
+  const fillReplyGap = useCallback(
+    (
+      target: { id: number } | { held: { releasedTo: number | null; dropped: boolean } },
+      appAt: number,
+      offset: number,
+      chunk: string,
+    ) => {
+      void getState().then(
+        (st) => {
+          const sofar = typeof st.streamingReply === "string" ? st.streamingReply : "";
+          const fill = (text: string): string | null =>
+            filledReply(text, appAt, sofar, offset, chunk);
+          let id: number | null;
+          if ("held" in target) {
+            if (target.held.dropped) return;
+            id = target.held.releasedTo;
+            if (id === null) {
+              const next = fill(heldTextRef.current);
+              if (next === null) return;
+              heldTextRef.current = next;
+              replyLenRef.current += offset - appAt;
+              return;
+            }
+          } else id = target.id;
+          const bubble = id;
+          // Buffered chunks belong after the gap: land them before rewriting.
+          if (streamingIdRef.current === bubble) flushChunks();
+          let filled = false;
+          const live = liveText.update(bubble, (text) => {
+            const next = fill(text);
+            filled = next !== null;
+            return next ?? text;
+          });
+          if (!live) {
+            setItems((prev) =>
+              prev.map((it) =>
+                it.kind === "assistant" && it.id === bubble
+                  ? { ...it, text: fill(it.text) ?? it.text }
+                  : it,
+              ),
+            );
+          } else if (filled && streamingIdRef.current === bubble) {
+            replyLenRef.current += offset - appAt;
+          }
+        },
+        () => undefined,
+      );
+    },
+    [flushChunks, getState, liveText, setItems],
+  );
+
   // Paint text held under arming. Called the moment the turn proves it was not
   // a review draft — a tool call, a server tool, a non-ideal hook, or the run
   // ending without the review firing. It lands as one complete bubble rather
@@ -452,8 +600,11 @@ export function useAgentEvents(deps: AgentEventsDeps): AgentEvents {
   const releaseHeldText = useCallback(() => {
     const held = heldTextRef.current;
     heldTextRef.current = "";
+    const seg = heldSegRef.current;
+    heldSegRef.current = null;
     if (!held) return;
     const id = nextId();
+    if (seg) seg.releasedTo = id;
     streamingIdRef.current = id;
     liveText.begin(id, held);
     setItems((prev) => [...prev, { kind: "assistant", id, text: held, at: Date.now() }]);
@@ -499,6 +650,8 @@ export function useAgentEvents(deps: AgentEventsDeps): AgentEvents {
     }
     pendingChunksRef.current = "";
     heldTextRef.current = "";
+    if (heldSegRef.current) heldSegRef.current.dropped = true;
+    heldSegRef.current = null;
     const current = streamingIdRef.current;
     streamingIdRef.current = null;
     if (current !== null) {
@@ -751,6 +904,47 @@ export function useAgentEvents(deps: AgentEventsDeps): AgentEvents {
     generation?: string;
     event: ProgrammaticAssessmentEvent;
   } | null>(null);
+
+  // A session switched back to: its context, plan steps, queue and the run's
+  // token total come from the sidecar (`ready`, or the state a window fetches
+  // when it opens the session), not only with its next turn. `fresh`: the
+  // window just cleared its view, so the run's total replaces what it showed.
+  const restoreSessionProgress = useCallback(
+    (d: Record<string, unknown>, fresh: boolean) => {
+      if (typeof d.contextTokens === "number") setContextTokens(d.contextTokens);
+      const progress = d.running === true ? parseRunProgress(d.runProgress) : null;
+      if (fresh) {
+        tokensRef.current = progress?.outputTokens ?? 0;
+        setTokens(tokensRef.current);
+      } else if (progress && progress.outputTokens > tokensRef.current) {
+        tokensRef.current = progress.outputTokens;
+        setTokens(progress.outputTokens);
+      }
+      if (d.planProgress !== undefined) {
+        const { total, completed } = parsePlanProgress(d.planProgress);
+        planTotalRef.current = total;
+        planDoneRef.current = completed;
+        setPlanTotal(total);
+        setPlanDone(completed);
+      }
+      const queue = parseQueued(d.queued);
+      if (queue) {
+        setQueuedCount(queue.count);
+        setQueuedMessages(queue.messages);
+      }
+    },
+    [
+      setContextTokens,
+      setTokens,
+      setPlanTotal,
+      setPlanDone,
+      setQueuedCount,
+      setQueuedMessages,
+      planTotalRef,
+      planDoneRef,
+    ],
+  );
+
   const handleEvent = useCallback(
     (e: SidecarEvent) => {
       handleActivityEvent?.(e);
@@ -826,28 +1020,36 @@ export function useAgentEvents(deps: AgentEventsDeps): AgentEvents {
             );
           }
           setRunning(readyState.running);
-          setContextTokens(readyState.contextTokens);
-          setTasks((d.tasks as BackgroundTask[] | undefined) ?? []);
-          // A session switched back to: its context, plan steps and queue come
-          // with the frame, not only with its next turn.
-          if (typeof d.contextTokens === "number") setContextTokens(d.contextTokens);
-          // ...and a run in progress keeps counting from its real total, not from 0.
-          const progress = readyState.running ? parseRunProgress(d.runProgress) : null;
-          if (progress && progress.outputTokens > tokensRef.current) {
-            tokensRef.current = progress.outputTokens;
-            setTokens(progress.outputTokens);
+          setTasks(Array.isArray(d.tasks) ? (d.tasks as BackgroundTask[]) : []);
+          restoreSessionProgress(d, d.fromState === true);
+          // What the window missed before it joined: a pre-final hook already
+          // armed (its draft stays held, as for a window that saw it arm) and a
+          // compaction already under way.
+          if (readyState.running && Array.isArray(d.armedHooks)) {
+            armedHooksRef.current = new Set(
+              d.armedHooks.filter(
+                (kind): kind is PreFinalHookKind => kind === "ideal" || kind === "verification",
+              ),
+            );
+            if (armedHooksRef.current.size === 0) releaseHeldText();
           }
-          if (d.planProgress !== undefined) {
-            const { total, completed } = parsePlanProgress(d.planProgress);
-            planTotalRef.current = total;
-            planDoneRef.current = completed;
-            setPlanTotal(total);
-            setPlanDone(completed);
-          }
-          const queue = parseQueued(d.queued);
-          if (queue) {
-            setQueuedCount(queue.count);
-            setQueuedMessages(queue.messages);
+          if (d.compacting === true && compactionIdRef.current === null) {
+            const id = nextId();
+            compactionIdRef.current = id;
+            pushItem({ kind: "compaction", id, status: "running" });
+          } else if (
+            d.compacting === false &&
+            d.fromState !== true &&
+            compactionIdRef.current !== null
+          ) {
+            // It finished while the stream was down; a state read may be older than the stream.
+            const id = compactionIdRef.current;
+            compactionIdRef.current = null;
+            setItems((prev) =>
+              prev.map((it) =>
+                it.kind === "compaction" && it.id === id ? { ...it, status: "done" as const } : it,
+              ),
+            );
           }
           setStatus(readyState.runState === "cancelling" ? "cancelling..." : "ready");
           // Reconnect snapshots are authoritative for the durable gate. Older
@@ -861,13 +1063,19 @@ export function useAgentEvents(deps: AgentEventsDeps): AgentEvents {
           }
           // A goal cut off by the restart picks itself back up (a briefing
           // asks its question again), as it does when its window opens.
-          if (readyState.goal?.needsResume) onGoalNeedsResume?.();
+          // (Opening the session resumes it itself; this is for a reconnect.)
+          if (readyState.goal?.needsResume && d.fromState !== true) onGoalNeedsResume?.();
           break;
         }
-        case "live_preview_prompt": {
-          // Sent from the live preview chat on the running web app: show the
-          // typed words and the picked element, not the context block the agent
-          // receives (core/live-preview.ts in ggcoder).
+        case "run_stopped":
+          pushItem({ kind: "info", id: nextId(), text: stoppedText(d.source as string | null) });
+          break;
+        case "live_preview_prompt":
+        case "phone_prompt": {
+          // Sent from the live preview chat on the running web app, or from a
+          // paired phone: no window sent it, so its bubble arrives here. A preview
+          // message shows the typed words and the picked element, not the context
+          // block the agent receives (core/live-preview.ts in ggcoder).
           const text = typeof d.text === "string" ? d.text : "";
           const element = typeof d.element === "string" && d.element ? d.element : null;
           const chips: AttachmentChip[] = element ? [{ kind: "file", name: element }] : [];
@@ -887,6 +1095,7 @@ export function useAgentEvents(deps: AgentEventsDeps): AgentEvents {
             id: nextId(),
             text,
             at: Date.now(),
+            ...(d.queued === true && e.type === "phone_prompt" ? { queued: true } : {}),
             ...(images.length > 0 ? { images } : {}),
             ...(chips.length > 0 ? { attachments: chips } : {}),
           });
@@ -916,6 +1125,8 @@ export function useAgentEvents(deps: AgentEventsDeps): AgentEvents {
           // live and let hook_armed hold text back once a gate is crossed.
           armedHooksRef.current.clear();
           heldTextRef.current = "";
+          if (heldSegRef.current) heldSegRef.current.dropped = true;
+          heldSegRef.current = null;
           thinkingStartRef.current = null;
           thinkingAccumRef.current = 0;
           liveToolByIdRef.current.clear();
@@ -953,7 +1164,26 @@ export function useAgentEvents(deps: AgentEventsDeps): AgentEvents {
             turnEndedRef.current = false;
             endStreamingText();
           }
+          const offset = typeof d.offset === "number" ? d.offset : null;
+          if (streamingIdRef.current === null && heldTextRef.current === "") {
+            replyEndRef.current = 0;
+            replyLenRef.current = 0;
+          }
+          const holding = armedHooksRef.current.size > 0;
+          if (holding && heldTextRef.current === "") {
+            heldSegRef.current = { releasedTo: null, dropped: false };
+          }
+          const appAt = replyLenRef.current;
+          const missed = offset !== null && chunk !== "" && offset > replyEndRef.current;
           appendAssistant(chunk);
+          replyLenRef.current += chunk.length;
+          if (offset !== null) replyEndRef.current = offset + chunk.length;
+          if (missed) {
+            const target = holding ? heldSegRef.current : null;
+            const bubble = streamingIdRef.current;
+            if (target) fillReplyGap({ held: target }, appAt, offset, chunk);
+            else if (bubble !== null) fillReplyGap({ id: bubble }, appAt, offset, chunk);
+          }
           // Track plan-step completion for the activity bar. Accumulate the
           // run's assistant text (markers can split across deltas) and union in
           // any [DONE:n] step numbers seen so far.
@@ -1238,6 +1468,18 @@ export function useAgentEvents(deps: AgentEventsDeps): AgentEvents {
             endStreamingText();
             pushItem(jobOutcomeItem(kieJob, nextId()));
           }
+          // Recordings (browser/device record → stop) play inline.
+          const videos = videosFromDetails(details);
+          if (videos.length > 0) {
+            endStreamingText();
+            pushItem({ kind: "videos", id: nextId(), videos });
+          }
+          // A Proof keeps one card that moves from plan to verdict.
+          const proof = proofFromDetails(details);
+          if (proof) {
+            endStreamingText();
+            setItems((prev) => upsertProof(prev, proof));
+          }
           break;
         }
         case "turn_end": {
@@ -1297,6 +1539,13 @@ export function useAgentEvents(deps: AgentEventsDeps): AgentEvents {
           compactionIdRef.current = id;
           endStreamingText();
           pushItem({ kind: "compaction", id, status: "running" });
+          break;
+        }
+        case "session_continued": {
+          if (!isSessionContinuation(e)) break;
+          const { from, to } = e.data;
+          continueSession(from, to);
+          setState((s) => (s?.sessionPath === from ? { ...s, sessionPath: to } : s));
           break;
         }
         case "compaction_end": {
@@ -1414,6 +1663,12 @@ export function useAgentEvents(deps: AgentEventsDeps): AgentEvents {
           );
           // Exit the tool panel (mirrors ggcoder).
           setLiveToolFeed([]);
+          {
+            const endedAt = Date.now();
+            const turnMs = runStartRef.current ? endedAt - runStartRef.current : 0;
+            const fromItemId = runFromItemRef.current;
+            setItems((prev) => withToolsClosed(prev, fromItemId, endedAt, turnMs));
+          }
           // Safety: clear any lingering image-generation placeholders in case
           // tool_call_end didn't fire (e.g. hard cancel mid-fetch).
           setItems((prev) => prev.filter((it) => it.kind !== "generating_image"));
@@ -1503,7 +1758,13 @@ export function useAgentEvents(deps: AgentEventsDeps): AgentEvents {
           }
           break;
         }
-        case "model_change":
+        case "model_change": {
+          const from = stateRef.current?.model;
+          const to = typeof d.model === "string" ? d.model : undefined;
+          if (from && to && from !== to) setItems((prev) => addModelSwitch(prev, from, to));
+          setState((s) => (s ? { ...s, ...(d as Partial<AgentState>) } : s));
+          break;
+        }
         case "chat_agent_change":
           setState((s) => (s ? { ...s, ...(d as Partial<AgentState>) } : s));
           break;
@@ -1512,6 +1773,10 @@ export function useAgentEvents(deps: AgentEventsDeps): AgentEvents {
         // kenModelOverride) match AgentState, so a spread is enough.
         case "ken_model_change":
           setState((s) => (s ? { ...s, ...(d as Partial<AgentState>) } : s));
+          break;
+        // TLDR mode is app-wide: another window turned it on or off.
+        case "tldr":
+          setState((s) => (s ? { ...s, tldr: d.tldr === true } : s));
           break;
         case "thinking_change":
           setState((s) =>
@@ -1523,6 +1788,23 @@ export function useAgentEvents(deps: AgentEventsDeps): AgentEvents {
                 }
               : s,
           );
+          break;
+        case "play_state":
+          if (isPlayState(d)) onPlayState?.(d);
+          break;
+        case "play_prompt":
+          // A message the daemon delivered (from the Lead, or a teammate's reply):
+          // no window sent it, so its bubble arrives here.
+          if (typeof d.text === "string") {
+            const play = playBubbleOf(d);
+            pushItem({
+              kind: "user",
+              id: nextId(),
+              text: d.text,
+              at: Date.now(),
+              ...(play ? { play } : {}),
+            });
+          }
           break;
         case "goal_state":
           // The user started the goal: the window switches to its world view.
@@ -1735,12 +2017,20 @@ export function useAgentEvents(deps: AgentEventsDeps): AgentEvents {
               acknowledgedQueueRef.current.set(id, true);
           }
           const cancelledId = typeof d.cancelledId === "string" ? d.cancelledId : undefined;
-          if (cancelledId && acknowledgedQueueRef.current.has(cancelledId)) {
-            acknowledgedQueueRef.current.set(cancelledId, "cancelled");
-          }
-          if (cancelledId && deferredQueueRef.current.delete(cancelledId)) {
-            // The receipt already arrived; no cancellation tombstone is needed.
-            acknowledgedQueueRef.current.delete(cancelledId);
+          // A stopped run hands its queued messages back to the composer: like a
+          // cancel, their bubbles go and their late receipts must not add them.
+          const removedIds = new Set(
+            Array.isArray(d.returnedIds)
+              ? d.returnedIds.filter((id): id is string => typeof id === "string")
+              : [],
+          );
+          if (cancelledId) removedIds.add(cancelledId);
+          for (const removedId of removedIds) {
+            acknowledgedQueueRef.current.set(removedId, "cancelled");
+            if (deferredQueueRef.current.delete(removedId)) {
+              // The receipt already arrived; no cancellation tombstone is needed.
+              acknowledgedQueueRef.current.delete(removedId);
+            }
           }
           // Deferred prompts that left the list uncancelled were just taken for
           // their own run, which starts next: land them at the transcript's end.
@@ -1751,21 +2041,15 @@ export function useAgentEvents(deps: AgentEventsDeps): AgentEvents {
             released.push({ ...pending, queued: false, promoted: true });
           }
           setItems((previous) => {
-            if (
-              cancelledId &&
-              previous.some((item) => item.kind === "user" && item.queueId === cancelledId)
-            ) {
-              // The receipt already arrived; no cancellation tombstone is needed.
-              acknowledgedQueueRef.current.delete(cancelledId);
+            for (const removedId of removedIds) {
+              if (previous.some((item) => item.kind === "user" && item.queueId === removedId)) {
+                // The receipt already arrived; no cancellation tombstone is needed.
+                acknowledgedQueueRef.current.delete(removedId);
+              }
             }
             return previous
               .filter(
-                (item) =>
-                  !(
-                    item.kind === "user" &&
-                    item.queueId === cancelledId &&
-                    cancelledId !== undefined
-                  ),
+                (item) => !(item.kind === "user" && item.queueId && removedIds.has(item.queueId)),
               )
               .map((item) =>
                 item.kind === "user" &&
@@ -1788,6 +2072,21 @@ export function useAgentEvents(deps: AgentEventsDeps): AgentEvents {
           endStreamingText();
           const item = prCardItem(card, nextId());
           setItems((prev) => withPrCards(prev, [item]));
+          break;
+        }
+        case "cache_warning": {
+          // The prompt cache keeps missing, so every step costs full price.
+          if (isCacheWarningEvent(e)) {
+            endStreamingText();
+            pushItem({ kind: "info", id: nextId(), text: cacheWarningText(e.data) });
+          }
+          break;
+        }
+        case "checkout_notice": {
+          // The conversation reopened somewhere new for its branch.
+          if (typeof d.text === "string" && d.text) {
+            pushItem({ kind: "info", id: nextId(), text: d.text });
+          }
           break;
         }
         case "security_block": {
@@ -1883,18 +2182,19 @@ export function useAgentEvents(deps: AgentEventsDeps): AgentEvents {
           deferredQueueRef.current.clear();
           armedHooksRef.current.clear();
           heldTextRef.current = "";
-          // Its row is going away with the transcript; nothing left to show.
+          if (heldSegRef.current) heldSegRef.current.dropped = true;
+          heldSegRef.current = null;
           if (streamingIdRef.current !== null) liveText.release(streamingIdRef.current);
           stickToBottomRef.current = true;
           {
-            // An Accept's reset: its decision row leads the fresh transcript,
-            // ahead of the implementation run that starts right behind it.
             const decision = pendingPlanDecisionRef.current;
+            const approved =
+              typeof d.planTotal === "number" || pendingPlanTotalRef.current !== null;
             pendingPlanDecisionRef.current = null;
-            setItems(decision ? [{ kind: "plan_decision", id: nextId(), decision }] : []);
+            if (decision) pushItem({ kind: "plan_decision", id: nextId(), decision });
+            else if (!approved) setItems([]);
           }
-          // The empty transcript must show the welcome screen, not the previous
-          // run's status (for example "cancelled").
+          // Do not carry the previous run’s status into the new context.
           setStatus("ready");
           setLiveToolFeed([]);
           setTokens(0);
@@ -1933,7 +2233,11 @@ export function useAgentEvents(deps: AgentEventsDeps): AgentEvents {
             const lastPath = stateRef.current?.sessionPath;
             if (typeof d.planTotal === "number" && lastPath && nextPath && lastPath !== nextPath)
               continueSession(lastPath, nextPath);
-            setState((s) => (s ? { ...s, sessionTitle: keptTitle, sessionPath: nextPath } : s));
+            const conversationId =
+              typeof d.conversationId === "string" ? d.conversationId : undefined;
+            setState((s) =>
+              s ? { ...s, sessionTitle: keptTitle, sessionPath: nextPath, conversationId } : s,
+            );
           }
           endStreamingText();
           subagentGroupIdRef.current = null;
@@ -2015,12 +2319,12 @@ export function useAgentEvents(deps: AgentEventsDeps): AgentEvents {
                           (d.gitBranch !== undefined && d.gitBranch !== s.gitBranch)
                         ? null
                         : s.gitHubCI,
-                  projectHealth: d.projectHealth !== undefined ? d.projectHealth : s.projectHealth,
                   additionalRoots: (d.additionalRoots as string[] | undefined) ?? s.additionalRoots,
                   ggWorktreeOf:
                     d.ggWorktreeOf !== undefined
                       ? (d.ggWorktreeOf as string | null)
                       : s.ggWorktreeOf,
+                  play: (d.play as boolean | undefined) ?? s.play,
                   sessionPath: (d.sessionPath as string | undefined) ?? s.sessionPath,
                 }
               : s,
@@ -2034,6 +2338,7 @@ export function useAgentEvents(deps: AgentEventsDeps): AgentEvents {
       }
     },
     [
+      onPlayState,
       handleKenEvent,
       hydrateKen,
       handleAutopilotEvent,
@@ -2047,6 +2352,7 @@ export function useAgentEvents(deps: AgentEventsDeps): AgentEvents {
       handleShellEvent,
       handleActivityEvent,
       appendAssistant,
+      fillReplyGap,
       pushItem,
       finalizeThinking,
       endStreamingText,
@@ -2090,10 +2396,41 @@ export function useAgentEvents(deps: AgentEventsDeps): AgentEvents {
       shouldApplySessionReset,
       onContinuationAccepted,
       liveText,
+      restoreSessionProgress,
       onGoalNeedsResume,
       onRunEnd,
     ],
   );
 
   return { handleEvent, pushItem, acceptSubmission, endStreamingText, replacePlanReview };
+}
+
+function isPlayState(value: unknown): value is PlayState {
+  if (typeof value !== "object" || value === null) return false;
+  const v = value as Partial<PlayState>;
+  return Array.isArray(v.channels) && Array.isArray(v.requests);
+}
+
+/** The Play label a delivered prompt's frame carries, or null. */
+export function playBubbleOf(d: Record<string, unknown>): PlayBubble | null {
+  for (const [key, kind] of [
+    ["playMessage", "message"],
+    ["playReply", "reply"],
+  ] as const) {
+    const value = d[key];
+    if (typeof value === "object" && value !== null) {
+      const { from, title, project, sessionPath } = value as Record<string, unknown>;
+      if (typeof from === "string" && from) {
+        return {
+          kind,
+          from,
+          // A job's short title, and a reply's coder session (its Open work link).
+          ...(typeof title === "string" && title.trim() ? { title: title.trim() } : {}),
+          ...(typeof project === "string" && project ? { project } : {}),
+          ...(typeof sessionPath === "string" && sessionPath ? { sessionPath } : {}),
+        };
+      }
+    }
+  }
+  return null;
 }

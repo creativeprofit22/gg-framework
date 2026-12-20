@@ -1,33 +1,43 @@
-import { useId, useState } from "react";
+import { useEffect, useId, useState } from "react";
 import { Modal } from "./Modal";
 import { ModalDismissButton } from "./modal-embed";
-import { createProject } from "./agent";
+import { createProject, getSettings } from "./agent";
 import { Field, FormActions, FormField, Pill, SetNote } from "./settings-ui";
 
 interface Props {
-  /** Where new projects are created — shown so the user knows the destination. */
-  projectsRoot: string;
   onClose: () => void;
   /** Called after the project is created so its owner can bind it. */
   onCreated: (cwd: string) => Promise<unknown>;
 }
 
 /** Normalize freeform input toward a valid folder name (lowercase, dashes). */
-function slugify(input: string): string {
+export function projectSlug(input: string): string {
   return input
     .toLowerCase()
     .replace(/[^a-z0-9]+/g, "-")
     .replace(/^-+|-+$/g, "");
 }
 
-export function NewProjectModal({ projectsRoot, onClose, onCreated }: Props): React.ReactElement {
+/** The sidebar's "New" project: names a folder in the projects folder and creates it. */
+export function NewProjectModal({ onClose, onCreated }: Props): React.ReactElement {
   const [name, setName] = useState("");
+  const [root, setRoot] = useState("");
   const [busy, setBusy] = useState(false);
   const [error, setError] = useState<string | null>(null);
   const nameId = useId();
   const hintId = useId();
 
-  const slug = slugify(name);
+  useEffect(() => {
+    let cancelled = false;
+    void getSettings().then((s) => {
+      if (!cancelled && s) setRoot(s.projectsRoot);
+    });
+    return () => {
+      cancelled = true;
+    };
+  }, []);
+
+  const slug = projectSlug(name);
   const canCreate = slug.length > 0 && !busy;
 
   async function create(): Promise<void> {
@@ -53,7 +63,8 @@ export function NewProjectModal({ projectsRoot, onClose, onCreated }: Props): Re
           <>
             Creates{" "}
             <span className="cs-form-path">
-              {projectsRoot}/{slug || "…"}
+              {root ? `${root.replace(/[\\/]+$/, "")}/` : ""}
+              {slug || "…"}
             </span>
           </>
         }

@@ -1856,9 +1856,19 @@
 :root[data-theme="dark"].world-clockwork .markdown .code-block {
   margin-block: 0.6em;
 }
-/* The tab rides 12px above the plate's top edge. */
+/* The tab rides 12px above the plate's top edge. Upstream 0.159's code card clips
+   its overflow, which cut the tab to a sliver: let it show again (the code area
+   scrolls on its own). The tab carries the name, so the header's copy of it goes. */
 :root[data-theme="dark"].world-clockwork .markdown .code-block.has-tab {
   margin-block-start: calc(0.6em + 12px);
+  overflow: visible;
+}
+:root[data-theme="dark"].world-clockwork .markdown .code-block.has-tab .code-heading {
+  visibility: hidden;
+}
+/* Upstream's wash over the code area would lie on the baked enamel. */
+:root[data-theme="dark"].world-clockwork .markdown .code-block .code-scroll {
+  background: transparent;
 }
 :root[data-theme="dark"].world-clockwork .markdown .code-tab {
   position: absolute;
@@ -2243,7 +2253,7 @@
   transition: none;
 }
 /* The rail's old meter gives way to the gauge; its key stays as the way to
-   Usage and trophies, named in words. */
+   Usage, named in words. */
 :root[data-theme="dark"] .ctx-key > :is(.cbar, .well) {
   display: none;
 }
@@ -2310,6 +2320,11 @@
    nothing over the gunmetal: live glyphs and words only. */
 :root[data-theme="dark"] .deck .deck-rail .model-key {
   display: none;
+}
+/* Upstream 0.159 puts Usage after the rail's spacer, under the attach key and extras
+   that sit at the readout row's right end here (owner, 2026-12-16): keep it left. */
+:root[data-theme="dark"] .deck .deck-rail > .deck-spacer {
+  order: 1;
 }
 :root[data-theme="dark"] .inputwrap.clk-dispatch-bar-plate .inputactions-trailing > .action-metal {
   display: none;
@@ -2436,7 +2451,8 @@
   position: relative;
   block-size: auto;
   min-block-size: 0;
-  padding: 0;
+  /* New's lever lives in its end padding (set below), in every state. */
+  padding: 0 var(--cw-key-end-room, 0) 0 0;
   border: 0;
   background: none;
   box-shadow: none;
@@ -2546,11 +2562,37 @@
     clip-path: none;
   }
 }
+/* The wrapped rail and the tall dock left the conversation no height, so the
+   dock joins the flow below it (as WorkspaceShell's 240px tier) and the pane scrolls. */
+@container conversation-pane (max-width: 560px) {
+  :root[data-theme="dark"].world-clockwork .studio-main > .dock {
+    position: relative;
+    flex: none;
+  }
+  :root[data-theme="dark"].world-clockwork .studio-main .transcript-frame {
+    margin-block-end: 0;
+  }
+  /* The update banner still rides the bottom of the visible pane, not the scroll's end. */
+  :root[data-theme="dark"].world-clockwork .studio-main > .dock > .update-banner {
+    position: sticky;
+    inset-block-end: 0;
+    z-index: 1;
+  }
+}
+
+/* Notes and Tasks: the stop's contact shadow reaches 8px past its plate; the
+   key holds it, and the -8px keeps the plates where sheet 08 puts them. */
+:root[data-theme="dark"] .chat-head .title-pins > button:has(> .clk-selector) {
+  --cw-key-end-room: 8px;
+  margin-inline-end: -8px;
+}
 
 /* New: the word on a title plate, the lever over its right end. */
 :root[data-theme="dark"] .chat-head .title-pin-primary {
-  /* Room for the lever's ball, then the gap sheet 08 leaves before the stops. */
-  margin-inline-end: 26px;
+  /* The lever and its shadow sit inside the key (30px past the plate), so the
+     key owns its paint; the -4px keeps sheet 08's gap before the stops. */
+  --cw-key-end-room: 30px;
+  margin-inline-end: -4px;
 }
 :root[data-theme="dark"] .chat-head .title-pin-plate.clk-title-plate {
   position: relative;
@@ -2570,11 +2612,22 @@
   position: absolute;
   display: block;
   inset-block-start: -18px;
-  inset-inline-end: -22px;
+  inset-inline-end: 8px;
   /* Sheet 08's lever on this rail: 0.625 of the sheet, as the rail itself. */
   inline-size: 48px;
   block-size: 50px;
   pointer-events: none;
+}
+/* Owner, 2026-12-20 ("Hide the lever, keep the full plate"): panes too narrow
+   for plate plus lever (200% zoom) show the plate alone. */
+@container conversation-pane (max-width: 240px) {
+  :root[data-theme="dark"] .chat-head .title-pin-primary {
+    --cw-key-end-room: 0px;
+    margin-inline-end: 0;
+  }
+  :root[data-theme="dark"] .chat-head .title-pin-lever.clk-new-lever {
+    display: none;
+  }
 }
 
 /* Layout knob at the rail's right end. */

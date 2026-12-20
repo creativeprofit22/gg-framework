@@ -71,7 +71,7 @@ test("setup-sweep documents Steroids and approval tools for its generated comman
 test("generated sweep template bytes remain exact and independently writable", async () => {
   assert.equal(
     createHash("sha256").update(projectSweepBytes).digest("hex"),
-    "8b88bf6dbbdd144ea5c5f08cdc5398826c99b1e401f3ce5030b32158e6f000b6",
+    "bfa3c334a9c1495cb355c8b610889f0cddb3c5a4c9e86568cb389a08606c49ce",
   );
   assert.equal(projectSweepBytes.includes(Buffer.from("\r\n")), false);
 

@@ -1,4 +1,9 @@
-import type { Provider, ThinkingLevel } from "@kenkaiiii/gg-ai";
+import {
+  acceptsOpenAIMedia,
+  resolveFastModeModel,
+  type Provider,
+  type ThinkingLevel,
+} from "@kenkaiiii/gg-ai";
 import {
   QWEN_CLOUD_MODEL_CAPABILITIES,
   QWEN_CLOUD_DEFAULT_MODEL_ID,
@@ -43,6 +48,7 @@ export interface ModelInfo {
    */
   defaultThinkingLevel?: ThinkingLevel;
   supportsImages: boolean;
+  supportsAudio?: boolean;
   supportsVideo: boolean;
   /**
    * Max video payload (bytes) this model's transport accepts, used to decide
@@ -60,7 +66,7 @@ export interface ModelInfo {
   /**
    * The top reasoning tier this model genuinely uses. Used when thinking is
    * enabled to pick the strongest setting per model:
-   *   - OpenAI GPT-6.2 Astra / GPT-6.2 Sol: `ultra` (Codex orchestration preset above `max`)
+   *   - OpenAI GPT-6.3 Astra / GPT-6.2 Sol: `ultra` (Codex orchestration preset above `max`)
    *   - OpenAI GPT-6 Luna: `max`
    *   - OpenAI Pro/Codex/old: clamped to what the model accepts
    *   - Claude Fable 5.2 / Fable 5.1 / Mythos 5, Opus 5.5, Sonnet 5.5 and
@@ -329,16 +335,18 @@ export const MODELS: ModelInfo[] = [
   },
   // ── OpenAI (Codex) ─────────────────────────────────────
   {
-    // GPT-6.2 Astra (2026-11) — "Our most capable model for your hardest
-    // projects." Replaced GPT-6 Astra. $8/$40 MTok, cached input $0.40.
+    // GPT-6.3 Astra (2026-12) — "Our flagship model for your hardest
+    // projects." Replaced GPT-6.3 Astra (which replaced GPT-6 Astra). $8/$40
+    // MTok, cached input $0.40; >272K input doubles input, output x1.5.
     // 1.05M on the public Responses API (922K max input); 272K on the ChatGPT
-    // plan route, carried over from GPT-6 Astra. Reasoning ladder low → medium
+    // plan route, carried over from GPT-6.3 Astra. Audio and video_read
+    // require an API key. Reasoning ladder low → medium
     // → high → xhigh → max → ultra; `ultra` is the Codex orchestration preset
     // (multi_agent v2) and is Codex-only — the public API tops out at `max`.
     // OpenAI requires the Responses API for tool calling on Astra, so both
     // the ChatGPT plan and API keys ride gg-ai's Responses transport.
-    id: "gpt-6.2-astra",
-    name: "GPT-6.2 Astra",
+    id: "gpt-6.3-astra",
+    name: "GPT-6.3 Astra",
     provider: "openai",
     contextWindow: 1_050_000,
     codexContextWindow: 272_000,
@@ -347,17 +355,19 @@ export const MODELS: ModelInfo[] = [
     supportsThinking: true,
     defaultThinkingLevel: "low",
     supportsImages: true,
-    supportsVideo: false,
+    supportsAudio: true,
+    supportsVideo: true,
+    maxVideoBytes: 100 * 1024 * 1024,
     costTier: "high",
     maxThinkingLevel: "ultra",
   },
   {
     // Codex Fast mode for Astra (catalog `service_tiers: priority`, "2x speed,
-    // increased usage"). gg-ai's `stream()` sends it as `gpt-6.2-astra` +
+    // increased usage"). gg-ai's `stream()` sends it as `gpt-6.3-astra` +
     // `service_tier: "priority"`, exactly what the Codex CLI sends. On a
     // ChatGPT plan it draws included limits at 2.5x the standard rate.
-    id: "gpt-6.2-astra-fast",
-    name: "GPT-6.2 Astra Fast",
+    id: "gpt-6.3-astra-fast",
+    name: "GPT-6.3 Astra Fast",
     provider: "openai",
     contextWindow: 1_050_000,
     codexContextWindow: 272_000,
@@ -367,7 +377,9 @@ export const MODELS: ModelInfo[] = [
     supportsThinking: true,
     defaultThinkingLevel: "low",
     supportsImages: true,
-    supportsVideo: false,
+    supportsAudio: true,
+    supportsVideo: true,
+    maxVideoBytes: 100 * 1024 * 1024,
     costTier: "high",
     maxThinkingLevel: "ultra",
     billing: CODEX_FAST_BILLING,
@@ -376,8 +388,8 @@ export const MODELS: ModelInfo[] = [
   // GPT-5.6 family (Sol/Terra/Luna; there was no GPT-6 Terra — OpenAI's Codex
   // catalog upgrades 5.6 Terra to 6 Sol). GPT-6.1 Sol (2026-09-29) then replaced
   // GPT-6 Sol, GPT-6.1 Terra (2026-10-26) sits between Sol and Luna, and
-  // GPT-6.2 Sol (2026-11) replaced GPT-6.1 Sol. Same window split as Astra: 1.05M on the public Responses API,
-  // 272K on the Codex route; 128K output, text+image input, freeform
+  // GPT-6.2 Sol (2026-11) replaced GPT-6.1 Sol. 1.05M on the public Responses API,
+  // 500K on the ChatGPT plan (codex-rs/models-manager/models.json); 128K output, text+image input, freeform
   // apply_patch, responses-lite transport. The GPT-5.6 ids, `gpt-6-sol`,
   // `gpt-6.1-sol` and `gpt-6-astra` are
   // retired — a saved session on one falls back to the provider default on
@@ -391,7 +403,7 @@ export const MODELS: ModelInfo[] = [
     name: "GPT-6.2 Sol",
     provider: "openai",
     contextWindow: 1_050_000,
-    codexContextWindow: 272_000,
+    codexContextWindow: 500_000,
     maxOutputTokens: 128_000,
     supportsThinking: true,
     defaultThinkingLevel: "low",
@@ -402,12 +414,12 @@ export const MODELS: ModelInfo[] = [
   },
   {
     // Codex Fast mode for 6.2 Sol ("2x speed, increased usage") — see
-    // `gpt-6.2-astra-fast` for the wire mapping and billing.
+    // `gpt-6.3-astra-fast` for the wire mapping and billing.
     id: "gpt-6.2-sol-fast",
     name: "GPT-6.2 Sol Fast",
     provider: "openai",
     contextWindow: 1_050_000,
-    codexContextWindow: 272_000,
+    codexContextWindow: 500_000,
     maxOutputTokens: 128_000,
     supportsThinking: true,
     defaultThinkingLevel: "low",
@@ -419,7 +431,7 @@ export const MODELS: ModelInfo[] = [
   },
   {
     // GPT-6.1 Terra (Codex priority 7, default low, client >= 0.153.0). $1/$5
-    // MTok, cached input $0.05. Unlike Sol/Astra the Codex route gets a 500K
+    // MTok, cached input $0.05. Like Sol, the Codex route gets a 500K
     // window (catalog `context_window`). Same ladder and Ultra preset as Sol.
     id: "gpt-6.1-terra",
     name: "GPT-6.1 Terra",
@@ -435,7 +447,7 @@ export const MODELS: ModelInfo[] = [
     maxThinkingLevel: "ultra",
   },
   {
-    // Codex Fast mode for 6.1 Terra ("1.5x speed") — see `gpt-6.2-astra-fast`
+    // Codex Fast mode for 6.1 Terra ("1.5x speed") — see `gpt-6.3-astra-fast`
     // for the wire mapping and billing.
     id: "gpt-6.1-terra-fast",
     name: "GPT-6.1 Terra Fast",
@@ -469,7 +481,7 @@ export const MODELS: ModelInfo[] = [
     maxThinkingLevel: "max",
   },
   {
-    // Codex Fast mode for Luna ("1.5x speed") — see `gpt-6.2-astra-fast` for the
+    // Codex Fast mode for Luna ("1.5x speed") — see `gpt-6.3-astra-fast` for the
     // wire mapping and billing. Listed after Luna so compaction summaries
     // (first `low` OpenAI model) stay on standard-speed Luna.
     id: "gpt-6-luna-fast",
@@ -591,9 +603,10 @@ export const MODELS: ModelInfo[] = [
     authStorageKeys: GEMINI_AUTH_KEYS,
   },
   {
-    // Paid tier only ($4 / $20 per 1M from Dec 1, 2026).
-    id: "gemini-4-argon",
-    name: "Gemini 4 Argon",
+    // Between Hydrogen and Carbon (released 2026-11-18); paid tier only ($3 / $15 per 1M).
+    // 4 Argon is retired: Google routes it to Carbon at Carbon's rates from 2026-12-15.
+    id: "gemini-4-neon",
+    name: "Gemini 4 Neon",
     provider: "gemini",
     contextWindow: 1_048_576,
     maxOutputTokens: 65_536,
@@ -639,7 +652,7 @@ export const MODELS: ModelInfo[] = [
     authStorageKeys: GEMINI_AUTH_KEYS,
   },
   {
-    // Replaced 3.5 Flash, which Google now routes here (changelog).
+    // Replaced 3.5 Flash (retired here), which Google now routes to this model.
     id: "gemini-3.6-flash",
     name: "Gemini 3.6 Flash",
     provider: "gemini",
@@ -656,21 +669,6 @@ export const MODELS: ModelInfo[] = [
   {
     id: "gemini-3.5-flash-lite",
     name: "Gemini 3.5 Flash Lite",
-    provider: "gemini",
-    contextWindow: 1_048_576,
-    maxOutputTokens: 65_536,
-    supportsThinking: true,
-    supportsImages: true,
-    supportsVideo: true,
-    maxVideoBytes: 20 * 1024 * 1024,
-    costTier: "low",
-    maxThinkingLevel: "high",
-    authStorageKeys: GEMINI_AUTH_KEYS,
-  },
-  {
-    // Wire name `gemini-3-flash`, the id Google serves 3.5 Flash under.
-    id: "gemini-3-flash",
-    name: "Gemini 3.5 Flash",
     provider: "gemini",
     contextWindow: 1_048_576,
     maxOutputTokens: 65_536,
@@ -971,9 +969,10 @@ export const MODELS: ModelInfo[] = [
   },
   // ── OpenRouter ─────────────────────────────────────────
   {
-    // Qwen3.8 Max — Alibaba's flagship (live /endpoints, 2026-09-28): 1M
+    // Qwen3.8 Max — Alibaba's flagship, under its 0902 snapshot id (the bare
+    // `qwen/qwen3.8-max` only redirects here; live /models, 2026-12-07): 1M
     // context, 131,072 output, text + image + video input, reasoning on.
-    id: "qwen/qwen3.8-max",
+    id: "qwen/qwen3.8-max-0902",
     name: "Qwen3.8 Max",
     provider: "openrouter",
     contextWindow: 1_000_000,
@@ -1298,12 +1297,30 @@ export function getVideoByteLimit(modelId: string): number | undefined {
   return model.maxVideoBytes ?? DEFAULT_MAX_VIDEO_BYTES;
 }
 
+export function getModelMedia(modelId: string, accountId?: string, baseUrl?: string) {
+  const model = getModel(modelId);
+  const enabled =
+    model?.provider !== "openai" ||
+    acceptsOpenAIMedia({
+      provider: model.provider,
+      model: resolveFastModeModel(model.provider, modelId).model,
+      accountId,
+      baseUrl,
+    });
+  const videoByteLimit = enabled ? getVideoByteLimit(modelId) : undefined;
+  return {
+    supportsVideo: videoByteLimit !== undefined,
+    videoByteLimit,
+    supportsAudio: enabled && model?.supportsAudio === true,
+  };
+}
+
 /** Default model per hosted provider. Providers not listed default to Anthropic's. */
 const DEFAULT_MODEL_IDS: Partial<Record<Provider, string>> = {
   xiaomi: "mimo-v2.6-pro",
-  // Local Fork override (c21bc827): Astra (now GPT-6.2 Astra) stays the
+  // Local Fork override (c21bc827): Astra (now GPT-6.3 Astra) stays the
   // OpenAI default; upstream defaults to GPT-6.2 Sol.
-  openai: "gpt-6.2-astra",
+  openai: "gpt-6.3-astra",
   gemini: "gemini-3.1-flash-lite",
   glm: "glm-5.4",
   moonshot: "kimi-k3",
@@ -1312,7 +1329,7 @@ const DEFAULT_MODEL_IDS: Partial<Record<Provider, string>> = {
   huggingface: "moonshotai/Kimi-K2.7-Code",
   opencode: "opencode/kimi-k3",
   "opencode-go": "opencode-go/kimi-k3",
-  openrouter: "qwen/qwen3.8-max",
+  openrouter: "qwen/qwen3.8-max-0902",
   sakana: "fugu",
   xai: "grok-4.7",
 };
@@ -1378,7 +1395,7 @@ export function usesOpenAICodexTransport(options?: ContextWindowOptions): boolea
 
 /**
  * Codex applies a 10K-token history cap to every tool/function output. GG's
- * generic 30%-of-context allowance is far larger on 272K/372K Codex windows
+ * generic 30%-of-context allowance is far larger on 272K/500K Codex windows
  * and can turn a few reads into 100K+ fresh input tokens. Four characters per
  * token matches Codex's byte approximation and keeps this provider policy in
  * the shared model registry instead of an app-specific copy.

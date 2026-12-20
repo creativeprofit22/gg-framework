@@ -1,7 +1,9 @@
 import { describe, expect, it } from "vitest";
 import studioCss from "./Studio.css?raw";
+import sidePanelCss from "./SidePanel.css?raw";
 import previewCss from "./AppPreview.css?raw";
 import appCss from "./App.css?raw";
+import playCss from "./Play.css?raw";
 
 function ruleBody(css: string, selector: string): string | undefined {
   const escaped = selector.replace(/[.*+?^${}()|[\]\\]/g, "\\$&");
@@ -9,6 +11,39 @@ function ruleBody(css: string, selector: string): string | undefined {
 }
 
 describe("Studio window", () => {
+  it("aligns MCP errors with the server name and wraps long diagnostics", () => {
+    const notes = ruleBody(studioCss, ".mcp-notes");
+    expect(notes).toContain("flex-direction: column");
+    expect(notes).not.toMatch(/padding|margin/);
+    expect(ruleBody(appCss, ".mcp-notes")).toBeUndefined();
+    expect(ruleBody(studioCss, ".cs-txt:has(.mcp-notes)")).toContain("overflow-wrap: anywhere");
+  });
+
+  // Regression: dialogs on macOS were the opaque glass's panel grey, darker and
+  // cooler than the see-through panels around them.
+  it("gives macOS dark its own solid panel, read off its lighter glass", () => {
+    expect(appCss).toMatch(/--panel-solid:\s*#27282b/);
+    expect(ruleBody(studioCss, ':root.platform-macos:not([data-theme="light"])')).toMatch(
+      /--panel-solid:\s*#2d2d2f/,
+    );
+    expect(ruleBody(studioCss, ".modal")).toMatch(/background:\s*var\(--panel-solid\)/);
+  });
+
+  // Regression: Play's coders were the captain's size, not Code's session rows.
+  it("sizes and insets a Play coder exactly as Code's session row and critter", () => {
+    const coder = ruleBody(playCss, ".play-coder") ?? "";
+    // .srow's geometry is split over several `.srow {` rules; read them all.
+    const srow = [...studioCss.matchAll(/^\.srow \{([^}]*)\}/gm)].map((m) => m[1]).join("");
+    for (const prop of ["margin", "padding"]) {
+      const want = new RegExp(`${prop}:\\s*([^;]+);`).exec(srow)?.[1];
+      expect(want).toBeTruthy();
+      expect(coder).toContain(`${prop}: ${want};`);
+    }
+    expect(coder).toMatch(/height:\s*30px/);
+    expect(ruleBody(studioCss, ".proj-critter")).toMatch(/width:\s*20px/);
+    expect(ruleBody(playCss, ".play-coder .play-av")).toMatch(/width:\s*20px;\s*height:\s*20px/);
+  });
+
   // Regression: the chip bar's enter grew to its measured height plus 12px,
   // but its padding is 15px here, so it snapped the last 3px as it ended.
   it("grows a composer chip bar to exactly its own height", () => {
@@ -16,6 +51,22 @@ describe("Studio window", () => {
     const bar = ruleBody(studioCss, ".attach-bar") ?? "";
     expect(bar).toMatch(/padding:\s*var\(--space-6\) var\(--space-6\) 3px 3px/);
     expect(bar).toMatch(/--bar-pad-y:\s*calc\(var\(--space-6\) \+ 3px\)/);
+  });
+
+  it("bounds the new session to the viewport even when its dock grows", () => {
+    const page = ruleBody(studioCss, ".transcript > .home2");
+    expect(page).toMatch(/^\s*height:\s*100%/m);
+    expect(page).toMatch(/overflow:\s*clip/);
+    expect(page).toContain("padding-bottom: var(--dock-h, 0px)");
+    expect(ruleBody(studioCss, ".studio-main .transcript:has(> .home2)")).toContain(
+      "padding-bottom: 0",
+    );
+  });
+
+  it("keeps a full lane between time markers and images, queued or sent", () => {
+    expect(ruleBody(studioCss, ".user-turn:has(.user-img-row) > .time-mark")).toMatch(
+      /margin-bottom:\s*var\(--turn-lane\)/,
+    );
   });
 
   // Regression: images side by side stretched to the tallest, so a short
@@ -40,6 +91,58 @@ describe("Studio window", () => {
     expect(previewCss.match(/^\.pv \{/gm)).toHaveLength(1);
   });
 
+  it("insets Search from the rail and keeps the focus edge inside the field", () => {
+    const selector = ".studio-win[data-workspace] .side-search";
+    const field = ruleBody(studioCss, selector);
+    expect(field).toContain("margin-inline: var(--space-4)");
+    expect(field).toContain("border-radius: var(--radius-pill)");
+    const focus = ruleBody(studioCss, `${selector}:focus-within`);
+    expect(focus).toContain("outline: 1px solid var(--border-strong)");
+    expect(focus).toContain("outline-offset: -1px");
+  });
+
+  it("keeps sidebar rows the same width across modes without disabling scrolling", () => {
+    const list = ":is(.slist, .play-side) > .side-scroll";
+    expect(ruleBody(studioCss, ".side-scroll")).toMatch(/overflow-y:\s*auto/);
+    expect(ruleBody(studioCss, list)).toMatch(/scrollbar-width:\s*none/);
+    expect(ruleBody(studioCss, `${list}::-webkit-scrollbar`)).toMatch(/display:\s*none/);
+  });
+
+  it("keeps the changed-file count visible on Commit in the header and Git pane", () => {
+    expect(ruleBody(sidePanelCss, ".studio-win[data-workspace] .git-ship .well")).toContain(
+      "color: inherit",
+    );
+    expect(sidePanelCss).not.toMatch(/\.git-ship \.well\s*\{[^}]*display:\s*none/);
+  });
+
+  it("reserves the same Git slot while the folder's action loads", () => {
+    expect(
+      ruleBody(
+        studioCss,
+        ".studio-win[data-workspace] :is(.head-trail, .wtrail) > :is(.git-ship, .git-open)",
+      ),
+    ).toContain("min-width: calc(3 * var(--head-key-size))");
+  });
+
+  it("shares one control size and spacing across the inset and full-width title rows", () => {
+    expect(ruleBody(studioCss, ".studio-win[data-workspace]")).toContain("--head-key-size: 32px");
+    expect(studioCss.match(/--head-key-size:/g)).toHaveLength(1);
+    expect(
+      ruleBody(studioCss, ".studio-win[data-workspace] :is(.lstrip, .wtop, .studio-head)"),
+    ).toContain("gap: var(--space-4)");
+    expect(
+      ruleBody(studioCss, ".studio-win[data-workspace] :is(.lstrip, .wtop) > .ghost"),
+    ).toContain("width: var(--head-key-size)");
+  });
+
+  it("keeps the frosted title row out of the mount dissolve when the sidebar toggles", () => {
+    const heads = ruleBody(
+      studioCss,
+      ".studio-win[data-overlay-head] .studio-head,\n.studio-win[data-overlay-head] > .wtop",
+    );
+    expect(heads).toMatch(/animation:\s*none;/);
+  });
+
   // Regression: a narrow window's sidebar sat on the see-through glass, so the
   // chat behind it showed through.
   it("opens a narrow window's sidebar on a solid surface", () => {
@@ -53,6 +156,13 @@ describe("Studio window", () => {
     const body = ruleBody(studioCss, ".transcript-new-pill,\n.transcript-to-bottom");
     expect(body).toMatch(/--float-fill:\s*var\(--panel-solid\)/);
     expect(body).toMatch(/background:\s*var\(--float-fill\)/);
+  });
+
+  // Regression: the dust rule's `position: relative` would pull floating controls out of place.
+  it("keeps floating controls floating once they take the dust fill", () => {
+    expect(
+      ruleBody(studioCss, ".studio :is(.transcript-new-pill, .transcript-to-bottom, .img-save)"),
+    ).toMatch(/position:\s*absolute/);
   });
 
   // Regression: at narrow widths a picker's buttons spilled back over its search.
@@ -70,5 +180,14 @@ describe("plan review crew", () => {
   it("leaves the chat lane's headroom above the critters", () => {
     expect(ruleBody(studioCss, ".lane-inner")).toMatch(/padding-top:\s*var\(--space-10\)/);
     expect(ruleBody(studioCss, ".plan-review-lane")).toMatch(/padding-top:\s*var\(--space-10\)/);
+  });
+});
+
+describe("answered ask_user bubble", () => {
+  // Regression: answered questions had no margin, so two in a row touched.
+  it("spaces an answered question like any other user message", () => {
+    const userMargin = /margin:\s*calc\(var\(--space-12\) \+ var\(--space-5\)\) 0 var\(--space-8\)/;
+    expect(ruleBody(appCss, ".user-msg")).toMatch(userMargin);
+    expect(ruleBody(appCss, ".ask-band.is-done")).toMatch(userMargin);
   });
 });

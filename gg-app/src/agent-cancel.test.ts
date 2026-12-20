@@ -50,14 +50,15 @@ describe("cancel bridge", () => {
   it("invokes on the primary pane: agent_cancel", async () => {
     vi.mocked(invoke).mockReset();
     paneReady({ ok: true });
-    await expect(cancel()).resolves.toEqual({ ok: true });
+    await expect(cancel("esc")).resolves.toEqual({ ok: true });
     expect(invoke).toHaveBeenCalledTimes(1);
-    expect(invoke).toHaveBeenLastCalledWith("agent_cancel", { paneId: "primary" });
+    // What stopped it goes along, for the transcript's "stopped" line.
+    expect(invoke).toHaveBeenLastCalledWith("agent_cancel", { paneId: "primary", source: "esc" });
   });
 
   it("reports a failed startup as a cancel failure", async () => {
     vi.mocked(invoke).mockReset();
     paneFailed();
-    await expect(cancel()).rejects.toBeInstanceOf(AgentCancelError);
+    await expect(cancel("button")).rejects.toBeInstanceOf(AgentCancelError);
   });
 });

@@ -2,6 +2,26 @@
  * Minimal Telegram Bot API client using raw fetch().
  * Supports long polling, markdown messages, inline keyboards, and message splitting.
  */
+import path from "node:path";
+import { readFile } from "node:fs/promises";
+
+// Uploads carry whole clips; give them longer than a text call.
+const UPLOAD_TIMEOUT_MS = 120_000;
+
+const mediaTypeOf = (file: string): string => {
+  const ext = path.extname(file).toLowerCase();
+  return ext === ".png"
+    ? "image/png"
+    : ext === ".jpg" || ext === ".jpeg"
+      ? "image/jpeg"
+      : ext === ".mp4"
+        ? "video/mp4"
+        : ext === ".webm"
+          ? "video/webm"
+          : ext === ".html"
+            ? "text/html"
+            : "application/octet-stream";
+};
 
 const TELEGRAM_API = "https://api.telegram.org";
 /** Server-side wait for getUpdates; the client timeout sits a little above it. */
@@ -23,7 +43,6 @@ export interface TelegramUpdate {
     from: { id: number; first_name: string };
     chat: { id: number; type: string; title?: string };
     text?: string;
-    voice?: { file_id: string; duration: number; mime_type?: string; file_size?: number };
   };
   callback_query?: {
     id: string;
@@ -51,15 +70,6 @@ export interface TelegramMessage {
   chatTitle?: string;
 }
 
-/** Incoming voice note with chat context. */
-export interface TelegramVoiceMessage {
-  fileId: string;
-  duration: number;
-  chatId: number;
-  chatType: "private" | "group" | "supergroup" | "channel";
-  chatTitle?: string;
-}
-
 export class TelegramBot {
   private token: string;
   private allowedUserId: number;
@@ -69,7 +79,6 @@ export class TelegramBot {
   private pollAbort: AbortController | null = null;
 
   private onMessage: ((msg: TelegramMessage) => void) | null = null;
-  private onVoiceMessage: ((msg: TelegramVoiceMessage) => void) | null = null;
   private onCallback: ((data: string, chatId: number) => void) | null = null;
   private onBotAdded: ((chatId: number, chatTitle?: string) => void) | null = null;
   private onBotRemoved: ((chatId: number) => void) | null = null;
@@ -82,11 +91,6 @@ export class TelegramBot {
   /** Register handler for incoming text messages. */
   onText(handler: (msg: TelegramMessage) => void): void {
     this.onMessage = handler;
-  }
-
-  /** Register handler for incoming voice notes. */
-  onVoice(handler: (msg: TelegramVoiceMessage) => void): void {
-    this.onVoiceMessage = handler;
   }
 
   /** Register handler for inline keyboard button presses. */
@@ -178,6 +182,52 @@ export class TelegramBot {
     });
   }
 
+  /** Upload a picture (PNG/JPEG up to 10 MB). */
+  async sendPhoto(chatId: number, file: string, caption?: string): Promise<boolean> {
+    return this.upload("sendPhoto", chatId, { photo: file }, caption ? { caption } : {});
+  }
+
+  /** Upload a clip (mp4 up to 50 MB), with its poster as the thumbnail. */
+  async sendVideo(
+    chatId: number,
+    file: string,
+    opts: {
+      caption?: string;
+      thumbnail?: string;
+      width?: number;
+      height?: number;
+      durationMs?: number;
+    } = {},
+  ): Promise<boolean> {
+    const fields: Record<string, string> = { supports_streaming: "true" };
+    if (opts.caption) fields.caption = opts.caption;
+    if (opts.width) fields.width = String(Math.round(opts.width));
+    if (opts.height) fields.height = String(Math.round(opts.height));
+    if (opts.durationMs) fields.duration = String(Math.max(1, Math.round(opts.durationMs / 1000)));
+    return this.upload(
+      "sendVideo",
+      chatId,
+      { video: file, ...(opts.thumbnail ? { thumbnail: opts.thumbnail } : {}) },
+      fields,
+    );
+  }
+
+  /** Upload any file (a report, a WebM clip) up to 50 MB. */
+  async sendDocument(chatId: number, file: string, caption?: string): Promise<boolean> {
+    return this.upload("sendDocument", chatId, { document: file }, caption ? { caption } : {});
+  }
+
+  /** Two to ten pictures as one album. */
+  async sendMediaGroup(chatId: number, photos: string[]): Promise<boolean> {
+    if (photos.length < 2) return photos[0] ? this.sendPhoto(chatId, photos[0]) : false;
+    const files: Record<string, string> = {};
+    const media = photos.slice(0, 10).map((p, i) => {
+      files[`p${i}`] = p;
+      return { type: "photo", media: `attach://p${i}` };
+    });
+    return this.upload("sendMediaGroup", chatId, files, { media: JSON.stringify(media) });
+  }
+
   /** Get a direct download URL for a Telegram file. */
   async getFileUrl(fileId: string): Promise<string> {
     const result = await this.apiCall("getFile", { file_id: fileId });
@@ -237,14 +287,6 @@ export class TelegramBot {
           chatType: msg.chat.type as TelegramMessage["chatType"],
           chatTitle: msg.chat.title,
         });
-      } else if (msg.voice && this.onVoiceMessage) {
-        this.onVoiceMessage({
-          fileId: msg.voice.file_id,
-          duration: msg.voice.duration,
-          chatId: msg.chat.id,
-          chatType: msg.chat.type as TelegramMessage["chatType"],
-          chatTitle: msg.chat.title,
-        });
       }
     }
 
@@ -270,6 +312,34 @@ export class TelegramBot {
         this.onCallback(cb.data, cb.message.chat.id);
       }
     }
+  }
+
+  /** A multipart call with files read from disk; false when Telegram refuses it. */
+  private async upload(
+    method: string,
+    chatId: number,
+    files: Record<string, string>,
+    fields: Record<string, string>,
+  ): Promise<boolean> {
+    const form = new FormData();
+    form.set("chat_id", String(chatId));
+    for (const [k, v] of Object.entries(fields)) form.set(k, v);
+    for (const [k, file] of Object.entries(files)) {
+      const data = await readFile(file);
+      form.set(
+        k,
+        new Blob([new Uint8Array(data)], { type: mediaTypeOf(file) }),
+        path.basename(file),
+      );
+    }
+    const response = await fetch(`${TELEGRAM_API}/bot${this.token}/${method}`, {
+      method: "POST",
+      body: form,
+      signal: AbortSignal.timeout(UPLOAD_TIMEOUT_MS),
+    });
+    if (!response.ok) return false;
+    const body = (await response.json().catch(() => ({ ok: false }))) as { ok?: boolean };
+    return body.ok === true;
   }
 
   private async apiCall(

@@ -1,6 +1,7 @@
 import { useEffect, useId, useRef, useState } from "react";
+import { FileIcon } from "./FileIcon";
+import { Icon } from "./Icon";
 import { open as openDialog } from "@tauri-apps/plugin-dialog";
-import { FileTextIcon, FolderSimpleIcon, PlusIcon, XIcon } from "./phosphor-icons";
 import { FormField, Pill } from "./settings-ui";
 
 /** Mirrors the sidecar's limit in ggcoder `core/goals-store.ts`. */
@@ -122,7 +123,7 @@ export function GoalContextPicker({
             aria-controls={menuOpen ? menuId : undefined}
             onClick={() => setMenuOpen((v) => !v)}
           >
-            <PlusIcon size={12} weight="bold" aria-hidden="true" />
+            <Icon name="add" />
             Add
           </Pill>
           {menuOpen && (
@@ -139,7 +140,7 @@ export function GoalContextPicker({
                 className="winlayout-item"
                 onClick={() => void add("folder")}
               >
-                <FolderSimpleIcon size={16} aria-hidden="true" />
+                <Icon name="folder" />
                 Add folders
               </button>
               <button
@@ -148,7 +149,7 @@ export function GoalContextPicker({
                 className="winlayout-item"
                 onClick={() => void add("file")}
               >
-                <FileTextIcon size={16} aria-hidden="true" />
+                <Icon name="file" />
                 Add files
               </button>
             </div>
@@ -162,21 +163,22 @@ export function GoalContextPicker({
           <ul className="goal-context-list" aria-labelledby={contextId}>
             {value.map((item) => (
               <li key={item.path} className="goal-context-chip" title={item.path}>
-                {item.kind === "folder" ? (
-                  <FolderSimpleIcon size={14} aria-hidden="true" className="goal-context-icon" />
-                ) : (
-                  <FileTextIcon size={14} aria-hidden="true" className="goal-context-icon" />
-                )}
+                <FileIcon
+                  name={item.path}
+                  dir={item.kind === "folder"}
+                  className="goal-context-icon"
+                />
                 <span className="goal-context-name">{baseName(item.path)}</span>
                 <button
                   type="button"
                   className="goal-context-remove"
+                  data-dust=""
                   aria-label={`Remove ${baseName(item.path)}`}
                   title="Remove"
                   disabled={disabled}
                   onClick={() => onChange(value.filter((c) => c.path !== item.path))}
                 >
-                  <XIcon size={12} weight="bold" aria-hidden="true" />
+                  <Icon name="close" />
                 </button>
               </li>
             ))}

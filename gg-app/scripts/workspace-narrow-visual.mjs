@@ -646,7 +646,18 @@ export async function runWorkspaceNarrowVisualFixture({
       });
       assert.equal(metrics.viewport.clientWidth, 320);
       assert.equal(metrics.viewport.scrollWidth, 320);
-      assert.equal(metrics.workspace.clientWidth, 320);
+      // The clockwork case frames the window on both sides; the workspace fills the rest.
+      const caseBand = await page.evaluate(
+        () =>
+          parseFloat(
+            getComputedStyle(document.querySelector(".studio-win")).getPropertyValue(
+              "--ws-case-band",
+            ),
+          ) || 0,
+      );
+      assert.equal(metrics.workspace.left, caseBand);
+      assert.equal(metrics.workspace.right, 320 - caseBand);
+      assert.equal(metrics.workspace.clientWidth, 320 - 2 * caseBand);
       assertContained(metrics, "workspace", "pane");
       assertContained(metrics, "pane", "agentPane");
       assertContained(metrics, "pane", "header");
@@ -789,16 +800,22 @@ export async function runWorkspaceNarrowVisualFixture({
           value: { writeText: () => Promise.reject(new Error("Fixture denied")) },
         });
       });
+      // At 320px the floating dock covers the bottom edge: centre the key and
+      // prove nothing covers it before pressing, as a person would scroll.
+      await assertControlReachable(copies.last(), `${width}px denied Copy prompt`);
       await copies.last().click();
       await page.getByRole("alert").filter({ hasText: "Could not copy prompt" }).waitFor();
       // The Astra context picker lives in the More panel; open it for the contrast sample.
       await ensureMoreOpen(page);
       const contrast = await page.evaluate(() => {
+        // color-mix() computes to color(srgb r g b) with 0–1 channels, not rgb().
         const rgb = (value) =>
           value
             .match(/[\d.]+/g)
             .slice(0, 3)
-            .map(Number);
+            .map((channel) =>
+              value.startsWith("color(srgb") ? Number(channel) * 255 : Number(channel),
+            );
         const luminance = (color) =>
           rgb(color)
             .map((value) => {

@@ -20,17 +20,11 @@ export interface LivePreviewAttachment {
   name?: unknown;
 }
 
-/** Live preview: the agent gets the picked element and short-reply rules, while
- * every transcript shows only the typed words (core/live-preview.ts). Ordinary
- * prompts pass through and announce nothing. */
-export function prepareLivePreviewPrompt(
-  typed: string,
-  rawMeta: unknown,
-  cwd: string,
-  attachments: readonly LivePreviewAttachment[] = [],
-): { text: string; announcement: (queued: boolean) => LivePreviewAnnouncement | null } {
-  const meta = parseLivePreviewMeta(rawMeta);
-  if (!meta) return { text: typed, announcement: () => null };
+/** A sent prompt's media as the app's own bubble shows it: images as thumbnails, other files as name chips. */
+export function promptBubbleMedia(attachments: readonly LivePreviewAttachment[]): {
+  images?: string[];
+  attachments?: Array<{ kind: "video" | "file"; name: string }>;
+} {
   const images = attachments.flatMap((a) =>
     a.kind === "image" && typeof a.data === "string"
       ? [
@@ -49,7 +43,31 @@ export function prepareLivePreviewPrompt(
         ],
   );
   return {
+    ...(images.length > 0 ? { images } : {}),
+    ...(chips.length > 0 ? { attachments: chips } : {}),
+  };
+}
+
+/** Live preview: the agent gets the picked element and short-reply rules, while
+ * every transcript shows only the typed words (core/live-preview.ts). Ordinary
+ * prompts pass through and announce nothing. */
+export function prepareLivePreviewPrompt(
+  typed: string,
+  rawMeta: unknown,
+  cwd: string,
+  attachments: readonly LivePreviewAttachment[] = [],
+): {
+  text: string;
+  /** The prompt came from the live preview (browser chat or the app's panel). */
+  livePreview: boolean;
+  announcement: (queued: boolean) => LivePreviewAnnouncement | null;
+} {
+  const meta = parseLivePreviewMeta(rawMeta);
+  if (!meta) return { text: typed, livePreview: false, announcement: () => null };
+  const media = promptBubbleMedia(attachments);
+  return {
     text: buildLivePreviewPrompt(typed, meta, cwd),
+    livePreview: true,
     // The app's own preview panel shows its message itself; this is for the browser chat.
     announcement: (queued) =>
       meta.inApp
@@ -58,9 +76,7 @@ export function prepareLivePreviewPrompt(
             text: typed,
             element: meta.element ? livePreviewChip(meta.element) : null,
             queued,
-            // Like the app's own bubble: images as thumbnails, other files as name chips.
-            ...(images.length > 0 ? { images } : {}),
-            ...(chips.length > 0 ? { attachments: chips } : {}),
+            ...media,
           },
   };
 }

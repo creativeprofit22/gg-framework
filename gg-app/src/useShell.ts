@@ -106,6 +106,15 @@ function useWidthBand(): WidthBand {
   return band;
 }
 
+export function focusSidebarSearch(hidden: boolean, toggleSidebar: () => void): void {
+  const focus = (): void =>
+    document.querySelector<HTMLInputElement>("nav.side .side-search input")?.focus();
+  if (!hidden) return focus();
+  toggleSidebar();
+  // Wait for the sidebar to lose its inert attribute.
+  requestAnimationFrame(focus);
+}
+
 /**
  * The window shell's state: which screen the main panel shows before a
  * session is chosen (Home, a picker, Settings), the reopened picker, the
@@ -155,17 +164,24 @@ export function useShell() {
     if (shellLayoutFor(BAND_FLOOR[band], false, asideOpen) === "open") setPeekOpen(false);
   }, [band, asideOpen]);
 
-  // Cmd/Ctrl+B shows or hides the sidebar, as in most editors.
+  // Cmd/Ctrl+B shows or hides the sidebar, as in most editors. Cmd/Ctrl+K
+  // goes to its search, bringing a hidden sidebar out first.
   useEffect(() => {
     const onKey = (e: KeyboardEvent): void => {
       if (!(e.metaKey || e.ctrlKey) || e.altKey || e.shiftKey) return;
-      if (e.key.toLowerCase() !== "b") return;
+      const key = e.key.toLowerCase();
+      if (key === "k") {
+        e.preventDefault();
+        focusSidebarSearch(layout !== "open" && !readPeek(), toggleSidebar);
+        return;
+      }
+      if (key !== "b") return;
       e.preventDefault();
       toggleSidebar();
     };
     window.addEventListener("keydown", onKey);
     return () => window.removeEventListener("keydown", onKey);
-  }, [toggleSidebar]);
+  }, [toggleSidebar, layout]);
 
   return {
     /** The layout the width alone allows: Settings' list can't be hidden. */

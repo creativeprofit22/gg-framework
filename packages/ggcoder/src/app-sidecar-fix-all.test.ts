@@ -36,7 +36,7 @@ describe("Fix all wiring in the sidecar", () => {
   it("stops the run on /cancel even between steps, when no provider run is live", async () => {
     const sidecar = await read("app-sidecar.ts");
     // `/cancel` runs cancelActiveOperation; the run stops before it looks for a live provider run.
-    const at = sidecar.indexOf("async function cancelActiveOperation(): Promise<");
+    const at = sidecar.indexOf("async function cancelActiveOperation({");
     expect(at).toBeGreaterThan(-1);
     expect(sidecar.slice(at, sidecar.indexOf("if (!runLifecycle.running)", at))).toContain(
       "void fixAll?.stop(true)",

@@ -203,7 +203,8 @@ export function parseAutopilotVerdict(reply: string): AutopilotVerdict {
     .join("\n")
     .trim();
 
-  if (collapsed === "ALL_CLEAR" || collapsed.startsWith("ALL_CLEAR")) {
+  // An unknown qualifier on the verdict line never approves (upstream 0.159).
+  if (collapsed === "ALL_CLEAR" || FLAGGED_ALL_CLEAR_RE.test(collapsed)) {
     const acceptedVerificationExceptionId = parseVerificationExceptionAcceptance(rest);
     // The flag rides on the verdict line; a drifted flag below a bare approval
     // is kept too (keeping a warning is always safe). A valid acceptance payload

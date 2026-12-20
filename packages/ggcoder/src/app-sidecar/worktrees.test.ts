@@ -9,12 +9,16 @@ import {
   ggWorktreeProject,
   listWorktrees,
   mainCheckoutOf,
+  managedWorktreePaths,
+  managedWorktrees,
   parseWorktreePorcelain,
   pruneIdleWorktrees,
   removeWorktree,
   resolveSetupCommand,
   setupNote,
+  withWorktreeBranches,
 } from "./worktrees.js";
+import { encodeCwd } from "@kenkaiiii/gg-engine/internal/core/encode-cwd.js";
 
 function git(dir: string, ...args: string[]): string {
   return execFileSync(
@@ -95,6 +99,26 @@ describe("listWorktrees", () => {
     expect(await mainCheckoutOf(mine)).toBe(repo);
     expect(await mainCheckoutOf(repo)).toBe(repo);
     expect(await mainCheckoutOf(root)).toBeNull();
+  });
+
+  it("names only GG's own worktrees for a session list, from one git call", async () => {
+    // The session list ran listWorktrees, a few git calls per worktree, to keep only these paths.
+    expect(await managedWorktreePaths(repo, managed)).toEqual([mine]);
+    expect(await managedWorktreePaths(root, managed)).toEqual([]);
+    expect(await managedWorktrees(repo, managed)).toEqual([{ path: mine, branch: "feature" }]);
+  });
+
+  it("names the worktree branch on sessions saved from it, not the project's own", () => {
+    const sessions = path.join(root, "sessions");
+    const listed = [
+      { path: path.join(sessions, encodeCwd(repo), "a.jsonl") },
+      { path: path.join(sessions, encodeCwd(mine), "b.jsonl") },
+    ];
+    expect(
+      withWorktreeBranches(listed, [{ path: mine, branch: "feature" }], sessions).map(
+        (s) => (s as { branch?: string }).branch,
+      ),
+    ).toEqual([undefined, "feature"]);
   });
 
   it("parses detached and prunable entries", () => {

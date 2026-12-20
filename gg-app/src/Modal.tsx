@@ -169,6 +169,9 @@ function ModalDialog({
     const initialFocus = dialog
       ? (availableModalElements(dialog, "[data-modal-initial-focus]")[0] ??
         availableModalElements(dialog, "[role='tab'][aria-selected='true']")[0] ??
+        // Not the corner × while anything else can take focus: a ring on Close at open reads
+        // as a stuck highlight. Alone (a loading dialog), the × still holds focus.
+        modalFocusableElements(dialog).find((el) => !el.classList.contains("modal-close")) ??
         modalFocusableElements(dialog)[0] ??
         dialog)
       : null;

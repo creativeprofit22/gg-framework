@@ -240,11 +240,13 @@ describe("ProcessManager failure wake", () => {
       const queue = new AgentNotificationQueue();
       const pm = await manager(queue);
       const started = await pm.start("echo up; sleep 60", process.cwd());
-      await pm.stop(started.id);
-
-      const exit = await waitForNotification(queue, (e) => e.terminal);
-      expect(exit.id).toBe(started.id);
-      expect(exit.urgent).toBe(false);
+      // stop() reports the exit and final output, which acknowledges the exit
+      // (upstream 0.159), so no exit note follows at all, urgent or not.
+      expect(await pm.stop(started.id)).toContain("stopped");
+      await new Promise((resolve) => setTimeout(resolve, 500));
+      expect(queue.drain().filter((e) => e.id === started.id && (e.urgent || e.terminal))).toEqual(
+        [],
+      );
     },
   );
 

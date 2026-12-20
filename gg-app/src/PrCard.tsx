@@ -1,7 +1,7 @@
 import { useEffect, useState } from "react";
-import { GitPullRequestIcon } from "./phosphor-icons";
+import { Icon } from "./Icon";
 import { getPrStatus, openUrl, type PrRef, type PrStatus } from "./agent";
-import { prLabel } from "./pr-card";
+import { knownPrStatus, prLabel, rememberPrStatus } from "./pr-card";
 import { StatusGlyph, type SessionStatus } from "./StatusGlyph";
 
 export type PrReply = "ship" | "changes";
@@ -50,14 +50,21 @@ export function PrCard({
   onShip: (pr: PrRef) => void;
   onRequestChanges: (pr: PrRef) => void;
 }): React.ReactElement {
-  const [status, setStatus] = useState<PrStatus | null>(null);
+  const [status, setStatus] = useState<PrStatus | null>(() => knownPrStatus(pr.url));
+  // Until GitHub answers once, the buttons wait: the PR may already be merged.
+  const [checked, setChecked] = useState(() => status !== null);
   const settled = status?.state === "MERGED" || status?.state === "CLOSED";
   useEffect(() => {
     if (running || settled) return;
     let alive = true;
     const read = (): void => {
       void getPrStatus(pr.url, paneId).then((next) => {
-        if (alive && next) setStatus(next);
+        if (!alive) return;
+        if (next) {
+          rememberPrStatus(pr.url, next);
+          setStatus(next);
+        }
+        setChecked(true);
       });
     };
     read();
@@ -96,7 +103,7 @@ export function PrCard({
   return (
     <div className="chat-card pr-card" role="group" aria-label={`Pull request ${label}`}>
       <div className="chat-card-head">
-        <GitPullRequestIcon size={14} aria-hidden="true" />
+        <Icon name="branch" />
         <span className="chat-card-ref">{label}</span>
         {status?.head && status.base && (
           <span className="chat-card-sub">
@@ -123,16 +130,26 @@ export function PrCard({
             <>
               <b>Open</b> · waiting on you
             </>
-          ) : (
+          ) : checked || running ? (
             "Waiting on you"
+          ) : (
+            "Checking GitHub…"
           )}
         </span>
-        <button type="button" className="btn btn-sm btn-ghost" onClick={() => onRequestChanges(pr)}>
-          Request changes
-        </button>
-        <button type="button" className="btn btn-sm btn-primary" onClick={() => onShip(pr)}>
-          Ship it
-        </button>
+        {(checked || running) && (
+          <>
+            <button
+              type="button"
+              className="btn btn-sm btn-ghost"
+              onClick={() => onRequestChanges(pr)}
+            >
+              Request changes
+            </button>
+            <button type="button" className="btn btn-sm btn-primary" onClick={() => onShip(pr)}>
+              Ship it
+            </button>
+          </>
+        )}
       </div>
     </div>
   );

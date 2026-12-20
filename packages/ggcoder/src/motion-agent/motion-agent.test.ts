@@ -69,6 +69,9 @@ describe("Motion agent", () => {
     await expect(fs.access(path.join(bundle.root, "guidance"))).rejects.toThrow();
     for (const skill of skills) {
       expect(skill.source).toBe("motion");
+      expect(Buffer.byteLength(skill.description), skill.name).toBeLessThanOrEqual(
+        CONTEXT_LIMITS.skillDescriptionBytes,
+      );
       expect(skill.root).toBe(path.join(bundle.skillsDir, skill.name));
       expect(skill.content).not.toContain("## GG Motion scope");
       expect(skill.description).not.toContain("Optional specialist reference.");
@@ -86,6 +89,8 @@ describe("Motion agent", () => {
     );
     expect(result).toContain("GG Motion designs every video itself");
     expect(result).not.toContain("## GG Motion scope");
+    expect(result).not.toContain("spawn_agent");
+    expect(result).not.toContain("child agent");
     expect(await fs.readFile(file, "utf8")).toBe(before);
   });
 
@@ -237,6 +242,8 @@ describe("Motion agent", () => {
     expect(motion).toContain("## Make it move");
     expect(motion).toContain("A slow zoom on a photo is not motion on its own");
     expect(motion).toContain("nothing under 32 px");
+    expect(motion).toMatch(/body text[^.]+at least 44 px/i);
+    expect(motion).toMatch(/headlines[^.]+at least 110 px/i);
     expect(motion).toContain("instead of sliding a new card over the old one");
   });
 
@@ -609,6 +616,22 @@ describe("Motion agent", () => {
     );
     expect(options.blockedSkills).toEqual([blocked]);
     expect(mergeMotionSkills([], undefined)).toEqual([]);
+
+    // A new chat rereads the user's skills; built-in ones still win clashes.
+    const reloading = await createMotionAgentSession({
+      provider: "anthropic",
+      model: "claude-test",
+      cwd: "/tmp/workspace",
+      sessionsDir: "/tmp/gg/sessions",
+      workspaceSkills: [],
+      reloadWorkspaceSkills: async () => ({
+        skills: [userSkill("late-intro"), userSkill("Motion")],
+        blocked: [blocked],
+      }),
+    });
+    const reloaded = await optionsOf(reloading).reloadSkills!();
+    expect(reloaded.skills.map((skill) => skill.name)).toEqual([...EXPECTED_SKILLS, "late-intro"]);
+    expect(reloaded.blocked).toEqual([blocked]);
   });
 
   it("refuses to resume a session outside the Motion namespace", async () => {

@@ -399,6 +399,36 @@ mod tests {
         ));
     }
 
+    #[test]
+    fn a_bridge_from_an_earlier_visit_to_the_same_session_is_dropped() {
+        // The pane left a session a phone kept alive, then came back to it:
+        // the earlier generation's bridge is still connected, the new one has its own.
+        let (map, generation) = registry(Some("sid-1"));
+        let next = generation + 1;
+        map.lock_or_recover()
+            .get_mut("main")
+            .unwrap()
+            .get_mut(PRIMARY_PANE_ID)
+            .unwrap()
+            .generation = next;
+        assert!(!emit_to_current_pane(
+            &map,
+            "main",
+            PRIMARY_PANE_ID,
+            generation,
+            "sid-1",
+            || panic!("the earlier bridge delivered a frame a second time")
+        ));
+        assert!(emit_to_current_pane(
+            &map,
+            "main",
+            PRIMARY_PANE_ID,
+            next,
+            "sid-1",
+            || {}
+        ));
+    }
+
     // ── SSE frame decoding (drain_sse_frames) ────────────────────────────────
 
     #[test]

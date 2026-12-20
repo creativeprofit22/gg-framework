@@ -1,4 +1,3 @@
-import React from "react";
 import { PassThrough } from "node:stream";
 import { render } from "ink";
 import { afterEach, beforeEach, describe, expect, it, vi } from "vitest";

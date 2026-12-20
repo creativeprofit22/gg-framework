@@ -1,12 +1,12 @@
 import { useState } from "react";
-import { ClockClockwiseIcon, ListChecksIcon, WarningCircleIcon } from "./phosphor-icons";
 import type { ChecklistEntry, ChecklistSnapshot } from "./agent";
 import { SettingsTabBar, type SettingsTab } from "./SettingsTabBar";
-import { PixelCheck } from "./PixelCheck";
+import { Icon } from "./Icon";
 import { Pill } from "./settings-ui";
 import { StatusGlyph } from "./StatusGlyph";
 import "./ChecklistScreen.css";
 import { RowsSkeleton } from "./Skeleton";
+import { checklistSetupRun } from "./checklist-setup";
 
 export type ChecklistLoad =
   { kind: "loading" } | { kind: "error" } | { kind: "ready"; snapshot: ChecklistSnapshot };
@@ -23,16 +23,19 @@ interface ChecklistScreenProps {
   notice: ChecklistNotice | null;
   onRun: (item: ChecklistEntry) => void;
   onRetry: () => void;
+  /** A Project knowledge switch is being saved. */
+  knowledgeSwitching: boolean;
+  onSetKnowledgeOff: (item: ChecklistEntry, off: boolean) => void;
 }
 
 type Filter = "all" | "review" | "findings";
 const PANEL_ID = "checklist-panel";
 const TABS: readonly SettingsTab<Filter>[] = [
-  { id: "all", label: "All checks", icon: ListChecksIcon },
-  { id: "review", label: "Needs review", icon: ClockClockwiseIcon },
-  { id: "findings", label: "Findings", icon: WarningCircleIcon },
+  { id: "all", label: "All checks", icon: "list" },
+  { id: "review", label: "Needs review", icon: "history" },
+  { id: "findings", label: "Findings", icon: "warn" },
 ];
-/** The sidebar's marks: ? waits on you (findings, a due review), – not for this project; a passed check draws PixelCheck. */
+/** The sidebar's marks: ? waits on you (findings, a due review), – not for this project; a passed check draws the check icon. */
 const STATUS_MARK = {
   "not-run": "",
   "not-applicable": "–",
@@ -72,6 +75,8 @@ export function ChecklistScreen({
   notice,
   onRun,
   onRetry,
+  knowledgeSwitching,
+  onSetKnowledgeOff,
 }: ChecklistScreenProps): React.ReactElement {
   const [filter, setFilter] = useState<Filter>("all");
   const [switched, setSwitched] = useState(false);
@@ -91,6 +96,7 @@ export function ChecklistScreen({
     }
   }
   const empty = load.kind === "ready" && groups.size === 0;
+  const knowledgeOff = load.kind === "ready" && load.snapshot.knowledgeOff;
   return (
     <section className="checklist-screen" aria-label="Project checklist">
       <h1 className="checklist-accessible-title">Project checklist</h1>
@@ -154,6 +160,9 @@ export function ChecklistScreen({
                       const checking = activeId === item.id;
                       const message = notice?.id === item.id ? notice.message : null;
                       const state = checking ? "checking" : message ? "needs-work" : item.status;
+                      const knowledge = item.id === "knowledge";
+                      const status =
+                        knowledge && knowledgeOff ? "Off for this project" : statusText(item);
                       return (
                         <div className="checklist-entry" data-state={state} key={item.id}>
                           <div className="checklist-entry-row">
@@ -169,7 +178,7 @@ export function ChecklistScreen({
                                 {state === "checking" ? (
                                   <StatusGlyph status="run" />
                                 ) : state === "passed" ? (
-                                  <PixelCheck />
+                                  <Icon name="check" />
                                 ) : (
                                   STATUS_MARK[state]
                                 )}
@@ -177,10 +186,28 @@ export function ChecklistScreen({
                               <span className="checklist-entry-copy">
                                 <span className="checklist-entry-title">{item.title}</span>{" "}
                                 <span className="checklist-entry-status" aria-live="polite">
-                                  {checking ? "Checking…" : (message ?? statusText(item))}
+                                  {checking ? "Checking…" : (message ?? status)}
                                 </span>
                               </span>
                             </div>
+                            {knowledge && (
+                              <Pill
+                                className="checklist-check"
+                                aria-label={`${knowledgeOff ? "Turn on" : "Turn off"} ${item.title}`}
+                                aria-disabled={knowledgeSwitching}
+                                title={
+                                  knowledgeOff
+                                    ? "Put project knowledge back in the agent's instructions for this project."
+                                    : "Leave project knowledge out of the agent's instructions for this project. The files stay."
+                                }
+                                onClick={() => {
+                                  if (knowledgeSwitching) return;
+                                  onSetKnowledgeOff(item, !knowledgeOff);
+                                }}
+                              >
+                                {knowledgeOff ? "Turn on" : "Turn off"}
+                              </Pill>
+                            )}
                             <Pill
                               className="checklist-check"
                               aria-label={`Check ${item.title}`}
@@ -188,9 +215,8 @@ export function ChecklistScreen({
                               title={
                                 running
                                   ? "The agent is busy"
-                                  : item.id === "agent-setup"
-                                    ? "Run /init to create or update project instructions"
-                                    : "Check and report, then choose what to fix"
+                                  : (checklistSetupRun(item.id)?.tooltip ??
+                                    "Check and report, then choose what to fix")
                               }
                               onClick={() => {
                                 if (running || item.runPrompt === null) return;

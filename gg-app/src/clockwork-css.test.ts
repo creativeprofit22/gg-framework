@@ -332,12 +332,13 @@ describe("Clockwork.css conversation face (CLOCK-12)", () => {
         expect(s).toMatch(/:where\(:not\(\.world-clockwork code\)\)/);
       }
     }
-    for (const name of ["Deck.css", "Studio.css"]) {
-      const frost = sheet(name).flatMap(([prelude]) =>
+    // Upstream 0.159.0 keeps the frost in Deck.css only; any left in Studio.css is checked too.
+    const frost = ["Deck.css", "Studio.css"].flatMap((name) =>
+      sheet(name).flatMap(([prelude]) =>
         selectorsOf(prelude).filter((s) => /\.dock[^\s]*::(before|after)/.test(s)),
-      );
-      expect(frost.length).toBeGreaterThan(0);
-      for (const s of frost) expect(s).toMatch(/:where\(:not\(\.world-clockwork \.dock\)\)/);
-    }
+      ),
+    );
+    expect(frost.length).toBeGreaterThan(0);
+    for (const s of frost) expect(s).toMatch(/:where\(:not\(\.world-clockwork \.dock\)\)/);
   });
 });

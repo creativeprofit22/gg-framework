@@ -63,9 +63,10 @@ function fixture(kind = "eligible") {
   const runClaim = new RunClaim();
   const state = (): ReturnType<AgentSession["getState"]> => ({
     provider: "openai",
-    model: "gpt-6.2-astra",
+    model: "gpt-6.3-astra",
     cwd: "/project",
     sessionPath: "/project/session.jsonl",
+    supportsVideo: false,
     ...identity,
     messageCount: messages.length,
     planMode: false,
@@ -272,7 +273,7 @@ describe("production continuation reviewer context persistence (B)", () => {
         await import("@kenkaiiii/gg-engine/internal/core/agent-session.js");
       const options = {
         provider: "openai" as const,
-        model: "gpt-6.2-astra",
+        model: "gpt-6.3-astra",
         cwd: tmpProject,
         systemPrompt: "Deterministic test system prompt",
         mcpEnabled: false,
@@ -522,7 +523,7 @@ async function withReviewerStore(
     await run(async (sessionId) => {
       const session = new RealAgentSession({
         provider: "openai",
-        model: "gpt-6.2-astra",
+        model: "gpt-6.3-astra",
         cwd,
         sessionId,
         systemPrompt: "deterministic test",

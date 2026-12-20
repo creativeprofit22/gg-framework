@@ -1,4 +1,3 @@
-import React from "react";
 import { render } from "ink";
 import fs from "node:fs/promises";
 import os from "node:os";

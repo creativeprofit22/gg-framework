@@ -1,4 +1,3 @@
-import React from "react";
 import { readFileSync } from "node:fs";
 import { rm } from "node:fs/promises";
 import { homedir } from "node:os";

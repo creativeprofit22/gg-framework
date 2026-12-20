@@ -8,7 +8,7 @@ use crate::*;
 // a fullscreen editor.
 //
 // The icon is platform-split, and the split is NOT cosmetic:
-//   macOS   — a black-on-transparent "G" flagged as a TEMPLATE image, which the
+//   macOS   — a black-on-transparent Yaa face flagged as a TEMPLATE image, which the
 //             system re-tints for light/dark menu bars. Feeding the rounded app
 //             tile here would render as a solid blob.
 //   Windows — the full-colour app icon. Windows has no template concept, so a
@@ -21,25 +21,39 @@ use crate::*;
 //
 // The menu has no per-item visibility API in muda, so "Update now" is added and
 // removed by REBUILDING the menu whenever the webview reports a change
-// (`set_update_available` / `set_remote_active`).
+// (`set_update_available`).
 
 /// Tray menu item ids. Kept as one list so the builder and the click handler
 /// can never drift apart.
-#[cfg(any(target_os = "macos", windows))]
+#[cfg(any(target_os = "macos", windows, test))]
+// Linux compiles it only for the TRAY_MODES test, which leaves the other ids unused.
+#[cfg_attr(not(any(target_os = "macos", windows)), allow(dead_code))]
 pub(crate) mod tray_id {
     pub const UPDATE: &str = "tray:update";
-    pub const NEW_CHAT: &str = "tray:new-chat";
+    pub const PLAY: &str = "tray:play";
     pub const NEW_CODE: &str = "tray:new-code";
-    pub const REMOTE: &str = "tray:remote";
+    pub const NEW_CHAT: &str = "tray:new-chat";
+    pub const NEW_GOAL: &str = "tray:new-goal";
+    pub const NEW_MOTION: &str = "tray:new-motion";
     pub const SETTINGS: &str = "tray:settings";
+    pub const QUIT: &str = "tray:quit";
     /// Followed by the row's index in `tray_sessions`.
     pub const SESSION_PREFIX: &str = "tray:session:";
 }
 
+/// One item per mode, in the icon rail's order: (menu id, label, webview intent).
+#[cfg(any(target_os = "macos", windows, test))]
+pub(crate) const TRAY_MODES: [(&str, &str, &str); 5] = [
+    (tray_id::PLAY, "Open Play", "play"),
+    (tray_id::NEW_CODE, "New code session", "new-code"),
+    (tray_id::NEW_CHAT, "New chat", "new-chat"),
+    (tray_id::NEW_GOAL, "New goal", "new-goal"),
+    (tray_id::NEW_MOTION, "New Motion video", "new-motion"),
+];
+
 #[cfg(any(target_os = "macos", windows, test))]
 /// How many live sessions the tray menu lists.
 pub(crate) const TRAY_SESSION_ROWS: usize = 8;
-#[cfg(any(target_os = "macos", windows, test))]
 const TRAY_TITLE_CHARS: usize = 48;
 
 /// A session working with no window, as the webview reports it.
@@ -59,6 +73,7 @@ pub(crate) struct TrayBackground {
 pub(crate) enum TrayLive {
     Run,
     Ask,
+    Plan,
 }
 
 #[cfg(any(target_os = "macos", windows, test))]
@@ -83,14 +98,12 @@ pub(crate) struct TraySession {
     pub(crate) target: TrayTarget,
 }
 
-#[cfg(any(target_os = "macos", windows, test))]
-fn path_key(path: &str) -> String {
+pub(crate) fn path_key(path: &str) -> String {
     // Windows paths compare case-insensitively, like the webview's sessionKey.
     path.replace('\\', "/").to_lowercase()
 }
 
-#[cfg(any(target_os = "macos", windows, test))]
-fn row_title(title: Option<&str>, cwd: Option<&str>) -> String {
+pub(crate) fn row_title(title: Option<&str>, cwd: Option<&str>) -> String {
     let fallback = cwd
         .and_then(|c| std::path::Path::new(c).file_name())
         .map(|n| n.to_string_lossy().into_owned())
@@ -130,6 +143,7 @@ pub(crate) fn tray_sessions(
         let status = match w.status {
             WinStatus::Run => TrayLive::Run,
             WinStatus::Ask => TrayLive::Ask,
+            WinStatus::Plan => TrayLive::Plan,
             WinStatus::Idle if in_bg => TrayLive::Run,
             _ => continue,
         };
@@ -158,7 +172,7 @@ pub(crate) fn tray_sessions(
         });
     }
     // Stable: keeps windows-then-background order within each group.
-    rows.sort_by_key(|r| r.status != TrayLive::Ask);
+    rows.sort_by_key(|r| r.status == TrayLive::Run);
     rows.truncate(TRAY_SESSION_ROWS);
     rows
 }
@@ -168,6 +182,7 @@ pub(crate) fn tray_sessions(
 pub(crate) fn tray_row_label(row: &TraySession) -> String {
     match row.status {
         TrayLive::Ask => format!("Needs you \u{b7} {}", row.title),
+        TrayLive::Plan => format!("Plan ready \u{b7} {}", row.title),
         TrayLive::Run => format!("Running \u{b7} {}", row.title),
     }
 }
@@ -182,17 +197,13 @@ pub(crate) fn tray_tooltip(live: usize) -> String {
     }
 }
 
-/// Everything the tray menu's labels depend on. The update and remote fields are
-/// pushed down by the webview (Rust owns neither the updater nor the Telegram
-/// serve loop), and any change rebuilds the menu.
+/// Everything the tray menu's labels depend on. The update field is pushed down
+/// by the webview (Rust doesn't own the updater), and any change rebuilds the menu.
 #[derive(Default, Clone, PartialEq, Eq)]
 pub(crate) struct TrayStatus {
     /// Pending update version, or `None` when up to date. Drives whether the
     /// "Update now" item exists at all.
     pub(crate) update_version: Option<String>,
-    /// True while the Telegram serve loop is running. Flips the Remote item
-    /// between "Remote" and "Remote · Turn off".
-    pub(crate) remote_active: bool,
     /// Every window's entry (from `WindowSessions`).
     pub(crate) windows: Vec<WinEntry>,
     /// Sessions working with no window, pushed by the webview.
@@ -276,36 +287,23 @@ pub(crate) fn build_tray_menu(
         )?)?;
         menu.append(&PredefinedMenuItem::separator(app)?)?;
     }
-    menu.append(&MenuItem::with_id(
-        app,
-        tray_id::NEW_CHAT,
-        "New chat session",
-        true,
-        None::<&str>,
-    )?)?;
-    menu.append(&MenuItem::with_id(
-        app,
-        tray_id::NEW_CODE,
-        "New code session",
-        true,
-        None::<&str>,
-    )?)?;
+    for (id, label, _) in TRAY_MODES {
+        menu.append(&MenuItem::with_id(app, id, label, true, None::<&str>)?)?;
+    }
     menu.append(&PredefinedMenuItem::separator(app)?)?;
-    menu.append(&MenuItem::with_id(
-        app,
-        tray_id::REMOTE,
-        if status.remote_active {
-            "Remote \u{b7} Turn off"
-        } else {
-            "Remote"
-        },
-        true,
-        None::<&str>,
-    )?)?;
     menu.append(&MenuItem::with_id(
         app,
         tray_id::SETTINGS,
         "Settings",
+        true,
+        None::<&str>,
+    )?)?;
+    menu.append(&PredefinedMenuItem::separator(app)?)?;
+    // Not the predefined Quit: that exits without asking about running agents.
+    menu.append(&MenuItem::with_id(
+        app,
+        tray_id::QUIT,
+        "Quit GG Coder",
         true,
         None::<&str>,
     )?)?;
@@ -355,13 +353,18 @@ pub(crate) fn init_tray(app: &tauri::AppHandle) -> tauri::Result<()> {
                 open_tray_session(app.clone(), n);
                 return;
             }
-            let action = match event.id().as_ref() {
+            if event.id().as_ref() == tray_id::QUIT {
+                crate::close_guard::request_quit(app);
+                return;
+            }
+            let id = event.id().as_ref();
+            let action = match id {
                 tray_id::UPDATE => "update",
-                tray_id::NEW_CHAT => "new-chat",
-                tray_id::NEW_CODE => "new-code",
-                tray_id::REMOTE => "remote",
                 tray_id::SETTINGS => "settings",
-                _ => return,
+                _ => match TRAY_MODES.iter().find(|(m, _, _)| *m == id) {
+                    Some((_, _, intent)) => intent,
+                    None => return,
+                },
             };
             dispatch_tray_action(app.clone(), action);
         })
@@ -371,17 +374,18 @@ pub(crate) fn init_tray(app: &tauri::AppHandle) -> tauri::Result<()> {
 
 /// Route a tray action to a window and tell that window's webview what to do.
 ///
-/// `new-chat` / `new-code` reuse the single open window when there is exactly
-/// one; with several windows open there is no unambiguous "current" one, so a
-/// NEW window is opened for the session instead of hijacking someone's work.
-/// `remote` / `settings` always act on the existing target window (they're
-/// app-wide, not per-session) and only open a window when none exists.
+/// The mode items reuse the single open window when there is exactly one; with
+/// several windows open there is no unambiguous "current" one, so a NEW window
+/// is opened instead of hijacking someone's work. `update` / `settings` always
+/// act on the existing target window (they're app-wide, not per-session) and
+/// only open a window when none exists.
 #[cfg(any(target_os = "macos", windows))]
 pub(crate) fn dispatch_tray_action(app: tauri::AppHandle, action: &'static str) {
     let labels = app_window_labels(&app);
-    let wants_new_window = match action {
-        "new-chat" | "new-code" => labels.len() != 1,
-        _ => labels.is_empty(),
+    let wants_new_window = if TRAY_MODES.iter().any(|(_, _, intent)| *intent == action) {
+        labels.len() != 1
+    } else {
+        labels.is_empty()
     };
 
     if !wants_new_window {
@@ -516,13 +520,6 @@ pub(crate) fn set_update_available(app: tauri::AppHandle, version: Option<String
     update_tray_status(&app, |s| s.update_version = version);
 }
 
-/// Report whether the Telegram serve loop is running, so the tray's Remote item
-/// reads "Remote" or "Remote · Turn off".
-#[tauri::command]
-pub(crate) fn set_remote_active(app: tauri::AppHandle, active: bool) {
-    update_tray_status(&app, |s| s.remote_active = active);
-}
-
 /// Every window pushes the background list it sees (the same daemon broadcast),
 /// so duplicate pushes are dropped by the no-change guard.
 #[tauri::command]
@@ -592,6 +589,33 @@ mod tests {
     }
 
     #[test]
+    fn a_plan_to_review_sits_with_the_questions_and_a_limit_is_not_live() {
+        let windows = [
+            win("main", WinStatus::Run, Some("/s/a"), Some("Checkout")),
+            win(
+                "project-2",
+                WinStatus::Plan,
+                Some("/s/b"),
+                Some("New sidebar"),
+            ),
+            win(
+                "project-3",
+                WinStatus::Limited,
+                Some("/s/c"),
+                Some("Capped"),
+            ),
+        ];
+        let labels: Vec<String> = tray_sessions(&windows, &[])
+            .iter()
+            .map(tray_row_label)
+            .collect();
+        assert_eq!(
+            labels,
+            ["Plan ready \u{b7} New sidebar", "Running \u{b7} Checkout"]
+        );
+    }
+
+    #[test]
     fn a_background_session_open_in_a_window_shows_once_as_that_window() {
         let windows = [win("main", WinStatus::Idle, Some("/S/A"), Some("Resumed"))];
         let rows = tray_sessions(&windows, &[bg("/s/a", None)]);
@@ -620,6 +644,15 @@ mod tests {
         assert!(tray_sessions(&windows, &[]).is_empty());
         assert_eq!(tray_tooltip(0), "GG Coder");
         assert_eq!(tray_tooltip(3), "GG Coder \u{b7} 3 sessions live");
+    }
+
+    #[test]
+    fn the_menu_starts_every_mode_in_rail_order() {
+        let intents: Vec<&str> = TRAY_MODES.iter().map(|m| m.2).collect();
+        assert_eq!(
+            intents,
+            ["play", "new-code", "new-chat", "new-goal", "new-motion"]
+        );
     }
 
     #[test]

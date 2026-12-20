@@ -1,6 +1,4 @@
 import { beforeEach, describe, expect, it, vi } from "vitest";
-import { buildSnapshot } from "../../packages/gg-engine/src/core/progress/ranks";
-import { createEmptyProgress } from "../../packages/gg-engine/src/core/progress/store";
 
 const { invoke, listeners, logError } = vi.hoisted(() => ({
   invoke: vi.fn(),
@@ -30,6 +28,18 @@ import {
   sendPrompt,
   serveStatusFrom,
   setAutopilot,
+  cancel,
+  getAgentStreamStatus,
+  getProof,
+  listProofs,
+  listSkills,
+  sendAgentStreamInput,
+  sendQueuedNow,
+  setKnowledgeOff,
+  setQueuedMode,
+  setShipProofPublish,
+  setTldr,
+  watchAgentStream,
 } from "./agent";
 
 const target = {
@@ -51,8 +61,6 @@ describe("pane agent client", () => {
         return { kenProvider: "openai", kenModel: "gpt", kenModelOverride: false };
       if (command === "agent_prompt") return { queued: false, count: 0 };
       if (command === "agent_history") return { history: [] };
-      if (command === "agent_progress")
-        return buildSnapshot(createEmptyProgress(new Date("2026-07-01T12:00:00Z")));
       if (command === "agent_autopilot_set") return { autopilot: true };
       if (command === "agent_enhance_prompt") {
         return {
@@ -342,7 +350,6 @@ describe("pane agent client", () => {
     await c.deleteMemory("m");
     await c.listJiwa();
     await c.deleteJiwa("j");
-    await c.getProgress();
     await c.getSubscriptionUsage("anthropic");
     await c.enhancePrompt("e");
     await c.sendPrompt("p", [], { kenSent: true });
@@ -818,6 +825,77 @@ describe("pane agent client", () => {
       attachments: [],
       meta: null,
     });
+  });
+
+  it("sends upstream's pane-aware commands to the pane that asked", async () => {
+    const c = createPaneAgentClient("right");
+    await c.cancel("button");
+    await c.setQueuedMode("q1", "steer");
+    await c.sendQueuedNow("q1");
+    await c.setKnowledgeOff(true);
+    await c.setTldr(true);
+    await c.listSkills();
+    await c.getGitHubPage("issues", "cursor").catch(() => {});
+    await c.setShipProofPublish(true);
+    await c.listMcpImportSources("/work");
+    await c.importMcpServers([{ app: "cursor", name: "db" }], "project", "/work");
+    await listProofs("right");
+    await getProof("p1", "right");
+    await getAgentStreamStatus("right");
+    await watchAgentStream(true, "right");
+    await sendAgentStreamInput({ type: "give" }, "right");
+
+    for (const [, args] of invoke.mock.calls) expect(args).toMatchObject({ paneId: "right" });
+    const sent = (command: string) => invoke.mock.calls.find(([name]) => name === command)?.[1];
+    expect(sent("agent_cancel")).toEqual({ paneId: "right", source: "button" });
+    expect(sent("agent_queued_mode")).toEqual({ paneId: "right", id: "q1", mode: "steer" });
+    expect(sent("agent_queued_send_now")).toEqual({ paneId: "right", id: "q1" });
+    expect(sent("agent_set_knowledge_off")).toEqual({ paneId: "right", off: true });
+    expect(sent("agent_tldr_set")).toEqual({ paneId: "right", enabled: true });
+    expect(sent("agent_skills")).toEqual({ paneId: "right" });
+    expect(sent("agent_git_github_page")).toEqual({
+      paneId: "right",
+      kind: "issues",
+      after: "cursor",
+    });
+    expect(sent("agent_git_ship_proof")).toEqual({ paneId: "right", enabled: true });
+    expect(sent("agent_mcp_import_sources")).toEqual({ paneId: "right", cwd: "/work" });
+    expect(sent("agent_mcp_import")).toEqual({
+      paneId: "right",
+      items: [{ app: "cursor", name: "db" }],
+      scope: "project",
+      cwd: "/work",
+    });
+    expect(sent("agent_proofs")).toEqual({ paneId: "right" });
+    expect(sent("agent_proof")).toEqual({ paneId: "right", id: "p1" });
+    expect(sent("agent_stream_status")).toEqual({ paneId: "right" });
+    expect(sent("agent_stream_watch")).toEqual({ paneId: "right", on: true });
+    expect(sent("agent_stream_input")).toEqual({ paneId: "right", input: { type: "give" } });
+  });
+
+  it("propagates TLDR save failures instead of reporting success", async () => {
+    const ready = invoke.getMockImplementation()!;
+    invoke.mockImplementation(async (command, args) => {
+      if (command === "agent_tldr_set") throw new Error("Couldn't save TLDR mode.");
+      return ready(command, args);
+    });
+    await expect(createPaneAgentClient("right").setTldr(true)).rejects.toThrow(
+      "Couldn't save TLDR mode.",
+    );
+    expect(logError).toHaveBeenCalledWith(expect.stringContaining("agent_tldr_set failed"));
+  });
+
+  it("keeps upstream's pane-aware wrappers on primary when no pane is given", async () => {
+    await cancel("button");
+    await setQueuedMode("q1", "next");
+    await sendQueuedNow("q1");
+    await setKnowledgeOff(false);
+    await setTldr(false);
+    await listSkills();
+    await setShipProofPublish(false);
+    await watchAgentStream(false);
+    for (const [, args] of invoke.mock.calls) expect(args).toMatchObject({ paneId: "primary" });
+    expect(invoke).toHaveBeenCalledWith("agent_cancel", { paneId: "primary", source: "button" });
   });
 
   it("keeps selection pending until its matching generation is ready", async () => {

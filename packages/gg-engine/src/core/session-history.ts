@@ -43,6 +43,14 @@ export interface HistoryCheckpoint {
   messages: readonly Message[];
 }
 
+function overlapContent(message: Message): unknown {
+  if (message.role !== "assistant" || !Array.isArray(message.content)) return message.content;
+  // Compaction shortens tool arguments but preserves call IDs and names.
+  return message.content.map((part) =>
+    part.type === "tool_call" && part.id ? { type: part.type, id: part.id, name: part.name } : part,
+  );
+}
+
 function canonicalHistoryValue(value: unknown): unknown {
   if (typeof value === "string") return value.replace(/\r\n?/g, "\n").trimEnd();
   if (Array.isArray(value)) return value.map(canonicalHistoryValue);
@@ -83,14 +91,14 @@ export function reconstructCheckpointHistory(checkpoints: readonly HistoryCheckp
       JSON.stringify(
         canonicalHistoryValue({
           role: message.role,
-          content: message.content,
+          content: overlapContent(message),
           provenance: message.provenance ?? null,
         }),
       ),
     );
 
     const maximumOverlap = Math.min(
-      transcriptKeys.length,
+      parentAvailable ? transcriptKeys.length : 0,
       keys.length,
       checkpoint.header.retainedMessageCount ?? keys.length,
     );
@@ -566,6 +574,18 @@ export function extractToolImagePaths(text: string): string[] {
   const multiple = /^Generated \d+ images → (.+)$/.exec(trimmed);
   if (multiple?.[1]) return multiple[1].split(", ").filter((p) => p.length > 0);
   return [];
+}
+
+/** Recordings a browser or device result names in its "Videos → a, b" line. */
+export function extractToolVideoPaths(text: string): string[] {
+  const m = /^Videos → (.+)$/.exec(text.trim());
+  return m?.[1] ? m[1].split(", ").filter((p) => p.length > 0) : [];
+}
+
+/** The proof.json a proof result names in its "Proof → <path>" line. */
+export function extractProofFile(text: string): string | null {
+  const m = /^Proof → (.+[\\/]\.gg[\\/]proof[\\/][\w.-]+[\\/]proof\.json)$/.exec(text.trim());
+  return m?.[1] ?? null;
 }
 
 /**

@@ -4,6 +4,7 @@ import {
   decodeDuration,
   decodeFrame,
   finalReplies,
+  workedLines,
   gapWords,
   markerLayout,
   timeMarkers,
@@ -92,6 +93,14 @@ describe("decodeFrame", () => {
     expect(levels[text.indexOf("3")]).toBe(3);
   });
 
+  it("gives words set narrower than the rule's cells longer rules", () => {
+    const mono = markerLayout(60, label);
+    const sans = markerLayout(60, label, (words) => words.length * 0.75);
+    expect(sans.text).toBe(label.long);
+    expect(sans.nL + sans.nR).toBeGreaterThan(mono.nL + mono.nR);
+    expect(Math.abs(sans.nL - sans.nR)).toBeLessThanOrEqual(1);
+  });
+
   it("falls back to just the time when the column is narrow", () => {
     expect(markerLayout(24, label).text).toBe("11:18 AM");
     expect(markerLayout(4, label).cols).toBe(12);
@@ -111,15 +120,57 @@ describe("decodeFrame", () => {
 describe("finalReplies", () => {
   it("times only the last reply of each turn", () => {
     const items = [user(1), reply(2), reply(3), reply(4), user(5), reply(6), reply(7)];
-    expect([...finalReplies(items, false)]).toEqual([4, 7]);
+    expect([...finalReplies(items, false).keys()]).toEqual([4, 7]);
   });
 
   it("waits for the live turn to end before timing its last reply", () => {
     const items = [user(1), reply(2), user(3), reply(4), reply(5)];
-    expect([...finalReplies(items, true)]).toEqual([2]);
+    expect([...finalReplies(items, true).keys()]).toEqual([2]);
+  });
+
+  it("moves the time under a tool block that follows the last reply", () => {
+    const tools = (id: number): Item => ({ kind: "tools", id, tools: [] });
+    const items = [user(1), tools(2), reply(3, 50), tools(4), user(5), reply(6, 90), tools(7)];
+    expect([...finalReplies(items, false)]).toEqual([
+      [4, 50],
+      [7, 90],
+    ]);
   });
 
   it("times nothing in a turn without a reply", () => {
     expect(finalReplies([user(1), user(2)], false).size).toBe(0);
+  });
+});
+
+describe("workedLines", () => {
+  const bash = (n: number) =>
+    Array.from({ length: n }, (_, i) => ({
+      toolCallId: `c${n}-${i}`,
+      name: "bash",
+      args: { command: "ls" },
+      status: "done" as const,
+    }));
+  it("puts the turn's time and all its tools under its final reply", () => {
+    const items: Item[] = [
+      user(1),
+      { kind: "tools", id: 2, tools: bash(2), endedAt: 5 },
+      reply(3),
+      { kind: "tools", id: 4, tools: bash(3), endedAt: 5, turnMs: 78_000 },
+      reply(5),
+    ];
+    expect([...workedLines(items, finalReplies(items, false))]).toEqual([
+      [5, "Worked for 1m 18s · ran 5 commands"],
+    ]);
+  });
+
+  it("leaves a turn that ends on its tool block, or is still running, without one", () => {
+    const items: Item[] = [
+      user(1),
+      reply(2),
+      { kind: "tools", id: 3, tools: bash(1), endedAt: 5, turnMs: 4_000 },
+    ];
+    expect(workedLines(items, finalReplies(items, false)).size).toBe(0);
+    const live: Item[] = [user(1), { kind: "tools", id: 2, tools: bash(1) }, reply(3)];
+    expect(workedLines(live, finalReplies(live, true)).size).toBe(0);
   });
 });

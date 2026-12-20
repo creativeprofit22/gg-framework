@@ -162,15 +162,16 @@ describe("ProcessManager.adopt", () => {
     });
 
     expect(await pm.waitForExitOrWake(id, 10_000)).toBe("exited");
+    // Before the read: a full read after the exit acknowledges the alert (upstream 0.159).
+    await expect
+      .poll(() => notifications.drain().some((n) => n.terminal && n.id === id))
+      .toBe(true);
     const read = await pm.readOutput(id, true);
     expect(read.output).toContain("first");
     expect(read.output).toContain("second");
     expect(read.isRunning).toBe(false);
     expect(read.exitCode).toBe(0);
     expect(read.stopReason).toBeNull();
-    await expect
-      .poll(() => notifications.drain().some((n) => n.terminal && n.id === id))
-      .toBe(true);
   });
 
   it("refuses to adopt a command that already exited", async () => {
@@ -317,12 +318,7 @@ setTimeout(() => {}, 120000);
 
     clock.advance(1);
     expect(await pm.waitForExit(id, 10_000)).toBe("exited");
-    const read = await pm.readOutput(id, true);
-    expect(read.stopReason).toBe("timedOut");
-    expect(read.isRunning).toBe(false);
-    expect(pm.activeCommandWatchdogs()).toEqual([]);
-    await expect.poll(() => isAlive(pid), { timeout: 10_000 }).toBe(false);
-    await expect.poll(() => isAlive(grandchildPid), { timeout: 10_000 }).toBe(false);
+    // Before the read: a full read after the exit acknowledges the alert (upstream 0.159).
     await expect
       .poll(() =>
         notifications
@@ -330,6 +326,12 @@ setTimeout(() => {}, 120000);
           .some((n) => n.id === id && n.terminal && /hard time limit reached/.test(n.text)),
       )
       .toBe(true);
+    const read = await pm.readOutput(id, true);
+    expect(read.stopReason).toBe("timedOut");
+    expect(read.isRunning).toBe(false);
+    expect(pm.activeCommandWatchdogs()).toEqual([]);
+    await expect.poll(() => isAlive(pid), { timeout: 10_000 }).toBe(false);
+    await expect.poll(() => isAlive(grandchildPid), { timeout: 10_000 }).toBe(false);
   }, 30_000);
 
   it("charges hard-limit time already spent in the foreground", async () => {
@@ -403,13 +405,9 @@ setTimeout(() => {}, 120000);
 
     clock.advance(4_000_000);
     expect((await pm.readOutput(id)).stopReason).toBeNull();
-    const after: AgentNotification[] = [];
-    await expect
-      .poll(() => {
-        after.push(...notifications.drain());
-        return after.some((n) => n.id === id && n.terminal);
-      })
-      .toBe(true);
+    // stop() reported the exit itself, so nothing about this command is queued.
+    const after = notifications.drain();
+    expect(after.filter((n) => n.id === id && (n.terminal || n.urgent))).toEqual([]);
     expect(silenceNotices(after, id)).toHaveLength(0);
   }, 20_000);
 

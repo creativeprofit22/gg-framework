@@ -65,7 +65,7 @@ export function GitPanel({
 
   useEffect(() => {
     let cancelled = false;
-    getGitOverview()
+    getGitOverview(paneId)
       .then((overview) => {
         if (!cancelled) setData(overview);
       })
@@ -76,7 +76,7 @@ export function GitPanel({
       cancelled = true;
     };
     // Re-read when the uncommitted count or branch changes (a commit or ship from the title row).
-  }, [reload, dirty, branch]);
+  }, [paneId, reload, dirty, branch]);
 
   const counts: Record<GitTab, number | null> = {
     changes: data ? data.changes.length : dirty,

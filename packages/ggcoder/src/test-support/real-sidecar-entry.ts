@@ -16,12 +16,14 @@ process.on("message", (message) => {
 Object.defineProperty(AgentSession.prototype, "runLoop", {
   configurable: true,
   value: async function (this: {
+    userAway: string | undefined;
     tools: AgentTool[];
     messages: Message[];
     eventBus: EventBus;
     getHookSteeringMessages(): Message[] | null;
     flushPendingMessages(): Promise<void>;
   }) {
+    process.send?.({ userAway: this.userAway ?? null });
     process.send?.("generation-started");
     if (process.env.GG_FIXTURE_PARK_QUESTION === "1") {
       const ask = this.tools.find((tool) => tool.name === "ask_user");
@@ -66,16 +68,5 @@ Object.defineProperty(AgentSession.prototype, "runLoop", {
     throw new Error("Fixture generation failed after acceptance");
   },
 });
-
-// Seed only the disposable home supplied by withRealSidecar, never a user's store.
-if (process.env.GG_FIXTURE_PROGRESS_XP) {
-  const { updateProgress } = await import("@kenkaiiii/gg-engine/internal/core/progress/store.js");
-  const xp = Number(process.env.GG_FIXTURE_PROGRESS_XP);
-  if (!Number.isFinite(xp) || xp < 0) throw new Error("Invalid fixture XP");
-  await updateProgress(async (file) => {
-    file.xp = xp;
-    return { file, levelledUp: false };
-  });
-}
 
 await import("../app-sidecar.js");

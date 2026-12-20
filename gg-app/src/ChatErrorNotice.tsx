@@ -5,33 +5,36 @@ import { prefersReducedMotion } from "./transcript-motion";
 import { usePresenceList } from "./usePresenceList";
 import { openUrl } from "./agent";
 import { CHATGPT_USAGE_URL, chatErrorCopy, chatErrorTone, type ChatErrorData } from "./chat-error";
+import { contentKey, useRememberedToggle } from "./remembered-toggle";
 import "./ChatErrorNotice.css";
 
 /** How long to keep the notice in view after Details: the fold, plus a frame. */
 const DETAILS_FOLLOW_MS = 260;
 
+/** The pane's dock: the nearest ancestor's direct `.dock` child. */
+function paneDock(from: HTMLElement): HTMLElement | null {
+  for (let node = from.parentElement; node; node = node.parentElement) {
+    const dock = node.querySelector<HTMLElement>(":scope > .dock");
+    if (dock) return dock;
+  }
+  return null;
+}
+
 /**
- * Scroll the transcript just enough that `el`'s bottom edge clears the deck,
- * which floats over the transcript's bottom (its height is --dock-h). Never
- * scrolls up, and never further than needed.
+ * Scroll the transcript just enough that `el`'s bottom edge clears the dock.
+ * Only the part of the dock that actually overlaps the transcript counts: it
+ * floats over it in wide panes, but sits below it (in the page flow, or under
+ * a frame margin) in others, where --dock-h would over-scroll. Never scrolls
+ * up, and never further than needed.
  */
 export function keepBottomInView(el: HTMLElement | null): void {
   const scroller = el?.closest<HTMLElement>(".transcript");
   if (!el || !scroller) return;
-  const frame = scroller.closest<HTMLElement>(".transcript-frame");
-  const frameStyle = frame ? getComputedStyle(frame) : null;
-  // A frame that already ends above the dock (clockwork dark) has nothing covered.
-  const dock = frameStyle
-    ? Math.max(
-        0,
-        (parseFloat(frameStyle.getPropertyValue("--dock-h")) || 0) -
-          (parseFloat(frameStyle.marginBottom) || 0),
-      )
-    : 0;
-  // --dock-h and the 12px are layout pixels; the rects are zoomed viewport
-  // pixels under the app's CSS zoom, so scale the former into rect space.
   const view = scroller.getBoundingClientRect();
-  const visibleBottom = view.bottom - (dock + 12) * viewportScale(scroller, view);
+  const dock = paneDock(scroller.closest<HTMLElement>(".transcript-frame") ?? scroller);
+  const covered = dock ? Math.max(0, view.bottom - dock.getBoundingClientRect().top) : 0;
+  // The 12px gap is layout pixels; rects are zoomed under the app's CSS zoom.
+  const visibleBottom = view.bottom - covered - 12 * viewportScale(scroller, view);
   const overflow = el.getBoundingClientRect().bottom - visibleBottom;
   if (overflow > 0) scroller.scrollTop += overflow;
 }
@@ -52,7 +55,10 @@ export function ChatErrorNotice({
   modelPicker?: ReactNode;
   onContentGrow?: (() => void) | undefined;
 }): React.ReactElement {
-  const [expanded, setExpanded] = useState(false);
+  const [expanded, setExpanded] = useRememberedToggle(
+    contentKey("error", JSON.stringify(error)),
+    false,
+  );
   const detailsRef = useRef<HTMLDivElement>(null);
   const capture = useAnimatedHeight(detailsRef, expanded, error);
   const immediate = prefersReducedMotion() || typeof Element.prototype.animate !== "function";

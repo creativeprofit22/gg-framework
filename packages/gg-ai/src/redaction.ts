@@ -147,7 +147,7 @@ function isBinary(value: object): boolean {
 
 function isMediaObject(value: Record<string, unknown>): boolean {
   return (
-    (value.type === "image" || value.type === "video") &&
+    (value.type === "image" || value.type === "video" || value.type === "audio") &&
     (typeof value.data === "string" || typeof value.url === "string")
   );
 }

@@ -1,5 +1,6 @@
 // @vitest-environment jsdom
 import { act, renderHook } from "@testing-library/react";
+import { continueSession } from "./session-continuations";
 import { useState } from "react";
 import { afterEach, describe, expect, it } from "vitest";
 import {
@@ -14,8 +15,8 @@ import {
 function useComposer(initialKey: string | null) {
   const [key, setKey] = useState(initialKey);
   const [input, setInput] = useState("");
-  useSessionDrafts(key, input, setInput, localStorage);
-  return { input, setInput, setKey };
+  const restore = useSessionDrafts(key, input, setInput, localStorage);
+  return { input, setInput, setKey, restore };
 }
 
 afterEach(() => localStorage.clear());
@@ -36,12 +37,34 @@ describe("useSessionDrafts", () => {
     expect(result.current.input).toBe("draft for B");
   });
 
+  it("puts a stopped queue back alongside the original draft after a switch", () => {
+    const { result } = renderHook(() => useComposer("/s/one.jsonl"));
+    const restore = result.current.restore;
+    act(() => result.current.setInput("draft"));
+    act(() => result.current.setKey("/s/two.jsonl"));
+    act(() => restore("queued"));
+    expect(result.current.input).toBe("");
+    act(() => result.current.setKey("/s/one.jsonl"));
+    expect(result.current.input).toBe("draft\n\nqueued");
+  });
+
   it("keeps the text when a new session gets its file on its first message", () => {
     const { result } = renderHook(() => useComposer("new:main:code:/p"));
     act(() => result.current.setInput("follow-up"));
     act(() => result.current.setKey("/s/new.jsonl"));
     expect(result.current.input).toBe("follow-up");
     expect(readDrafts(localStorage)["new:main:code:/p"]).toBeUndefined();
+  });
+
+  it("moves a pending edit through checkpoints before the delayed save", () => {
+    localStorage.setItem(DRAFTS_KEY, JSON.stringify({ old: "previous", other: "untouched" }));
+    const { result } = renderHook(() => useComposer("old"));
+    act(() => result.current.setInput("still typing"));
+    continueSession("old", "middle");
+    continueSession("middle", "latest");
+    act(() => result.current.setKey("latest"));
+    expect(result.current.input).toBe("still typing");
+    expect(readDrafts(localStorage)).toEqual({ latest: "still typing", other: "untouched" });
   });
 
   it("swaps when leaving a new session for a saved one", () => {

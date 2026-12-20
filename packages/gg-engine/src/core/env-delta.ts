@@ -1,5 +1,12 @@
 import type { Message } from "@kenkaiiii/gg-ai";
-import { renderLanguageGuidance, type SystemPromptEnvironment } from "../system-prompt.js";
+import {
+  KNOWLEDGE_INDEX_PATH,
+  renderKnowledgeSection,
+  renderLanguageGuidance,
+  TLDR_RULES,
+  type SystemPromptEnvironment,
+  type UserAwayReason,
+} from "../system-prompt.js";
 import type { LanguageId } from "./language-detector.js";
 
 /**
@@ -25,8 +32,29 @@ export function fingerprintEnvironment(env: SystemPromptEnvironment): string {
   return JSON.stringify({
     roots: [...(env.additionalRoots ?? [])],
     allow: [...(env.networkAllow ?? [])],
+    away: env.userAway ?? null,
+    tldr: env.tldr === true,
   });
 }
+
+// Phone origin belongs to one request, never to the session or the next run.
+export function buildPhonePromptNote(): Message {
+  return {
+    role: "user",
+    provenance: { source: "runtime", kind: "notification", visibility: "hidden" },
+    content:
+      "Environment note for the preceding user message only: it came from their paired phone. " +
+      "For visible changes requested in that message, load the proof skill and end with one Proof. " +
+      "Prefer screenshots; record video only if requested or needed to show behaviour screenshots cannot capture.",
+  };
+}
+
+const AWAY_LABEL: Record<UserAwayReason, string> = {
+  scheduled: "a scheduled run",
+  play: "a Play job",
+  goal: "a Goal",
+  fix_all: "a Fix all run",
+};
 
 function sameList(a: readonly string[], b: readonly string[]): boolean {
   return a.length === b.length && a.every((value, i) => value === b[i]);
@@ -59,6 +87,18 @@ export function buildEnvDeltaMessage(
         ? `- Network allowlist is now: ${describeList(currentAllow, "(none)")} (other hosts are blocked)`
         : "- The network allowlist no longer restricts hosts",
     );
+  }
+
+  if ((rendered.userAway ?? null) !== (current.userAway ?? null)) {
+    lines.push(
+      current.userAway
+        ? `- The user is away (${AWAY_LABEL[current.userAway]}). Being away alone does not call for a Proof or video.`
+        : "- The previous unattended run has ended.",
+    );
+  }
+
+  if ((rendered.tldr === true) !== (current.tldr === true)) {
+    lines.push(current.tldr ? TLDR_RULES : "- TLDR mode is off: reply at your normal length.");
   }
 
   if (lines.length === 0) return null;
@@ -116,5 +156,24 @@ export function buildBranchChangeMessage(from: string | null, to: string): Messa
       "(switched by the user). Files may differ from what you read before; re-read " +
       "any you rely on. Trust this over anything earlier that disagrees. " +
       "Do not restate this note; just proceed.",
+  };
+}
+
+/**
+ * The project knowledge index changed after the prompt was cached (e.g. this
+ * session just ran `/knowledge`). Append-only like the notes above; `null`
+ * means the index was removed.
+ */
+export function buildKnowledgeUpdateMessage(index: string | null): Message {
+  return {
+    role: "user",
+    provenance: { source: "runtime", kind: "notification", visibility: "hidden" },
+    content: index
+      ? `Project knowledge update: ${KNOWLEDGE_INDEX_PATH} changed after your instructions were written. ` +
+        "This is the current index and replaces any earlier one.\n\n" +
+        renderKnowledgeSection(index) +
+        "\n\nDo not restate this note; just proceed."
+      : `Project knowledge update: ${KNOWLEDGE_INDEX_PATH} was removed, so ignore any earlier project knowledge index. ` +
+        "Do not restate this note; just proceed.",
   };
 }

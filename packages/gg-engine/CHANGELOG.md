@@ -1,5 +1,380 @@
 # @kenkaiiii/gg-engine
 
+## 8.4.2
+
+### Patch Changes
+
+- @kenkaiiii/gg-ai@8.4.2
+- @kenkaiiii/gg-agent@8.4.2
+- @kenkaiiii/gg-core@8.4.2
+- @kenkaiiii/gg-protocol@8.4.2
+
+## 8.4.1
+
+### Patch Changes
+
+- @kenkaiiii/gg-ai@8.4.1
+- @kenkaiiii/gg-agent@8.4.1
+- @kenkaiiii/gg-core@8.4.1
+- @kenkaiiii/gg-protocol@8.4.1
+
+## 8.4.0
+
+### Patch Changes
+
+- @kenkaiiii/gg-ai@8.4.0
+- @kenkaiiii/gg-agent@8.4.0
+- @kenkaiiii/gg-core@8.4.0
+- @kenkaiiii/gg-protocol@8.4.0
+
+## 8.3.2
+
+### Patch Changes
+
+- @kenkaiiii/gg-ai@8.3.2
+- @kenkaiiii/gg-agent@8.3.2
+- @kenkaiiii/gg-core@8.3.2
+- @kenkaiiii/gg-protocol@8.3.2
+
+## 8.3.1
+
+### Patch Changes
+
+- @kenkaiiii/gg-ai@8.3.1
+- @kenkaiiii/gg-agent@8.3.1
+- @kenkaiiii/gg-core@8.3.1
+- @kenkaiiii/gg-protocol@8.3.1
+
+## 8.3.0
+
+### Patch Changes
+
+- @kenkaiiii/gg-ai@8.3.0
+- @kenkaiiii/gg-agent@8.3.0
+- @kenkaiiii/gg-core@8.3.0
+- @kenkaiiii/gg-protocol@8.3.0
+
+## 8.2.0
+
+### Patch Changes
+
+- @kenkaiiii/gg-ai@8.2.0
+- @kenkaiiii/gg-agent@8.2.0
+- @kenkaiiii/gg-core@8.2.0
+- @kenkaiiii/gg-protocol@8.2.0
+
+## 8.1.7
+
+### Patch Changes
+
+- @kenkaiiii/gg-ai@8.1.7
+- @kenkaiiii/gg-agent@8.1.7
+- @kenkaiiii/gg-core@8.1.7
+- @kenkaiiii/gg-protocol@8.1.7
+
+## 8.1.6
+
+### Patch Changes
+
+- @kenkaiiii/gg-ai@8.1.6
+- @kenkaiiii/gg-agent@8.1.6
+- @kenkaiiii/gg-core@8.1.6
+- @kenkaiiii/gg-protocol@8.1.6
+
+## 8.1.5
+
+### Patch Changes
+
+- @kenkaiiii/gg-ai@8.1.5
+- @kenkaiiii/gg-agent@8.1.5
+- @kenkaiiii/gg-core@8.1.5
+- @kenkaiiii/gg-protocol@8.1.5
+
+## 8.1.4
+
+### Patch Changes
+
+- @kenkaiiii/gg-ai@8.1.4
+- @kenkaiiii/gg-agent@8.1.4
+- @kenkaiiii/gg-core@8.1.4
+- @kenkaiiii/gg-protocol@8.1.4
+
+## 8.1.3
+
+### Patch Changes
+
+- @kenkaiiii/gg-ai@8.1.3
+- @kenkaiiii/gg-agent@8.1.3
+- @kenkaiiii/gg-core@8.1.3
+- @kenkaiiii/gg-protocol@8.1.3
+
+## 8.1.2
+
+### Patch Changes
+
+- Update GG Coder’s bundled setup guide for the new Yaa app icon and macOS and Windows installers.
+  - @kenkaiiii/gg-ai@8.1.2
+  - @kenkaiiii/gg-agent@8.1.2
+  - @kenkaiiii/gg-core@8.1.2
+  - @kenkaiiii/gg-protocol@8.1.2
+
+## 8.1.1
+
+### Patch Changes
+
+- @kenkaiiii/gg-ai@8.1.1
+- @kenkaiiii/gg-agent@8.1.1
+- @kenkaiiii/gg-core@8.1.1
+- @kenkaiiii/gg-protocol@8.1.1
+
+## 8.1.0
+
+### Patch Changes
+
+- @kenkaiiii/gg-ai@8.1.0
+- @kenkaiiii/gg-agent@8.1.0
+- @kenkaiiii/gg-core@8.1.0
+- @kenkaiiii/gg-protocol@8.1.0
+
+## 8.0.0
+
+### Patch Changes
+
+- @kenkaiiii/gg-ai@8.0.0
+- @kenkaiiii/gg-agent@8.0.0
+- @kenkaiiii/gg-core@8.0.0
+- @kenkaiiii/gg-protocol@8.0.0
+
+## 7.16.1
+
+### Patch Changes
+
+- @kenkaiiii/gg-ai@7.16.1
+- @kenkaiiii/gg-agent@7.16.1
+- @kenkaiiii/gg-core@7.16.1
+- @kenkaiiii/gg-protocol@7.16.1
+
+## 7.16.0
+
+### Patch Changes
+
+- @kenkaiiii/gg-ai@7.16.0
+- @kenkaiiii/gg-agent@7.16.0
+- @kenkaiiii/gg-core@7.16.0
+- @kenkaiiii/gg-protocol@7.16.0
+
+## 7.15.0
+
+### Patch Changes
+
+- @kenkaiiii/gg-ai@7.15.0
+- @kenkaiiii/gg-agent@7.15.0
+- @kenkaiiii/gg-core@7.15.0
+- @kenkaiiii/gg-protocol@7.15.0
+
+## 7.14.3
+
+### Patch Changes
+
+- @kenkaiiii/gg-ai@7.14.3
+- @kenkaiiii/gg-agent@7.14.3
+- @kenkaiiii/gg-core@7.14.3
+- @kenkaiiii/gg-protocol@7.14.3
+
+## 7.14.2
+
+### Patch Changes
+
+- @kenkaiiii/gg-ai@7.14.2
+- @kenkaiiii/gg-agent@7.14.2
+- @kenkaiiii/gg-core@7.14.2
+- @kenkaiiii/gg-protocol@7.14.2
+
+## 7.14.1
+
+### Patch Changes
+
+- @kenkaiiii/gg-ai@7.14.1
+- @kenkaiiii/gg-agent@7.14.1
+- @kenkaiiii/gg-core@7.14.1
+- @kenkaiiii/gg-protocol@7.14.1
+
+## 7.14.0
+
+### Patch Changes
+
+- @kenkaiiii/gg-ai@7.14.0
+- @kenkaiiii/gg-agent@7.14.0
+- @kenkaiiii/gg-core@7.14.0
+- @kenkaiiii/gg-protocol@7.14.0
+
+## 7.13.3
+
+### Patch Changes
+
+- @kenkaiiii/gg-ai@7.13.3
+- @kenkaiiii/gg-agent@7.13.3
+- @kenkaiiii/gg-core@7.13.3
+- @kenkaiiii/gg-protocol@7.13.3
+
+## 7.13.2
+
+### Patch Changes
+
+- @kenkaiiii/gg-ai@7.13.2
+- @kenkaiiii/gg-agent@7.13.2
+- @kenkaiiii/gg-core@7.13.2
+- @kenkaiiii/gg-protocol@7.13.2
+
+## 7.13.1
+
+### Patch Changes
+
+- @kenkaiiii/gg-ai@7.13.1
+- @kenkaiiii/gg-agent@7.13.1
+- @kenkaiiii/gg-core@7.13.1
+- @kenkaiiii/gg-protocol@7.13.1
+
+## 7.13.0
+
+### Patch Changes
+
+- @kenkaiiii/gg-ai@7.13.0
+- @kenkaiiii/gg-agent@7.13.0
+- @kenkaiiii/gg-core@7.13.0
+- @kenkaiiii/gg-protocol@7.13.0
+
+## 7.12.0
+
+### Minor Changes
+
+- 4aea059: MCP: a pre-registered OAuth client can now carry a client secret (sent with `client_secret_post`, never written to disk) and a `scope` that replaces the server's advertised scopes at sign-in. This is what Gmail's MCP server (`gmailmcp.googleapis.com`) needs.
+
+### Patch Changes
+
+- Updated dependencies [b6d2b90]
+  - @kenkaiiii/gg-ai@7.12.0
+  - @kenkaiiii/gg-agent@7.12.0
+  - @kenkaiiii/gg-core@7.12.0
+  - @kenkaiiii/gg-protocol@7.12.0
+
+## 7.11.0
+
+### Patch Changes
+
+- @kenkaiiii/gg-ai@7.11.0
+- @kenkaiiii/gg-agent@7.11.0
+- @kenkaiiii/gg-core@7.11.0
+- @kenkaiiii/gg-protocol@7.11.0
+
+## 7.10.0
+
+### Patch Changes
+
+- @kenkaiiii/gg-ai@7.10.0
+- @kenkaiiii/gg-agent@7.10.0
+- @kenkaiiii/gg-core@7.10.0
+- @kenkaiiii/gg-protocol@7.10.0
+
+## 7.9.1
+
+### Patch Changes
+
+- @kenkaiiii/gg-ai@7.9.1
+- @kenkaiiii/gg-agent@7.9.1
+- @kenkaiiii/gg-core@7.9.1
+- @kenkaiiii/gg-protocol@7.9.1
+
+## 7.9.0
+
+### Patch Changes
+
+- @kenkaiiii/gg-ai@7.9.0
+- @kenkaiiii/gg-agent@7.9.0
+- @kenkaiiii/gg-core@7.9.0
+- @kenkaiiii/gg-protocol@7.9.0
+
+## 7.8.1
+
+### Patch Changes
+
+- @kenkaiiii/gg-ai@7.8.1
+- @kenkaiiii/gg-agent@7.8.1
+- @kenkaiiii/gg-core@7.8.1
+- @kenkaiiii/gg-protocol@7.8.1
+
+## 7.8.0
+
+### Patch Changes
+
+- @kenkaiiii/gg-ai@7.8.0
+- @kenkaiiii/gg-agent@7.8.0
+- @kenkaiiii/gg-core@7.8.0
+- @kenkaiiii/gg-protocol@7.8.0
+
+## 7.7.6
+
+### Patch Changes
+
+- @kenkaiiii/gg-ai@7.7.6
+- @kenkaiiii/gg-agent@7.7.6
+- @kenkaiiii/gg-core@7.7.6
+- @kenkaiiii/gg-protocol@7.7.6
+
+## 7.7.5
+
+### Patch Changes
+
+- @kenkaiiii/gg-ai@7.7.5
+- @kenkaiiii/gg-agent@7.7.5
+- @kenkaiiii/gg-core@7.7.5
+- @kenkaiiii/gg-protocol@7.7.5
+
+## 7.7.4
+
+### Patch Changes
+
+- @kenkaiiii/gg-ai@7.7.4
+- @kenkaiiii/gg-agent@7.7.4
+- @kenkaiiii/gg-core@7.7.4
+- @kenkaiiii/gg-protocol@7.7.4
+
+## 7.7.3
+
+### Patch Changes
+
+- @kenkaiiii/gg-ai@7.7.3
+- @kenkaiiii/gg-agent@7.7.3
+- @kenkaiiii/gg-core@7.7.3
+- @kenkaiiii/gg-protocol@7.7.3
+
+## 7.7.2
+
+### Patch Changes
+
+- @kenkaiiii/gg-ai@7.7.2
+- @kenkaiiii/gg-agent@7.7.2
+- @kenkaiiii/gg-core@7.7.2
+- @kenkaiiii/gg-protocol@7.7.2
+
+## 7.7.1
+
+### Patch Changes
+
+- @kenkaiiii/gg-ai@7.7.1
+- @kenkaiiii/gg-agent@7.7.1
+- @kenkaiiii/gg-core@7.7.1
+- @kenkaiiii/gg-protocol@7.7.1
+
+## 7.7.0
+
+### Patch Changes
+
+- @kenkaiiii/gg-ai@7.7.0
+- @kenkaiiii/gg-agent@7.7.0
+- @kenkaiiii/gg-core@7.7.0
+- @kenkaiiii/gg-protocol@7.7.0
+
 ## 7.6.0
 
 ### Patch Changes

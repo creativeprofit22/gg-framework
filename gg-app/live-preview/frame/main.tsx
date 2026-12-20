@@ -1,10 +1,9 @@
-// The live preview chat: gg-app's real Deck, ActivityBar, Composer and
+// The live preview chat: gg-app's real Deck, working line, Composer and
 // transcript rows, in a cross-origin iframe on the previewed page. It talks to
 // the preview's own session through the frame server (shims/invoke.ts), and to
 // the page only through the postMessage protocol (../protocol.ts).
 import "../../src/App.css";
 import "../../src/Deck.css";
-import "../../src/Trophies.css";
 import "../../src/Studio.css";
 import "./live.css";
 import {
@@ -18,15 +17,13 @@ import {
   useState,
 } from "react";
 import { createRoot } from "react-dom/client";
-import { ChatCircleDotsIcon, CursorClickIcon } from "@phosphor-icons/react";
 import { Deck, type DeckPanelId } from "../../src/Deck";
-import { ActivityBar } from "../../src/ActivityBar";
+import { WorkingLineSlot } from "../../src/WorkingLine";
 import { Composer } from "../../src/Composer";
 import type { LiveToolEntry } from "../../src/transcript-item";
 import { PromptSendProvider } from "../../src/Markdown";
 import { TranscriptRow } from "../../src/TranscriptRow";
-import type { Item } from "../../src/AgentPane";
-import type { Item as TranscriptItem } from "../../src/transcript-item";
+import type { Item } from "../../src/transcript-item";
 import { useAgentEvents } from "../../src/useAgentEvents";
 import type { PlanDecision } from "../../src/PlanDecisionNotice";
 import { createLiveTextStore, LiveTextContext } from "../../src/live-text";
@@ -35,7 +32,7 @@ import { INITIAL_ACTIVITY, reduceTaskActivity, type TaskActivity } from "../../s
 import { usePromptEnhance } from "../../src/usePromptEnhance";
 import { glowPlacement, glowStateFor, glowVars } from "../../src/window-glow";
 import { StatusGlyph } from "../../src/StatusGlyph";
-import { StudioIcon } from "../../src/studio-icons";
+import { Icon } from "../../src/Icon";
 import { formatWorkspaceTitle } from "../../src/workspace-title";
 import {
   cancel,
@@ -87,11 +84,11 @@ function LiveApp() {
   const [running, setRunning] = useState(false);
   const [cancelling, setCancelling] = useState(false);
   const [runStartedAt, setRunStartedAt] = useState<number | null>(null);
-  const [tokens, setTokens] = useState(0);
-  const [doneStatus, setDoneStatus] = useState<string | null>(null);
-  const [isThinking, setIsThinking] = useState(false);
-  const [thinkingStartTs, setThinkingStartTs] = useState<number | null>(null);
-  const [thinkingAccumMs, setThinkingAccumMs] = useState(0);
+  const [, setTokens] = useState(0);
+  const [, setDoneStatus] = useState<string | null>(null);
+  const [, setIsThinking] = useState(false);
+  const [, setThinkingStartTs] = useState<number | null>(null);
+  const [, setThinkingAccumMs] = useState(0);
   const [, setLiveToolFeed] = useState<LiveToolEntry[]>([]);
   const [contextTokens, setContextTokens] = useState(0);
   const [activity, setActivity] = useState<TaskActivity>(INITIAL_ACTIVITY);
@@ -416,7 +413,7 @@ function LiveApp() {
   };
   const requestCancel = () => {
     setCancelling(true);
-    void cancel().catch(() => setCancelling(false));
+    void cancel("live_preview").catch(() => setCancelling(false));
   };
   const onSelectModel = (modelId: string) => {
     void switchModel(modelId).then(() => {
@@ -469,9 +466,11 @@ function LiveApp() {
     [state?.cwd],
   );
 
+  const contextWindow = state?.contextWindow ?? 0;
+  // The Deck's Usage key reads the share of the context window in use (Local Fork).
   const contextPct =
-    state?.contextWindow && contextTokens > 0
-      ? Math.min(100, Math.round((contextTokens / state.contextWindow) * 100))
+    contextWindow > 0 && contextTokens > 0
+      ? Math.min(100, Math.round((contextTokens / contextWindow) * 100))
       : 0;
 
   const threadRef = useRef<HTMLDivElement>(null);
@@ -485,13 +484,11 @@ function LiveApp() {
   const row = (it: Item) => (
     <TranscriptRow
       key={it.id}
-      // useAgentEvents emits the pane's Item union; fork-only kinds hit TranscriptRow's null default.
-      item={it as unknown as TranscriptItem}
+      item={it}
       view={chatView}
       animateIn
       consumeEntrance={entrances.consume}
       onContentGrow={scrollToBottom}
-      paneId="primary"
     />
   );
 
@@ -536,7 +533,7 @@ function LiveApp() {
           {running ? (
             <span className="pill-live" aria-hidden />
           ) : (
-            <ChatCircleDotsIcon size={16} aria-hidden />
+            <Icon name="chat-dots" size={16} />
           )}
           <span>{running ? "GG Coder is working" : "Ask GG Coder"}</span>
         </button>
@@ -580,7 +577,7 @@ function LiveApp() {
               setOpen(false);
             }}
           >
-            <StudioIcon name="minus" />
+            <Icon name="minus" size={16} />
           </button>
         </div>
         {/* Always there, so the window keeps its size from the first message on. */}
@@ -589,6 +586,14 @@ function LiveApp() {
           <PromptSendProvider value={sendFromReply}>
             <LiveTextContext.Provider value={liveText}>{items.map(row)}</LiveTextContext.Provider>
           </PromptSendProvider>
+          <WorkingLineSlot
+            active={running}
+            startedAt={activity.startedAt ?? runStartedAt}
+            state={
+              cancelling ? "stopping" : activity.label === "Retrying…" ? "retrying" : "working"
+            }
+            sending={activity.startedAt === null}
+          />
         </div>
         <div className="lp-dock">
           {sendError && (
@@ -603,19 +608,6 @@ function LiveApp() {
             showGit
             panel={panel}
             onPanelChange={changePanel}
-            status={
-              <ActivityBar
-                running={running}
-                runStartedAt={runStartedAt}
-                activity={activity}
-                cancelling={cancelling}
-                tokens={tokens}
-                doneStatus={doneStatus}
-                isThinking={isThinking}
-                thinkingStartTs={thinkingStartTs}
-                thinkingAccumMs={thinkingAccumMs}
-              />
-            }
             composer={
               <Composer
                 workspaceMode="code"
@@ -702,7 +694,7 @@ function LiveApp() {
                     onMouseDown={(e) => e.preventDefault()}
                     onClick={togglePicking}
                   >
-                    <CursorClickIcon size={15} />
+                    <Icon name="cursor" size={15} />
                   </button>
                 }
               />
@@ -710,6 +702,7 @@ function LiveApp() {
             menu={null}
             running={running}
             contextPct={contextPct}
+            usageExtras={null}
             models={models}
             modelsFailed={modelsFailed}
             onSelectModel={onSelectModel}
@@ -717,10 +710,6 @@ function LiveApp() {
             tasks={[]}
             schedules={[]}
             onStopSchedule={noop}
-            projectHealth={null}
-            usageExtras={null}
-            progress={null}
-            trophies={null}
             tools={{}}
           />
         </div>

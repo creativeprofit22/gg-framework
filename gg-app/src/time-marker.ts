@@ -1,6 +1,9 @@
 // When the transcript shows a time marker, what it says, and the Decode frames
 // it draws (approved in mockups/time-divider). Rows without a time never
 // trigger a marker: no marker beats a wrong one.
+import { workedFor } from "./tool-summary";
+import type { Item, ToolsItem } from "./transcript-item";
+
 /** Local Fork: the rows a marker reads, so AgentPane's own transcript items qualify too. */
 export interface MarkerItem {
   readonly kind: string;
@@ -69,21 +72,55 @@ function timeOf(item: MarkerItem): number | undefined {
 }
 
 /**
- * Pure: the replies that get a time, one per turn: the last of GG's replies
- * before the next message of yours. The live turn's last reply waits until
- * the run ends, since a later one may still follow it.
+ * Pure: where each turn's time goes, keyed by row id, valued by the time of
+ * GG's last reply before your next message. It sits under that reply, or
+ * under a tool block that follows it, so the time always closes the turn.
+ * The live turn waits until the run ends, since a later row may still follow.
  */
-export function finalReplies(items: readonly MarkerItem[], running: boolean): Set<number> {
-  const out = new Set<number>();
-  let last: number | undefined;
+export function finalReplies(
+  items: readonly MarkerItem[],
+  running: boolean,
+): Map<number, number | undefined> {
+  const out = new Map<number, number | undefined>();
+  let row: number | undefined;
+  let at: number | undefined;
   for (const item of items) {
-    if (item.kind === "assistant") last = item.id;
-    else if (item.kind === "user" && last !== undefined) {
-      out.add(last);
-      last = undefined;
+    if (item.kind === "assistant") {
+      row = item.id;
+      at = item.at;
+    } else if (item.kind === "tools" && row !== undefined) row = item.id;
+    else if (item.kind === "user" && row !== undefined) {
+      out.set(row, at);
+      row = undefined;
     }
   }
-  if (last !== undefined && !running) out.add(last);
+  if (row !== undefined && !running) out.set(row, at);
+  return out;
+}
+
+/**
+ * Pure: "Worked for …" under each turn's final reply, keyed by its id: the run's
+ * time (on its last tool block) and every tool the turn used. A turn that ends
+ * on its tool block keeps the line on that block instead.
+ */
+export function workedLines(
+  items: readonly Item[],
+  finals: ReadonlyMap<number, number | undefined>,
+): Map<number, string> {
+  const out = new Map<number, string>();
+  let tools: ToolsItem["tools"] = [];
+  let turnMs: number | undefined;
+  for (const item of items) {
+    if (item.kind === "user") {
+      tools = [];
+      turnMs = undefined;
+    } else if (item.kind === "tools") {
+      tools = [...tools, ...item.tools];
+      if (item.turnMs !== undefined) turnMs = item.turnMs;
+    } else if (item.kind === "assistant" && finals.has(item.id) && turnMs !== undefined) {
+      out.set(item.id, workedFor(turnMs, tools));
+    }
+  }
   return out;
 }
 
@@ -132,13 +169,22 @@ export interface MarkerLayout {
   le: number;
 }
 
-/** Centre the words between two rules; just the time when the words don't fit. */
-export function markerLayout(cols: number, label: TimeLabel): MarkerLayout {
+/**
+ * Centre the words between two rules; just the time when the words don't fit.
+ * `cellsOf` is how many rule cells some words take (their own font can be
+ * narrower than the rule's); by default one per character.
+ */
+export function markerLayout(
+  cols: number,
+  label: TimeLabel,
+  cellsOf: (words: string) => number = (words) => words.length,
+): MarkerLayout {
   const c = Math.max(MIN_COLS, Math.floor(cols));
-  const fits = (s: string): boolean => c >= s.length + 2 * (GAP_CELLS + 3);
+  const fits = (s: string): boolean => c >= cellsOf(s) + 2 * (GAP_CELLS + 3);
   const text = fits(label.long) ? label.long : label.short;
-  const nL = Math.max(0, Math.floor((c - text.length - 2 * GAP_CELLS) / 2));
-  const nR = Math.max(0, c - text.length - 2 * GAP_CELLS - nL);
+  const width = cellsOf(text);
+  const nL = Math.max(0, Math.floor((c - width - 2 * GAP_CELLS) / 2));
+  const nR = Math.max(0, Math.floor(c - width - 2 * GAP_CELLS - nL));
   const ls = nL + GAP_CELLS;
   return { cols: c, text, nL, nR, ls, le: ls + text.length };
 }
@@ -159,39 +205,71 @@ function heat(age: number, hot: number, warm: number, rest: number): number {
   return age < hot ? 2 : age < warm ? 1 : rest;
 }
 
+export interface MarkerFrame {
+  text: string;
+  levels: Uint8Array;
+}
+
+/** One rule growing out from the words: `left` ends in ╶ at the far left, `right` in ╴. */
+function ruleFrame(n: number, side: "left" | "right", t: number): MarkerFrame {
+  let text = "";
+  const levels = new Uint8Array(n);
+  for (let j = 0; j < n; j++) {
+    const d = (side === "left" ? n - 1 - j : j) / Math.max(1, n - 1);
+    const appear = 180 + d * 520;
+    let ch = " ";
+    if (t >= appear) {
+      ch = side === "left" && j === 0 ? "╶" : side === "right" && j === n - 1 ? "╴" : "─";
+      levels[j] = heat(t - appear, 90, 260, 0);
+    }
+    text += ch;
+  }
+  return { text, levels };
+}
+
 /**
- * Pure: the Decode marker `t` ms into its play (Infinity for settled). The
- * rules draw out to both ends while the words re-roll and land letter by letter.
+ * Pure: the Decode marker's three parts `t` ms into its play (Infinity for
+ * settled). The rules draw out to both ends while the words re-roll and land
+ * letter by letter.
  */
-export function decodeFrame(layout: MarkerLayout, t: number): { text: string; levels: Uint8Array } {
-  const { cols, nL, nR, ls, le, text } = layout;
-  const rs = le + GAP_CELLS;
+export function decodeParts(
+  layout: MarkerLayout,
+  t: number,
+): { left: MarkerFrame; words: MarkerFrame; right: MarkerFrame } {
+  const { nL, nR, text } = layout;
   const step = Math.floor(t / 60);
   let out = "";
-  const levels = new Uint8Array(cols);
-  for (let i = 0; i < cols; i++) {
+  const levels = new Uint8Array(text.length);
+  for (let k = 0; k < text.length; k++) {
+    const letter = text[k] ?? " ";
+    const resolve = 260 + k * 32;
     let ch = " ";
-    let level = 0;
-    if (i < nL || (i >= rs && nR > 0)) {
-      const d = i < nL ? (nL - 1 - i) / Math.max(1, nL - 1) : (i - rs) / Math.max(1, nR - 1);
-      const appear = 180 + d * 520;
-      if (t >= appear) {
-        ch = i === 0 ? "╶" : i === cols - 1 ? "╴" : "─";
-        level = heat(t - appear, 90, 260, 0);
-      }
-    } else if (i >= ls && i < le) {
-      const k = i - ls;
-      const letter = text[k] ?? " ";
-      const resolve = 260 + k * 32;
-      if (t >= resolve) {
-        ch = letter;
-        level = heat(t - resolve, 260, 620, 3);
-      } else if (letter !== " " && t >= k * 12) {
-        ch = SCRAMBLE[Math.floor(hash(k, step) * SCRAMBLE.length)] ?? "░";
-      }
+    if (t >= resolve) {
+      ch = letter;
+      levels[k] = heat(t - resolve, 260, 620, 3);
+    } else if (letter !== " " && t >= k * 12) {
+      ch = SCRAMBLE[Math.floor(hash(k, step) * SCRAMBLE.length)] ?? "░";
     }
     out += ch;
-    levels[i] = level;
   }
-  return { text: out, levels };
+  return {
+    left: ruleFrame(nL, "left", t),
+    words: { text: out, levels },
+    right: ruleFrame(nR, "right", t),
+  };
 }
+
+/** The whole marker as one line of cells: rule, gap, words, gap, rule. */
+export function decodeFrame(layout: MarkerLayout, t: number): MarkerFrame {
+  const { left, words, right } = decodeParts(layout, t);
+  const gap = " ".repeat(GAP_CELLS);
+  const text = left.text + gap + words.text + gap + right.text;
+  const levels = new Uint8Array(text.length);
+  levels.set(left.levels, 0);
+  levels.set(words.levels, left.text.length + GAP_CELLS);
+  levels.set(right.levels, text.length - right.text.length);
+  return { text, levels };
+}
+
+/** Space kept between each rule and the words, in rule cells. */
+export const MARKER_GAP = " ".repeat(GAP_CELLS);

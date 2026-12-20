@@ -26,20 +26,10 @@ import { existsSync } from "node:fs";
 import fs from "node:fs/promises";
 import os from "node:os";
 import path from "node:path";
-import { createHash, randomUUID } from "node:crypto";
+import { randomUUID } from "node:crypto";
 import { spawn, type ChildProcess } from "node:child_process";
-import {
-  GGAIError,
-  environmentSecrets,
-  formatChatError,
-  redactValue,
-  type ToolResultContent,
-} from "@kenkaiiii/gg-ai";
+import { GGAIError, environmentSecrets, formatChatError, redactValue } from "@kenkaiiii/gg-ai";
 import type { AddressInfo } from "node:net";
-import {
-  restoreAppErrorPayload,
-  type AppErrorPayload,
-} from "@kenkaiiii/gg-engine/internal/app-error.js";
 import { appSettingsFile } from "./app-sidecar-paths.js";
 import {
   createAppSidecarKenLifecycle,
@@ -51,12 +41,16 @@ import { formatSidecarError, sidecarSensitiveValues } from "./app-sidecar-error.
 import { runSubagentWorkerMode } from "./modes/subagent-worker-mode.js";
 import type { MessageProvenance, Provider, ThinkingLevel } from "@kenkaiiii/gg-ai";
 import { isSteerInterrupted, setStreamDiagnostic } from "@kenkaiiii/gg-agent";
+import type { AgentTool } from "@kenkaiiii/gg-agent";
 import { streamDiagLevel } from "@kenkaiiii/gg-engine/internal/core/stream-diag-level.js";
 import {
   AgentSession,
   type SessionAttachment,
 } from "@kenkaiiii/gg-engine/internal/core/agent-session.js";
-import { prepareLivePreviewPrompt } from "./app-sidecar-live-preview-prompt.js";
+import {
+  prepareLivePreviewPrompt,
+  promptBubbleMedia,
+} from "./app-sidecar-live-preview-prompt.js";
 import type {
   DesktopContextSnapshot,
   DesktopSessionUXState,
@@ -65,9 +59,9 @@ import type {
 } from "@kenkaiiii/gg-core";
 import { getAgentSessionContextSnapshot } from "./app-sidecar-context.js";
 import { applyDesktopMcpMutation } from "./app-sidecar-mcp-lifecycle.js";
+import { handleMcpImportRoutes } from "./app-sidecar/mcp-import-routes.js";
+import { saveMcpServers, syncListedMcpServers } from "./app-sidecar/mcp-save.js";
 import { mcpManagementRouteFailure } from "./app-sidecar-mcp-management.js";
-import { collectPersistedMcpToolFailures } from "./app-sidecar-tool-failures.js";
-import { restoreToolImages } from "./app-sidecar-image-history.js";
 import {
   AppSidecarContinuationHandoffService,
   type ContinuationSynthesisSessionOptions,
@@ -81,10 +75,8 @@ import { HeavyCheckSlots } from "@kenkaiiii/gg-engine/internal/core/machine-prof
 import { RunLifecycle, type RunState } from "@kenkaiiii/gg-engine/internal/core/run-lifecycle.js";
 import {
   createRunEndPayload,
-  extractImageWarnings,
   normalizePromptMeta,
   type PromptMeta,
-  type PromptSegment,
 } from "@kenkaiiii/gg-core/desktop-session-ux";
 import { RunClaim } from "@kenkaiiii/gg-engine/internal/core/run-claim.js";
 import { IdleWakeController } from "@kenkaiiii/gg-engine/internal/core/idle-wake.js";
@@ -97,6 +89,7 @@ import {
   loadBundledSkill,
 } from "@kenkaiiii/gg-engine/internal/core/skills.js";
 import {
+  chatSessionOwner,
   chatWorkspaceDir,
   createChatAgent,
   parseChatAgentId,
@@ -149,27 +142,11 @@ import {
   effectiveKenModel,
   type KenModelPref,
 } from "@kenkaiiii/gg-engine/internal/core/ken-model.js";
-import type {
-  KenTurnPayload,
-  AppMarkerPayload,
-  RunOutcome,
-} from "@kenkaiiii/gg-engine/internal/core/session-manager.js";
-import {
-  normalizeAutopilotMarkersForHistory,
-  normalizeAppMarkersForHistory,
-  normalizeKenTurnsForHistory,
-  getHistoryMessageVisibility,
-  replayMessagesInOrder,
-  restoreUserRow,
-  restoreAssistantTexts,
-  resolveRestoredCommand,
-  autopilotMarkerCopySeed,
-  extractToolImagePaths,
-} from "@kenkaiiii/gg-engine/internal/core/session-history.js";
+import type { RunOutcome } from "@kenkaiiii/gg-engine/internal/core/session-manager.js";
+import { autopilotMarkerCopySeed } from "@kenkaiiii/gg-engine/internal/core/session-history.js";
 import {
   sessionToMarkdown,
   defaultExportFilename,
-  type ToolDetail,
 } from "@kenkaiiii/gg-engine/internal/core/session-export.js";
 import { AuthStorage } from "@kenkaiiii/gg-engine/internal/core/auth-storage.js";
 import {
@@ -253,6 +230,7 @@ import {
 } from "@kenkaiiii/gg-engine/internal/core/settings-manager.js";
 import {
   getModel,
+  getSummaryModel,
   withoutPaidTier,
   getDefaultThinkingLevel,
   getAllModels,
@@ -260,7 +238,7 @@ import {
   registerRuntimeModels,
 } from "@kenkaiiii/gg-engine/internal/core/model-registry.js";
 import { resolveStartOrFallback } from "@kenkaiiii/gg-engine/internal/core/resolve-start.js";
-import { isGitRepo } from "@kenkaiiii/gg-engine/internal/utils/git.js";
+import { isGitRepo, mayBeInGitRepo } from "@kenkaiiii/gg-engine/internal/utils/git.js";
 import {
   anyOtherWindowBusyOnCheckout,
   checkoutRoot,
@@ -270,11 +248,6 @@ import {
   createCINotStartedNotify,
   type GitHubCI,
 } from "@kenkaiiii/gg-engine/internal/utils/github-ci.js";
-import type { ProjectHealthScan } from "@kenkaiiii/gg-engine/internal/core/project-health-scan.js";
-import {
-  scoreProjectHealth,
-  type ProjectHealth,
-} from "@kenkaiiii/gg-engine/internal/core/project-health-score.js";
 import { createRepoPolls, type RepoPolls } from "./app-sidecar/repo-polls.js";
 import { resolveThinkingRequest } from "./app-sidecar/thinking-request.js";
 import { KEN_ALLOWED_MCP_SERVERS, lastAssistantText } from "./app-sidecar/ken-context.js";
@@ -318,11 +291,7 @@ import {
   isThinkingLevelSupported,
   resolveInitialThinkingLevel,
 } from "@kenkaiiii/gg-engine/internal/core/thinking-level.js";
-import {
-  CUSTOM_OVERRIDABLE_PROMPT_COMMANDS,
-  getPromptCommand,
-  PROMPT_COMMANDS,
-} from "@kenkaiiii/gg-engine/internal/core/prompt-commands.js";
+import { PROMPT_COMMANDS } from "@kenkaiiii/gg-engine/internal/core/prompt-commands.js";
 import {
   AppSidecarProgrammaticChat,
   bindProgrammaticAssessmentEvents,
@@ -354,14 +323,14 @@ import {
 import {
   listSidecarSessions,
   pageProjectSessions,
+  type HiddenSessions,
   renameSidecarSession,
 } from "./app-sidecar-sessions.js";
 import { handleFeatureMapRoutes } from "./app-sidecar/feature-map-routes.js";
 import { createFeatureMapWatch, type FeatureMapWatch } from "./app-sidecar/feature-map-watch.js";
 import { handleBranchRoutes, type BranchRouteContext } from "./app-sidecar/branch-routes.js";
-import { PrCardQueue, parsePrAnswer, prRefFromUrl } from "./app-sidecar/pr-card.js";
-import type { PrAnswer, PrCardData } from "@kenkaiiii/gg-protocol";
-import { SessionManager, messageTime } from "@kenkaiiii/gg-engine/internal/core/session-manager.js";
+import { PrCardQueue, parsePrAnswer } from "./app-sidecar/pr-card.js";
+import { SessionManager } from "@kenkaiiii/gg-engine/internal/core/session-manager.js";
 import { sameSessionFile } from "@kenkaiiii/gg-engine/internal/core/session-storage.js";
 import {
   loadTasksSync,
@@ -384,6 +353,10 @@ import {
   repositoryUnverifiableNotice,
 } from "./roadmap-repository-errors.js";
 import { installTerminationHandlers } from "@kenkaiiii/gg-engine/internal/core/shutdown.js";
+import { promptContextFor } from "./app-sidecar/prompt-context.js";
+import { drainQueueToDraft, parseQueuedRequest, stopSource } from "./app-sidecar/run-stop.js";
+import { handleProjectPanelRoutes } from "./app-sidecar/project-panel-routes.js";
+import { handleChatImageRoute, playSessionPaths } from "./app-sidecar/chat-image.js";
 import { handleGoalRoutes } from "./app-sidecar/goal-routes.js";
 import { goalStatePayload } from "./app-sidecar/goal-state.js";
 import { resolveResumeSessionPath } from "./app-sidecar/resume-session-path.js";
@@ -397,6 +370,8 @@ import {
   loadAutopilot,
   loadKenModelPref,
   loadProjectModelPrefs,
+  loadTldr,
+  saveTldr,
   persistModelSelection,
   persistThinkingLevel,
   saveAutopilot,
@@ -404,13 +379,10 @@ import {
   saveProjectModelPrefs,
   updateAppSettings,
 } from "./app-sidecar/app-settings.js";
-import {
-  restoredGifPreview,
-  restoredKieJob,
-  restoredWorkerRows,
-} from "./app-sidecar/history-rows.js";
-import type { KieJobSummary } from "@kenkaiiii/gg-core/media";
 import { readGitState, resolveGitCwd } from "./app-sidecar/git-target.js";
+import { buildHistory, handleHistoryRoutes } from "./app-sidecar/history-routes.js";
+import { readHistorySource, samePath } from "./app-sidecar/history-preview.js";
+import { parseToolDetail } from "./app-sidecar/history.js";
 import {
   goalPhase,
   goalsRoot,
@@ -418,12 +390,78 @@ import {
   isGoalStartMessage,
   startGoalOnAnswer,
   readGoal,
+  setGoalStopped,
 } from "@kenkaiiii/gg-engine/internal/core/goals-store.js";
 import {
   createGoalsAgentSession,
   goalCritterPick,
   loadGoalBriefExtras,
 } from "./goals-agent/goals-agent.js";
+import { playRoot, playSessionsDir } from "@kenkaiiii/gg-engine/internal/core/play-store.js";
+import {
+  addChannelFolder,
+  channelIdOfDir,
+  coderThreadOf,
+  ensureChannelLeads,
+  finishJob as finishPlayJob,
+  playChannelDir,
+  readChannels,
+  setChannelAbout,
+  setChannelLeadSession,
+  recordJob,
+  unreadProjects,
+} from "@kenkaiiii/gg-engine/internal/core/play-channels.js";
+import type {
+  PlayChannel,
+  PlayMemory,
+  PlayRiskyKind,
+  SessionContinuation,
+  SkillInfo,
+  StoppedDraft,
+} from "@kenkaiiii/gg-protocol";
+import {
+  channelProjectsNote,
+  channelPromptTail,
+  createLeadAgentSession,
+  formatWorkLog,
+  type LeadToolDeps,
+} from "./play-agent/lead-agent.js";
+import {
+  CaptainMemoryStore,
+  buildCaptainMemoryTools,
+  captainMemoryBlock,
+  memoryDeletedNote,
+  sharedMemoryNote,
+  type CaptainMemoryChange,
+} from "./play-agent/captain-memory.js";
+import { coderPromptTail } from "./play-agent/coder.js";
+import { CODE_FORMATTING } from "./play-agent/formatting.js";
+import { RISKY_KIND_NAMES, riskyAnswer, riskyToolCall } from "./play-agent/risky-steps.js";
+import {
+  READER_MAX_TURNS,
+  READER_PROMPT,
+  READER_TOOLS,
+  createProjectReaders,
+  describeProject,
+  readerTask,
+  type ReaderRun,
+} from "./play-agent/project-reader.js";
+import { createPlayMail, type PlayHint, type PlayMailTarget } from "./app-sidecar/play-mail.js";
+import { createPlayWatchers } from "./play-agent/watchers.js";
+import { runGh } from "./app-sidecar/git-ship.js";
+import {
+  buildPlayState,
+  describeChannel,
+  handlePlayRoutes,
+  type PlayRoutesDeps,
+} from "./app-sidecar/play-routes.js";
+import { createChannelConversation } from "./app-sidecar/channel-conversation.js";
+import {
+  type SseClient,
+  type WorkspaceMode,
+  parseWorkspaceMode,
+  type SessionContext as SharedSessionContext,
+} from "./app-sidecar/session-types.js";
 import { finishShellRun, handleShellRoutes } from "./app-sidecar/shell-routes.js";
 import {
   createLivePreviewManager,
@@ -436,7 +474,13 @@ import {
   type LivePreviewArgs,
   type LivePreviewResult,
 } from "@kenkaiiii/gg-engine/internal/tools/live-preview.js";
-import { ggWorktreeProject, mainCheckoutOf, pruneIdleWorktrees } from "./app-sidecar/worktrees.js";
+import {
+  ggWorktreeProject,
+  mainCheckoutOf,
+  managedWorktrees,
+  pruneIdleWorktrees,
+  withWorktreeBranches,
+} from "./app-sidecar/worktrees.js";
 import {
   resolveFixChecks,
   resolveSetupSteps,
@@ -474,6 +518,15 @@ import {
   saveFixAllJournal,
 } from "./app-sidecar/fix-all-journal.js";
 import { handleFixAllRoutes } from "./app-sidecar/fix-all-routes.js";
+import { createSessionHolds } from "./app-sidecar/phone-bridge/holds.js";
+import { handlePhoneRoutes } from "./app-sidecar/phone-bridge/routes.js";
+import { createLiveSessionLookup } from "./app-sidecar/live-session-lookup.js";
+import {
+  startPhoneBridge,
+  type PhoneBridge,
+  type PhoneSessionHost,
+} from "./app-sidecar/phone-bridge/bridge.js";
+import { CLI_VERSION } from "./cli/shared.js";
 import {
   createFixAllRunner,
   FIX_ALL_SETTLE_MS,
@@ -483,7 +536,22 @@ import {
   type FixAllRunner,
 } from "./app-sidecar/fix-all-runner.js";
 import { ShellRunner } from "./app-sidecar/shell-runs.js";
-import { removeOrHideServer, syncMcpServerAcross } from "./app-sidecar/mcp-sync.js";
+import { handleProofRoutes } from "./app-sidecar/proof-routes.js";
+import { createProofPr } from "./app-sidecar/proof-pr.js";
+import { phoneRunStatus } from "./app-sidecar/phone-status.js";
+import { listProofs } from "@kenkaiiii/gg-engine/internal/core/proof-store.js";
+import { AgentStream } from "./app-sidecar/agent-stream.js";
+import {
+  handleAgentStreamRoutes,
+  type AgentStreamRouteContext,
+} from "./app-sidecar/agent-stream-routes.js";
+import { createDeviceHandler } from "./app-sidecar/live-preview/device-handler.js";
+import { createDeviceTool, DeviceState } from "@kenkaiiii/gg-engine/internal/tools/device.js";
+import {
+  removeOrHideServer,
+  syncMcpServerAcross,
+  type McpReadyProbe,
+} from "./app-sidecar/mcp-sync.js";
 import type { SessionRouteContext } from "./app-sidecar/route-context.js";
 import { keepAwake } from "./app-sidecar/keep-awake.js";
 import {
@@ -499,13 +567,6 @@ import { createKieBalanceService, type KieBalanceService } from "./app-sidecar/k
 import { handleKieBalanceRoute } from "./app-sidecar/kie-balance-route.js";
 import { handleKieKeyRoute } from "./app-sidecar/kie-key-route.js";
 import { handleCostGuardRoute } from "./app-sidecar/cost-guard-route.js";
-import { type ProgressManager, createProgressManager } from "./app-sidecar/progress-manager.js";
-import { type TrophyManager, createTrophyManager } from "./app-sidecar/trophy-manager.js";
-import {
-  localTrophyDate,
-  mentionedPaths,
-  slashCommandName,
-} from "@kenkaiiii/gg-engine/internal/core/trophies/engine.js";
 import {
   RADIO_STATIONS,
   getCurrentStation,
@@ -515,11 +576,6 @@ import {
   stopRadio,
 } from "@kenkaiiii/gg-engine/internal/core/radio.js";
 import { enrichProcessPath } from "@kenkaiiii/gg-engine/internal/core/shell-path.js";
-import {
-  downscaleForPreview,
-  IMAGE_MEDIA_TYPES,
-} from "@kenkaiiii/gg-engine/internal/utils/image.js";
-import { readFileBounded } from "@kenkaiiii/gg-engine/internal/tools/operations.js";
 import { startServeMode, type ServeController } from "./modes/serve-mode.js";
 import { installSteroids, probeSteroids } from "@kenkaiiii/gg-engine/internal/core/steroids.js";
 import {
@@ -532,16 +588,14 @@ import {
   verifyBotToken,
 } from "@kenkaiiii/gg-engine/internal/core/telegram-config.js";
 import {
-  addServer,
   getServer,
-  parseMcpAddCommand,
+  parseMcpInput,
   MCPClientManager,
   McpOAuthStore,
   createElicitationBridge,
   isBuiltinServerName,
   setBuiltinServerEnabled,
   type MCPScope,
-  type MCPServerConfig,
 } from "@kenkaiiii/gg-engine/internal/core/mcp/index.js";
 import type { ElicitResult } from "@modelcontextprotocol/client";
 import {
@@ -557,6 +611,7 @@ import {
   type AskUserPrompt,
 } from "@kenkaiiii/gg-engine/internal/core/ask-user.js";
 import { createAskUserTool } from "@kenkaiiii/gg-engine/internal/tools/ask-user.js";
+import { ASK_USER_TIMEOUT_MS } from "@kenkaiiii/gg-engine/internal/core/ask-user.js";
 import { commandCreationReviewer } from "@kenkaiiii/gg-engine/internal/core/programmatic/command-creation.js";
 import { AppSidecarReloadCoordinator } from "./app-sidecar-reload.js";
 import {
@@ -698,144 +753,19 @@ function isValidProjectName(name: string): boolean {
   return /^[a-z0-9]+(?:-[a-z0-9]+)*$/.test(name);
 }
 
-// ── History reconstruction types ──────────────────────────
-// Mirrors HistoryEntry in gg-app/src/agent.ts — the wire shape the webview
-// receives from GET /history. Fields beyond role/text carry the transcript
-// item kinds that are reconstructed from persisted session data.
-interface HistoryEntryForWire {
-  role: "user" | "assistant";
-  text: string;
-  /** Epoch ms the message was recorded (user and assistant text rows only). */
-  at?: number;
-  /** A PR card, at the place the live card went (persisted `pr_card` marker). */
-  prCard?: PrCardData;
-  /** On a user row: the PR card this message answered (persisted `user_hint`). */
-  prAnswer?: PrAnswer;
-  images?: string[];
-  /** How a kie.ai generate_image job ended (credits, or the job id after a time-out). */
-  kieJob?: KieJobSummary;
-  /** Attached files and videos, by name (images ride `images`). */
-  attachments?: Array<{ kind: "file" | "video"; name: string }>;
-  hook?: "ideal" | "loop_break" | "regrounding" | null;
-  command?: boolean;
-  compacted?: boolean;
-  /** Persisted counts for a compacted row's "N → M messages" summary. */
-  compactionCounts?: { originalCount: number; newCount: number };
-  /** True when this entry is a Ken Kai (mentor) turn: a `user` row is the `@Ken`
-   *  question, an `assistant` row is Ken's reply. The webview renders these in
-   *  Ken's color (user bubble tinted; assistant as a Ken bubble). */
-  ken?: boolean;
-  /** Present when this entry is a persisted autopilot verdict marker (an
-   *  `assistant` row with empty `text`). The webview renders it exactly like
-   *  the live `autopilot` item — never the raw verdict keyword the model
-   *  actually replied with (e.g. `ALL_CLEAR`). */
-  autopilot?: {
-    phase: "prompted" | "done" | "human" | "capped" | "plan_approved";
-    reason?: string;
-    body?: string;
-    /** Stable seed derived from persisted marker data for deterministic all-clear copy. */
-    copySeed?: string;
-  };
-  /** True when this user prompt came from a Ken "Send to GG Coder" button —
-   *  the webview renders the shimmering label instead of the prompt body. */
-  kenSent?: boolean;
-  /** Enhancer highlight segments for this user prompt (unedited enhanced sends). */
-  enhancements?: PromptSegment[];
-  /** Plan-mode entry banner (ASCII logo + reason), persisted at plan_enter. */
-  plan?: { reason: string };
-  /** Task header row (task title), persisted at task_start. */
-  task?: { title: string };
-  /** Error row (headline/message/guidance), persisted by broadcastError.
-   *  `scope` selects the live prefix (ken_error → "Ken: ", autopilot_error →
-   *  "Autopilot: "). */
-  error?: AppErrorPayload;
-  /** Webview-copy info row marker (e.g. the video-capability warning). */
-  infoKind?: "video_warning";
-  /** Safety-block chat row (persisted `security` app marker). */
-  security?: { rule: string; target: string };
-  /** A command the user ran themselves (persisted `shell` app marker). */
-  shell?: {
-    runId: string;
-    command: string;
-    cwd: string;
-    exitCode: number | null;
-    durationMs: number;
-    cancelled: boolean;
-    output: string;
-    truncated: boolean;
-    error?: string;
-  };
-  /** Image previews; `text` carries verbatim warnings rendered once before them. */
-  toolImages?: Array<{ src: string; path?: string }>;
-  /** Failed MCP result restored as a durable transcript row. */
-  mcpToolFailure?: { name: string; result: string };
-  subagentGroup?: Array<{
-    agentName?: string;
-    status: "done" | "error";
-    toolUseCount: number;
-  }>;
-}
-
 // Chat attachments live in app-sidecar/attachments.ts (shared with ACP mode).
 
 /** Shown inline in the Tasks modal when a confirmed delete could not be saved. */
 const TASK_DELETE_FAILED_MESSAGE =
   "The task could not be deleted. It is still in the list. Try again.";
 
-/**
- * Detect whether a restored user message is actually an injected self-correction
- * hook prompt, by its distinctive opening phrase. Returns the hook kind so the
- * webview can render the short notice line instead of the full prompt body.
- */
-/** `?tools=` on /export. Anything unrecognised (including absent) falls back to
- *  the human-facing `summary` default rather than dumping every payload. */
-function parseToolDetail(value: string | null): ToolDetail {
-  return value === "none" || value === "full" ? value : "summary";
-}
-
-function detectHookKind(text: string): "ideal" | "loop_break" | "regrounding" | null {
-  const t = text.trimStart();
-  if (t.startsWith("Ideal? Review the actual work")) return "ideal";
-  if (t.startsWith("Stuck? You've repeated essentially")) return "loop_break";
-  if (t.startsWith("Re-ground. The conversation was just compacted")) return "regrounding";
-  return null;
-}
-
-// ── MCP server management (mirrors `ggcoder mcp`) ───────────────────────────
-// The webview's MCP modal lists configured servers with live connection status,
-// adds them via the same paste-a-`claude mcp add …` grammar, and removes them.
-// All persistence + connection logic lives in core/mcp (single source of truth);
-// these helpers only shape it for the wire.
-
-/** Probe a single server's connection before persisting it. Never throws — a
- *  failed probe returns ok:false with a human-readable error so the config can
- *  still be saved. Mirrors the CLI's probeServer. */
-async function probeMcp(
-  config: MCPServerConfig,
-): Promise<{ ok: boolean; toolCount: number; error?: string; requiresAuth?: boolean }> {
-  const manager = new MCPClientManager();
-  try {
-    const result = await manager.probe(config);
-    return {
-      ok: result.ok,
-      toolCount: result.toolCount,
-      error: result.error,
-      requiresAuth: result.requiresAuth,
-    };
-  } finally {
-    await manager.dispose();
-  }
-}
-
-interface SseClient {
-  id: number;
-  res: http.ServerResponse;
-}
-
 /** Limit for re-reading git state in the background when git missed the usual 2 s. */
 const SLOW_GIT_READ_TIMEOUT_MS = 15_000;
 /** How often a detached session is checked for having gone idle. */
 const DETACHED_SWEEP_MS = 1000;
+
+/** How long after a project's first open its old uploads are swept. */
+const UPLOAD_PRUNE_DELAY_MS = 20_000;
 
 async function main(): Promise<void> {
   // Hidden persistent-worker dispatch must win before strict JSON/server parsing.
@@ -1009,6 +939,9 @@ async function main(): Promise<void> {
   const auth = new AuthStorage(nativeDevAuthFile(paths.authFile));
   await auth.load();
 
+  // Set once the server listens (it needs the port); see startPhoneBridge below.
+  let phoneBridge: PhoneBridge | null = null;
+
   // Every window's session lives here as an in-process object, keyed by the id
   // the daemon hands back from POST /session. The Rust shell routes each proxy
   // request to its window's session via the `x-gg-session` header (and the
@@ -1060,6 +993,21 @@ async function main(): Promise<void> {
   const broadcastAll = (type: string, data: unknown): void => {
     for (const context of sessions.values()) context.broadcast(type, data);
   };
+
+  // TLDR mode is app-wide: one value for every window, saved in gg-app.json.
+  let tldr = false;
+  const tldrLoaded = loadTldr().then(
+    (on) => {
+      tldr = on;
+    },
+    () => {},
+  );
+  const setTldrEverywhere = async (on: boolean): Promise<void> => {
+    await saveTldr(on);
+    tldr = on;
+    for (const ctx of sessions.values()) ctx.applyTldr(on);
+    broadcastAll("tldr", { tldr: on });
+  };
   const refreshOpenAIAuthSessions = async (): Promise<void> => {
     const contexts = [...sessions.values()].filter(
       (context) => context.session.getState().provider === "openai",
@@ -1091,8 +1039,8 @@ async function main(): Promise<void> {
       .sort();
   };
   /** Apply a saved MCP server change to every open window, no restart needed. */
-  const syncMcpServer = (name: string) =>
-    syncMcpServerAcross(sessions.values(), name, paths.settingsFile);
+  const syncMcpServer = (name: string, probe?: McpReadyProbe) =>
+    syncMcpServerAcross(sessions.values(), name, paths.settingsFile, probe);
   /** Whether any live window session in `cwd` is working right now. */
   const busyAt = (cwd: string): boolean => {
     const target = path.resolve(cwd);
@@ -1229,33 +1177,6 @@ async function main(): Promise<void> {
     },
   });
 
-  // XP/rank progress — loaded once per daemon; awards fan out to every window.
-  // Each frame is tagged `origin: true` only for the session that earned the
-  // XP, so that window alone plays sounds/chips while the rest just re-render.
-  const progress = await createProgressManager(paths.agentDir, (snapshot, originId) => {
-    for (const ctx of sessions.values())
-      ctx.broadcast("progress", { ...snapshot, origin: ctx.id === originId });
-  });
-
-  // Trophies — daemon-level like progress. XP totals (commits, streak, level)
-  // come from the progress snapshot rather than being counted twice.
-  const trophies = await createTrophyManager(
-    () => {
-      const p = progress.snapshot();
-      return {
-        prompts: p.totals.prompts,
-        commits: p.totals.commits,
-        linesShipped: p.totals.linesShipped,
-        level: p.level,
-      };
-    },
-    (snapshot, originId) => {
-      for (const ctx of sessions.values())
-        ctx.broadcast("trophies", { ...snapshot, origin: ctx.id === originId });
-    },
-    paths.trophiesFile,
-  );
-
   const { subscriptionUsage } = createUsageService(auth);
   // One kie.ai balance for the whole daemon, so every pane shows the same number.
   const kieBalance = createKieBalanceService({
@@ -1274,17 +1195,21 @@ async function main(): Promise<void> {
       chatAgent: ReturnType<typeof parseChatAgentId>;
       cwd: string;
       sessionPath?: string | undefined;
+      /** With playProject: the session is that project's coder in this Play channel. */
+      playChannelId?: string;
+      playProject?: string;
     },
     { preview = false }: { preview?: boolean } = {},
   ): Promise<SessionContext> => {
     const id = randomUUID();
+    await tldrLoaded;
     const ctx = await createSession(
       {
         auth,
         nativeAuthorityToken: daemonAuthToken,
         paths,
-        progress,
-        trophies,
+        tldr: () => tldr,
+        setTldrEverywhere,
         memoryStore,
         jiwaStore,
         broadcastAll,
@@ -1322,6 +1247,10 @@ async function main(): Promise<void> {
         otherWindowBusyOnCheckout,
         fixAllCheckout,
         fixAllLaunch,
+        playLeadTools,
+        playMemoryBlock,
+        onPlayChange: announcePlayState,
+        phone: () => phoneBridge,
         // The preview's own session isn't a project window: it gets no map.
         featureMaps: preview ? null : featureMaps,
         // The preview's own session has no window to preview from.
@@ -1349,6 +1278,7 @@ async function main(): Promise<void> {
     return ctx;
   };
   const closeSession = async (id: string): Promise<void> => {
+    holds.forget(id);
     if (await sessions.deleteAndDispose(id)) log("INFO", "app-sidecar", "session disposed", { id });
   };
 
@@ -1361,6 +1291,7 @@ async function main(): Promise<void> {
           ...ctx,
           sessionPath: () => ctx.session.getState().sessionPath,
           ggWorktreeOf: () => ctx.ggWorktreeOf?.() ?? null,
+          play: () => !!ctx.playChannelId,
           title: () => ctx.session.getSessionPreview(),
           hasLiveProcesses: () =>
             ctx.session.listBackgroundProcesses().some((p) => p.exitCode === null),
@@ -1408,6 +1339,365 @@ async function main(): Promise<void> {
     log: (level, message, data) => log(level, "fix-all", message, data),
   });
 
+  // Play: each channel's captain and its projects' coders (play-mail.ts, play-routes.ts).
+  const playDir = playRoot(paths.agentDir);
+  // Captains' memory: each channel's, and the facts about the user every captain shares.
+  const captainMemory = new CaptainMemoryStore({ dir: path.join(playDir, "memory") });
+  /** A captain's memory block, read once when its session starts. */
+  const playMemoryBlock = async (channelId: string): Promise<string | undefined> => {
+    try {
+      return captainMemoryBlock(await captainMemory.snapshot(channelId), new Date());
+    } catch (error) {
+      log("WARN", "play", "reading a captain's memory failed", { channelId, error: String(error) });
+      return undefined;
+    }
+  };
+  /** Memory changed: windows refresh it, and live captains that didn't make the change hear at their next turn. */
+  async function playMemoryChanged(
+    change: CaptainMemoryChange,
+    by: { sessionId?: string; deleted?: PlayMemory },
+  ): Promise<void> {
+    broadcastAll("play_memory_change", change);
+    const captains = [...sessions.values()].filter(
+      (ctx) =>
+        ctx.playChannelId &&
+        !ctx.playProject &&
+        ctx.id !== by.sessionId &&
+        (change.shared || ctx.playChannelId === change.channelId),
+    );
+    if (captains.length === 0) return;
+    if (change.shared) {
+      const note = sharedMemoryNote(await captainMemory.list("shared"), new Date());
+      for (const ctx of captains) ctx.session.notify("play-memory-shared", note);
+    } else if (by.deleted) {
+      const note = memoryDeletedNote(by.deleted);
+      for (const ctx of captains) ctx.session.notify(`play-memory-${by.deleted.id}`, note);
+    }
+  }
+  // Play sessions the daemon opened with no window: kept in the background while they work.
+  const headlessPlay = new Set<string>();
+  const playTarget = (ctx: SessionContext): PlayMailTarget => ({
+    id: ctx.id,
+    sessionPath: () => ctx.session.getState().sessionPath,
+    isBusy: ctx.isBusy,
+    prompt: async (text, hint) => {
+      if (!ctx.playPrompt) throw new Error("This session can't take Play messages.");
+      const run = ctx.playPrompt(text, hint);
+      // No window shows it: it keeps working in the background and closes once idle.
+      if (headlessPlay.delete(ctx.id)) detachSession(ctx.id);
+      await run;
+    },
+    lastAnswer: () => ctx.lastAnswer?.() ?? "",
+    wasStopped: () => ctx.lastRunOutcome() === "aborted",
+    release: () => {
+      // Stopped before prompt() could detach the newly opened session.
+      if (headlessPlay.delete(ctx.id) && !detachSession(ctx.id)) void closeSession(ctx.id);
+    },
+  });
+  // A channel's captain, opened headless when no window has it.
+  const channelOpening = new Map<string, Promise<SessionContext>>();
+  const ensureChannel = (channelId: string): Promise<SessionContext> => {
+    const open = [...sessions.values()].find(
+      (ctx) => ctx.playChannelId === channelId && !ctx.playProject,
+    );
+    if (open) return Promise.resolve(open);
+    let opening = channelOpening.get(channelId);
+    if (!opening) {
+      opening = (async () => {
+        const channel = (await readChannels(playDir)).find((c) => c.id === channelId);
+        if (!channel) throw new Error("This channel is gone.");
+        // Its captain starts only once every project is described: the descriptions are its map.
+        const unread = unreadProjects(channel);
+        if (unread.length > 0) {
+          projectReaders.queue(channelId, unread);
+          throw new Error(`#${channel.name}'s projects are still being read.`);
+        }
+        const ctx = await openSession({
+          mode: "code",
+          chatAgent: parseChatAgentId(undefined),
+          cwd: playChannelDir(paths.agentDir, channelId),
+          ...(channel.leadSessionPath ? { sessionPath: channel.leadSessionPath } : {}),
+        });
+        headlessPlay.add(ctx.id);
+        return ctx;
+      })().finally(() => channelOpening.delete(channelId));
+      channelOpening.set(channelId, opening);
+    }
+    return opening;
+  };
+  let playStateTimer: NodeJS.Timeout | undefined;
+  function announcePlayState(): void {
+    if (playStateTimer) return;
+    playStateTimer = setTimeout(() => {
+      playStateTimer = undefined;
+      void buildPlayState(playRoutes)
+        .then((state) => {
+          broadcastAll("play_state", state);
+          phoneBridge?.pushPlay(state);
+        })
+        .catch((error: unknown) =>
+          log("WARN", "play", "play state failed", { error: String(error) }),
+        );
+    }, 100);
+    playStateTimer.unref?.();
+  }
+  const playMail = createPlayMail({
+    sessions: () => sessions.values(),
+    channels: () => readChannels(playDir),
+    // Every job gets a fresh coder: its job text carries all it needs.
+    openCoder: async (channel, project) => {
+      const ctx = await openSession({
+        mode: "code",
+        chatAgent: parseChatAgentId(undefined),
+        cwd: project,
+        playChannelId: channel.id,
+        playProject: project,
+      });
+      headlessPlay.add(ctx.id);
+      return playTarget(ctx);
+    },
+    recordJob: async (channelId, record) => {
+      const recorded = await recordJob(playDir, channelId, record);
+      if (!recorded.ok) throw new Error(recorded.error);
+    },
+    finishJob: async (channelId, sessionPath, outcome, endedAt) => {
+      const done = await finishPlayJob(playDir, channelId, sessionPath, outcome, endedAt);
+      if (!done.ok) throw new Error(done.error);
+    },
+    lead: async (channelId) => playTarget(await ensureChannel(channelId)),
+    onChange: announcePlayState,
+    log: (message, data) => log("WARN", "play", message, data),
+  });
+  // GG's CI and PR watchers: each watched channel's projects, checked with gh every few minutes.
+  const playWatchers = createPlayWatchers({
+    agentDir: paths.agentDir,
+    gh: runGh,
+    channels: () => readChannels(playDir),
+    notify: (channelId, from, text) => void playMail.notifyLead(channelId, from, text),
+    log: (message, data) => log("WARN", "play", message, data),
+  });
+  function playLeadTools(
+    confirm: Pick<LeadToolDeps, "confirmFolders">,
+    channelId: string,
+    leadName: string,
+    captain: { sessionId: string; isUserTurn: () => boolean },
+  ): LeadToolDeps {
+    return {
+      channelId,
+      workLog: async (input) => {
+        const channel = (await readChannels(playDir)).find((c) => c.id === channelId);
+        return channel ? formatWorkLog(channel.jobs, input) : "This channel is gone.";
+      },
+      memoryTools: buildCaptainMemoryTools(
+        captainMemory,
+        channelId,
+        captain.isUserTurn,
+        (change) =>
+          void playMemoryChanged(change, { sessionId: captain.sessionId }).catch((error: unknown) =>
+            log("WARN", "play", "announcing a memory change failed", { error: String(error) }),
+          ),
+      ),
+      startJob: (input) => playMail.startJob(channelId, input, leadName),
+      stopJob: (project) => playMail.stopJob(channelId, project),
+      channelStatus: async () => {
+        const state = await buildPlayState(playRoutes);
+        const channel = state.channels.find((c) => c.id === channelId);
+        return channel ? describeChannel(channel) : "This channel is gone.";
+      },
+      ...confirm,
+      addFolders: async ({ channelId: id, folders }) => {
+        const lines: string[] = [];
+        let latest: PlayChannel | null = null;
+        for (const folder of folders) {
+          const done = await addChannelFolder(playDir, id, folder);
+          if (done.ok) latest = done.value;
+          lines.push(done.ok ? `Added ${folder}.` : `Not added: ${done.error}.`);
+        }
+        if (latest) {
+          // You hear each one's description in a note once it's read.
+          projectReaders.queue(id, unreadProjects(latest));
+          announcePlayState();
+          lines.push("They're being read now; a note with their descriptions follows.");
+        }
+        return lines.join("\n");
+      },
+    };
+  }
+  /** A channel's projects or descriptions changed: its captain hears at its next turn, and windows update. */
+  async function playProjectsChanged(channelId: string): Promise<void> {
+    announcePlayState();
+    const channel = (await readChannels(playDir)).find((c) => c.id === channelId);
+    if (!channel) return;
+    const note = channelProjectsNote(channel);
+    for (const ctx of sessions.values()) {
+      if (ctx.playChannelId === channelId && !ctx.playProject)
+        ctx.session.notify("play-channel-projects", note);
+    }
+  }
+  /** The model readers start from: a live captain's, else the one the app last used. */
+  const readerBaseModel = async (): Promise<{ provider: Provider; model: string }> => {
+    const lead = [...sessions.values()].find((ctx) => ctx.playChannelId && !ctx.playProject);
+    if (lead) {
+      const st = lead.session.getState();
+      return { provider: st.provider, model: st.model };
+    }
+    await auth.load();
+    const saved = loadSavedSettings(paths.settingsFile, { localModels: true });
+    const { provider, model } = await resolveStartOrFallback(
+      auth,
+      ALL_PROVIDERS,
+      saved.provider ?? "anthropic",
+      saved.model,
+    );
+    return { provider, model };
+  };
+  // One project's reader: a transient, read-only session on the summary model, never stored.
+  const runProjectReader: ReaderRun = async (dir, signal) => {
+    const base = await readerBaseModel();
+    const model = withoutPaidTier(getSummaryModel(base.provider, base.model).id);
+    const reader = new AgentSession({
+      provider: base.provider,
+      model,
+      cwd: dir,
+      systemPrompt: READER_PROMPT,
+      allowedTools: [...READER_TOOLS],
+      transient: true,
+      maxTurns: READER_MAX_TURNS,
+      maxTurnExtensions: 0,
+      signal,
+    });
+    try {
+      await reader.initialize();
+      await reader.prompt(readerTask(dir));
+      return lastAssistantText(reader.getMessages());
+    } finally {
+      await reader.dispose().catch(() => {});
+    }
+  };
+  const projectReaders = createProjectReaders({
+    concurrency: 3,
+    read: (dir) => describeProject(runProjectReader, dir),
+    save: async (channelId, folder, text) => {
+      const saved = await setChannelAbout(playDir, channelId, folder, text);
+      if (!saved.ok) throw new Error(saved.error);
+      await playProjectsChanged(channelId);
+    },
+    onChange: () => announcePlayState(),
+    onError: (error, channelId, folder) =>
+      log("WARN", "play", "saving a project description failed", {
+        channelId,
+        folder,
+        error: String(error),
+      }),
+  });
+  // Channels saved before captains get theirs; projects left unread at the last quit are read now.
+  void ensureChannelLeads(playDir)
+    .catch((error: unknown) =>
+      log("WARN", "play", "saving channels' captains failed", { error: String(error) }),
+    )
+    .then(() => readChannels(playDir))
+    .then(
+      (channels) => {
+        for (const c of channels) {
+          const unread = unreadProjects(c);
+          if (unread.length > 0) projectReaders.queue(c.id, unread);
+        }
+      },
+      (error: unknown) =>
+        log("WARN", "play", "re-reading projects failed", { error: String(error) }),
+    );
+  const playRoutes: PlayRoutesDeps = {
+    agentDir: paths.agentDir,
+    sessions: () =>
+      [...sessions.values()].map((ctx) => ({
+        id: ctx.id,
+        sessionPath: () => ctx.session.getState().sessionPath,
+        isBusy: ctx.isBusy,
+        awaitsUser: ctx.awaitsUser,
+        playChannelId: ctx.playChannelId ?? null,
+        playProject: ctx.playProject ?? null,
+        openAsks: () => ctx.asks?.openPrompts().map((open) => open.prompt) ?? [],
+        answerAsk: (askId, answers) => {
+          if (!ctx.asks?.settle(askId, { action: "answer", answers })) return false;
+          ctx.broadcast("ask_user_answered", { id: askId, answers });
+          return true;
+        },
+      })),
+    mail: playMail,
+    memory: captainMemory,
+    memoryChanged: (change, deleted) =>
+      void playMemoryChanged(change, { deleted }).catch((error: unknown) =>
+        log("WARN", "play", "announcing a memory change failed", { error: String(error) }),
+      ),
+    changed: announcePlayState,
+    projectsChanged: (id) => void playProjectsChanged(id),
+    readProjects: (id, folders) => projectReaders.queue(id, folders),
+    readingFor: (id) => projectReaders.readingFor(id),
+  };
+
+  // Who holds each live session: a desktop window, paired phones, or both.
+  // The last one to let go detaches or closes it, as a window switching away.
+  const holds = createSessionHolds({
+    get: (id) => {
+      const ctx = sessions.get(id);
+      return ctx && { ...ctx, sessionPath: () => ctx.session.getState().sessionPath };
+    },
+    letGo: (id) => {
+      if (detachSession(id)) return;
+      void livePreview.onSessionClosed(id);
+      void closeSession(id);
+    },
+  });
+  /** The live session a client opening this conversation should share, if one is. */
+  const liveSessionFor = createLiveSessionLookup({
+    sessions: () =>
+      [...sessions.values()].map((ctx) => ({
+        id: ctx.id,
+        mode: ctx.mode,
+        playChannelId: ctx.playChannelId,
+        playProject: ctx.playProject,
+        sessionPath: () => ctx.session.getState().sessionPath,
+      })),
+    headless: headlessPlay,
+    channelIdOfDir: (cwd) => channelIdOfDir(paths.agentDir, cwd),
+    newestCheckpoint: (file, cwd) =>
+      new SessionManager(paths.sessionsDir).resolveCanonicalSession(file, cwd),
+    reattach: detached.reattach,
+    findHeld: holds.findHeld,
+  });
+  /** Open a conversation for a window or phone: hand back a live one, else create it. */
+  const openClientSession = async (
+    body: { mode?: unknown; chatAgent?: unknown; cwd?: unknown; sessionPath?: unknown },
+    client: "window" | "phone",
+  ): Promise<{ id: string; sessionPath: string | null; cwd: string }> => {
+    const mode = parseWorkspaceMode(body.mode);
+    const chatAgent = parseChatAgentId(body.chatAgent);
+    const requestedCwd =
+      typeof body.cwd === "string" && body.cwd
+        ? body.cwd
+        : (process.env.GG_APP_CWD ?? process.cwd());
+    const sessionPath =
+      typeof body.sessionPath === "string" && body.sessionPath ? body.sessionPath : undefined;
+    const liveId = await liveSessionFor(mode, requestedCwd, sessionPath, client);
+    const live = liveId ? sessions.get(liveId) : undefined;
+    if (live) {
+      // A client has it now: it lets go like any other, never as a headless Play session.
+      headlessPlay.delete(live.id);
+      log("INFO", "app-sidecar", "live session joined", { id: live.id, client });
+      return {
+        id: live.id,
+        sessionPath: live.session.getState().sessionPath ?? null,
+        cwd: live.cwd,
+      };
+    }
+    // Local Fork: a resume never switches or creates a checkout on its own.
+    const sessionCwd = requestedCwd;
+    const ctx = await openSession({ mode, chatAgent, cwd: sessionCwd, sessionPath });
+    // The conversation file too, so the client can reopen this exact session
+    // if the daemon restarts (a new session has no path yet on its side).
+    return { id: ctx.id, sessionPath: ctx.session.getState().sessionPath ?? null, cwd: sessionCwd };
+  };
+
   // Live preview: one per window, each with its own session in the window's project.
   const livePreview = createLivePreviewManager({
     assetsDir: findLivePreviewAssets(),
@@ -1420,6 +1710,38 @@ async function main(): Promise<void> {
     log: (message, fields) => log("INFO", "live-preview", message, fields),
     onChange: (windowId, status) => sessions.get(windowId)?.broadcast("live_preview", status),
   });
+
+  // Run states for a phone's list, Live Activities and widgets (GET /run-status).
+  const proofCache = new Map<
+    string,
+    { at: number; latest: Awaited<ReturnType<typeof listProofs>>[number] | undefined }
+  >();
+  const latestProof = async (cwd: string) => {
+    const hit = proofCache.get(cwd);
+    if (hit && Date.now() - hit.at < 10_000) return hit.latest;
+    const latest = (await listProofs(cwd).catch(() => []))[0];
+    proofCache.set(cwd, { at: Date.now(), latest });
+    return latest;
+  };
+  const runStatuses = () =>
+    Promise.all(
+      [...sessions.values()]
+        .filter((c) => c.mode === "code" && !livePreview.isPreviewSession(c.id))
+        .map(async (c) =>
+          phoneRunStatus(
+            {
+              id: c.id,
+              cwd: c.cwd,
+              sessionPath: c.session.getState().sessionPath || null,
+              title: c.session.getSessionPreview(),
+              busy: c.isBusy(),
+              awaitsUser: c.awaitsUser(),
+              outcome: c.lastRunOutcome(),
+            },
+            await latestProof(c.cwd),
+          ),
+        ),
+    );
 
   const handleRequest = wrapSidecarHandler(
     (req: http.IncomingMessage, res: http.ServerResponse) => {
@@ -1502,34 +1824,13 @@ async function main(): Promise<void> {
           } catch {
             /* empty/invalid body → defaults below */
           }
-          const mode = parseWorkspaceMode(body.mode);
-          const chatAgent = parseChatAgentId(body.chatAgent);
-          const sessionCwd =
-            typeof body.cwd === "string" && body.cwd
-              ? body.cwd
-              : (process.env.GG_APP_CWD ?? process.cwd());
-          const sessionPath =
-            typeof body.sessionPath === "string" && body.sessionPath ? body.sessionPath : undefined;
-          // Still working in the background since a window left it: take it back.
-          const liveId = sessionPath ? detached.reattach(sessionPath, mode, chatAgent) : null;
-          const live = liveId ? sessions.get(liveId) : undefined;
-          if (live) {
-            log("INFO", "app-sidecar", "detached session reattached", { id: live.id });
-            daemonJson(res, 200, {
-              sessionId: live.id,
-              sessionPath: live.session.getState().sessionPath ?? null,
-              cwd: live.cwd,
-            });
-            return;
-          }
           try {
-            const ctx = await openSession({ mode, chatAgent, cwd: sessionCwd, sessionPath });
-            // The conversation file too, so the app can reopen this exact
-            // session if the daemon restarts (a new session has no path yet
-            // on the app's side).
+            const opened = await openClientSession(body, "window");
+            holds.windowOpened(opened.id);
             daemonJson(res, 200, {
-              sessionId: ctx.id,
-              sessionPath: ctx.session.getState().sessionPath ?? null,
+              sessionId: opened.id,
+              sessionPath: opened.sessionPath,
+              cwd: opened.cwd,
             });
           } catch (err) {
             const message = err instanceof Error ? err.message : String(err);
@@ -1566,14 +1867,24 @@ async function main(): Promise<void> {
       if (method === "DELETE" && url.startsWith("/session/")) {
         const [rawId, query = ""] = url.slice("/session/".length).split("?");
         const id = decodeURIComponent(rawId ?? "");
+        // A phone still has it open: the window lets go, the session stays.
+        if (holds.windowClosed(id)) {
+          log("INFO", "app-sidecar", "session kept for a phone", { id });
+          daemonJson(res, 200, { ok: true });
+          return;
+        }
         // A pane closing on a Fix all run's session leaves the run working.
         if (keepOnRelease(query, sessions.get(id)?.fixAll?.()) && detachSession(id)) {
-          log("INFO", "app-sidecar", "session detached while working", { id });
+          log("INFO", "app-sidecar", "session kept in the background", {
+            id,
+            reason: detached.reasonFor(id) ?? "fix all",
+          });
           daemonJson(res, 200, { ok: true, detached: true });
           return;
         }
         // A closing window takes its live preview (and the preview's session) with it.
         void livePreview.onSessionClosed(id);
+        holds.forget(id);
         // deleteAndDispose takes ownership out of the registry synchronously before
         // awaiting disposal, so peer requests fail closed instead of reaching a
         // context that is shutting down.
@@ -1591,6 +1902,44 @@ async function main(): Promise<void> {
             });
             daemonJson(res, 500, { error: "session disposal failed" });
           });
+        return;
+      }
+
+      // A session's transcript before a window has opened it (hovered, or just
+      // clicked): from the session when the daemon has it open, else its file.
+      // Reading a session file by path needs the native shell secret, as reopening one does.
+      if (method === "GET" && url.startsWith("/history-preview?")) {
+        if (!hasDaemonAuth(req, daemonAuthToken)) {
+          daemonJson(res, 401, { error: "daemon authentication required" });
+          return;
+        }
+        const query = new URLSearchParams(url.slice("/history-preview?".length));
+        const sessionPath = query.get("path");
+        if (!sessionPath) {
+          daemonJson(res, 400, { error: "path is required" });
+          return;
+        }
+        void (async () => {
+          let running = false;
+          const source = await readHistorySource(
+            sessionPath,
+            query.get("cwd") ?? path.dirname(sessionPath),
+            paths.sessionsDir,
+            (canonical) => {
+              const open = Array.from(sessions.values()).find((ctx) => {
+                const own = ctx.session.getState().sessionPath;
+                return typeof own === "string" && samePath(own, canonical);
+              });
+              running = open?.isBusy() ?? false;
+              return open?.session;
+            },
+          );
+          if (!source) {
+            daemonJson(res, 404, { error: "this session can't be previewed" });
+            return;
+          }
+          daemonJson(res, 200, { history: await buildHistory(source, running) });
+        })().catch((error: unknown) => daemonJson(res, 500, { error: String(error) }));
         return;
       }
 
@@ -1654,19 +2003,6 @@ async function main(): Promise<void> {
       // Project edit gates: one daemon-wide switch, read live at each gated call.
       if (handleEditGatesRoute(req, res, url, method, paths.settingsFile)) return;
 
-      // Progress is daemon-level so the Home screen can paint before a project
-      // session exists; per-session callers still work through the same endpoint.
-      if (method === "GET" && url === "/progress") {
-        daemonJson(res, 200, progress.snapshot());
-        return;
-      }
-
-      // Trophies are app-wide too: earned anywhere, shown in every window.
-      if (method === "GET" && url === "/trophies") {
-        daemonJson(res, 200, trophies.snapshot());
-        return;
-      }
-
       // Subscription quota is account-wide, not project/session-specific. OAuth
       // tokens stay in this daemon; only the active provider's normalized snapshot
       // reaches the webview.
@@ -1685,6 +2021,26 @@ async function main(): Promise<void> {
           });
           daemonJson(res, 500, { error: "Usage is temporarily unavailable." });
         });
+        return;
+      }
+
+      // Play's team, requests and the Lead's folder are app-wide.
+      if (url.startsWith("/play")) {
+        if (!hasDaemonAuth(req, daemonAuthToken)) {
+          daemonJson(res, 401, { error: "daemon authentication required" });
+          return;
+        }
+        if (handlePlayRoutes(playRoutes, req, res, url, method)) return;
+      }
+      if (method === "GET" && url === "/run-status") {
+        if (!hasDaemonAuth(req, daemonAuthToken)) {
+          daemonJson(res, 401, { error: "daemon authentication required" });
+          return;
+        }
+        void runStatuses().then(
+          (sessions) => daemonJson(res, 200, { sessions }),
+          (error: unknown) => daemonJson(res, 500, { error: String(error) }),
+        );
         return;
       }
 
@@ -1711,13 +2067,66 @@ async function main(): Promise<void> {
     }
     handleRequest(req, res);
   });
+  // Paired phones reach the daemon through the bridge (phone-bridge/), which
+  // holds the sessions it opens the way a window does.
+  const phoneHost: PhoneSessionHost = {
+    open: async (request, holder) => {
+      const opened = await openClientSession(request, "phone");
+      holds.phoneHold(opened.id, holder);
+      return { sessionId: opened.id, sessionPath: opened.sessionPath, cwd: opened.cwd };
+    },
+    release: (id, holder) => holds.phoneRelease(id, holder),
+    holds: (id, holder) => holds.heldBy(holder).includes(id),
+    playState: () => buildPlayState(playRoutes),
+    live: () => {
+      const background = new Set(detached.list().map((b) => b.sessionId));
+      return [...sessions.values()].flatMap((ctx) => {
+        const held = holds.holders(ctx.id);
+        // Play sessions are never listed as background ones, but the phone's drawer shows them.
+        const play = ctx.playChannelId
+          ? { channelId: ctx.playChannelId, project: ctx.playProject ?? null }
+          : null;
+        if (!held.window && !held.phone && !background.has(ctx.id) && !play) return [];
+        return [
+          {
+            sessionId: ctx.id,
+            sessionPath: ctx.session.getState().sessionPath ?? null,
+            cwd: ctx.cwd,
+            mode: ctx.mode,
+            chatAgent: ctx.chatAgent,
+            title: ctx.session.getSessionPreview().trim() || null,
+            status: ctx.awaitsUser() ? "ask" : ctx.isBusy() ? "run" : "idle",
+            window: held.window,
+            phone: held.phone,
+            ...(play ? { play } : {}),
+          } as const,
+        ];
+      });
+    },
+  };
   server.listen(port, host, () => {
     const addr = server.address() as AddressInfo;
+    void startPhoneBridge({
+      file: path.join(paths.agentDir, "phone.json"),
+      // Local Fork: the bridge runs in this process, so it may send the native secret the
+      // `/play` and `/run-status` routes require; it never leaves the process.
+      daemon: { port: addr.port, token: authToken, daemonToken: daemonAuthToken },
+      host: phoneHost,
+      version: CLI_VERSION,
+      log: (level, message, data) => log(level, "phone", message, data),
+    })
+      .then((bridge) => {
+        phoneBridge = bridge;
+      })
+      .catch((err: unknown) => {
+        log("WARN", "phone", "phone bridge failed to start", { error: String(err) });
+      });
     // The Rust shell reads this line to learn the daemon port (it already
     // knows the token — it set GG_APP_TOKEN; the field serves other spawners).
     process.stdout.write(`GG_APP_LISTENING ${addr.port} ${authToken}\n`);
     log("INFO", "app-sidecar", "daemon listening", { port: String(addr.port), host });
     sessionReaper.start();
+    playWatchers.start();
   });
 
   // A daemon killed hard never stopped its radio player; stop it now so the
@@ -1771,14 +2180,14 @@ async function main(): Promise<void> {
       // teardown is still pending then, these would never be stopped.
       for (const c of sessions.values()) c.stopBackgroundProcesses();
       clearInterval(parentWatch);
+      playWatchers.stop();
       steroidsRefresh.dispose();
       // Radio playback is app-wide (one stream across all windows), so it stops
       // at the daemon level, not per session.
       stopRadio();
+      phoneBridge?.stop();
       // Drop the idle-sleep assertion first: session teardown may hang.
       keepAwake.dispose();
-      // Close the ~/.gg progress fs.watch handle (baseline #8 leak fix).
-      progress.dispose();
       reminderCoordinator.dispose();
       // Previews first: they close their own sessions, which then aren't disposed twice.
       await livePreview.stopAll().catch(() => {});
@@ -1866,14 +2275,8 @@ function buildKenContext(
   });
 }
 
-type WorkspaceMode = "code" | "chat" | "motion";
-
-/** Unknown or missing modes fall back to the coding agent. */
-function parseWorkspaceMode(value: unknown): WorkspaceMode {
-  return value === "chat" || value === "motion" ? value : "code";
-}
-
-interface SessionContext {
+// The shared session shape plus the Local Fork's Notes/Roadmap/auth members.
+interface SessionContext extends SharedSessionContext {
   phaseDeletionSession: PhaseDeletionSession;
   /** A run, task sweep, autopilot step, queue drain or live worker holds this session. */
   isBusy: () => boolean;
@@ -1919,6 +2322,33 @@ interface SessionContext {
   /** Its Fix all runner (code panes on a project), or null. */
   fixAll: () => FixAllRunner | null;
 }
+/**
+ * A window's starting git state: the folder it reads (a Goal's attached repo),
+ * that folder's state, and the repository's main folder when it's a linked
+ * worktree (so Home opens on the project, not the worktree). Never rejects.
+ */
+async function readWindowGit(
+  cwd: string,
+  goal: Parameters<typeof resolveGitCwd>[1],
+): Promise<{
+  target: Awaited<ReturnType<typeof resolveGitCwd>>;
+  git: Awaited<ReturnType<typeof readGitState>>;
+  worktreeOf: string | null;
+}> {
+  const target = await resolveGitCwd(cwd, goal);
+  // Outside a repo the state read spawns nothing; inside one, the worktree
+  // probes run with it (and share its git config probe).
+  if (!(await mayBeInGitRepo(target.dir))) {
+    return { target, git: await readGitState(target.dir), worktreeOf: null };
+  }
+  const [git, main, own] = await Promise.all([
+    readGitState(target.dir),
+    mainCheckoutOf(target.dir),
+    checkoutRoot(target.dir),
+  ]);
+  return { target, git, worktreeOf: git.isRepo && main && own && main !== own ? main : null };
+}
+
 /** Daemon-wide: the last local-model scan result that was logged. */
 let lastLocalScanSummary: string | undefined;
 
@@ -1929,13 +2359,20 @@ let lastLocalScanSummary: string | undefined;
  * isolated (separate AgentSession, cwd, history, model) — only the HTTP server,
  * logger, PATH, shared auth file, and radio live at the daemon level.
  */
+// Daemon-wide: one detection of simctl/idb/adb serves every window's device tool.
+let deviceHandler: ReturnType<typeof createDeviceHandler> | undefined;
+const getDeviceHandler = (): ReturnType<typeof createDeviceHandler> =>
+  (deviceHandler ??= createDeviceHandler());
+
 async function createSession(
   deps: {
     auth: AuthStorage;
     nativeAuthorityToken: string;
     paths: Awaited<ReturnType<typeof ensureAppDirs>>;
-    progress: ProgressManager;
-    trophies: TrophyManager;
+    /** TLDR mode's app-wide value. */
+    tldr: () => boolean;
+    /** Save TLDR mode and apply it to every window. */
+    setTldrEverywhere: (on: boolean) => Promise<void>;
     memoryStore: MemoryStore;
     jiwaStore: JiwaStore;
     /** Fan one frame out to EVERY window, not just this session's. */
@@ -1996,6 +2433,19 @@ async function createSession(
     fixAllCheckout: FixAllCheckout;
     /** Run a Fix all run in a worktree and background session of its own. */
     fixAllLaunch: (request: FixAllLaunchRequest) => Promise<FixAllRunner>;
+    /** The phone bridge, once started. */
+    phone: () => PhoneBridge | null;
+    /** A Play captain's tools, given how this session asks the user to confirm, its channel and name. */
+    playLeadTools: (
+      confirm: Pick<LeadToolDeps, "confirmFolders">,
+      channelId: string,
+      leadName: string,
+      captain: { sessionId: string; isUserTurn: () => boolean },
+    ) => LeadToolDeps;
+    /** A captain's memory block, read once when its session starts. */
+    playMemoryBlock: (channelId: string) => Promise<string | undefined>;
+    /** A Play session's questions changed: the requests tray updates. */
+    onPlayChange: () => void;
   },
   opts: {
     id: string;
@@ -2003,13 +2453,13 @@ async function createSession(
     chatAgent: ChatAgentId;
     cwd: string;
     sessionPath?: string;
+    playChannelId?: string;
+    playProject?: string;
   },
 ): Promise<SessionContext> {
   const {
     auth,
     nativeAuthorityToken,
-    progress,
-    trophies,
     memoryStore,
     jiwaStore,
     broadcastAll,
@@ -2060,6 +2510,59 @@ async function createSession(
     mode === "code" && isGoalDir(goalsRoot(paths.agentDir), cwd)
       ? await readGoal(cwd).then((record) => (record ? { dir: cwd, record } : null))
       : null;
+  // Play: a channel's captain by its folder; a project's coder by the channel and project it
+  // was opened for, or the conversation it reopens (recorded under the channel's coders).
+  const playFolder = playRoot(paths.agentDir);
+  const channelFolderId = mode === "code" && !goal ? channelIdOfDir(paths.agentDir, cwd) : null;
+  const playChannels =
+    channelFolderId || opts.playChannelId || (mode === "code" && !goal && opts.sessionPath)
+      ? await readChannels(playFolder)
+      : [];
+  const playChannel = channelFolderId
+    ? (playChannels.find((c) => c.id === channelFolderId) ?? null)
+    : null;
+  if (playChannel) await fs.mkdir(cwd, { recursive: true });
+  const playCoder =
+    mode !== "code" || goal || playChannel
+      ? null
+      : opts.playChannelId && opts.playProject
+        ? (() => {
+            const channel = playChannels.find((c) => c.id === opts.playChannelId);
+            return channel ? { channel, project: opts.playProject } : null;
+          })()
+        : opts.sessionPath
+          ? (coderThreadOf(playChannels, opts.sessionPath) ?? null)
+          : null;
+  const isPlaySession = playChannel !== null || playCoder !== null;
+  // Play and Goal agents run with nobody watching; heard as an env-delta note per prompt.
+  const awayReason = () => (isPlaySession ? "play" : goal ? "goal" : null);
+  // True while a Play message (a coder's reply, a GG watch notice) runs: such a turn can't set
+  // a captain's rules, preferences or facts about the user.
+  let mailTurn = false;
+  // A captain's new conversation re-reads its memory, so the fresh copy goes in its prompt.
+  let refreshCaptainTail: (() => void) | null = null;
+  // A channel reopens in the conversation it last had, including one started fresh here.
+  const noteChannelConversation = createChannelConversation({
+    recorded: playChannel?.leadSessionPath,
+    record: async (sessionPath) => {
+      if (!playChannel) return;
+      await setChannelLeadSession(playFolder, playChannel.id, sessionPath).catch((error: unknown) =>
+        log("WARN", "play", "recording the channel's conversation failed", {
+          error: String(error),
+        }),
+      );
+    },
+    onChange: () => deps.onPlayChange(),
+  });
+  // Git state needs only the folder: its git processes run alongside the
+  // session's own setup instead of after it.
+  const initialGitPending = readWindowGit(cwd, goal?.record ?? null);
+  // This project's autopilot and Ken settings, read while the session is set up.
+  const autopilotPending = mode === "code" ? loadAutopilot(cwd) : Promise.resolve(false);
+  const kenPrefPending = loadKenModelPref(cwd);
+  // Awaited below; these only keep a failure before then from going unhandled.
+  autopilotPending.catch(() => {});
+  kenPrefPending.catch(() => {});
   // Base host for parsing request-URL query params (value is irrelevant to
   // parsing); the daemon owns the real listen host.
   const host = "127.0.0.1";
@@ -2075,12 +2578,11 @@ async function createSession(
   // Native login/logout and other live sessions share auth.json. Refresh the
   // daemon-level snapshot before choosing this session's provider so a project
   // never boots against credentials that were just replaced or disconnected.
-  await auth.load();
   // Per-project model/thinking prefs win over the shared global settings.json:
   // each window (one project cwd) restores its own selection instead of every
   // window reading the same single global slot that the last writer clobbered
   // (the old bug — switching models in one window reset every other window).
-  const projectPrefs = await loadProjectModelPrefs(cwd);
+  const [, projectPrefs] = await Promise.all([auth.load(), loadProjectModelPrefs(cwd)]);
   const preferred: Provider = projectPrefs?.provider ?? saved.provider ?? "anthropic";
   const savedModel = projectPrefs?.model ?? saved.model;
   // Boot-tolerant: when no provider is configured this returns a logged-out
@@ -2150,7 +2652,13 @@ async function createSession(
   // tool call's command is text it keeps, so only that event is redacted for it.
   const runProgress = createRunProgress();
   function broadcast(type: string, data: unknown): void {
-    if (type === "session_reset") data = { ...(data as object), kenState: readKenState() };
+    if (type === "session_reset") {
+      data = {
+        ...(data as object),
+        kenState: readKenState(),
+        conversationId: session.getState().conversationId,
+      };
+    }
     runProgress.note(
       type,
       type === "tool_call_start"
@@ -2165,6 +2673,10 @@ async function createSession(
       } catch {
         clients.delete(client);
       }
+    }
+    if (type === "session_reset" && playChannel) {
+      refreshCaptainTail?.();
+      void noteChannelConversation((data as { sessionPath?: string } | null)?.sessionPath);
     }
   }
 
@@ -2282,6 +2794,7 @@ async function createSession(
   const asks = createAskUserBridge({
     broadcast: (prompt) => {
       broadcast("ask_user", prompt);
+      if (isPlaySession) deps.onPlayChange();
       // Code windows only: GG Goals' start card and chat/motion stay with the user.
       if (isAutopilotEnabled() && mode !== "chat" && mode !== "motion" && !goal)
         kenAnswerAsk(prompt);
@@ -2298,8 +2811,14 @@ async function createSession(
       log("WARN", "app-sidecar", "ask_user deadline passed; agent proceeding", { id: prompt.id });
     },
     // Soft deadline or a stopped run: the card stays answerable for a late answer.
-    onDeferred: (prompt) => broadcast("ask_user_deferred", { id: prompt.id }),
-    onClosed: (ids) => broadcast("ask_user_closed", { ids }),
+    onDeferred: (prompt) => {
+      broadcast("ask_user_deferred", { id: prompt.id });
+      if (isPlaySession) deps.onPlayChange();
+    },
+    onClosed: (ids) => {
+      broadcast("ask_user_closed", { ids });
+      if (isPlaySession) deps.onPlayChange();
+    },
     onLateAnswer: (late) => {
       log("INFO", "app-sidecar", "ask_user late answer queued", { id: late.prompt.id });
       // A late "Start the goal now" starts the goal before GG Goals hears it,
@@ -2346,7 +2865,6 @@ async function createSession(
     if (started) {
       goal = { dir: current.dir, record: started };
       broadcast("goal_state", { id: started.id, phase: goalPhase(started) });
-      void trophies.count("goalsStarted", opts.id);
     }
   };
   // A typed "start the goal now" starts it like the card does: small local
@@ -2386,9 +2904,77 @@ async function createSession(
   };
   const askUserTool = createAskUserTool(async (request) => {
     const result = await asks.park(request, askUserParkOptions(unattendedAskRun()));
+    if (isPlaySession) deps.onPlayChange();
     await startGoalFrom(result, request.questions);
     return result;
   });
+  const RISKY_TOOLS = new Set(["bash", "edit", "write"]);
+  // "This job" answers: every job opens a fresh coder session, so they last one job.
+  const allowedThisJob = new Set<PlayRiskyKind>();
+  // Read at each risky step, so a switch flipped mid-job applies to the next one.
+  const channelAllows = async (kind: PlayRiskyKind): Promise<boolean> => {
+    if (!playCoder) return false;
+    const channels = await readChannels(playFolder).catch(() => []);
+    const channel = channels.find((c) => c.id === playCoder.channel.id);
+    return channel?.allowSteps.includes(kind) ?? false;
+  };
+  // A Play coder's risky steps (push, merge, branch delete, installs, manifest
+  // and .env edits) wait for the user's yes in code, whatever the job said,
+  // unless the channel allows that kind or the user said yes for this job.
+  const gateRiskyStep = (tool: AgentTool): AgentTool => {
+    if (!playCoder || !RISKY_TOOLS.has(tool.name)) return tool;
+    const project = path.basename(playCoder.project);
+    return {
+      ...tool,
+      // Room for the user's answer on top of the tool's own time.
+      timeoutMs: (tool.timeoutMs ?? 300_000) + ASK_USER_TIMEOUT_MS + 30_000,
+      execute: async (args, context) => {
+        const found = await riskyToolCall(tool.name, args, cwd);
+        if (!found) return tool.execute(args, context);
+        const { kind, label: step } = found;
+        if (allowedThisJob.has(kind)) {
+          log("INFO", "play", "risky step allowed for this job", { step, project });
+          return tool.execute(args, context);
+        }
+        if (await channelAllows(kind)) {
+          log("INFO", "play", "risky step allowed by the channel", { step, project });
+          return tool.execute(args, context);
+        }
+        const command =
+          tool.name === "bash" && typeof (args as { command?: unknown }).command === "string"
+            ? (args as { command: string }).command
+            : undefined;
+        const result = await asks.park({
+          questions: [
+            {
+              id: "approve",
+              kind: "choice",
+              question: `Allow the ${project} coder: ${step}?`,
+              detail: command ?? `In ${playCoder.project}`,
+              options: [
+                { label: "Reject", value: "reject" },
+                {
+                  label: "This job",
+                  value: "job",
+                  hint: `Allow ${RISKY_KIND_NAMES[kind]} until this job ends`,
+                },
+                { label: "Allow once", value: "once", recommended: true },
+              ],
+            },
+          ],
+        });
+        deps.onPlayChange();
+        const answer = result.action === "answer" ? riskyAnswer(result.answers.approve) : "reject";
+        if (answer === "job") allowedThisJob.add(kind);
+        if (answer !== "reject") {
+          log("INFO", "play", "risky step approved", { step, project, for: answer });
+          return tool.execute(args, context);
+        }
+        log("INFO", "play", "risky step blocked", { step, project, action: result.action });
+        return `Error: Blocked by Play: the user didn't approve ${step}. Carry on without it and say so in your reply.`;
+      },
+    };
+  };
 
   // The session file path to resume (passed by the daemon's POST /session);
   // empty/unset starts a fresh session. A file that's gone (retention cleaned
@@ -2463,6 +3049,8 @@ async function createSession(
     onTasksChanged: () => broadcast("tasks_list", { tasks: pruneDoneTasksSync(cwd) }),
   };
   let session!: AgentSession;
+  // Simulator, emulator and desktop-window capture (coding sessions); its recordings stop with the session.
+  let deviceState: DeviceState | undefined;
   let planGate!: AppSidecarPlanGate;
   const persistPlanGateMarker = (checkpoint: PersistedPlanReviewCheckpoint) =>
     session.persistRequiredAppMarker("plan_gate", checkpoint as unknown as Record<string, unknown>);
@@ -2504,12 +3092,21 @@ async function createSession(
     getActivePhaseId: createPhaseScopedRoadmapWiring(() => session).getActivePhaseId,
     isPhaseRunLive,
   });
+  // A Play coder's project, channel and captain, fixed for the session's life.
+  const coderTail = playCoder
+    ? coderPromptTail(playCoder.project, playCoder.channel, playCoder.channel.lead.name)
+    : null;
   const createCodingSession = (
     sessionPath?: string,
     active?: { provider: Provider; model: string; thinkingLevel?: ThinkingLevel },
   ): AgentSession => {
     const created: AgentSession = new AgentSession({
       ...baseSessionOptions,
+      getSystemPromptTail: () => coderTail ?? CODE_FORMATTING,
+      // Coders' sessions are stored apart, so Code's project lists never show them.
+      ...(playCoder
+        ? { sessionRootDir: playSessionsDir(paths.agentDir), wrapTool: gateRiskyStep }
+        : {}),
       workspaceCommands: DESKTOP_COMMAND_DISCOVERY_OPTIONS.workspaceActions,
       reservedCommandIdentities: DESKTOP_COMMAND_DISCOVERY_OPTIONS.reservedCommandIdentities,
       advertiseRegistryCommands: false,
@@ -2546,6 +3143,7 @@ async function createSession(
           ...(deps.livePreview
             ? [createLivePreviewTool((args) => deps.livePreview!(opts.id, args))]
             : []),
+          createDeviceTool(cwd, getDeviceHandler(), (deviceState ??= new DeviceState())),
           ...roadmapToolHost.createSessionTools("coding", () => created),
         ],
         roadmapDraftToolHost.createSessionTools(),
@@ -2586,21 +3184,30 @@ async function createSession(
   };
   if (mode === "chat") {
     // Only GG Chat's own skills: GG Coder's global and built-in ones stay in code mode.
-    const chatSkills = await discoverSkillsWithBlocked({
-      globalSkillsDir: paths.skillsDir,
-      projectDir: cwd,
-      workspaceOnly: true,
-    });
-    // GG's own guide is the one built-in skill Chat gets: people ask it how the app works.
-    // A workspace skill with the same name still wins.
-    const guide = chatSkills.skills.some((s) => s.name === "gg-guide")
-      ? undefined
-      : await loadBundledSkill("gg-guide");
+    const loadChatSkills = async () => {
+      const found = await discoverSkillsWithBlocked({
+        globalSkillsDir: paths.skillsDir,
+        projectDir: cwd,
+        workspaceOnly: true,
+      });
+      // GG's own guide is the one built-in skill Chat gets: people ask it how the app works.
+      // A workspace skill with the same name still wins.
+      const guide = found.skills.some((s) => s.name === "gg-guide")
+        ? undefined
+        : await loadBundledSkill("gg-guide");
+      return { skills: guide ? [...found.skills, guide] : found.skills, blocked: found.blocked };
+    };
+    const chatSkills = await loadChatSkills();
+    // Start with the folder's agent; a saved handoff takes over once the transcript loads.
+    if (resumeSessionPath) {
+      chatAgent = chatSessionOwner(paths.sessionsDir, resumeSessionPath) ?? chatAgent;
+    }
     session = createChatAgent(chatAgent, {
       ...baseSessionOptions,
       sessionsDir: paths.sessionsDir,
-      skills: guide ? [...chatSkills.skills, guide] : chatSkills.skills,
+      skills: chatSkills.skills,
       blockedSkills: chatSkills.blocked,
+      reloadSkills: loadChatSkills,
       additionalTools: [
         askUserTool,
         ...buildMemoryTools(memoryStore),
@@ -2621,15 +3228,18 @@ async function createSession(
     });
   } else if (mode === "motion") {
     // Only GG Motion's own skills, added to the built-in Motion ones.
-    const motionSkills = await discoverSkillsWithBlocked({
-      globalSkillsDir: paths.skillsDir,
-      projectDir: cwd,
-      workspaceOnly: true,
-    });
+    const loadMotionWorkspaceSkills = () =>
+      discoverSkillsWithBlocked({
+        globalSkillsDir: paths.skillsDir,
+        projectDir: cwd,
+        workspaceOnly: true,
+      });
+    const motionSkills = await loadMotionWorkspaceSkills();
     session = await createMotionAgentSession({
       ...baseSessionOptions,
       sessionsDir: paths.sessionsDir,
       workspaceSkills: motionSkills.skills,
+      reloadWorkspaceSkills: loadMotionWorkspaceSkills,
       blockedSkills: motionSkills.blocked,
       additionalTools: [askUserTool],
     });
@@ -2645,33 +3255,77 @@ async function createSession(
       getChildModel: () => goalCritterPick(goal?.record),
       additionalTools: [askUserTool],
     });
+  } else if (playChannel) {
+    // A Play channel's captain: sends jobs to its projects' coders, never writes code.
+    const confirm = async (id: string, question: string, detail?: string): Promise<boolean> => {
+      const result = await asks.park({
+        questions: [{ id, kind: "confirm", question, ...(detail ? { detail } : {}) }],
+      });
+      deps.onPlayChange();
+      const answer = result.action === "answer" ? result.answers[id] : undefined;
+      return typeof answer === "string" && /^y(es)?\b/i.test(answer.trim());
+    };
+    // Its projects and memory, fixed per conversation; changes arrive as notes.
+    let channelTail = channelPromptTail(playChannel, await deps.playMemoryBlock(playChannel.id));
+    refreshCaptainTail = () =>
+      void deps.playMemoryBlock(playChannel.id).then((block) => {
+        channelTail = channelPromptTail(playChannel, block);
+      });
+    session = createLeadAgentSession({
+      ...baseSessionOptions,
+      getSystemPromptTail: () => channelTail,
+      additionalTools: [askUserTool],
+      name: playChannel.lead.name,
+      tools: deps.playLeadTools(
+        {
+          confirmFolders: async ({ folders }) => {
+            const list = folders.map((f) => path.basename(f) || f).join(", ");
+            return confirm(
+              "folders",
+              `Add ${list} to #${playChannel.name}'s projects?`,
+              folders.join("\n"),
+            );
+          },
+        },
+        playChannel.id,
+        playChannel.lead.name,
+        { sessionId: opts.id, isUserTurn: () => !mailTurn },
+      ),
+    });
   } else {
     session = createCodingSession(resumeSessionPath);
   }
   await session.initialize();
+  // A channel reopens in the conversation it last had.
+  if (playChannel) await noteChannelConversation(session.getState().sessionPath);
   planGate = new AppSidecarPlanGate(session.getAppMarkers(), persistPlanGateMarker);
-  // Old uploads of this project go to the trash, once per project per launch.
+  // Old uploads of this project go to the trash, once per project per launch,
+  // a while after the open: it reads the project's recent conversations, which
+  // would hold up this window's transcript load.
   if (!uploadsPrunedFor.has(cwd)) {
     uploadsPrunedFor.add(cwd);
     const openedPath = session.getState().sessionPath;
-    void projectSessionDirs(paths.sessionsDir, cwd)
-      .then((sessionDirs) =>
-        pruneUploads({
-          cwd,
-          sessionDirs,
-          alsoScan: openedPath ? [openedPath] : [],
-          trashDir: trashDirFor(paths.agentDir),
-        }),
-      )
-      .then(({ trashed }) => {
-        if (trashed > 0)
-          log("INFO", "storage", "Trashed old uploads", { trashed: String(trashed) });
-      })
-      .catch((error: unknown) => {
-        log("WARN", "storage", "Upload cleanup failed", {
-          message: error instanceof Error ? error.message : String(error),
+    const pruneTimer = setTimeout(() => {
+      void projectSessionDirs(paths.sessionsDir, cwd)
+        .then((sessionDirs) =>
+          pruneUploads({
+            cwd,
+            sessionDirs,
+            alsoScan: openedPath ? [openedPath] : [],
+            trashDir: trashDirFor(paths.agentDir),
+          }),
+        )
+        .then(({ trashed }) => {
+          if (trashed > 0)
+            log("INFO", "storage", "Trashed old uploads", { trashed: String(trashed) });
+        })
+        .catch((error: unknown) => {
+          log("WARN", "storage", "Upload cleanup failed", {
+            message: error instanceof Error ? error.message : String(error),
+          });
         });
-      });
+    }, UPLOAD_PRUNE_DELAY_MS);
+    pruneTimer.unref?.();
   }
   const phaseLifecycle = new AppSidecarPhaseLifecycleCoordinator({
     cwd,
@@ -3123,15 +3777,9 @@ async function createSession(
   // follows the active model. A Goal window reads git from its attached
   // project folder, not the goal folder (see resolveGitCwd), and re-targets
   // when the goal's folders change (`retargetGit`).
-  const initialTarget = await resolveGitCwd(cwd, goal?.record ?? null);
-  let gitCwd = initialTarget.dir;
-  const initialGit = await readGitState(gitCwd);
   // The project a GG-made worktree (a Fix all run's) belongs to, so the sidebar lists it there.
-  const worktreeOf: string | null = initialGit.isRepo
-    ? await Promise.all([mainCheckoutOf(gitCwd), checkoutRoot(gitCwd)]).then(([main, own]) =>
-        main && own && main !== own ? main : null,
-      )
-    : null;
+  const { target: initialTarget, git: initialGit, worktreeOf } = await initialGitPending;
+  let gitCwd = initialTarget.dir;
   const ggWorktreeOf = ggWorktreeProject(cwd, worktreeOf, path.join(paths.agentDir, "worktrees"));
   let gitBranch: string | null = initialGit.branch;
   let gitIsRepo: boolean = initialGit.isRepo;
@@ -3146,23 +3794,6 @@ async function createSession(
   let gitHubCI: GitHubCI | null = null;
   // Tells this window's agent once per conversation when GitHub keeps refusing CI.
   const maybeNotifyCINotStarted = createCINotStartedNotify(() => session);
-  let projectHealthScan: ProjectHealthScan | null = null;
-  let scoredHealth: {
-    scan: ProjectHealthScan;
-    ci: GitHubCI | null;
-    health: ProjectHealth | null;
-  } | null = null;
-  function currentProjectHealth(): ProjectHealth | null {
-    if (!projectHealthScan) return null;
-    if (scoredHealth?.scan !== projectHealthScan || scoredHealth.ci !== gitHubCI) {
-      scoredHealth = {
-        scan: projectHealthScan,
-        ci: gitHubCI,
-        health: scoreProjectHealth(projectHealthScan, gitHubCI),
-      };
-    }
-    return scoredHealth.health;
-  }
   // Shared shape merged into /state + the SSE `ready` frame so the footer can
   // render context %, branch, and tasks immediately on connect.
   function footerExtras(): DesktopContextSnapshot & {
@@ -3175,10 +3806,11 @@ async function createSession(
     gitHubBranchUrl: string | null;
     gitHubBranchOnGitHub: boolean | null;
     gitHubCI: GitHubCI | null;
-    projectHealth: ProjectHealth | null;
     tasks: ReturnType<typeof session.listBackgroundProcesses>;
     additionalRoots: string[];
     ggWorktreeOf: string | null;
+    play: boolean;
+    playAt: { channelId: string; project: string | null } | null;
     kenState: KenState | null;
     sessionPath: string | undefined;
   } {
@@ -3191,7 +3823,6 @@ async function createSession(
       gitHubIssues,
       gitHubPRs,
       gitHubCI,
-      projectHealth: currentProjectHealth(),
       gitHubRepoUrl: gitHubSlug ? `https://github.com/${gitHubSlug}` : null,
       ...gitHubBranch,
       tasks: session.listBackgroundProcesses(),
@@ -3199,6 +3830,14 @@ async function createSession(
       additionalRoots: session.getAdditionalRoots(),
       // The sidebar lists a GG worktree's sessions under its project.
       ggWorktreeOf,
+      // The window reports itself as Play's, so Code's lists never show it.
+      play: isPlaySession,
+      // Which channel, and which project's coder (null: its captain).
+      playAt: playChannel
+        ? { channelId: playChannel.id, project: null }
+        : playCoder
+          ? { channelId: playCoder.channel.id, project: playCoder.project }
+          : null,
       // A new session's file appears with its first message; the app's sidebar
       // matches its window to the listed session by it.
       sessionPath: session.getState().sessionPath,
@@ -3292,15 +3931,17 @@ async function createSession(
   // display file cannot alter either the prompt contract or progress totals.
   let approvedPlanPath: string | null = null;
   let approvedPlanTotal = 0;
+  let approvedPlanSteps: string[] = [];
   let approvedPlanMarkers = new Set<number>();
   let approvedPlanGeneration = 0;
   let planMarkerTail = "";
   let planProgressSync: Promise<boolean> = Promise.resolve(false);
 
-  function planProgressPayload(): { total: number; completed: number[] } {
+  function planProgressPayload(): { total: number; completed: number[]; steps: string[] } {
     return {
       total: approvedPlanTotal,
       completed: stepsDoneThrough(approvedPlanMarkers, approvedPlanTotal),
+      steps: approvedPlanSteps.slice(0, approvedPlanTotal),
     };
   }
 
@@ -3314,10 +3955,13 @@ async function createSession(
         : await fs.readFile(planPath, "utf-8").catch(() => null);
     if (approvedPlanPath !== planPath || generation !== approvedPlanGeneration) return false;
     if (content !== null) {
-      const freshTotal = extractPlanSteps(content).length;
+      const fresh = extractPlanSteps(content);
       // During an in-place rewrite the step section can briefly disappear.
       // Keep the last real total instead of flashing 0 or declaring completion.
-      if (freshTotal > 0 || approvedPlanTotal === 0) approvedPlanTotal = freshTotal;
+      if (fresh.length > 0 || approvedPlanTotal === 0) {
+        approvedPlanTotal = fresh.length;
+        approvedPlanSteps = fresh.map((step) => step.text);
+      }
     }
     const progress = planProgressPayload();
     broadcast("plan_progress", progress);
@@ -3360,7 +4004,9 @@ async function createSession(
     if (exactContent === undefined) await session.setApprovedPlan(planPath);
     if (!planPath) return exactContent ? extractPlanSteps(exactContent).length : 0;
     approvedPlanPath = planPath;
-    approvedPlanTotal = exactContent ? extractPlanSteps(exactContent).length : 0;
+    const exactSteps = exactContent ? extractPlanSteps(exactContent) : [];
+    approvedPlanTotal = exactSteps.length;
+    approvedPlanSteps = exactSteps.map((step) => step.text);
     await queueApprovedPlanProgressSync();
     return approvedPlanTotal;
   }
@@ -3369,6 +4015,7 @@ async function createSession(
     approvedPlanGeneration++;
     approvedPlanPath = null;
     approvedPlanTotal = 0;
+    approvedPlanSteps = [];
     approvedPlanMarkers = new Set();
     planMarkerTail = "";
     planProgressSync = Promise.resolve(false);
@@ -3431,7 +4078,8 @@ async function createSession(
   function bindSessionEvents(target: AgentSession): void {
     bindProgrammaticAssessmentEvents(target, () => session, broadcast);
     target.eventBus.on("text_delta", (data) => {
-      broadcast("text_delta", data);
+      // `offset` lets a window that joins mid-reply fetch the start it missed.
+      broadcast("text_delta", { ...data, offset: runProgress.replyOffset() });
       // Host-authored advice is display content, never evidence of executed steps.
       if (!data.standalone) recordApprovedPlanMarkers(data.text);
     });
@@ -3526,6 +4174,7 @@ async function createSession(
     target.eventBus.on("diagnostics", (data) => broadcast("diagnostics", data));
     target.eventBus.on("security_notice", (data) => broadcast("security_notice", data));
     target.eventBus.on("security_block", (data) => broadcast("security_block", data));
+    target.eventBus.on("cache_warning", (data) => broadcast("cache_warning", data));
     target.eventBus.on("hook_armed", (data) => broadcast("hook_armed", data));
     target.eventBus.on("subagent_state", (data) => {
       broadcast("subagent_state", data);
@@ -3536,6 +4185,10 @@ async function createSession(
     });
     target.eventBus.on("mcp_server_state", (data) => broadcast("mcp_server_state", data));
     target.eventBus.on("compaction_start", (data) => broadcast("compaction_start", data));
+    // Other windows may still list the old file, even for a background run.
+    target.eventBus.on("session_continued", (d: SessionContinuation) =>
+      broadcastAll("session_continued", d),
+    );
     target.eventBus.on("compaction_end", (data) => {
       broadcast("compaction_end", data);
       broadcast("extras", footerExtras());
@@ -3557,10 +4210,6 @@ async function createSession(
           .catch((error) => captureSidecarError(error, "app-sidecar.phase-lease-handoff"));
       }
     });
-    // Separate from the lease hand-off listener above so that wiring stays self-contained.
-    target.eventBus.on("compaction_end", (data) => {
-      if (data.compacted) void trophies.count("compactions", opts.id);
-    });
   }
   bindSessionEvents(session);
 
@@ -3579,8 +4228,11 @@ async function createSession(
   const runLifecycle = new RunLifecycle(
     (runState) => {
       if (!running && runState !== "idle") lastRunOutcome = null;
+      const wasRunning = running;
       running = runState !== "idle";
       session.setPhaseLeaseRunState(running ? "running" : "idle");
+      // A Play row reads Thinking or Idle from play_state, so a turn starting or ending must announce it.
+      if (isPlaySession && running !== wasRunning) deps.onPlayChange();
       if (running) {
         releaseRunAwake ??= keepAwake.acquire("run");
       } else {
@@ -3616,10 +4268,8 @@ async function createSession(
   );
   phaseLeaseRuntime.startHeartbeat();
   const cancelledRunEndGenerations = new Set<number>();
-  let pendingCancelDrain: { generation: number; text: string } | null = null;
-  // Bumped by /cancel — a run whose cancel generation changed mid-flight was
-  // canceled and earns no XP.
-  let cancelGeneration = 0;
+  let pendingCancelDrain: { generation: number; text: string; draft?: StoppedDraft } | null =
+    null;
   // Wakes an idle session for its own failed background work; set up once the
   // run machinery below exists. Null outside the coding agent.
   let idleWake: IdleWakeController | null = null;
@@ -3627,7 +4277,13 @@ async function createSession(
   // gg-app.json on boot; flipped via POST /autopilot. When on, POST /prompt runs
   // runAutopilotCycle after the user's turn settles — Ken auto-reviews the work
   // and drives the review→prompt→review loop.
-  if (mode === "code") await projectAutopilot.initialize(cwd, () => loadAutopilot(cwd));
+  // TLDR mode reaches Code sessions only: never Goals, Play, Chat or Motion.
+  const tldrApplies = mode === "code" && !goal && !isPlaySession;
+  const applyTldr = (on: boolean): void => {
+    session.setTldr(tldrApplies && on);
+  };
+  applyTldr(deps.tldr());
+  if (mode === "code") await projectAutopilot.initialize(cwd, () => autopilotPending);
   const isAutopilotEnabled = () => mode === "code" && projectAutopilot.isEnabled(cwd);
   // True while an autopilot review is in flight (used to defer kenAuto model
   // switches, like kenRunning does for chat Ken, and to drive the spinner).
@@ -3781,11 +4437,10 @@ async function createSession(
         asks.pendingRequests,
       ),
     replyText: (ken) => lastAssistantText(ken.getMessages()),
-    onTurnPersisted: () => void trophies.count("kenQuestions", opts.id),
     listen: (ken, publish) => {
       const off = [
         ken.eventBus.on("text_delta", (d) => {
-          publish("ken_text_delta", d);
+          publish("ken_text_delta", { ...d, offset: runProgress.kenReplyOffset() });
         }),
         ken.eventBus.on("thinking_delta", (d) => {
           publish("ken_thinking_delta", d);
@@ -3844,7 +4499,7 @@ async function createSession(
   // is pinned to his own model and GG Coder switches no longer touch him. A
   // stale persisted pin (model dropped from the registry / provider logged
   // out) validates to null so Ken degrades to following instead of erroring.
-  let kenModelOverride: KenModelPref | null = validateKenModelPref(await loadKenModelPref(cwd), {
+  let kenModelOverride: KenModelPref | null = validateKenModelPref(await kenPrefPending, {
     modelExists: (id) => getModel(id) !== undefined,
     providerConnected: () => true, // async auth checked below
   });
@@ -3986,10 +4641,10 @@ async function createSession(
 
   let fixAllAbortingOwnAgent = false;
   function abortOwnedWork(): void {
-    cancelGeneration++;
     // Stop means "stop acting on your own" — that includes background alerts.
     idleWake?.noteStop();
     abort.abort();
+    void deviceState?.cancelRecording();
     // An MCP tool call parked on user input is not cancelled by the signal —
     // the promise lives in the bridge. Release it, or the aborted turn's tool
     // call never returns. A question parked on the user is released too, but
@@ -4019,6 +4674,7 @@ async function createSession(
     const cancelled = runLifecycle.isCancellationRequested(generation);
     const settlement = runLifecycle.settle(generation, outcome);
     if (!settlement.settled) return cancelled;
+    void deviceState?.cancelRecording();
     // An Autopilot cycle settles as completed even when one of its runs failed.
     lastRunOutcome = cancelled ? "aborted" : lastRunOutcome === "failed" ? "failed" : outcome;
     // A replacement signal is safe only after the provider-backed owner settled.
@@ -4070,14 +4726,23 @@ async function createSession(
       ? runLifecycle.begin(abortOwnedWork).generation
       : runLifecycle.generation;
     if (ownsGeneration) pendingCancelDrain = null;
+    // A goal the user had stopped is running again: from here an unfinished
+    // turn is a real cut-off, which it picks back up after a restart.
+    const stoppedGoal = goal?.record.stoppedAt ? goal : null;
+    if (stoppedGoal) {
+      void setGoalStopped(stoppedGoal.dir, false, new Date())
+        .then((updated) => {
+          if (updated && goal?.dir === stoppedGoal.dir)
+            goal = { dir: stoppedGoal.dir, record: updated };
+        })
+        .catch((err: unknown) =>
+          log("WARN", "app-sidecar", "clearing the goal's stop failed", {
+            message: err instanceof Error ? err.message : String(err),
+          }),
+        );
+    }
     // A new or loaded conversation hears the CI notice before its first prompt.
     maybeNotifyCINotStarted(gitHubCI);
-    // Progress (Ranks): completed, non-canceled runs with ≥1 assistant turn earn
-    // XP — prompt + any commits authored during the run window.
-    const runStartedAt = Date.now();
-    const cancelGenAtStart = cancelGeneration;
-    const assistantsBeforeRun = countAssistantMessages(session.getMessages());
-    const messagesBeforeRun = session.getMessages().length;
     let runSucceeded = false;
     let programmaticSettlement: ReturnType<typeof settleProgrammaticRun>;
     broadcast("run_start", {
@@ -4105,34 +4770,6 @@ async function createSession(
       let outcome: RunOutcome = cancelled
         ? "aborted"
         : (programmaticSettlement?.journalOutcome ?? (!runSucceeded ? "failed" : "completed"));
-      if (
-        runSucceeded &&
-        !cancelled &&
-        cancelGeneration === cancelGenAtStart &&
-        countAssistantMessages(session.getMessages()) > assistantsBeforeRun
-      ) {
-        // Fire-and-forget — XP must never delay or break run teardown.
-        // Trophies follow the award so they see this run's commits and level.
-        const st = session.getState();
-        const now = new Date();
-        const runFacts = {
-          mode,
-          chatAgent: mode === "chat" ? chatAgent : undefined,
-          goal: goal !== null,
-          provider: st.provider,
-          model: st.model,
-          tools: extractTurnToolCalls(session.getMessages(), messagesBeforeRun),
-          durationMs: Date.now() - runStartedAt,
-          hour: now.getHours(),
-          day: now.getDay(),
-          date: localTrophyDate(now),
-          // A hash, so the trophies file never holds project paths.
-          project: createHash("sha256").update(path.resolve(cwd)).digest("hex").slice(0, 16),
-        };
-        void progress
-          .awardRun(cwd, runStartedAt, opts.id)
-          .then(() => trophies.recordRun(runFacts, opts.id));
-      }
       // A run may have switched branches, changed files, or spawned/finished
       // background tasks. Refresh the workspace extras once it settles; the
       // shared read also updates every other window on this folder.
@@ -4898,19 +5535,33 @@ async function createSession(
           isWorkflowCommandText(next.text, await loadWorkflowCommandSpecs());
         const assistantsBefore = countAssistantMessages(session.getMessages());
         const messagesBefore = session.getMessages().length;
-        await runAgent(
-          next.text,
-          async () => {
-            if (next.attachments.length > 0) {
-              await promptActiveSessionWithAttachments(next.text, next.attachments, {
-                meta: next.meta,
-              });
-            } else {
-              await promptActiveSession(next.text, undefined, { meta: next.meta });
-            }
-          },
-          isAutopilotEnabled,
-        );
+        // Local Fork: a queued prompt is the user's own turn, so a scheduled run's
+        // away note must not carry over to it (upstream steers instead of queueing).
+        // A scheduled prompt that queued in a busy window still runs unattended.
+        const scheduled = next.scheduled === true;
+        scheduledRunActive = scheduled;
+        session.setUserAway(promptContextFor({ scheduled }, awayReason()).userAway);
+        try {
+          await runAgent(
+            next.text,
+            async () => {
+              if (next.attachments.length > 0) {
+                await promptActiveSessionWithAttachments(next.text, next.attachments, {
+                  meta: next.meta,
+                  fromPhone: next.fromPhone,
+                });
+              } else {
+                await promptActiveSession(next.text, undefined, {
+                  meta: next.meta,
+                  fromPhone: next.fromPhone,
+                });
+              }
+            },
+            isAutopilotEnabled,
+          );
+        } finally {
+          scheduledRunActive = false;
+        }
         const decision = shouldStartAutopilotCycle({
           enabled: isAutopilotEnabled(),
           cancelled: autopilotCancelled,
@@ -5117,6 +5768,7 @@ async function createSession(
           let failure: unknown = null;
           await runAgent(label, async () => {
             try {
+              session.setUserAway("fix_all");
               await promptActiveSession(text, AUTOMATION_PROVENANCE);
             } catch (error) {
               failure = error;
@@ -5443,19 +6095,9 @@ async function createSession(
       gitHubCI = next;
       broadcast("extras", footerExtras());
     });
-    // Project Health is a code-workspace signal; chat and motion windows skip the scan.
-    const health =
-      mode === "code"
-        ? repoPolls.projectHealth.subscribe(repoKey, (next) => {
-            if (JSON.stringify(next) === JSON.stringify(projectHealthScan)) return;
-            projectHealthScan = next;
-            broadcast("extras", footerExtras());
-          })
-        : null;
     return {
       gitHubCounts,
       ci,
-      health,
       /**
        * Re-read branch and uncommitted count; at most one read per folder at a
        * time. Fresh: a read already running may predate the run's last checkout.
@@ -5468,7 +6110,6 @@ async function createSession(
         gitHead.unsubscribe();
         gitHubCounts?.unsubscribe();
         ci.unsubscribe();
-        health?.unsubscribe();
       },
     };
   }
@@ -5506,7 +6147,6 @@ async function createSession(
       gitHubIssues = null;
       gitHubPRs = null;
       gitHubCI = null;
-      projectHealthScan = null;
       repoWatch = watchRepo(gitCwd);
     }
     broadcast("extras", footerExtras());
@@ -5566,7 +6206,6 @@ async function createSession(
     }),
     review: async (originalRequest) => {
       const outcome = await runAutopilotCycle(originalRequest);
-      if (!autopilotCancelled) void trophies.count("autopilotReviews", opts.id);
       return outcome;
     },
     drainQueue: runStrandedQueue,
@@ -5658,9 +6297,20 @@ async function createSession(
     (options: DecisionSummarySessionOptions) => new AgentSession(options),
   );
 
-  async function cancelActiveOperation(): Promise<
-    ActiveOperationCancellationResult & { drained: string; runState: RunState }
+  async function cancelActiveOperation({
+    keepQueue = false,
+    source = null,
+  }: { keepQueue?: boolean; source?: string | null } = {}): Promise<
+    ActiveOperationCancellationResult & {
+      drained: string;
+      draft?: StoppedDraft;
+      runState: RunState;
+    }
   > {
+    log("INFO", "run-control", "stop requested", {
+      source: source ?? "unknown",
+      running: String(runLifecycle.running),
+    });
     // A task/autopilot sweep remains an active operation between provider runs,
     // even though RunLifecycle is briefly idle during that gap.
     const operationWasActive = isAppSidecarSessionBusy(sessionBusyState());
@@ -5677,12 +6327,21 @@ async function createSession(
     }
 
     const generation = runLifecycle.generation;
-    if (!pendingCancelDrain || pendingCancelDrain.generation !== generation) {
-      pendingCancelDrain = { generation, text: session.drainQueue() };
-      broadcast("queued", { count: 0, messages: [] });
+    // A Play captain stopping a coder keeps messages the user typed meanwhile.
+    if (!keepQueue && (!pendingCancelDrain || pendingCancelDrain.generation !== generation)) {
+      pendingCancelDrain = { generation, ...drainQueueToDraft(session) };
+      const returnedIds = pendingCancelDrain.draft?.ids;
+      broadcast("queued", { count: 0, messages: [], ...(returnedIds ? { returnedIds } : {}) });
     }
+    const pending = keepQueue ? null : pendingCancelDrain;
     const result = await runLifecycle.cancel(CANCEL_TIMEOUT_MS);
-    const drained = pendingCancelDrain.text;
+    const drained = pending?.text ?? "";
+    const draft = pending?.draft;
+    if (result.status === "cancelled") {
+      // The transcript says the run was stopped, and how, now and on reopen.
+      void session.persistAppMarker("run_stopped", { source }).catch(() => {});
+      broadcast("run_stopped", { source });
+    }
     if (result.status === "failed") {
       broadcast("cancel_failed", {
         error: "cancel_failed",
@@ -5694,13 +6353,22 @@ async function createSession(
         reason: result.reason,
         runState: runLifecycle.state,
         drained,
+        ...(draft ? { draft } : {}),
       };
     }
     return {
       status: result.status === "idle" && operationWasActive ? "cancelled" : result.status,
       runState: runLifecycle.state,
       drained,
+      ...(draft ? { draft } : {}),
     };
+  }
+
+  /** Send every window this session's queue as it stands now. */
+  function broadcastQueued(): ReturnType<AgentSession["listQueuedMessages"]> {
+    const queued = session.listQueuedMessages();
+    broadcast("queued", { count: queued.length, messages: queued });
+    return queued;
   }
 
   function stateSnapshot(): Record<string, unknown> {
@@ -5728,73 +6396,28 @@ async function createSession(
       // and no queued messages until the next turn (context comes with footerExtras).
       planProgress: planProgressPayload(),
       runProgress: runProgress.snapshot(),
-      queued: { count: session.getQueuedCount(), messages: session.listQueuedMessages() },
+      // What history can't rebuild: the unsaved reply, armed hooks, compaction.
+      streamingReply: runProgress.streamingReply(),
+      kenStreamingReply: runProgress.kenStreamingReply(),
+      armedHooks: runProgress.armedHooks(),
+      compacting: runProgress.compacting(),
+      // Queued messages keep their images, so a reopened window shows them as sent.
+      queued: { count: session.getQueuedCount(), messages: session.listQueuedMessages(true) },
       running,
       runState: runLifecycle.state,
+      reviewPending: autopilotActive,
       ready: true,
       thinkingLevel: session.getThinkingLevel() ?? null,
       supportedThinkingLevels: getSupportedThinkingLevels(state.provider, state.model),
       supportsVideo: getModel(state.model)?.supportsVideo ?? false,
       autopilot: isAutopilotEnabled(),
+      tldr: tldrApplies && deps.tldr(),
       ...kenStatePayload(),
       ...footerExtras(),
       pendingPlanReview: planGate.pending(),
       pendingAsks: asks.pendingRequests,
       deferredAsks: asks.deferredRequests,
     };
-  }
-
-  /**
-   * Count a sent prompt toward trophies: a slash command (and whether it's the
-   * user's own), Enhance, images, `@file` mentions that point at real files,
-   * and steering. Best-effort and off the request path.
-   */
-  async function recordPromptTrophies(input: {
-    text: string;
-    attachments: number;
-    enhanced: boolean;
-    steer: boolean;
-    expands: boolean;
-  }): Promise<void> {
-    try {
-      const name = input.attachments === 0 ? slashCommandName(input.text) : null;
-      const command = name && (input.expands || name === "add-dir") ? name : null;
-      // Mirrors agent-session: a user's own file replaces an overridable built-in.
-      const builtin = command === null ? undefined : getPromptCommand(command);
-      const customCommand =
-        command !== null &&
-        (!builtin || CUSTOM_OVERRIDABLE_PROMPT_COMMANDS.has(builtin.name)) &&
-        (await session.loadCustomCommands()).some((c) => c.name.toLowerCase() === command);
-      const root = path.resolve(cwd);
-      let fileMentions = 0;
-      for (const rel of mentionedPaths(input.text)) {
-        const abs = path.resolve(root, rel);
-        // Only paths inside the project count; the check is a stat, nothing is read.
-        if (abs !== root && !abs.startsWith(root + path.sep)) continue;
-        if (
-          await fs.stat(abs).then(
-            () => true,
-            () => false,
-          )
-        )
-          fileMentions++;
-      }
-      await trophies.recordPrompt(
-        {
-          command,
-          customCommand,
-          enhanced: input.enhanced,
-          attachments: input.attachments,
-          fileMentions,
-          steer: input.steer,
-        },
-        opts.id,
-      );
-    } catch (err) {
-      log("DEBUG", "app-sidecar", "prompt trophies failed", {
-        message: err instanceof Error ? err.message : String(err),
-      });
-    }
   }
 
   // Commands the user runs themselves (`!cmd`, upstream shell routes).
@@ -5807,6 +6430,8 @@ async function createSession(
   const goalRouteCtx: SessionRouteContext = {
     paths,
     cwd,
+    // Only used to parse request URLs; the daemon always listens on loopback.
+    host: "127.0.0.1",
     mode,
     shell,
     get session() {
@@ -5820,7 +6445,6 @@ async function createSession(
     },
     runClaim,
     auth,
-    trophies,
     sessionId: opts.id,
     sessionIdsAt,
     busyAt,
@@ -5864,6 +6488,16 @@ async function createSession(
   });
 
   // OPTIONS/CORS preflight is handled at the daemon level before delegation.
+  // Live view of the agent's browser or device, for the app's pane and a paired phone.
+  const agentStreamCtx: AgentStreamRouteContext = {
+    agentStream: new AgentStream({
+      browser: () => session.getBrowserManager(),
+      device: () => deviceState,
+    }),
+    broadcast,
+    hasClients: () => clients.size > 0,
+    appWatch: null,
+  };
   function handle(
     req: http.IncomingMessage,
     res: http.ServerResponse,
@@ -5871,6 +6505,8 @@ async function createSession(
     method: string,
   ): void {
     markActivity();
+    if (handleProofRoutes({ cwd }, req, res, url, method)) return;
+    if (handleAgentStreamRoutes(agentStreamCtx, req, res, url, method)) return;
     if (handleGoalRoutes(goalRouteCtx, req, res, url, method)) return;
     if (roadmapSessionRoutes.handleNotesRoutes(req, res, url, method)) return;
     if (
@@ -5883,11 +6519,6 @@ async function createSession(
 
     if (method === "GET" && url === "/state") {
       json(res, 200, stateSnapshot());
-      return;
-    }
-
-    if (method === "GET" && url === "/progress") {
-      json(res, 200, progress.snapshot());
       return;
     }
 
@@ -6145,13 +6776,22 @@ async function createSession(
           return;
         }
         try {
+          const requestedAgent = typeof body.chatAgent === "string" ? body.chatAgent : null;
+          // Worktree conversations are rows of the project's coding list too.
+          const worktreeCwds = requestedAgent
+            ? []
+            : (
+                await managedWorktrees(body.cwd, path.join(paths.agentDir, "worktrees")).catch(
+                  () => [],
+                )
+              ).map((w) => w.path);
           const result = await renameSidecarSession({
             cwd: body.cwd,
-            requestedAgent: typeof body.chatAgent === "string" ? body.chatAgent : null,
+            requestedAgent,
             sessionPath: body.sessionPath,
             title: body.title,
             coderSessionsDir: paths.sessionsDir,
-            options: { cache: sessionReadCache },
+            options: { cache: sessionReadCache, worktreeCwds },
             renameLive: renameLiveSession,
             saveLabel: (target, title) =>
               new SessionManager(paths.sessionsDir).appendLabel(target, title),
@@ -6177,13 +6817,30 @@ async function createSession(
       const pageParams = new URL(url, `http://${host}`).searchParams;
       const limit = pageParams.get("limit");
       const query = pageParams.get("q");
+      // Play's coder conversations stay in Play.
+      const hidden: Promise<HiddenSessions> = requestedAgent
+        ? Promise.resolve(new Set())
+        : playSessionPaths(paths.agentDir).catch(() => new Set());
+      // A project's GG-made worktrees are not projects of their own: their
+      // conversations (Fix all, the branch picker) are listed here, each naming its branch.
+      const worktreeRows = requestedAgent
+        ? Promise.resolve([])
+        : managedWorktrees(target, path.join(paths.agentDir, "worktrees")).catch(() => []);
+      const worktreeCwds = worktreeRows.then((rows) => rows.map((w) => w.path));
+      const tagged = <T extends { path: string; branch?: string }>(sessions: T[]): Promise<T[]> =>
+        worktreeRows.then((rows) => withWorktreeBranches(sessions, rows, paths.sessionsDir));
       // A sidebar page (`limit`, optionally a search `q`): coding sessions with `hasMore`.
       if (!requestedAgent && (limit || query)) {
-        void pageProjectSessions(target, paths.sessionsDir, {
-          limit: Number(limit) || 20,
-          query: query ?? undefined,
-        })
-          .then((page) => json(res, 200, page))
+        void Promise.all([hidden, worktreeCwds])
+          .then(([skip, cwds]) =>
+            pageProjectSessions(target, paths.sessionsDir, {
+              limit: Number(limit) || 20,
+              query: query ?? undefined,
+              hidden: skip,
+              worktreeCwds: cwds,
+            }),
+          )
+          .then(async (page) => json(res, 200, { ...page, sessions: await tagged(page.sessions) }))
           .catch(() => json(res, 200, { sessions: [], hasMore: false }));
         return;
       }
@@ -6192,14 +6849,20 @@ async function createSession(
       // reserved value "motion" lists Motion sessions.
       void listingRouteResponse(
         "sessions",
-        () =>
-          listSidecarSessions(target, requestedAgent, paths.sessionsDir, {
-            cache: sessionReadCache,
-          }),
+        async () =>
+          tagged(
+            await listSidecarSessions(target, requestedAgent, paths.sessionsDir, {
+              cache: sessionReadCache,
+              hidden: await hidden,
+              worktreeCwds: await worktreeCwds,
+            }),
+          ),
         (message) => log("ERROR", "app-sidecar", "listSidecarSessions failed", { message }),
       ).then(({ status, body }) => json(res, status, body));
       return;
     }
+
+    if (handleChatImageRoute({ cwd }, res, url, method)) return;
 
     if (method === "GET" && url.startsWith("/files")) {
       const q = new URL(url, `http://${host}`).searchParams.get("q") ?? "";
@@ -6240,444 +6903,16 @@ async function createSession(
         { toolDetail: parseToolDetail(query.get("tools")) },
       );
       json(res, 200, { filename, markdown });
-      void trophies.count("exports", opts.id);
       return;
     }
 
-    if (method === "GET" && url === "/history") {
-      // Reconstruct the transcript from persisted messages so resume is 1:1 with
-      // the live SSE stream. Walks ALL message types (not just user/assistant):
-      // tool result messages carry ImageContent blocks (screenshots,
-      // generate_image) that must re-render inline, and assistant tool_call
-      // blocks carry sub-agent delegations that must re-appear as group items.
-      //
-      // Generated image results persist display-only previews and exact original
-      // paths. Older results fall back to their model-visible ImageContent;
-      // only unambiguous, existing single-image paths regain an open action.
-      void (async () => {
-        const commandCandidates = [...PROMPT_COMMANDS, ...(await session.loadCustomCommands())];
-        const messages = session.getMessages();
+    // Rebuilds the transcript from persisted messages so resume is 1:1 with the live stream.
+    if (handleHistoryRoutes(goalRouteCtx, req, res, url, method)) return;
 
-        // An Ideal hook is injected immediately after the assistant's candidate
-        // no-tool response. That response is review scratch, not a user-visible
-        // final answer. Live SSE drops it when the hook event arrives; mark the
-        // same assistant message here so resumed history stays identical.
-        const hiddenIdealDrafts = new Set<(typeof messages)[number]>();
-        for (let i = 0; i < messages.length - 1; i++) {
-          const draft = messages[i];
-          const hookPrompt = messages[i + 1];
-          if (draft?.role !== "assistant" || hookPrompt?.role !== "user") continue;
-          const restored = restoreUserRow(hookPrompt.content);
-          if (detectHookKind(restored.text) === "ideal") hiddenIdealDrafts.add(draft);
-        }
-
-        // Pre-index tool results by toolCallId so we can pair tool calls with
-        // their results (for sub-agent status + image extraction).
-        const toolResultMap = new Map<string, { content: ToolResultContent; isError: boolean }>();
-        // Tool name per call, so restore only trusts generate_image's own text
-        // when it reads extra images from disk (an MCP server could fake it).
-        const toolNameById = new Map<string, string>();
-        for (const msg of messages) {
-          if (msg.role === "assistant" && typeof msg.content !== "string") {
-            for (const c of msg.content) {
-              if (c.type === "tool_call") toolNameById.set(c.id, c.name);
-            }
-          }
-          if (msg.role !== "tool") continue;
-          for (const tr of msg.content) {
-            toolResultMap.set(tr.toolCallId, {
-              content: tr.content,
-              isError: tr.isError ?? false,
-            });
-          }
-        }
-
-        const persistedMcpFailures = collectPersistedMcpToolFailures(
-          messages,
-          environmentSecrets(process.env),
-        );
-        const history: HistoryEntryForWire[] = [];
-
-        // Ken (mentor) turns to interleave: group by the non-system message count
-        // they were recorded after, so each lands right after that message. A
-        // turn becomes two wire rows: the `@Ken` question (user) + Ken's reply
-        // (assistant), both flagged `ken` so the webview tints them.
-        // Deduped; stale anchors are clamped to the last message (Ken turns
-        // carry real conversation, so they render at the end instead of
-        // vanishing).
-        const kenByCount = new Map<number, KenTurnPayload[]>();
-        for (const turn of normalizeKenTurnsForHistory(
-          session.getKenTurns(),
-          messages.filter((m) => m.role !== "system").length,
-        )) {
-          const list = kenByCount.get(turn.afterMessageCount) ?? [];
-          list.push(turn);
-          kenByCount.set(turn.afterMessageCount, list);
-        }
-        const flushKen = (count: number): void => {
-          const turns = kenByCount.get(count);
-          if (!turns) return;
-          kenByCount.delete(count);
-          for (const turn of turns) {
-            // Must equal gg-app/src/brand.ts MENTOR_HANDLE: the webview renders live
-            // mentor bubbles as `${MENTOR_HANDLE} ${question}` and reload must match.
-            history.push({ role: "user", text: `@Ken ${turn.question}`, ken: true });
-            history.push({ role: "assistant", text: turn.reply, ken: true });
-          }
-        };
-
-        // Autopilot verdict markers to interleave, same anchor scheme as Ken
-        // turns — each becomes a single assistant row the webview renders
-        // exactly like the live `autopilot` item (never a raw verdict string).
-        // Normalization pulls anchors left over from an unrebased compaction
-        // back to where the marker was actually written, so stale all-clear
-        // bubbles no longer bunch at the bottom of a reopened session.
-        const restoredMessageCount = messages.filter((m) => m.role !== "system").length;
-        const autopilotByCount = new Map<
-          number,
-          ReturnType<typeof normalizeAutopilotMarkersForHistory>
-        >();
-        for (const marker of normalizeAutopilotMarkersForHistory(
-          session.getAutopilotMarkers(),
-          restoredMessageCount,
-        )) {
-          const list = autopilotByCount.get(marker.afterMessageCount) ?? [];
-          list.push(marker);
-          autopilotByCount.set(marker.afterMessageCount, list);
-        }
-        const flushAutopilot = (count: number): void => {
-          const markers = autopilotByCount.get(count);
-          if (!markers) return;
-          autopilotByCount.delete(count);
-          for (const marker of markers) {
-            history.push({
-              role: "assistant",
-              text: "",
-              autopilot: {
-                phase: marker.phase,
-                ...(marker.reason !== undefined ? { reason: marker.reason } : {}),
-                ...(marker.body !== undefined ? { body: marker.body } : {}),
-                copySeed: marker.copySeed,
-              },
-            });
-          }
-        };
-
-        // App transcript markers (plan banner / task header / error rows /
-        // user-bubble hints), same anchor scheme. user_hint markers don't
-        // become rows — they decorate the user row at their anchor instead.
-        const appMarkersByCount = new Map<number, AppMarkerPayload[]>();
-        const userHintByCount = new Map<number, Record<string, unknown>>();
-        // Compaction-count markers pair with compacted summary rows in file
-        // order (FIFO), not by anchor — the summary user message is what
-        // positions the notice.
-        const compactionCounts: Array<{ originalCount: number; newCount: number }> = [];
-        for (const marker of normalizeAppMarkersForHistory(
-          session.getAppMarkers(),
-          restoredMessageCount,
-        )) {
-          if (marker.kind === "user_hint") {
-            userHintByCount.set(marker.afterMessageCount, marker.data);
-            continue;
-          }
-          if (marker.kind === "compaction") {
-            const d = marker.data;
-            if (typeof d.originalCount === "number" && typeof d.newCount === "number") {
-              compactionCounts.push({ originalCount: d.originalCount, newCount: d.newCount });
-            }
-            continue;
-          }
-          const list = appMarkersByCount.get(marker.afterMessageCount) ?? [];
-          list.push(marker);
-          appMarkersByCount.set(marker.afterMessageCount, list);
-        }
-        const flushAppMarkers = (count: number): void => {
-          const markers = appMarkersByCount.get(count);
-          if (!markers) return;
-          appMarkersByCount.delete(count);
-          for (const marker of markers) {
-            const d = marker.data;
-            if (marker.kind === "plan") {
-              history.push({
-                role: "assistant",
-                text: "",
-                plan: { reason: typeof d.reason === "string" ? d.reason : "" },
-              });
-            } else if (marker.kind === "task") {
-              history.push({
-                role: "assistant",
-                text: "",
-                task: { title: typeof d.title === "string" ? d.title : "" },
-              });
-            } else if (marker.kind === "security" && typeof d.rule === "string") {
-              history.push({
-                role: "assistant",
-                text: "",
-                security: { rule: d.rule, target: typeof d.target === "string" ? d.target : "" },
-              });
-            } else if (marker.kind === "error" && typeof d.headline === "string") {
-              const error = restoreAppErrorPayload(d);
-              if (error) history.push({ role: "assistant", text: "", error });
-            } else if (marker.kind === "shell" && typeof d.command === "string") {
-              history.push({
-                role: "assistant",
-                text: "",
-                shell: {
-                  runId: typeof d.runId === "string" ? d.runId : "",
-                  command: d.command,
-                  cwd: typeof d.cwd === "string" ? d.cwd : "",
-                  exitCode: typeof d.exitCode === "number" ? d.exitCode : null,
-                  durationMs: typeof d.durationMs === "number" ? d.durationMs : 0,
-                  cancelled: d.cancelled === true,
-                  output: typeof d.output === "string" ? d.output : "",
-                  truncated: d.truncated === true,
-                  ...(typeof d.error === "string" ? { error: d.error } : {}),
-                },
-              });
-            } else if (marker.kind === "pr_card") {
-              const ref = typeof d.url === "string" ? prRefFromUrl(d.url) : null;
-              const after = d.after === "ship" || d.after === "changes" ? d.after : undefined;
-              if (ref)
-                history.push({
-                  role: "assistant",
-                  text: "",
-                  prCard: { ...ref, ...(after ? { after } : {}) },
-                });
-            } else if (marker.kind === "interrupted_run") {
-              // Rendered as an error row: the run's tools already changed the
-              // repo, so the user needs to see it and decide what to do. We
-              // never replay it — that would duplicate those changes.
-              history.push({
-                role: "assistant",
-                text: "",
-                error: {
-                  scope: "interrupted_run",
-                  headline: "A run was interrupted",
-                  message:
-                    "Supah Coder stopped mid-run, so this turn is incomplete. Any files its tools already changed are still on disk.",
-                  guidance:
-                    "Review the working tree, then re-send the request if you still want it.",
-                },
-              });
-            }
-          }
-        };
-        let nonSystemCount = 0;
-        // Turns/markers recorded before any build message (anchor 0) render at
-        // the top.
-        flushKen(0);
-        flushAutopilot(0);
-        flushAppMarkers(0);
-
-        await replayMessagesInOrder(
-          messages,
-          async (msg, count) => {
-            nonSystemCount = count;
-            const visibility = getHistoryMessageVisibility(msg);
-            if (visibility === "hidden") return;
-
-            if (msg.role === "tool") {
-              // Explicit MCP failures stay visible after the temporary live-tool
-              // panel clears and after a full session reload.
-              for (const tr of msg.content) {
-                const failure = persistedMcpFailures.get(tr.toolCallId);
-                if (failure) {
-                  history.push({
-                    role: "assistant",
-                    text: "",
-                    mcpToolFailure: { name: failure.name, result: failure.result },
-                  });
-                }
-              }
-              // Tool result messages: check for ImageContent blocks (screenshots,
-              // generated images) and emit a toolImages entry.
-              for (const tr of msg.content) {
-                const toolName = toolNameById.get(tr.toolCallId);
-                const toolImages = await restoreToolImages(tr);
-                // A generated GIF is stored as its first frame; replay it from its file.
-                for (const image of toolImages) {
-                  const animated = await restoredGifPreview(toolName, image.path);
-                  if (animated) image.src = animated;
-                }
-                const textContent =
-                  typeof tr.content === "string"
-                    ? tr.content
-                    : tr.content
-                        .filter((c) => c.type === "text")
-                        .map((c) => c.text)
-                        .join("\n");
-                // generate_image persists only its first image's pixels; the
-                // rest exist only on disk, so preview them from their files.
-                // Only generate_image's own text is trusted (an MCP server could
-                // fake it); skip silently if a file was moved or deleted since.
-                const extraPaths =
-                  toolName === "generate_image"
-                    ? extractToolImagePaths(textContent).slice(toolImages.length)
-                    : [];
-                for (const extraPath of extraPaths) {
-                  if (!path.isAbsolute(extraPath)) continue;
-                  const animated = await restoredGifPreview(toolName, extraPath);
-                  if (animated) {
-                    toolImages.push({ src: animated, path: extraPath });
-                    continue;
-                  }
-                  const mediaType = IMAGE_MEDIA_TYPES[path.extname(extraPath).toLowerCase()];
-                  if (!mediaType) continue;
-                  const raw = await readFileBounded(extraPath).catch(() => null);
-                  if (!raw) continue;
-                  const previewBuf = await downscaleForPreview(raw).catch(() => null);
-                  if (!previewBuf) continue;
-                  toolImages.push({
-                    src: `data:${mediaType};base64,${previewBuf.toString("base64")}`,
-                    path: extraPath,
-                  });
-                }
-                const imageWarnings = extractImageWarnings(textContent);
-                const kieJob = restoredKieJob(toolName, textContent, tr.isError === true);
-                if (toolImages.length > 0 || imageWarnings || kieJob) {
-                  history.push({
-                    role: "assistant",
-                    text: imageWarnings,
-                    toolImages,
-                    ...(kieJob ? { kieJob } : {}),
-                  });
-                }
-              }
-              return;
-            }
-
-            // User or assistant message — text/hook/command/compacted extraction,
-            // plus sub-agent group detection for assistant tool_calls.
-            if (msg.role === "user") {
-              // Rebuild the live bubble: strip the steering wrapper, drop
-              // attachment/file notes the model saw but the bubble never showed.
-              const restored = restoreUserRow(msg.content, msg.provenance);
-              const text = restored.text;
-              const hook = msg.provenance ? null : detectHookKind(text);
-              const compacted =
-                visibility === "summary" ||
-                (!msg.provenance && !hook && text.startsWith("[Previous conversation summary]"));
-              const hint = userHintByCount.get(nonSystemCount);
-              const hintMeta = normalizePromptMeta(hint);
-              const prAnswer = parsePrAnswer(hint?.prAnswer);
-              // The typed invocation persisted alongside the prompt is
-              // authoritative. Reversing the expanded body only works while the
-              // template is byte-identical, and templates drift (edited
-              // `.gg/commands/*.md`, reworded built-ins, app-vs-CLI phrasing) —
-              // after which the resumed session dumped the raw multi-KB body
-              // instead of the `/name` chip. Older sessions have no hint, so the
-              // body match stays as the fallback.
-              const command =
-                !hook && !compacted
-                  ? resolveRestoredCommand(
-                      typeof hint?.command === "string" ? hint.command : null,
-                      text,
-                      commandCandidates,
-                    )
-                  : null;
-              // Autopilot injected this turn — live showed only the Ken-tinted
-              // marker for it, never a user bubble. Emitting one here would print
-              // the injected instruction a second time, unstyled.
-              //
-              // Pushed background-status updates are skipped for the same reason:
-              // the live run rendered no bubble for them, so showing them here
-              // would fill a reopened session with machine-facing status lines
-              // the user never saw while working.
-              const at = messageTime(msg);
-              if (
-                (!msg.provenance || (!restored.autopilotInjected && !restored.notification)) &&
-                (text.trim() || restored.images.length > 0 || restored.attachments.length > 0)
-              ) {
-                history.push({
-                  role: "user",
-                  text: command ?? text,
-                  ...(at !== undefined && !compacted ? { at } : {}),
-                  images: restored.images,
-                  ...(restored.attachments.length > 0 ? { attachments: restored.attachments } : {}),
-                  hook,
-                  command: command !== null,
-                  compacted,
-                  // Markers accumulate across continuation files (each rewrite
-                  // re-persists prior ones) but only the LATEST summary row
-                  // survives compaction — so consume from the newest end.
-                  ...(compacted && compactionCounts.length > 0
-                    ? { compactionCounts: compactionCounts.pop() }
-                    : {}),
-                  // Same contract as the live send path: foreign or malformed
-                  // highlight lists are dropped whole rather than rendered.
-                  ...(hintMeta?.kenSent === true ? { kenSent: true } : {}),
-                  ...(hintMeta?.enhancements ? { enhancements: hintMeta.enhancements } : {}),
-                  ...(prAnswer ? { prAnswer } : {}),
-                });
-                // Live showed the video-capability warning right after the bubble.
-                if (restored.videoWarning) {
-                  history.push({ role: "assistant", text: "", infoKind: "video_warning" });
-                }
-              }
-            } else if (!hiddenIdealDrafts.has(msg)) {
-              // Assistant: one wire row per persisted text block — live streaming
-              // splits bubbles at server_tool_call boundaries, and the persisted
-              // content keeps those blocks separate. Ideal-review candidate drafts
-              // are intentionally omitted to match the live pre-final hook flow.
-              const at = messageTime(msg);
-              for (const blockText of restoreAssistantTexts(msg.content)) {
-                history.push({
-                  role: "assistant",
-                  text: blockText,
-                  ...(at !== undefined ? { at } : {}),
-                  images: [],
-                  hook: null,
-                  command: false,
-                  compacted: false,
-                });
-              }
-            }
-
-            // Assistant tool_call blocks: detect sub-agent delegations.
-            if (msg.role === "assistant" && typeof msg.content !== "string") {
-              const subagentCalls = msg.content.filter(
-                (
-                  c,
-                ): c is typeof c & {
-                  type: "tool_call";
-                  id: string;
-                  name: string;
-                  args: Record<string, unknown>;
-                } => c.type === "tool_call" && (c.name === "subagent" || c.name === "spawn_agent"),
-              );
-              if (subagentCalls.length > 0) {
-                const agents = subagentCalls.flatMap((c) =>
-                  // Async workers are intentionally non-resumable; restored rows are historical.
-                  restoredWorkerRows(c, toolResultMap.get(c.id)?.isError ?? null),
-                );
-                history.push({
-                  role: "assistant",
-                  text: "",
-                  subagentGroup: agents,
-                });
-              }
-            }
-          },
-          (count) => {
-            // Markers flush after every physical message, including tools and
-            // provenance-hidden runtime context.
-            flushKen(count);
-            flushAutopilot(count);
-            flushAppMarkers(count);
-          },
-        );
-
-        // Flush remaining Ken turns whose anchor is at/after the message count so
-        // none are dropped. Autopilot/app markers beyond the restored message
-        // count were already filtered above; any remaining marker here is valid.
-        for (const count of [...kenByCount.keys()].sort((a, b) => a - b)) flushKen(count);
-        for (const count of [...autopilotByCount.keys()].sort((a, b) => a - b))
-          flushAutopilot(count);
-        for (const count of [...appMarkersByCount.keys()].sort((a, b) => a - b))
-          flushAppMarkers(count);
-
-        json(res, 200, { history });
-      })();
+    if (method === "GET" && url === "/skills") {
+      // The `$` picker in the message box: skills the agent can load by name.
+      const skills: SkillInfo[] = session.getSkills();
+      json(res, 200, { skills });
       return;
     }
 
@@ -6757,6 +6992,7 @@ async function createSession(
           // A scheduled prompt has nobody watching: short ask deadline. Not part
           // of the persisted display hint, so read it beside the normalized meta.
           let scheduled = false;
+          let origin: unknown;
           let rawLivePreview: unknown;
           let rawPrAnswer: unknown;
           try {
@@ -6772,6 +7008,10 @@ async function createSession(
               typeof body.meta === "object" &&
               body.meta !== null &&
               (body.meta as { scheduled?: unknown }).scheduled === true;
+            origin =
+              typeof body.meta === "object" && body.meta !== null
+                ? (body.meta as { origin?: unknown }).origin
+                : undefined;
             rawLivePreview =
               typeof body.meta === "object" && body.meta !== null
                 ? (body.meta as { livePreview?: unknown }).livePreview
@@ -6805,6 +7045,11 @@ async function createSession(
           );
           text = livePreviewPrompt.text;
           const announceLivePreview = (queued: boolean): void => {
+            // A phone's message: the desktop window didn't send it, so its bubble arrives here.
+            if (origin === "phone" && !livePreviewPrompt.livePreview) {
+              broadcast("phone_prompt", { text: typed, queued, ...promptBubbleMedia(attachments) });
+              return;
+            }
             const announcement = livePreviewPrompt.announcement(queued);
             if (announcement) broadcast("live_preview_prompt", announcement);
           };
@@ -6977,6 +7222,7 @@ async function createSession(
               }
               // `runClaim` covers the gap before `runAgent` flips `running`: a
               // prompt arriving in that window must queue, not start a second run.
+              const { userAway, fromPhone } = promptContextFor({ scheduled, origin }, awayReason());
               if (isAppSidecarSessionBusy(sessionBusyState())) {
                 const queuePolicyError = session.queueInputPolicyError(text);
                 if (queuePolicyError) {
@@ -7001,6 +7247,8 @@ async function createSession(
                 const { count, id: queueId } = await session.queuePrompt(text, prepared, meta, {
                   deferred: !steers,
                   answeredAsk: steers && answersAsk,
+                  fromPhone,
+                  scheduled,
                 });
                 // Queue before releasing the blocked ask; awaiting the run would deadlock.
                 supersedeCapturedAsks();
@@ -7008,14 +7256,6 @@ async function createSession(
                 const messages = session.listQueuedMessages();
                 broadcast("queued", { count: messages.length, messages });
                 json(res, 202, { queued: true, count, queueId, steers });
-                void recordPromptTrophies({
-                  text: typed,
-                  attachments: attachments.length,
-                  enhanced: Array.isArray(meta?.enhancements) && meta.enhancements.length > 0,
-                  // A scheduled prompt that queued behind a run isn't the user steering.
-                  steer: !scheduled,
-                  expands: false,
-                });
                 // Preparing the entry awaited; if the run ended meanwhile, its
                 // final drain already passed, so hand the entry to the stranded drain.
                 if (!isAppSidecarSessionBusy(sessionBusyState())) {
@@ -7034,6 +7274,8 @@ async function createSession(
                 return;
               }
               scheduledRunActive = scheduled;
+              // The model hears this as an env-delta note at its first turn.
+              session.setUserAway(userAway);
               // Fail preparation before runAgent can swallow errors or record user hints.
               const prepared =
                 attachments.length > 0 ? await prepareAttachments(cwd, attachments) : [];
@@ -7063,17 +7305,6 @@ async function createSession(
               // later bubble with the wrong `/name`.
               const expandsToTemplate =
                 attachments.length === 0 && (await session.willExpandPromptTemplate(text));
-              if (scheduled) {
-                void trophies.count("scheduledRuns", opts.id);
-              } else {
-                void recordPromptTrophies({
-                  text: typed,
-                  attachments: attachments.length,
-                  enhanced: Array.isArray(meta?.enhancements) && meta.enhancements.length > 0,
-                  steer: false,
-                  expands: expandsToTemplate,
-                });
-              }
               // Webview display hint for this prompt's user bubble (kenSent shimmer
               // label / enhancer highlight segments / the `/name` a command was typed
               // as). Anchored +1 so it attaches to the user message the prompt below
@@ -7118,13 +7349,17 @@ async function createSession(
                     // by the agent's tools, then prompt with the media as native blocks.
                     await promptActiveSessionWithAttachments(text, prepared, {
                       onAccepted: acceptFreshPrompt,
+                      fromPhone,
                     });
                   } else {
                     // Pass the raw text straight through. AgentSession.prompt() is the
                     // single source of truth for slash-command expansion (built-in +
                     // `.gg/commands/*.md` custom), so the agent gets the right body
                     // while the webview keeps showing the short `/name`.
-                    await promptActiveSession(text, undefined, { onAccepted: acceptFreshPrompt });
+                    await promptActiveSession(text, undefined, {
+                      onAccepted: acceptFreshPrompt,
+                      fromPhone,
+                    });
                   }
                   if (!startsAgentRun) acceptFreshPrompt();
                 },
@@ -7241,9 +7476,37 @@ async function createSession(
         }
         projectAutopilot.set(cwd, enabled);
         await saveAutopilot(cwd, enabled);
-        if (enabled) void trophies.count("autopilotOn", opts.id);
         log("INFO", "app-sidecar", "autopilot toggled", { enabled: String(enabled) });
         json(res, 200, { autopilot: projectAutopilot.isEnabled(cwd) });
+      });
+      return;
+    }
+
+    if (method === "POST" && url === "/tldr") {
+      if (mode !== "code") {
+        json(res, 404, {
+          error: `TLDR mode is not available in GG ${mode === "chat" ? "Chat" : "Motion"}.`,
+        });
+        return;
+      }
+      void readBody(req, res).then(async (raw) => {
+        if (raw === null) return;
+        let enabled: boolean;
+        try {
+          enabled = Boolean((JSON.parse(raw) as { enabled?: boolean }).enabled);
+        } catch {
+          json(res, 400, { error: "invalid JSON body" });
+          return;
+        }
+        try {
+          await deps.setTldrEverywhere(enabled);
+        } catch (err) {
+          log("WARN", "app-sidecar", "couldn't save TLDR mode", { error: String(err) });
+          json(res, 500, { error: "Couldn't save TLDR mode." });
+          return;
+        }
+        log("INFO", "app-sidecar", "tldr toggled", { enabled: String(enabled) });
+        json(res, 200, { tldr: enabled });
       });
       return;
     }
@@ -7337,6 +7600,8 @@ async function createSession(
       })();
       return;
     }
+
+    if (handleProjectPanelRoutes({ cwd }, req, res, url, method)) return;
 
     // The Git panel: open issues and PRs on the project's GitHub repo, and the
     // working tree's changed files with line counts (see utils/git-overview).
@@ -7564,10 +7829,6 @@ async function createSession(
           return;
         }
         json(res, 200, { current: getCurrentStation() });
-        void trophies.record(
-          { count: { radioPlays: 1 }, add: { radioStations: [station] } },
-          opts.id,
-        );
       });
       return;
     }
@@ -7627,7 +7888,6 @@ async function createSession(
             return;
           }
           json(res, 202, { accepted: true });
-          void trophies.count("tasksRun", opts.id);
           void runTasks(id, all)
             .catch((error) => {
               // Provider failures are reported and swallowed by runAgent; this is
@@ -7847,7 +8107,6 @@ async function createSession(
         // the footer's context meter rescales immediately.
         broadcast("extras", footerExtras());
         json(res, 200, { provider: target.provider, model: target.id, ...payload });
-        void trophies.count("modelSwitches", opts.id);
       });
       return;
     }
@@ -7935,7 +8194,6 @@ async function createSession(
             provider: target.provider,
             model: target.id,
           });
-          void trophies.count("kenPins", opts.id);
         }
         const payload = kenStatePayload();
         broadcast("ken_model_change", payload);
@@ -7976,7 +8234,57 @@ async function createSession(
           ...(cancelled ? { cancelledId: id } : {}),
         });
         json(res, 200, { cancelled, queued });
-        if (cancelled) void trophies.count("queueCancels", opts.id);
+      });
+      return;
+    }
+
+    // Switch a queued message between steering this turn and waiting for the next.
+    if (method === "POST" && url === "/queued/mode") {
+      void readBody(req, res).then((raw) => {
+        if (raw === null) return;
+        const body = parseQueuedRequest(raw);
+        if ("error" in body) {
+          json(res, 400, { error: body.error });
+          return;
+        }
+        if (body.mode !== "steer" && body.mode !== "next") {
+          json(res, 400, { error: "mode must be steer or next" });
+          return;
+        }
+        const changed = session.setQueuedMessageMode(body.id, body.mode);
+        json(res, 200, { changed, queued: broadcastQueued() });
+      });
+      return;
+    }
+
+    // Stop the run and start a fresh turn with this queued message first. The
+    // run's own end drains the queue as new turns.
+    if (method === "POST" && url === "/queued/send-now") {
+      void (async () => {
+        const raw = await readBody(req, res);
+        if (raw === null) return;
+        const body = parseQueuedRequest(raw);
+        if ("error" in body) {
+          json(res, 400, { error: body.error });
+          return;
+        }
+        if (!session.setQueuedMessageMode(body.id, "next", { front: true })) {
+          json(res, 200, { sent: false, queued: broadcastQueued() });
+          return;
+        }
+        broadcastQueued();
+        if (running || autopilotActive) {
+          const result = await cancelActiveOperation({ keepQueue: true, source: "send_now" });
+          if (result.status === "failed") {
+            json(res, 504, { error: "cancel_failed", reason: result.reason });
+            return;
+          }
+        }
+        // The run may have ended on its own just before the stop landed.
+        if (!isAppSidecarSessionBusy(sessionBusyState())) void runStrandedQueue();
+        json(res, 200, { sent: true });
+      })().catch((error: unknown) => {
+        json(res, 500, { error: error instanceof Error ? error.message : String(error) });
       });
       return;
     }
@@ -7999,7 +8307,6 @@ async function createSession(
         // Push the updated task list right away rather than waiting for the poll.
         broadcast("tasks", { tasks: session.listBackgroundProcesses() });
         json(res, 200, { message });
-        void trophies.count("processKills", opts.id);
       });
       return;
     }
@@ -8026,7 +8333,6 @@ async function createSession(
           ...(body.cwd ? { cwd: body.cwd } : {}),
         });
         json(res, result.ok ? 200 : 400, result);
-        if (result.ok) void trophies.count("transcriptImports", opts.id);
       });
       return;
     }
@@ -8073,7 +8379,6 @@ async function createSession(
             };
             broadcast("thinking_change", payload);
             json(res, 200, payload);
-            void trophies.count("thinkingChanges", opts.id);
           } catch (error) {
             session.setThinkingLevel(previous);
             log("ERROR", "app-sidecar", "thinking preference persistence failed", {
@@ -8102,14 +8407,17 @@ async function createSession(
     }
 
     if (method === "POST" && url === "/cancel") {
-      void cancelActiveOperation()
-        .then((result) => {
+      void readBody(req, res)
+        .then(async (raw) => {
+          if (raw === null) return;
+          const result = await cancelActiveOperation({ source: stopSource(raw) });
           if (result.status === "failed") {
             json(res, 504, {
               error: "cancel_failed",
               reason: result.reason,
               runState: result.runState,
               drained: result.drained,
+              draft: result.draft,
             });
             return;
           }
@@ -8117,8 +8425,23 @@ async function createSession(
             cancelled: result.status === "cancelled",
             runState: result.runState,
             drained: result.drained,
+            draft: result.draft,
           });
-          if (result.status === "cancelled") void trophies.count("cancels", opts.id);
+          // A goal the user stopped stays stopped: reopening it mustn't rerun
+          // the turn they cancelled as if the app had crashed mid-work.
+          const stopped = goal;
+          if (result.status === "cancelled" && stopped) {
+            void setGoalStopped(stopped.dir, true, new Date())
+              .then((updated) => {
+                if (updated && goal?.dir === stopped.dir)
+                  goal = { dir: stopped.dir, record: updated };
+              })
+              .catch((err: unknown) =>
+                log("WARN", "app-sidecar", "marking the goal stopped failed", {
+                  message: err instanceof Error ? err.message : String(err),
+                }),
+              );
+          }
         })
         .catch((error) => {
           captureSidecarError(error, "app-sidecar.run.cancel");
@@ -8150,7 +8473,6 @@ async function createSession(
           captureSidecarError(result.error, "app-sidecar.session.new");
         }
         json(res, result.status, result.body);
-        if (result.status === 200) void trophies.count("newSessions", opts.id);
       });
       return;
     }
@@ -8236,7 +8558,6 @@ async function createSession(
             planTotal,
             operationId: mutation.operationId,
           } satisfies PlanAcceptResult);
-          void trophies.count("plansApproved", opts.id);
         } catch (err) {
           captureSidecarError(err, "app-sidecar.plan.accept");
           log("ERROR", "app-sidecar", "plan approval failed", {
@@ -8673,7 +8994,6 @@ async function createSession(
           answered: result.action === "answer" ? Object.keys(result.answers).length : 0,
         });
         json(res, 200, { ok: true } satisfies AskUserAcknowledgement);
-        if (result.action === "answer") void trophies.count("questionsAnswered", opts.id);
       });
       return;
     }
@@ -8711,6 +9031,9 @@ async function createSession(
       });
       return;
     }
+
+    // ── Phone pairing (GG Coder Mobile, through the relay) ─────────
+    if (handlePhoneRoutes(deps.phone(), req, res, url, method)) return;
 
     // ── Telegram config (mirrors `ggcoder telegram`) ─────────
     // ── Local models ──────────────────────────────────────
@@ -8760,7 +9083,6 @@ async function createSession(
             endpoint: { id: endpoint.id, label: endpoint.label },
             ...localStatePayload(),
           });
-          void trophies.count("localEndpoints", opts.id);
         } catch (err) {
           // Validation errors are the user's typo, not a system fault — 400 with
           // the exact reason, and nothing in the transcript.
@@ -8853,7 +9175,6 @@ async function createSession(
         }
         try {
           json(res, 200, await startHfPull(repo));
-          void trophies.count("modelsPulled", opts.id);
         } catch (err) {
           const status =
             err instanceof Error && "status" in err && typeof err.status === "number"
@@ -8919,7 +9240,6 @@ async function createSession(
         }
         await saveTelegramConfig({ botToken, userId });
         json(res, 200, { ok: true, userId, username: verified.username ?? null });
-        void trophies.count("telegramSetups", opts.id);
       });
       return;
     }
@@ -8957,7 +9277,6 @@ async function createSession(
           broadcast("serve_change", { running: true });
           log("INFO", "app-sidecar", "serve started", { userId: cfg.userId });
           json(res, 200, { running: true });
-          void trophies.count("remoteStarts", opts.id);
         } catch (err) {
           serveController = null;
           json(res, 400, { error: err instanceof Error ? err.message : String(err) });
@@ -9002,9 +9321,11 @@ async function createSession(
     // `targetCwd` (project scope) overrides the window cwd so a server can be
     // added/removed for ANY discovered project, not just this window's. Global
     // scope ignores it (always ~/.gg/mcp.json).
+    if (handleMcpImportRoutes(goalRouteCtx, req, res, url, method)) return;
     if (method === "GET" && (url === "/mcp" || url.startsWith("/mcp?"))) {
       const targetCwd = new URL(url, `http://${host}`).searchParams.get("cwd") ?? cwd;
       void buildMcpRows(targetCwd, paths.settingsFile)
+        .then((servers) => syncListedMcpServers(servers, targetCwd, syncMcpServer))
         .then((servers) => json(res, 200, { servers }))
         .catch((err) => {
           log("ERROR", "app-sidecar", "buildMcpRows failed", {
@@ -9041,54 +9362,41 @@ async function createSession(
           return;
         }
         const targetCwd = bodyCwd ?? cwd;
-        const parsed = parseMcpAddCommand(line);
+        // Any pasted server config: JSON from docs, install links, `mcp add` lines, URLs.
+        const parsed = parseMcpInput(line);
         if (!parsed.ok) {
           json(res, 400, { error: parsed.error });
           return;
         }
-        const config = parsed.value.config;
         try {
-          // Best-effort probe — never blocks the save. A failed connect is
-          // surfaced to the UI but the config is still persisted (mirrors the
-          // CLI). probeMcp swallows connect errors; the try/catch guards the
-          // persist step so a write failure returns a 500 instead of becoming
-          // an unhandled rejection that would crash the sidecar.
-          const probe = await probeMcp(config);
-          const saved = await applyDesktopMcpMutation(
-            () => session,
-            () => addServer(config, scope, targetCwd, true),
-            (result) => result.ok,
+          // Pasted lines overwrite a same-named server, as `claude mcp add` does.
+          // Probes never block the save; a write failure returns a 500 below.
+          const added = await saveMcpServers(
+            goalRouteCtx,
+            parsed.value.servers,
+            scope,
+            targetCwd,
+            true,
           );
-          if (!saved.ok) {
-            json(res, 400, { error: saved.error });
+          const first = added.find((a) => a.ok);
+          if (!first) {
+            json(res, 400, { error: added[0]?.error ?? "Nothing was added." });
             return;
           }
-          // Adding a project-scope server is an explicit trust signal — the
-          // user chose to put a server in this repo's .gg/mcp.json. Auto-trust
-          // the project so all project-scope servers connect on next load.
-          if (scope === "project") {
-            await session.trustProject(targetCwd);
-          }
-          if (config.oauth?.clientId) {
-            await new McpOAuthStore().setClient(
-              config.name,
-              config.oauth.clientId,
-              parsed.value.clientSecret,
-            );
-          }
-          // Other open windows load it now; the reply doesn't wait on a second connect.
-          void syncMcpServer(config.name);
-          void trophies.count("mcpServersAdded", opts.id);
+          // The first server's fields keep older callers working; `added` lists them all.
           json(res, 200, {
             ok: true,
-            name: config.name,
-            connected: probe.ok,
-            toolCount: probe.toolCount,
-            error: probe.error,
-            requiresAuth: probe.requiresAuth,
+            name: first.name,
+            connected: first.connected,
+            toolCount: first.toolCount,
+            error: first.error,
+            requiresAuth: first.requiresAuth,
+            added,
           });
         } catch (err) {
-          captureSidecarError(err, "app-sidecar.mcp.add", { server: config.name });
+          captureSidecarError(err, "app-sidecar.mcp.add", {
+            server: parsed.value.servers.map((s) => s.config.name).join(","),
+          });
           const failure = mcpManagementRouteFailure("add", err);
           json(res, failure.status, { error: failure.error });
         }
@@ -9272,6 +9580,7 @@ async function createSession(
 
   // Upstream's ship key and PR-card status (branch switching stays on the fork's routes).
   const shipRouteCtx: BranchRouteContext = {
+    proofPr: createProofPr(() => cwd),
     gitDir: () => gitCwd,
     isBusy: () => isAppSidecarSessionBusy(sessionBusyState()),
     sharedWith: (root) => checkoutSharers(root),
@@ -9337,6 +9646,9 @@ async function createSession(
           : undefined,
       )
       .catch((error) => captureSidecarError(error, "app-sidecar.phase-lease-disposal"));
+    agentStreamCtx.appWatch?.();
+    agentStreamCtx.appWatch = null;
+    await deviceState?.shutdown().catch(() => {});
 
     await fixAllCleanup.closed();
   }
@@ -9348,12 +9660,63 @@ async function createSession(
     kenAutoSession?.stopBackgroundProcesses();
   }
 
+  let startingPlayPrompt = false;
+  const isBusy = (): boolean =>
+    sessionWorking() ||
+    session.listSubAgents().some((w) => w.state === "running" || w.state === "starting");
+  async function stopPlayCoder(): Promise<"cancelled" | "idle" | "failed"> {
+    // Local Fork: a submitted plan stays in its durable review; stopping never discards it.
+    if (!isBusy() && !asks.openIds().length) return "idle";
+    if (runLifecycle.running) {
+      return (await cancelActiveOperation({ keepQueue: true, source: "captain" })).status;
+    }
+    // The prompt may still be opening, or only its deferred questions or workers remain.
+    const starting = startingPlayPrompt;
+    startingPlayPrompt = false;
+    idleWake?.noteStop();
+    asks.cancelAll();
+    await session.interruptSubAgents();
+    deps.onPlayChange();
+    return !starting && isBusy() ? "failed" : "cancelled";
+  }
+
+  // A Play message: a prompt the daemon starts, its bubble marked with who sent it.
+  // Claimed synchronously, so the session reads as busy from the first moment.
+  const playPrompt = async (text: string, hint: PlayHint): Promise<void> => {
+    if (running || autopilotActive || !runClaim.claim()) throw new Error("This session is busy.");
+    try {
+      startingPlayPrompt = true;
+      await session.persistAppMarker("user_hint", hint, 1).catch(() => {});
+      if (savedLocalModelPending) await savedLocalModelPending;
+      if (!startingPlayPrompt) return;
+      startingPlayPrompt = false;
+      broadcast("play_prompt", { text, ...hint });
+      mailTurn = true;
+      try {
+        await runAgent(text, () => session.prompt(text));
+      } finally {
+        mailTurn = false;
+      }
+      // Messages the user typed meanwhile run as their own turns.
+      await runStrandedQueue();
+    } finally {
+      runClaim.release();
+    }
+  };
+
   return {
     id: opts.id,
     mode,
     get chatAgent() {
       return chatAgent;
     },
+    playChannelId: playChannel?.id ?? playCoder?.channel.id ?? null,
+    playProject: playCoder?.project ?? null,
+    ...(playCoder ? { stopPlayCoder } : {}),
+    asks,
+    ...(isPlaySession
+      ? { playPrompt, lastAnswer: () => lastAssistantText(session.getMessages()) }
+      : {}),
     cwd,
     sessionPath: opts.sessionPath,
     session,
@@ -9365,6 +9728,7 @@ async function createSession(
     cancelActiveOperation,
     handle,
     dispose,
+    agentStream: agentStreamCtx.agentStream,
     isRunning: () => isAppSidecarSessionBusy(sessionBusyState()),
     idleSnapshot: () => ({
       listeners: clients.size,
@@ -9407,13 +9771,13 @@ async function createSession(
       // A Fix all run's session lives until the run is stopped or dismissed.
       (fixAll?.owns() ?? false),
     awaitsUser: () => planGate.pending() !== null || asks.pendingRequests.length > 0,
+    planReady: () => planGate.pending() !== null && asks.pendingRequests.length === 0,
     // Includes a Run All sweep between tasks, when no provider run holds the session.
-    isBusy: () =>
-      sessionWorking() ||
-      session.listSubAgents().some((w) => w.state === "running" || w.state === "starting"),
+    isBusy,
     gitDir: () => gitCwd,
     ggWorktreeOf: () => ggWorktreeOf,
     fixAll: () => fixAll,
+    applyTldr,
   };
 }
 

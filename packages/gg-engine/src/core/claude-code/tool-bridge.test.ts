@@ -379,6 +379,20 @@ describe("createToolBridge", () => {
     const names = (list.result!.tools as { name: string }[]).map((t) => t.name);
     expect(names).toEqual(["echo", "tool_search", "later"]);
   });
+
+  it("lets Claude Code overlap the tools GG runs in parallel, never the sequential ones", async () => {
+    const sequential: AgentTool = { ...echo, name: "writer", executionMode: "sequential" };
+    const parallel: AgentTool = { ...echo, name: "fanout", executionMode: "parallel" };
+    const { request } = await connect({ tools: [echo, sequential, parallel] });
+    const tools = (await request("tools/list")).result!.tools as {
+      name: string;
+      annotations?: { readOnlyHint?: boolean };
+    }[];
+    const hint = (name: string) => tools.find((t) => t.name === name)?.annotations?.readOnlyHint;
+    expect(hint("echo")).toBe(true);
+    expect(hint("fanout")).toBe(true);
+    expect(hint("writer")).toBeUndefined();
+  });
 });
 
 describe("createToolBridge — tools that own their deadline (timeoutMs: 0)", () => {

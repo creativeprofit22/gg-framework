@@ -1,10 +1,10 @@
 import { useCallback, useRef, useState } from "react";
 import type { KenRunIdentity, KenState, KenTarget } from "@kenkaiiii/gg-core/desktop-session-ux";
 import type { Dispatch, SetStateAction } from "react";
-import type { SidecarEvent } from "./agent";
+import { getState as getPrimaryState, type PaneAgentClient, type SidecarEvent } from "./agent";
 import type { Item } from "./App";
 import { readChatError } from "./chat-error";
-import type { LiveTextStore } from "./live-text";
+import { filledReply, type LiveTextStore } from "./live-text";
 
 /**
  * Ken Kai (mentor agent) client state + event handling, extracted from App.tsx.
@@ -46,8 +46,11 @@ export function useKenMentor(opts: {
   nextId: () => number;
   /** Where Ken's streaming reply grows until it ends (live-text.ts). */
   liveText: LiveTextStore;
+  /** The pane whose sidecar copy fills a missed reply; the primary pane when absent. */
+  client?: Pick<PaneAgentClient, "getState">;
 }): KenMentor {
-  const { setItems, nextId, liveText } = opts;
+  const { setItems, nextId, liveText, client } = opts;
+  const getState = client?.getState ?? getPrimaryState;
 
   const [kenRunning, setKenRunning] = useState(false);
   // Ken's own activity metrics for his activity bar's elapsed/tokens readout.
@@ -172,6 +175,40 @@ export function useKenMentor(opts: {
     [liveText, setItems, nextId],
   );
 
+  // Where Ken's reply stands, in the sidecar's count and in this window's text.
+  // They part when the window missed some of it (joined mid-reply, or its
+  // stream dropped); the sidecar's copy fills the gap.
+  const kenReplyEndRef = useRef(0);
+  const kenReplyLenRef = useRef(0);
+  const fillKenGap = useCallback(
+    (id: number, appAt: number, offset: number, chunk: string) => {
+      void getState().then(
+        (st) => {
+          const sofar = typeof st.kenStreamingReply === "string" ? st.kenStreamingReply : "";
+          const fill = (text: string): string | null =>
+            filledReply(text, appAt, sofar, offset, chunk);
+          let filled = false;
+          const live = liveText.update(id, (text) => {
+            const next = fill(text);
+            filled = next !== null;
+            return next ?? text;
+          });
+          if (!live) {
+            setItems((prev) =>
+              prev.map((it) =>
+                it.kind === "ken" && it.id === id ? { ...it, text: fill(it.text) ?? it.text } : it,
+              ),
+            );
+          } else if (filled && kenStreamingIdRef.current === id) {
+            kenReplyLenRef.current += offset - appAt;
+          }
+        },
+        () => undefined,
+      );
+    },
+    [getState, liveText, setItems],
+  );
+
   const handleKenEvent = useCallback(
     (e: SidecarEvent): boolean => {
       const mentorEvent = e.type.startsWith("ken_") && e.type !== "ken_model_change";
@@ -200,6 +237,8 @@ export function useKenMentor(opts: {
         // ── Ken Kai (mentor agent) ──────────────────────────────
         // Separate event family so Ken's reply renders in its own magenta
         // bubble and never touches GG Coder's streaming bubble / tool feed.
+        // Opening or reconnecting to a session: Ken's state is that session's.
+        // Not consumed: the rest of the app reads `ready` too.
         case "ken_run_start":
           setKenRunning(true);
           endKenStreaming();
@@ -209,13 +248,27 @@ export function useKenMentor(opts: {
           setKenRunStartTs(Date.now());
           return true;
         case "ken_text_delta":
-          appendKen(String(d.text ?? ""));
+          {
+            const chunk = String(d.text ?? "");
+            const offset = typeof d.offset === "number" ? d.offset : null;
+            if (kenStreamingIdRef.current === null) {
+              kenReplyEndRef.current = 0;
+              kenReplyLenRef.current = 0;
+            }
+            const appAt = kenReplyLenRef.current;
+            const missed = offset !== null && chunk !== "" && offset > kenReplyEndRef.current;
+            appendKen(chunk);
+            kenReplyLenRef.current += chunk.length;
+            if (offset !== null) kenReplyEndRef.current = offset + chunk.length;
+            const bubble = kenStreamingIdRef.current;
+            if (missed && bubble !== null) fillKenGap(bubble, appAt, offset, chunk);
+          }
           return true;
         // A tool runs mid-turn: end Ken's current bubble so text streamed AFTER
         // the tool starts a fresh paragraph instead of gluing onto the pre-tool
         // text ("...work.Local tools..."). Mirrors the build session's
         // tool_call_start / server_tool_call handling. Covers both client tools
-        // (read/grep/steroids) and Anthropic's native server web_search.
+        // (read/grep) and Anthropic's native server web_search.
         case "ken_tool_call_start":
         case "ken_server_tool_call":
           endKenStreaming();
@@ -262,7 +315,7 @@ export function useKenMentor(opts: {
           return true;
       }
     },
-    [appendKen, endKenStreaming, setItems, nextId, hydrateKen],
+    [appendKen, endKenStreaming, fillKenGap, setItems, nextId, hydrateKen],
   );
 
   return {

@@ -86,6 +86,52 @@ describe("Autopilot evidence limitation delivery", () => {
   });
 });
 
+describe("Autopilot verdict delivery", () => {
+  it("carries a parsed decision through the cycle event into the live transcript", async () => {
+    let items: Item[] = [];
+    let id = 0;
+    const { result } = renderHook(() =>
+      useAutopilot({
+        setItems: (update) => {
+          items = typeof update === "function" ? update(items) : update;
+        },
+        nextId: () => ++id,
+      }),
+    );
+    const unexpected = async () => {
+      throw new Error("A human decision must not trigger another run");
+    };
+    await act(async () =>
+      driveAutopilotCycle({
+        maxRounds: 1,
+        isCancelled: () => false,
+        isPlanMode: () => false,
+        planPending: () => false,
+        resetReviewer: async () => {},
+        review: async () => parseAutopilotVerdict("HUMAN\nChoose a target."),
+        reviewPlan: unexpected,
+        markPlanReady: unexpected,
+        requestPlanRevision: unexpected,
+        runPrompt: unexpected,
+        onInjected: () => {
+          throw new Error("Unexpected repair");
+        },
+        emit: (event) => {
+          result.current.handleAutopilotEvent(event);
+        },
+      }),
+    );
+    expect(items).toEqual([
+      expect.objectContaining({
+        kind: "autopilot",
+        phase: "human",
+        reason: "Choose a target.",
+      }),
+    ]);
+    expect(result.current.autopilotReviewing).toBe(false);
+  });
+});
+
 describe("Autopilot errors", () => {
   it("adds the error row and plays the error sound when the cycle stops", () => {
     let items: Item[] = [];

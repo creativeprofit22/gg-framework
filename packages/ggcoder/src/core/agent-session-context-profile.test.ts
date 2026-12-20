@@ -88,7 +88,7 @@ async function createSession(sessionId?: string) {
   const { AgentSession } = await import("@kenkaiiii/gg-engine/internal/core/agent-session.js");
   const session = new AgentSession({
     provider: "openai",
-    model: "gpt-6.2-astra",
+    model: "gpt-6.3-astra",
     cwd: tmpProject,
     systemPrompt: "test system prompt",
     sessionId,
@@ -824,7 +824,7 @@ describe("AgentSession OpenAI Codex context profiles", () => {
     const { SessionManager } =
       await import("@kenkaiiii/gg-engine/internal/core/session-manager.js");
     const manager = new SessionManager(path.join(tmpHome, ".gg", "sessions"));
-    const stored = await manager.create(tmpProject, "openai", "gpt-6.2-astra");
+    const stored = await manager.create(tmpProject, "openai", "gpt-6.3-astra");
     await manager.appendEntry(stored.path, {
       type: "message",
       id: "system",
@@ -871,7 +871,7 @@ describe("AgentSession OpenAI Codex context profiles", () => {
     const { AgentSession } = await import("@kenkaiiii/gg-engine/internal/core/agent-session.js");
     const session = new AgentSession({
       provider: "openai",
-      model: "gpt-6.2-astra",
+      model: "gpt-6.3-astra",
       cwd: tmpProject,
       systemPrompt: "test system prompt",
       mcpEnabled: false,
@@ -933,7 +933,7 @@ describe("AgentSession OpenAI Codex context profiles", () => {
 
     const resumed = new AgentSession({
       provider: "openai",
-      model: "gpt-6.2-astra",
+      model: "gpt-6.3-astra",
       cwd: tmpProject,
       systemPrompt: "test system prompt",
       sessionId: checkpointPath,
@@ -996,19 +996,19 @@ describe("AgentSession OpenAI Codex context profiles", () => {
       unknown
     >;
 
-  it("moves a saved Astra Fast session onto GPT-6.2 Astra Fast exactly once", async () => {
-    const sessionPath = await legacyFastSession("gpt-6.2-astra");
+  it("moves a saved Astra Fast session onto GPT-6.3 Astra Fast exactly once", async () => {
+    const sessionPath = await legacyFastSession("gpt-6.3-astra");
 
-    const migrated = await resume(sessionPath, "gpt-6.2-astra");
+    const migrated = await resume(sessionPath, "gpt-6.3-astra");
     expect(migrated.getState()).toMatchObject({
       accountId: "chatgpt-account",
-      model: "gpt-6.2-astra-fast",
+      model: "gpt-6.3-astra-fast",
       openAICodexContextProfile: "experimental",
     });
     expect(migrated.getContextUsage().size).toBe(872_000);
     expect(migrated.getOpenAICodexContextProfileEligibility()).toEqual(lockedEligibility);
     await migrated.prompt("first turn after upgrade");
-    expect(agentLoopMock.mock.calls.at(-1)?.[1]).toMatchObject({ model: "gpt-6.2-astra-fast" });
+    expect(agentLoopMock.mock.calls.at(-1)?.[1]).toMatchObject({ model: "gpt-6.3-astra-fast" });
     expect(agentLoopMock.mock.calls.at(-1)?.[1]?.serviceTier).toBeUndefined();
     const header = await savedHeader(migrated.getState().sessionPath);
     expect(header).not.toHaveProperty("openAICodexFast");
@@ -1016,8 +1016,8 @@ describe("AgentSession OpenAI Codex context profiles", () => {
     await migrated.dispose();
 
     // With the flag gone, a later choice of standard Astra sticks on resume.
-    const later = await resume(sessionPath, "gpt-6.2-astra");
-    expect(later.getState().model).toBe("gpt-6.2-astra");
+    const later = await resume(sessionPath, "gpt-6.3-astra");
+    expect(later.getState().model).toBe("gpt-6.3-astra");
     await later.dispose();
   });
 
@@ -1035,11 +1035,11 @@ describe("AgentSession OpenAI Codex context profiles", () => {
         expiresAt: Date.now() + 3_600_000,
       },
     });
-    const apiKeyPath = await legacyFastSession("gpt-6.2-astra");
-    const apiKey = await resume(apiKeyPath, "gpt-6.2-astra");
-    expect(apiKey.getState()).toMatchObject({ accountId: undefined, model: "gpt-6.2-astra" });
+    const apiKeyPath = await legacyFastSession("gpt-6.3-astra");
+    const apiKey = await resume(apiKeyPath, "gpt-6.3-astra");
+    expect(apiKey.getState()).toMatchObject({ accountId: undefined, model: "gpt-6.3-astra" });
     await apiKey.prompt("api-key turn");
-    expect(agentLoopMock.mock.calls.at(-1)?.[1]).toMatchObject({ model: "gpt-6.2-astra" });
+    expect(agentLoopMock.mock.calls.at(-1)?.[1]).toMatchObject({ model: "gpt-6.3-astra" });
     expect(await savedHeader(apiKeyPath)).not.toHaveProperty("openAICodexFast");
     await apiKey.dispose();
   });
@@ -1048,7 +1048,7 @@ describe("AgentSession OpenAI Codex context profiles", () => {
     const { AgentSession } = await import("@kenkaiiii/gg-engine/internal/core/agent-session.js");
     const session = new AgentSession({
       provider: "openai",
-      model: "gpt-6.2-astra",
+      model: "gpt-6.3-astra",
       cwd: tmpProject,
       systemPrompt: "test system prompt",
       mcpEnabled: false,
@@ -1105,7 +1105,7 @@ describe("AgentSession OpenAI Codex context profiles", () => {
     const { AgentSession } = await import("@kenkaiiii/gg-engine/internal/core/agent-session.js");
     const session = new AgentSession({
       provider: "openai",
-      model: "gpt-6.2-astra",
+      model: "gpt-6.3-astra",
       cwd: tmpProject,
       systemPrompt: "test system prompt",
       mcpEnabled: false,
@@ -1125,7 +1125,7 @@ describe("AgentSession OpenAI Codex context profiles", () => {
       import("@kenkaiiii/gg-engine/internal/core/session-manager.js"),
     ]);
     const manager = new SessionManager(path.join(tmpHome, ".gg", "sessions"));
-    const legacy = await manager.create(tmpProject, "openai", "gpt-6.2-astra");
+    const legacy = await manager.create(tmpProject, "openai", "gpt-6.3-astra");
     await manager.appendEntry(legacy.path, {
       type: "message",
       id: "legacy-message",
@@ -1136,7 +1136,7 @@ describe("AgentSession OpenAI Codex context profiles", () => {
 
     const resumed = new AgentSession({
       provider: "openai",
-      model: "gpt-6.2-astra",
+      model: "gpt-6.3-astra",
       cwd: tmpProject,
       systemPrompt: "test system prompt",
       sessionId: legacy.path,
@@ -1150,7 +1150,7 @@ describe("AgentSession OpenAI Codex context profiles", () => {
       size: 272_000,
       openAICodexContextProfile: "stable",
     });
-    expect(resumed.getState().model).toBe("gpt-6.2-astra");
+    expect(resumed.getState().model).toBe("gpt-6.3-astra");
     expect(resumed.getOpenAICodexContextProfileEligibility()).toEqual(lockedEligibility);
     await expect(resumed.switchOpenAICodexContextProfile("experimental")).rejects.toThrow(
       /fixed after/,

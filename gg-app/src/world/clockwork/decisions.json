@@ -585,6 +585,21 @@
         ],
         "sheet": ".gg/references/world/clockwork/workspace-v2.png"
       }
+    },
+    {
+      "id": "narrow-pane-hide-new-lever",
+      "date": "2026-12-20",
+      "phase": "narrow-pane-320",
+      "quote": "Hide the lever, keep the full plate",
+      "question": "How may the New key change when the pane is 240px wide or less (200% zoom)? (The pane is about 108px; the New plate plus lever needs about 126px. Options: \"Hide the lever, keep the full plate\", \"Shrink the whole key (plate + lever) to fit\", \"Narrow the plate, keep the lever\", \"Leave it clipped and keep it logged\".)",
+      "source": "ask_user answer 2026-12-20; entry written by the agent at the owner's explicit instruction (\"write it, i authorize\"); gg-app/src/Clockwork.css @container conversation-pane (max-width: 240px); .gg/evidence/merge-plates/results.md",
+      "approves": {
+        "kind": "design",
+        "parts": [
+          "new-lever"
+        ],
+        "sheet": ".gg/references/world/clockwork/clockwork-pane-header-parts.png"
+      }
     }
   ]
 }

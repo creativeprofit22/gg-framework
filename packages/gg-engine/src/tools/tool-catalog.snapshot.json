@@ -3,7 +3,7 @@
   "tools": [
     {
       "name": "bash",
-      "description": "Run a non-interactive bash command (TERM=dumb, pipefail) in the project root. Long output is compressed (head, tail, errors kept); full text saved to a file. Runs past the soft limit (default 2 min) hand off to a background task, not killed: continue with task_output id + wait_ms. Servers/watchers/REPLs: run_in_background + wake.pattern, then task_output wait_ms; never `&`, nohup or sleep. Leave servers running. Kill by exact PID, never by name or pattern (pkill, killall, taskkill /IM): you run inside a host process.",
+      "description": "Run a non-interactive bash command (TERM=dumb, pipefail) in the project root. Long output is compressed (head, tail, errors kept); full text saved to a file. Runs past the soft limit (default 2 min) hand off to a background task, not killed: continue with task_output id + wait_ms. Servers/watchers/REPLs: run_in_background + wake.pattern, then task_output wait_ms; never `&`, nohup or sleep. Leave servers running. Kill by exact PID, never by name or pattern (shared host: no pkill, killall or taskkill /IM).",
       "schema": {
         "type": "object",
         "properties": {
@@ -47,11 +47,11 @@
           "command"
         ]
       },
-      "hash": "331a29db2c3cb5f7a7bebfd0dc4ed1310e05cc1c10d7bec9119f021b3ecefa0a"
+      "hash": "a17dcaee90d48e2716f7b5f59ed5e9cd6d07d13034cdb65e9dc31459fac8ba05"
     },
     {
       "name": "browser",
-      "description": "Test a web page in a real browser by running a short async JavaScript script that does several steps in one call. Return a value or log() what you want to see. New console errors and failed or slow requests are reported automatically; screenshots are attached. The page stays open between calls. Scripts run in a sandbox with only these functions, plus fetch (runs in the page).\nAPI (target = a ref like \"e12\", visible text, or {role, name} | {label} | {selector}, optional nth):\n  open(url) → controls with refs\n  snapshot({interactiveOnly}) → page tree with refs\n  click(target, {double}) → what changed on the page\n  fill({Label: value, ...} or [{...target, value, type: \"checkbox\"|\"radio\"|\"combobox\"}], {submit}) → what changed\n  check({text | texts | url | page_title | ...target, state, value, count, timeout_ms}) → {pass, detail}; retries until timeout_ms (default 3000)\n  resize(width, height) → elements that appeared or disappeared\n  screenshot({full_page, element}) → saved path; image attached\n  evaluate(fnOrExpression, arg) → value from the page\n  problems() → every console error and failed request so far\nOutput over 10,000 characters is cut: return only what you need.",
+      "description": "Test a real web page in one multi-step async JS call. Return or log() results. Page persists. Screenshots, new console errors and failed/slow requests attached. Sandbox: only these functions and in-page fetch.\nTarget: ref \"e12\", visible text, {role,name}, {label} or {selector}; optional nth.\nopen(url) → controls with refs\nsnapshot({interactiveOnly}) → tree with refs\nclick(target,{double}), fill({Label:value,...} or [{...target,value,type:\"checkbox\"|\"radio\"|\"combobox\"}],{submit}) → changes\ncheck({text|texts|url|page_title|...target,state,value,count,timeout_ms}) → {pass,detail}; retries for 3000ms by default\nresize(width,height) → shown/hidden elements\nscreenshot({full_page,element,as,if_changed,annotate}) → path; as names a shot, if_changed skips duplicates, annotate:[target|{target,label}] draws boxes\nvariants({widths:[1280,390],schemes:[\"light\",\"dark\"]}) → grid + overflow warnings\ncompare({before,after}) → named shots side by side (after defaults to current page)\nscheme(\"light\"|\"dark\"|null) → emulate prefers-color-scheme across tabs\nrecord({title,steps}) starts video across calls; note(text) captions it; stop({verdict:\"pass\"|\"fail\"|\"partial\",title,lines}) saves with cursor, clicks and end slide\nevaluate(fnOrExpression,arg) → page result\nproblems() → all console errors and failed requests\nReturn only needed output; cut at 10,000 characters.",
       "schema": {
         "type": "object",
         "properties": {
@@ -65,7 +65,7 @@
           "code"
         ]
       },
-      "hash": "7f734437dbea7917999099b7ddeeb97c69f048333b3631d1111cc12fc808a5cc"
+      "hash": "2ead73d4d14d847efdf70d569a09d1351fb3cd98a67eb45fbddd6ba558af720d"
     },
     {
       "name": "checklist",
@@ -83,6 +83,7 @@
             "type": "string",
             "enum": [
               "agent-setup",
+              "knowledge",
               "docs",
               "naming",
               "git-github",
@@ -162,7 +163,7 @@
           "action"
         ]
       },
-      "hash": "3bef6e7245f11bba611ee6ec85348f897d440db0bc5c19ff1eae96473cbcfc48"
+      "hash": "24cc3117803502978039277b21f7f14b1f79911cfe635b5b601bfa96faf51d5c"
     },
     {
       "name": "command_information",
@@ -1302,6 +1303,105 @@
         "properties": {}
       },
       "hash": "2ea0b52ffb5d3376b1f375f1eb36b9daceb9100fe48d0d3c78e4405ff411aa6b"
+    },
+    {
+      "name": "proof",
+      "description": "Create a Proof of user-visible behaviour only when explicitly requested or when an environment note says the message came from the user's phone. A screenshot request alone needs no Proof. Call stage \"plan\" before testing, then report the verdict with each step and its evidence paths. Prefer screenshots. Record video only if requested or a phone Proof needs to show motion. Pass only when every step passed with evidence; otherwise report fail or partial.",
+      "schema": {
+        "type": "object",
+        "properties": {
+          "stage": {
+            "type": "string",
+            "enum": [
+              "plan",
+              "running",
+              "pass",
+              "fail",
+              "partial"
+            ],
+            "description": "plan first (before testing), then the verdict"
+          },
+          "title": {
+            "description": "What is being proved, e.g. 'Sign-up works on mobile'",
+            "type": "string"
+          },
+          "target": {
+            "type": "string",
+            "enum": [
+              "web",
+              "phone",
+              "desktop",
+              "cli"
+            ]
+          },
+          "plan": {
+            "description": "plan stage: the checks you will run",
+            "maxItems": 12,
+            "type": "array",
+            "items": {
+              "type": "string"
+            }
+          },
+          "steps": {
+            "description": "Each check and its result",
+            "maxItems": 20,
+            "type": "array",
+            "items": {
+              "type": "object",
+              "properties": {
+                "title": {
+                  "type": "string",
+                  "minLength": 1
+                },
+                "status": {
+                  "type": "string",
+                  "enum": [
+                    "pass",
+                    "fail",
+                    "skipped",
+                    "pending"
+                  ]
+                },
+                "detail": {
+                  "description": "What you saw; for a failure, what went wrong",
+                  "type": "string"
+                },
+                "evidence": {
+                  "description": "Screenshot or video paths that show this step",
+                  "type": "array",
+                  "items": {
+                    "type": "string"
+                  }
+                }
+              },
+              "required": [
+                "title",
+                "status"
+              ]
+            }
+          },
+          "summary": {
+            "description": "One or two sentences on the outcome",
+            "type": "string"
+          },
+          "evidence": {
+            "description": "Screenshot or video paths from browser/device",
+            "maxItems": 12,
+            "type": "array",
+            "items": {
+              "type": "string"
+            }
+          },
+          "id": {
+            "description": "Proof to update; defaults to the one this session started",
+            "type": "string"
+          }
+        },
+        "required": [
+          "stage"
+        ]
+      },
+      "hash": "609b5743c87e581544b0a665954df3cf293f142e7b02a430f22599e0080fa72d"
     },
     {
       "name": "read",

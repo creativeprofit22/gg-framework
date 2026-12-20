@@ -15,8 +15,6 @@ import {
 import { afterEach, beforeAll, describe, expect, it, onTestFailed, vi } from "vitest";
 import type * as AgentModule from "./agent";
 import { HOOK_LINES } from "./HookNotice";
-import { progressTransition } from "./test-fixtures/progress-transition";
-import { playSound } from "./sounds";
 import completedVerificationTask from "./test-fixtures/completed-verification-task.json";
 import { withRealSidecar } from "../../packages/ggcoder/src/test-support/real-sidecar";
 import { queuedPromptMetadataRoundTrip } from "../../packages/ggcoder/src/test-support/queued-prompt-metadata";
@@ -28,7 +26,6 @@ import {
   target,
   agentState,
   deferred,
-  paneEvents,
   liveEvents,
   client,
   paneListenerObservers,
@@ -62,9 +59,6 @@ vi.mock("@tauri-apps/api/webviewWindow", async () =>
 vi.mock("./useKenMentor", async (importOriginal) =>
   (await import("./test-support/agent-pane-harness")).kenMentorModuleMock(importOriginal),
 );
-vi.mock("./useProgress", async (importOriginal) =>
-  (await import("./test-support/agent-pane-harness")).progressModuleMock(importOriginal),
-);
 vi.mock("./useAgentEvents", async (importOriginal) =>
   (await import("./test-support/agent-pane-harness")).agentEventsModuleMock(importOriginal),
 );
@@ -92,93 +86,17 @@ vi.mock("./agent", async (importOriginal) =>
 
 installAgentPaneHooks();
 
-describe("authoritative progress celebrations", () => {
-  afterEach(() => {
-    nativeMocks.realProgress = false;
-  });
-
-  it.each([
-    [55, 56, false, false, false],
-    [60, 61, true, false, false],
-    [100, 101, true, true, false],
-    [55, 151, true, true, false],
-    [100, 101, true, true, true],
-  ])("resolves %i → %i (rank=%s tier=%s reduced=%s)", async (from, to, rank, _tier, reduced) => {
-    nativeMocks.realProgress = true;
-    vi.stubGlobal("matchMedia", (media: string) => ({
-      matches: reduced,
-      media,
-      addEventListener: vi.fn(),
-      removeEventListener: vi.fn(),
-    }));
-    const pane = client("rank-events", 1);
-    vi.mocked(pane.getState).mockResolvedValue(agentState("test"));
-    const initial = { ...progressTransition(from, from), levelUp: null, eventNonce: null };
-    vi.mocked(pane.getProgress).mockResolvedValue(initial);
-    const { container } = render(<AgentPane client={pane} target={target} />);
-    await waitFor(() => expect(pane.getProgress).toHaveBeenCalled());
-    await act(async () => {});
-    nativeMocks.toast.mockClear();
-    vi.mocked(playSound).mockClear();
-    const event = { ...progressTransition(from, to), origin: false };
-    act(() => paneEvents(pane)({ type: "progress", data: event }));
-    expect(nativeMocks.toast).toHaveBeenCalledWith(
-      rank ? `Rank up! → ${event.rankName}` : `Level up! → Level ${to}`,
-      "success",
-      5200,
-    );
-    // Upstream replaced the tier confetti with a "LEVEL n" notice on every level-up.
-    expect(container.querySelector(".level-notice")).toBeTruthy();
-    expect(container.querySelector(".confetti-canvas")).toBeNull();
-    expect(playSound).not.toHaveBeenCalled();
-    expect(container.querySelector(".rank-badge-celebrate")).toBeTruthy();
-    act(() => paneEvents(pane)({ type: "progress", data: { ...event, origin: true } }));
-    act(() =>
-      paneEvents(pane)({
-        type: "progress",
-        data: { ...event, ladder: [], levelUp: null, eventNonce: null },
-      }),
-    );
-    expect(nativeMocks.toast).toHaveBeenCalledTimes(1);
-    expect(playSound).not.toHaveBeenCalled();
-  });
-
-  it("uses level-only feedback without legacy ladder data and retains origin audio", async () => {
-    nativeMocks.realProgress = true;
-    const pane = client("legacy-rank-events", 1);
-    vi.mocked(pane.getState).mockResolvedValue(agentState("test"));
-    vi.mocked(pane.getProgress).mockResolvedValue({ ...progressTransition(55, 55), levelUp: null });
-    const { container } = render(<AgentPane client={pane} target={target} />);
-    await act(async () => {});
-    nativeMocks.toast.mockClear();
-    vi.mocked(playSound).mockClear();
-    act(() =>
-      paneEvents(pane)({
-        type: "progress",
-        data: {
-          ...progressTransition(55, 101),
-          ladder: [],
-          origin: true,
-        },
-      }),
-    );
-    expect(nativeMocks.toast).toHaveBeenCalledWith("Level up! → Level 101", "success", 5200);
-    expect(container.querySelector(".confetti-canvas")).toBeNull();
-    expect(playSound).toHaveBeenCalledWith("levelUp");
-  });
-});
-
 describe("Qwen Cloud thinking labels", () => {
   it.each([
-    ["qwen-cloud", "qwen-cloud/qwen3.7-max", "high", "Thinking on", "Thinking off", null],
-    ["qwen-cloud", "qwen-cloud/qwen3.7-max", null, "Thinking off", "Thinking on", "high"],
-    ["qwen-cloud", "qwen-cloud/glm-5.3", null, "Thinking high", "Thinking max", "max"],
-    ["qwen-cloud", "qwen-cloud/glm-5.3", "max", "Thinking max", "Thinking high", "high"],
+    ["qwen-cloud", "qwen-cloud/qwen3.7-max", "high", "Thinking on", "Home", null],
+    ["qwen-cloud", "qwen-cloud/qwen3.7-max", null, "Thinking off", "End", "high"],
+    ["qwen-cloud", "qwen-cloud/glm-5.3", null, "Thinking high", "End", "max"],
+    ["qwen-cloud", "qwen-cloud/glm-5.3", "max", "Thinking max", "Home", "high"],
     // Non-Qwen providers use the Deck's standard level names.
-    ["azure", "azure:gpt-test", "high", "Thinking High", "Thinking Max", "max"],
+    ["azure", "azure:gpt-test", "high", "Thinking High", "End", "max"],
   ] as const)(
     "renders %s %s %s as %s",
-    async (provider, model, thinkingLevel, label, next, sent) => {
+    async (provider, model, thinkingLevel, label, key, sent) => {
       const pane = client("thinking-pane", 1);
       vi.mocked(pane.getState).mockResolvedValue({
         ...agentState(model),
@@ -194,18 +112,12 @@ describe("Qwen Cloud thinking labels", () => {
       render(<AgentPane client={pane} />);
       fireEvent.click(await screen.findByRole("button", { name: "Open projects" }));
       fireEvent.click(await screen.findByRole("button", { name: "Bind project" }));
-      // Upstream's Deck thinking radio group supersedes the old cycle button;
-      // Qwen Cloud keeps its provider wording there.
+      // Upstream's Reasoning slider supersedes the Deck's thinking keys; Qwen Cloud
+      // keeps its provider wording there, and levels that read alike share a notch.
       fireEvent.click(await screen.findByRole("button", { name: /^Model / }));
-      const group = await screen.findByRole("radiogroup", { name: "Thinking" });
-      const current = within(group).getByRole("radio", { name: label });
-      expect(current.getAttribute("aria-checked")).toBe("true");
-      expect(
-        within(group)
-          .getAllByRole("radio")
-          .filter((radio) => radio.getAttribute("aria-checked") === "true"),
-      ).toEqual([current]);
-      fireEvent.click(within(group).getByRole("radio", { name: next }));
+      const slider = await screen.findByRole("slider", { name: "Reasoning" });
+      expect(slider.getAttribute("aria-valuetext")).toBe(label.replace(/^Thinking /, ""));
+      fireEvent.keyDown(slider, { key });
       await waitFor(() =>
         // Pane-scoped: the thinking change goes to this pane's own session.
         expect(nativeMocks.invoke).toHaveBeenCalledWith("agent_set_thinking", {
@@ -1040,7 +952,11 @@ describe("queued cancellation ordering (mocked native transport)", () => {
       emit("ask_user", { id: "ask-1", questions: [question] });
       emit("ask_user_deferred", { id: "ask-1" });
     });
-    await screen.findByRole("button", { name: /Allow action/ });
+    // The question is asked in the message box (AskPanel); untouched, Esc puts it away
+    // so the box sends a prompt again.
+    await screen.findByRole("radio", { name: /Allow action/ });
+    fireEvent.keyDown(screen.getByRole("textbox"), { key: "Escape" });
+    expect(pane.answerAskUser).toHaveBeenCalledWith("ask-1", "cancel");
     fireEvent.change(screen.getByRole("textbox"), { target: { value: "Wait for me" } });
     fireEvent.keyDown(screen.getByRole("textbox"), { key: "Enter" });
     await waitFor(() => expect(pane.sendPrompt).toHaveBeenCalledOnce());
@@ -1050,6 +966,140 @@ describe("queued cancellation ordering (mocked native transport)", () => {
     expect(container.querySelector(".user-msg.queued")).toBeNull();
     fireEvent.click(screen.getByRole("button", { name: "Cancel queued message" }));
     expect(pane.cancelQueued).toHaveBeenCalledWith("q1");
+  });
+});
+
+// Ported from upstream's App.mode-switch test: Chat and Motion open a fresh session
+// in their workspace folder straight away (no chat list), through this pane's client.
+describe("direct starts from the pane's Home (mocked native transport)", () => {
+  it("opens a fresh chat or video straight away, instead of a list", async () => {
+    nativeMocks.invoke.mockImplementation(async (command: string) =>
+      command === "app_settings_get" ? { projectsRoot: "/workspaces" } : undefined,
+    );
+    const pane = client("fresh-pane", 1);
+    render(<AgentPane client={pane} />);
+    fireEvent.click(await screen.findByRole("button", { name: "New chat" }));
+    await waitFor(() =>
+      expect(pane.selectWorkspace).toHaveBeenCalledWith(
+        { mode: "chat", cwd: "/workspaces/GG Chat", sessionPath: null, chatAgent: "general" },
+        expect.any(Number),
+      ),
+    );
+    expect(screen.queryByRole("heading", { name: "Chats" })).toBeNull();
+  });
+
+  it("offers Motion's starters as the empty video page's cards", async () => {
+    nativeMocks.invoke.mockImplementation(async (command: string) =>
+      command === "app_settings_get" ? { projectsRoot: "/workspaces" } : undefined,
+    );
+    const pane = client("motion-pane", 1);
+    render(<AgentPane client={pane} />);
+    fireEvent.click(await screen.findByRole("button", { name: "New video" }));
+    await waitFor(() =>
+      expect(pane.selectWorkspace).toHaveBeenCalledWith(
+        { mode: "motion", cwd: "/workspaces/GG Motion", sessionPath: null },
+        expect.any(Number),
+      ),
+    );
+    const cards = await screen.findByRole("list", { name: "Suggestions" });
+    fireEvent.click(within(cards).getByRole("button", { name: /Make a product launch/ }));
+    expect((screen.getByRole("textbox") as HTMLTextAreaElement).value).toBe(
+      "Make a product launch video for: ",
+    );
+  });
+});
+
+describe("ask panel in the pane's message box (mocked native transport)", () => {
+  const twoQuestions = {
+    id: "ask-1",
+    questions: [
+      {
+        id: "q1",
+        kind: "choice",
+        question: "Which side?",
+        options: [
+          { label: "Left", value: "left" },
+          { label: "Right", value: "right" },
+        ],
+      },
+      { id: "q2", kind: "text", question: "Why?" },
+    ],
+  };
+
+  async function openAsk(paneId: string) {
+    // The real event machine turns the sidecar's ask frames into transcript rows.
+    nativeMocks.realMentor = true;
+    const pane = client(paneId, 1);
+    const emit = liveEvents(pane);
+    vi.mocked(pane.getState).mockResolvedValue({
+      ...agentState("azure:gpt-test"),
+      running: true,
+      runState: "running",
+    });
+    const view = render(<AgentPane client={pane} target={target} />);
+    await waitFor(() => expect(pane.subscribe).toHaveBeenCalled());
+    act(() => emit("ask_user", twoQuestions));
+    await screen.findByRole("group", { name: "GG Coder needs your answer" });
+    return { pane, emit, ...view };
+  }
+
+  it("answers page by page from the message box, through this pane's client", async () => {
+    const { pane, container } = await openAsk("ask-pane");
+    const box = screen.getByRole("textbox");
+    expect(screen.getByText("Which side?")).toBeTruthy();
+    // A digit picks while the field is empty; Enter goes on to the next page.
+    fireEvent.keyDown(box, { key: "2" });
+    expect(screen.getByRole("radio", { name: /Right/ }).getAttribute("aria-checked")).toBe("true");
+    fireEvent.keyDown(box, { key: "Enter" });
+    expect(await screen.findByText("Why?")).toBeTruthy();
+    expect(screen.getByRole("button", { name: "Back" })).toBeTruthy();
+    fireEvent.change(box, { target: { value: "More light" } });
+    fireEvent.click(screen.getByRole("button", { name: "Submit" }));
+    await waitFor(() =>
+      expect(pane.answerAskUser).toHaveBeenCalledWith("ask-1", "answer", {
+        q1: "right",
+        q2: "More light",
+      }),
+    );
+    expect(pane.sendPrompt).not.toHaveBeenCalled();
+    await waitFor(() =>
+      expect(screen.queryByRole("group", { name: "GG Coder needs your answer" })).toBeNull(),
+    );
+    // The chat keeps the answer as a quiet record.
+    expect(container.querySelector(".ask-answered")?.textContent).toContain("More light");
+  });
+
+  it("Esc goes back a page and keeps a picked first page; × cancels it", async () => {
+    const { pane, container } = await openAsk("ask-esc-pane");
+    const box = screen.getByRole("textbox");
+    fireEvent.click(screen.getByRole("radio", { name: /Left/ }));
+    fireEvent.keyDown(box, { key: "Enter" });
+    await screen.findByText("Why?");
+    fireEvent.keyDown(box, { key: "Escape" });
+    expect(await screen.findByText("Which side?")).toBeTruthy();
+    // The pick is kept on the way back, so Esc doesn't close yet.
+    fireEvent.keyDown(box, { key: "Escape" });
+    expect(pane.answerAskUser).not.toHaveBeenCalled();
+    fireEvent.click(screen.getByRole("button", { name: "Close without answering" }));
+    // Esc never stops the run that is waiting on the answer.
+    expect(pane.cancel).not.toHaveBeenCalled();
+    await waitFor(() => expect(pane.answerAskUser).toHaveBeenCalledWith("ask-1", "cancel"));
+    expect(screen.queryByRole("group", { name: "GG Coder needs your answer" })).toBeNull();
+    expect(container.querySelector(".ask-band.is-closed")).toBeTruthy();
+  });
+
+  it("closes the panel when Ken answers in the user's place and records it as Ken's", async () => {
+    const { pane, emit, container } = await openAsk("ask-ken-pane");
+    act(() => emit("ask_user_left", { id: "ask-1", reason: "needs your taste" }));
+    expect(await screen.findByText("Ken left this one for you: needs your taste")).toBeTruthy();
+    act(() =>
+      emit("ask_user_answered", { id: "ask-1", answers: { q1: "left", q2: "Ken's call" } }),
+    );
+    await waitFor(() =>
+      expect(screen.queryByRole("group", { name: "GG Coder needs your answer" })).toBeNull(),
+    );
+    expect(container.querySelector(".ask-answered")?.textContent).toContain("Ken:");
+    expect(pane.answerAskUser).not.toHaveBeenCalled();
   });
 });
 
@@ -1113,7 +1163,7 @@ describe("slash menu keyboard (mocked native transport)", () => {
 
   async function typeSlash(input: HTMLTextAreaElement, value: string): Promise<void> {
     fireEvent.change(input, { target: { value } });
-    await screen.findByRole("listbox", { name: "plays" });
+    await screen.findByRole("listbox", { name: "Commands" });
   }
 
   it("sends an exactly typed command on Enter instead of completing it (2026-11-01 smoke)", async () => {
@@ -1145,7 +1195,7 @@ describe("slash menu keyboard (mocked native transport)", () => {
     fireEvent.keyDown(input, { key: "Enter" });
     expect(input.value).toBe("/compact");
     expect(pane.sendPrompt).not.toHaveBeenCalled();
-    await screen.findByRole("listbox", { name: "plays" });
+    await screen.findByRole("listbox", { name: "Commands" });
     fireEvent.keyDown(input, { key: "Enter" });
     await waitFor(() => expect(pane.sendPrompt).toHaveBeenCalledWith("/compact", [], undefined));
     expect(pane.sendPrompt).toHaveBeenCalledOnce();
@@ -1170,7 +1220,7 @@ describe("slash menu keyboard (mocked native transport)", () => {
   it("sends a command followed by a trailing space on Enter", async () => {
     const { pane, input } = await renderSlashPane("pane-slash-space");
     fireEvent.change(input, { target: { value: "/steroids " } });
-    expect(screen.queryByRole("listbox", { name: "plays" })).toBeNull();
+    expect(screen.queryByRole("listbox", { name: "Commands" })).toBeNull();
     fireEvent.keyDown(input, { key: "Enter" });
     await waitFor(() => expect(pane.sendPrompt).toHaveBeenCalledOnce());
     expect(vi.mocked(pane.sendPrompt).mock.calls[0]?.[0].trim()).toBe("/steroids");
@@ -1183,7 +1233,7 @@ describe("slash menu keyboard (mocked native transport)", () => {
     const event = createEvent.keyDown(input, { key: "Escape" });
     fireEvent(input, event);
     expect(event.defaultPrevented).toBe(true);
-    expect(screen.queryByRole("listbox", { name: "plays" })).toBeNull();
+    expect(screen.queryByRole("listbox", { name: "Commands" })).toBeNull();
     expect(input.value).toBe("/ster");
     expect(input.getAttribute("data-slash-menu-open")).toBe("false");
     expect(input.getAttribute("aria-controls")).toBeNull();
@@ -1191,14 +1241,14 @@ describe("slash menu keyboard (mocked native transport)", () => {
     expect(pane.cancel).not.toHaveBeenCalled();
 
     fireEvent.change(input, { target: { value: "/stero" } });
-    expect(await screen.findByRole("listbox", { name: "plays" })).toBeTruthy();
+    expect(await screen.findByRole("listbox", { name: "Commands" })).toBeTruthy();
     expect(input.getAttribute("data-slash-menu-open")).toBe("true");
   });
 
   it("moves the highlight with the arrow keys and exposes it to assistive tech", async () => {
     const { pane, input } = await renderSlashPane("pane-slash-arrows");
     await typeSlash(input, "/ster");
-    const list = screen.getByRole("listbox", { name: "plays" });
+    const list = screen.getByRole("listbox", { name: "Commands" });
     expect(input.getAttribute("aria-autocomplete")).toBe("list");
     expect(input.getAttribute("aria-haspopup")).toBe("listbox");
     expect(input.getAttribute("aria-expanded")).toBeNull();
@@ -1341,14 +1391,15 @@ describe("enhancement composer outcomes (mocked native transport)", () => {
     expect(plate.closest(".inputrow")?.firstElementChild).toBe(plate);
     expect(plate.getAttribute("aria-expanded")).toBe("false");
     fireEvent.click(plate);
+    // Upstream's model picker floats from its key (the message box stays live under it).
     expect(
-      document.querySelector('.deck-panel-host[aria-label="Model and thinking"]'),
+      document.querySelector('.model-pop[role="dialog"][aria-label="Model and thinking"]'),
     ).not.toBeNull();
     expect(plate.getAttribute("aria-expanded")).toBe("true");
     // Opened from the keyboard (no click count), Escape hands focus back to the plate.
     fireEvent.keyDown(window, { key: "Escape" });
     await waitFor(() => expect(document.activeElement).toBe(plate));
-    expect(document.querySelector(".deck-panel-host")).toBeNull();
+    expect(document.querySelector(".model-pop")).toBeNull();
   });
 
   it("returns focus to the message box from a panel opened after a keyboard-opened plate", async () => {

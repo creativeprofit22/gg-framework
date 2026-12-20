@@ -21,6 +21,7 @@ export function planOutcomes(
     if (it.kind === "plan") open = it.id;
     // Local Fork: each pane keeps its own Item union, so narrow by kind here.
     else if (isDecision(it) && open !== null) out.set(open, it.decision);
+    else if (isPlanApproval(it) && open !== null) out.set(open, "accepted");
   }
   return out;
 }
@@ -28,3 +29,6 @@ export function planOutcomes(
 const isDecision = (it: {
   readonly kind: string;
 }): it is Extract<Item, { kind: "plan_decision" }> => it.kind === "plan_decision";
+
+const isPlanApproval = (it: { readonly kind: string }): boolean =>
+  it.kind === "autopilot" && (it as Extract<Item, { kind: "autopilot" }>).phase === "plan_approved";

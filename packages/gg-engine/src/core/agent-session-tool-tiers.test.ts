@@ -339,6 +339,28 @@ describe("AgentSession built-in tool tiering", () => {
     }
   }, 20_000);
 
+  it("withholds built-ins only, so a host tool may take a withheld name", async () => {
+    const own: AgentTool = {
+      name: "send_message",
+      description: "Play's own send_message",
+      parameters: { type: "object", properties: {} } as never,
+      execute: async () => "sent",
+    };
+    const session = await createSession({
+      withoutTools: ["send_message"],
+      additionalTools: [own],
+      coreTools: ["send_message"],
+    });
+    try {
+      const tools = (session as unknown as { tools: AgentTool[] }).tools;
+      const named = tools.filter((t) => t.name === "send_message");
+      expect(named).toHaveLength(1);
+      expect(named[0]?.description).toBe("Play's own send_message");
+    } finally {
+      await session.dispose();
+    }
+  }, 20_000);
+
   it("discovers UI libraries in a normal session and executes the promoted tool offline", async () => {
     const session = await createSession();
     try {
@@ -430,6 +452,21 @@ describe("AgentSession built-in tool tiering", () => {
     }
   }, 20_000);
 
+  it("keeps proof on demand and appends it when promoted", async () => {
+    const session = await createSession();
+    try {
+      const resolve = (
+        session as unknown as { promoteDeferredBuiltin(name: string): AgentTool | undefined }
+      ).promoteDeferredBuiltin.bind(session);
+      const before = liveToolNames(session);
+      expect(before).not.toContain("proof");
+      expect(resolve("proof")?.name).toBe("proof");
+      expect(liveToolNames(session)).toEqual([...before, "proof"]);
+    } finally {
+      await session.dispose();
+    }
+  }, 20_000);
+
   it("loads a deferred built-in called by name, and the task tools once bash backgrounds", async () => {
     const session = await createSession();
     try {
@@ -512,6 +549,83 @@ describe("AgentSession built-in tool tiering", () => {
       expect(liveToolNames(session)).toEqual([...before, "web_search"]);
       expect(s.nativeWebSearchOn()).toBe(false);
     } finally {
+      await session.dispose();
+    }
+  }, 20_000);
+
+  it("uses the selected ChatGPT model for an already promoted search after a switch", async () => {
+    await fs.writeFile(
+      path.join(tempHome, ".gg", "auth.json"),
+      JSON.stringify({
+        "openai-chatgpt": {
+          accessToken: "plan-token",
+          refreshToken: "test-refresh",
+          expiresAt: Date.now() + 3_600_000,
+          accountId: "user-sub",
+          clientId: "oaiapp_test",
+          baseUrl: "https://api.openai.com/v1",
+        },
+      }),
+    );
+    const session = await createSession({ provider: "openai", model: "gpt-6.2-sol" });
+    try {
+      const s = session as unknown as { promoteDeferredBuiltin(name: string): AgentTool };
+      const search = s.promoteDeferredBuiltin("web_search");
+      await session.switchModel("openai", "gpt-6.3-astra-fast");
+      const event = {
+        type: "response.completed",
+        response: {
+          output: [
+            {
+              type: "web_search_call",
+              status: "completed",
+              id: "ws_1",
+              action: {
+                type: "search",
+                sources: [
+                  { url: "https://example.com/docs" },
+                  { url: "https://example.com/extra" },
+                ],
+              },
+            },
+          ],
+          usage: { input_tokens: 20, output_tokens: 8 },
+        },
+      };
+      const fetch = vi.fn(
+        async (_url: string, _init?: RequestInit) =>
+          new Response(`data: ${JSON.stringify(event)}\n\n`),
+      );
+      vi.stubGlobal("fetch", fetch);
+      const result = await search.execute(
+        {
+          query: "example documentation",
+          include_domains: ["Example.com"],
+          time_range: "week",
+          max_results: 1,
+        },
+        { signal: new AbortController().signal, toolCallId: "test" },
+      );
+      expect(fetch).toHaveBeenCalledOnce();
+      const [url, init] = fetch.mock.calls[0]!;
+      expect(url).toBe("https://api.openai.com/v1/responses");
+      const body = JSON.parse(String(init?.body));
+      expect(body).toMatchObject({
+        model: "gpt-6.3-astra",
+        service_tier: "priority",
+        store: false,
+        stream: true,
+        tools: [{ type: "web_search", filters: { allowed_domains: ["example.com"] } }],
+      });
+      expect(body.input).toHaveLength(1);
+      expect(JSON.stringify(body.input)).toContain("past week");
+      expect(result).toMatchObject({
+        content: expect.stringContaining("https://example.com/docs"),
+        details: { engine: "openai", model: "gpt-6.3-astra-fast", usage: { inputTokens: 20 } },
+      });
+      expect(JSON.stringify(result)).not.toContain("example.com/extra");
+    } finally {
+      vi.unstubAllGlobals();
       await session.dispose();
     }
   }, 20_000);
@@ -786,4 +900,158 @@ describe("AgentSession built-in tool tiering", () => {
       await session.dispose();
     }
   }, 20_000);
+});
+
+describe("AgentSession skill refresh", () => {
+  it("offers a skill added after start once a new chat begins", async () => {
+    // Regression: the app reuses a window's session for each new chat, so a
+    // skill added to ~/.gg/skills stayed "not found" until the app restarted.
+    const session = await createSession({ projectCustomization: true });
+    const skillTool = () =>
+      (session as unknown as { tools: AgentTool[] }).tools.find((t) => t.name === "skill");
+    try {
+      expect(skillTool()?.description ?? "").not.toContain("late-skill");
+      const dir = path.join(tempHome, ".gg", "skills", "late-skill");
+      await fs.mkdir(dir, { recursive: true });
+      await fs.writeFile(
+        path.join(dir, "SKILL.md"),
+        "---\nname: late-skill\ndescription: Use when testing refresh.\n---\nDo the thing.\n",
+      );
+      await session.newSession();
+      expect(skillTool()?.description).toContain("late-skill");
+      const loaded = await skillTool()!.execute({ skill: "late-skill" }, {} as never);
+      expect(String(loaded)).toContain("Do the thing.");
+    } finally {
+      await session.dispose();
+    }
+  }, 20_000);
+});
+
+describe("AgentSession caller-supplied skill reload", () => {
+  it("rereads a fixed skill set (Chat, Motion) when a new chat begins", async () => {
+    const skill = (name: string) => ({
+      name,
+      description: `Use when testing ${name}.`,
+      content: `${name} body.`,
+      source: "project",
+    });
+    let current = [skill("first-skill")];
+    const session = await createSession({
+      skills: current,
+      reloadSkills: async () => ({ skills: current, blocked: [] }),
+    });
+    const skillTool = () =>
+      (session as unknown as { tools: AgentTool[] }).tools.find((t) => t.name === "skill");
+    try {
+      expect(skillTool()?.description).not.toContain("chat-late-skill");
+      current = [skill("first-skill"), skill("chat-late-skill")];
+      await session.newSession();
+      expect(skillTool()?.description).toContain("chat-late-skill");
+    } finally {
+      await session.dispose();
+    }
+  }, 20_000);
+});
+
+describe("AgentSession.getSkills", () => {
+  it("lists the skills a user can ask for, without hidden ones", async () => {
+    const skill = (name: string, hidden?: boolean) => ({
+      name,
+      description: `Use when testing ${name}.`,
+      content: `${name} body.`,
+      source: "project",
+      ...(hidden ? { hidden } : {}),
+    });
+    const session = await createSession({ skills: [skill("shown"), skill("secret", true)] });
+    try {
+      expect(session.getSkills()).toEqual([
+        { name: "shown", description: "Use when testing shown." },
+      ]);
+    } finally {
+      await session.dispose();
+    }
+  }, 20_000);
+});
+
+describe("ChatGPT web search promotion", () => {
+  const plan = { provider: "openai", model: "gpt-6.2-sol" };
+  beforeEach(async () => {
+    await fs.writeFile(
+      path.join(tempHome, ".gg", "auth.json"),
+      JSON.stringify({
+        "openai-chatgpt": {
+          accessToken: "test",
+          refreshToken: "refresh",
+          expiresAt: Date.now() + 3_600_000,
+          accountId: "acct",
+          clientId: "oaiapp_test",
+          baseUrl: "https://api.openai.com/v1",
+        },
+      }),
+    );
+  });
+  it("doesn't promote search for a tools-disabled prompt", async () => {
+    const session = await createSession(plan);
+    try {
+      await session.prompt("Search the web for Node documentation", undefined, {
+        disableTools: true,
+      });
+      expect(liveToolNames(session)).not.toContain("web_search");
+      const { agentLoop } = await import("@kenkaiiii/gg-agent");
+      expect(vi.mocked(agentLoop).mock.lastCall?.[1]).toMatchObject({
+        webSearch: false,
+        tools: [],
+      });
+    } finally {
+      await session.dispose();
+    }
+  });
+  it.each(["prompt", "promotion"])("enables only live tools via %s", async (mode) => {
+    const session = await createSession(plan);
+    try {
+      const s = session as unknown as {
+        attachWebSearchIfAsked(text: string): void;
+        nativeWebSearchOn(): boolean;
+        promoteDeferredBuiltin(name: string): void;
+      };
+      s.attachWebSearchIfAsked("search my project for callers");
+      expect(s.nativeWebSearchOn()).toBe(false);
+      if (mode === "prompt") s.attachWebSearchIfAsked("Search the web for Node release notes");
+      else s.promoteDeferredBuiltin("web_search");
+      expect(s.nativeWebSearchOn()).toBe(true);
+      expect(liveToolNames(session).filter((n) => n === "web_search")).toHaveLength(1);
+      expect(await session.prewarm()).toEqual({ ok: false, reason: "provider" });
+    } finally {
+      await session.dispose();
+    }
+  });
+  it.each([{ allowedTools: ["read"] }, { withoutTools: ["web_search"] }])(
+    "does not restore excluded tools on switch: %o",
+    async (opts) => {
+      const session = await createSession(opts);
+      try {
+        await session.switchModel("openai", plan.model);
+        const s = session as unknown as {
+          attachWebSearchIfAsked(text: string): void;
+          nativeWebSearchOn(): boolean;
+        };
+        s.attachWebSearchIfAsked("search the web");
+        expect(s.nativeWebSearchOn()).toBe(false);
+        expect(liveToolNames(session)).not.toContain("web_search");
+      } finally {
+        await session.dispose();
+      }
+    },
+  );
+  it("keeps the client route under network restrictions", async () => {
+    await writeSettings({ networkMode: "allowlist", networkAllow: ["api.openai.com"] });
+    const session = await createSession({ ...plan, coreTools: ["web_search"] });
+    try {
+      expect((session as unknown as { nativeWebSearchOn(): boolean }).nativeWebSearchOn()).toBe(
+        false,
+      );
+    } finally {
+      await session.dispose();
+    }
+  });
 });

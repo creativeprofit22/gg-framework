@@ -22,6 +22,7 @@ import { discard } from "./trash.js";
 import { getUserSessionPrompt } from "./session-preview.js";
 import {
   SESSION_INFO_INDEX_FILE,
+  SESSION_RECENT_INDEX_FILE,
   SESSION_SUMMARY_INDEX_FILE,
   SessionSummaryIndex,
   type IndexedSessionInfo,
@@ -53,6 +54,8 @@ import {
   plainSessionPath,
   resolveSessionPath,
   sessionAssetDir,
+  retryWindowsReplace,
+  temporarySiblingPath,
   thawSessionArchive,
   type StorageNormalizationMetrics,
 } from "./session-storage.js";
@@ -284,7 +287,9 @@ export interface AppMarkerPayload extends RecordedPosition {
     /** The conversation opened somewhere new for its branch; `data` carries { text }. */
     | "checkout"
     /** A PR card; `data` carries { owner, repo, number, url, after? }. */
-    | "pr_card";
+    | "pr_card"
+    /** The user stopped a run; `data` carries { source } (esc, button, goal_pause, live_preview). */
+    | "run_stopped";
   afterMessageCount: number;
   /** Kind-specific display fields (reason/title/headline/kenSent/counts/…). */
   data: Record<string, unknown>;
@@ -429,7 +434,7 @@ export interface SessionHeader {
   openAICodexContextProfile?: OpenAICodexContextProfile;
   /**
    * Retired Astra Fast flag, read only to move older sessions onto
-   * `gpt-6.2-astra-fast` (see `AgentSession.migrateLegacyOpenAICodexFast`).
+   * `gpt-6.3-astra-fast` (see `AgentSession.migrateLegacyOpenAICodexFast`).
    * New headers never write it; `clearLegacyOpenAICodexFast` removes it.
    */
   openAICodexFast?: boolean;
@@ -485,6 +490,7 @@ export interface SessionInfo {
  */
 export interface SessionSummary {
   id: string;
+  conversationId: string;
   path: string;
   timestamp: string;
   /** File mtime — the last append, i.e. the last activity. */
@@ -796,6 +802,7 @@ export class SessionManager {
       sourceFingerprint?: string;
       retainedMessageCount?: number;
       openAICodexContextProfile?: OpenAICodexContextProfile;
+      initialEntries?: readonly SessionEntry[];
     },
   ): Promise<{
     id: string;
@@ -836,7 +843,25 @@ export class SessionManager {
       leafId: null,
     };
 
-    await fs.appendFile(filePath, JSON.stringify(header) + "\n", "utf-8");
+    const firstLine = JSON.stringify(header) + "\n";
+    if (options?.initialEntries) {
+      // A partial checkpoint must never supersede its parent during discovery.
+      const temp = temporarySiblingPath(filePath);
+      try {
+        await fs.writeFile(temp, firstLine, { flag: "wx" });
+        for (const entry of options.initialEntries) {
+          const line = await this.serializeEntry(entry, filePath);
+          if (line) await fs.appendFile(temp, line, "utf-8");
+        }
+        await retryWindowsReplace(() => fs.rename(temp, filePath));
+      } catch (error) {
+        await fs.unlink(temp).catch(() => {});
+        this.handlePersistError(error, "create checkpoint");
+        throw error;
+      }
+    } else {
+      await fs.appendFile(filePath, firstLine, "utf-8");
+    }
     return { id, path: filePath, header };
   }
 
@@ -891,15 +916,23 @@ export class SessionManager {
   }> {
     // Normal resume resolves to the conversation tip. Exact checkpoint callers
     // (and callers that already resolved the tip) skip the scan while retaining
-    // archive thawing and project validation. Resuming is a write operation, so
-    // transparently thaw a gzip archive and return the effective plain path
-    // every future append must use.
+    // project validation.
     const selectedPath =
       options?.canonical || options?.resolveCanonical === false
         ? sessionPath
         : ((await this.resolveCanonicalSession(sessionPath)) ?? sessionPath);
-    const effectivePath = await thawSessionArchive(selectedPath);
-    const loaded = await this.loadPhysicalCheckpoint(effectivePath);
+    // An archived conversation is read in place and stays archived until
+    // something is written to it: every write (appendEntry, updateLeaf) thaws
+    // first, through the plain path returned here, whose redirect leads to the
+    // archive. Thawing on open kept the old mtime, so maintenance archived the
+    // file again and every reopen paid for both.
+    const resolved = await resolveSessionPath(selectedPath);
+    const plain = plainSessionPath(resolved);
+    const loaded =
+      plain !== resolved && (await resolveSessionPath(plain).catch(() => null)) === resolved
+        ? { ...(await this.loadPhysicalCheckpoint(resolved)), path: plain }
+        : // No redirect leads to the archive: thaw now so writes have a plain file.
+          await this.loadPhysicalCheckpoint(await thawSessionArchive(selectedPath));
     const storedProjectKey = canonicalProjectKey(loaded.header.cwd);
     if (options?.projectKey !== undefined && storedProjectKey !== options.projectKey) {
       throw new Error(
@@ -942,21 +975,39 @@ export class SessionManager {
     // Resuming the newest checkpoint is a write operation, so thaw only that
     // generation. Historical parents stay archived and read-only.
     const newest = await this.loadPhysicalCheckpoint(await thawSessionArchive(newestPath));
+    return [...(await this.loadCheckpointParents(newest, summaries)), newest];
+  }
+
+  // A live transcript already has its exact tip, including messages not on disk yet.
+  async loadCheckpointParents(
+    newest: { header: SessionHeader; path: string },
+    summaries?: readonly SessionSummary[],
+  ): Promise<Array<{ header: SessionHeader; entries: SessionEntry[]; path: string }>> {
     const newestConversationId = newest.header.conversationId ?? newest.header.id;
-    const byPhysicalId = new Map(summaries.map((summary) => [summary.id, summary.path]));
+    const byPhysicalId = new Map<string, string>();
+    const index = (rows: readonly (SessionSummary | null)[]) => {
+      for (const row of rows) if (row) byPhysicalId.set(row.id, row.path);
+    };
+    index(summaries ?? (await this.indexedSummaries(path.dirname(newest.path))));
+    let localOnly = !summaries;
     const newestResolvedPath = path.resolve(newest.path);
     const visited = new Set<string>([newest.header.id]);
-    const chain = [newest];
+    const chain: Array<{ header: SessionHeader; entries: SessionEntry[]; path: string }> = [];
     let current = newest;
 
     while (current.header.parentSessionId) {
       const parentId = current.header.parentSessionId;
       if (visited.has(parentId)) break;
+      if (localOnly && !byPhysicalId.has(parentId)) {
+        index(await this.indexedSummariesIn(await this.storageDirectories()));
+        localOnly = false;
+      }
       const parentPath = byPhysicalId.get(parentId);
       if (!parentPath || path.resolve(parentPath) === newestResolvedPath) break;
 
       try {
         const parent = await this.loadPhysicalCheckpoint(parentPath, true);
+        if (parent.header.id !== parentId) break;
         if ((parent.header.conversationId ?? parent.header.id) !== newestConversationId) break;
         visited.add(parentId);
         chain.unshift(parent);
@@ -1235,14 +1286,10 @@ export class SessionManager {
    * A conversation can span several files (compaction forks a fresh one), so
    * without this collapse a resumed thread appears once per checkpoint.
    */
-  private static dedupeByConversation<
-    T extends {
-      path: string;
-      lastActivity: string;
-      timestamp: string;
-    },
-  >(summaries: ((T & { conversationId: string; generation: number }) | null)[]): T[] {
-    const byConversation = new Map<string, T & { conversationId: string; generation: number }>();
+  private static dedupeByConversation<T extends IndexedSessionSummary | IndexedSessionInfo>(
+    summaries: (T | null)[],
+  ): Omit<T, "generation">[] {
+    const byConversation = new Map<string, T>();
     const seenResolvedPaths = new Set<string>();
     for (const summary of summaries) {
       if (!summary || seenResolvedPaths.has(summary.path)) continue;
@@ -1259,10 +1306,7 @@ export class SessionManager {
           b.timestamp.localeCompare(a.timestamp) ||
           b.path.localeCompare(a.path),
       )
-      .map(
-        ({ conversationId: _conversationId, generation: _generation, ...info }) =>
-          info as unknown as T,
-      );
+      .map(({ generation: _generation, ...info }) => info);
   }
 
   private static compareCheckpoints(
@@ -1325,7 +1369,9 @@ export class SessionManager {
     const summaries = await index.summaries(await this.sessionCandidates(resolved), (candidate) =>
       this.readSessionInfo(candidate),
     );
-    return SessionManager.dedupeByConversation(summaries);
+    return SessionManager.dedupeByConversation(summaries).map(
+      ({ conversationId: _conversationId, ...info }) => info,
+    );
   }
 
   async getMostRecent(cwd: string): Promise<string | null> {
@@ -1510,6 +1556,7 @@ export class SessionManager {
       if ((await this.sessionCandidates(directory)).length === 0) {
         await fs.unlink(path.join(directory, SESSION_SUMMARY_INDEX_FILE)).catch(() => {});
         await fs.unlink(path.join(directory, SESSION_INFO_INDEX_FILE)).catch(() => {});
+        await fs.unlink(path.join(directory, SESSION_RECENT_INDEX_FILE)).catch(() => {});
         this.summaryIndexes.delete(path.resolve(directory));
         this.infoIndexes.delete(path.resolve(directory));
       }
@@ -1642,6 +1689,14 @@ export class SessionManager {
     return metrics;
   }
 
+  private async serializeEntry(entry: SessionEntry, sessionPath: string): Promise<string | null> {
+    // Persist a sanitized, bounded clone. The live conversation remains
+    // untouched so the current turn keeps full tool output and media.
+    const safeEntry = redactValue(entry, { secrets: environmentSecrets(process.env) });
+    const normalized = await normalizeSessionEntryForStorage(safeEntry, sessionPath);
+    return normalized === null ? null : `${JSON.stringify(normalized)}\n`;
+  }
+
   private async withSessionMutationLock<T>(
     sessionPath: string,
     mutation: (writablePath: string) => Promise<T>,
@@ -1657,13 +1712,9 @@ export class SessionManager {
     entry: SessionEntry,
     durable = false,
   ): Promise<boolean> {
-    // Persist a sanitized, bounded clone. The live conversation remains
-    // untouched so the current turn keeps full tool output and media.
-    const safeEntry = redactValue(entry, { secrets: environmentSecrets(process.env) });
-    const normalized = await normalizeSessionEntryForStorage(safeEntry, writablePath);
-    if (normalized === null) return false;
+    const serialized = await this.serializeEntry(entry, writablePath);
+    if (serialized === null) return false;
     await this.sealTornTail(writablePath);
-    const serialized = `${JSON.stringify(normalized)}\n`;
     if (durable) {
       const file = await fs.open(writablePath, "a");
       try {
@@ -1678,13 +1729,18 @@ export class SessionManager {
     return true;
   }
 
-  async appendEntry(sessionPath: string, entry: SessionEntry): Promise<void> {
+  async appendEntry(
+    sessionPath: string,
+    entry: SessionEntry,
+    options?: { strict: boolean },
+  ): Promise<void> {
     try {
       await this.withSessionMutationLock(sessionPath, (writablePath) =>
         this.appendEntryUnlocked(writablePath, entry),
       );
     } catch (error) {
       this.handlePersistError(error, "appendEntry");
+      if (options?.strict) throw error;
     }
   }
 
@@ -2205,7 +2261,8 @@ export class SessionManager {
             kind === "security" ||
             kind === "shell" ||
             kind === "checkout" ||
-            kind === "pr_card")
+            kind === "pr_card" ||
+            kind === "run_stopped")
         ) {
           return [
             {

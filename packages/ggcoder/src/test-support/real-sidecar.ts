@@ -54,6 +54,8 @@ export async function withRealSidecar<T>(
     project: string;
     manager: FixtureSessions;
     generation: { started: Promise<void>; release(): void };
+    /** The away reason each fixture run saw, in run order. */
+    userAway: Array<string | null>;
     request: (route: string, sessionId?: string, body?: unknown) => Promise<Response>;
     open: (sessionPath: string, mode?: "code" | "chat") => Promise<string>;
     subscribe: (
@@ -68,7 +70,6 @@ export async function withRealSidecar<T>(
     parkQuestion?: boolean;
     queueDrain?: "steering" | "stranded";
     qwenRuntimeKey?: string;
-    progressXp?: number;
     truncated?: "refusal" | "empty_response";
   } = {},
 ): Promise<T> {
@@ -121,7 +122,6 @@ export async function withRealSidecar<T>(
       GG_FIXTURE_PARK_QUESTION: options.parkQuestion ? "1" : "0",
       GG_FIXTURE_QUEUE_DRAIN: options.queueDrain ?? "",
       GG_FIXTURE_TRUNCATED: options.truncated ?? "",
-      GG_FIXTURE_PROGRESS_XP: options.progressXp === undefined ? "" : String(options.progressXp),
       QWEN_CLOUD_TOKEN_PLAN_KEY: options.qwenRuntimeKey ?? "",
     });
     // Keep filesystem URLs out of Vite's browser asset URL transform in the UI harness.
@@ -146,6 +146,11 @@ export async function withRealSidecar<T>(
         stdio: ["pipe", "pipe", "pipe", "ipc"],
       },
     );
+    const userAway: Array<string | null> = [];
+    child.on("message", (message) => {
+      if (typeof message === "object" && message !== null && "userAway" in message)
+        userAway.push((message as { userAway: string | null }).userAway);
+    });
     const generation = {
       started: new Promise<void>((resolve) => {
         child!.on("message", (message) => {
@@ -198,6 +203,7 @@ export async function withRealSidecar<T>(
       manager: new SessionManager(path.join(agentDir, "sessions")),
       request,
       generation,
+      userAway,
       async open(sessionPath, mode = "code") {
         const response = await request("/session", undefined, { cwd: project, sessionPath, mode });
         if (!response.ok) throw new Error(`Session open failed: ${response.status}`);

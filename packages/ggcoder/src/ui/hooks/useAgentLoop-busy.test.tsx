@@ -1,4 +1,3 @@
-import React from "react";
 import { z } from "zod";
 import type { AgentTool } from "@kenkaiiii/gg-agent";
 import { createProgrammaticProfileTool } from "@kenkaiiii/gg-engine/internal/tools/programmatic-profile.js";

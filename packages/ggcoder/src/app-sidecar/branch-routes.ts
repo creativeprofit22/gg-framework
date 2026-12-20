@@ -5,6 +5,7 @@ import type {
   GitShipActionKind,
   GitShipResponse,
   GitShipStatus,
+  ProofSummary,
 } from "@kenkaiiii/gg-protocol";
 import { checkoutRoot } from "@kenkaiiii/gg-engine/internal/core/shared-checkout-guard.js";
 import { listBranches } from "./git-branches.js";
@@ -32,6 +33,12 @@ import { isPrUrl, readPrStatus } from "./pr-card.js";
 export interface BranchRouteContext {
   /** The folder this window reads git state from. */
   gitDir: () => string;
+  /** The project's latest Proof for new pull requests (opt-in per project). */
+  proofPr?: {
+    status: () => Promise<{ publish: boolean; latest: ProofSummary | null }>;
+    setPublish: (enabled: boolean) => Promise<void>;
+    section: (dir: string) => Promise<string | null>;
+  };
   /** A run, worker or autopilot turn is in progress. */
   isBusy: () => boolean;
   /** Who else uses the checkout rooted at `root`, or null. */
@@ -98,6 +105,7 @@ export function handleBranchRoutes(
           state,
           action: resolveShipAction(state),
           locked: ctx.isBusy() ? SHIP_BUSY : null,
+          ...(ctx.proofPr ? { proof: await ctx.proofPr.status().catch(() => undefined) } : {}),
         };
         json(res, 200, body);
       } catch (error) {
@@ -105,6 +113,27 @@ export function handleBranchRoutes(
         json(res, 500, { error: "Couldn't read this project's git status." });
       }
     })();
+    return true;
+  }
+
+  if (method === "POST" && url === "/git/ship/proof" && ctx.proofPr) {
+    const proofPr = ctx.proofPr;
+    void (async () => {
+      const raw = await readBody(req, res);
+      if (raw === null) return;
+      let enabled: unknown;
+      try {
+        enabled = (JSON.parse(raw) as { enabled?: unknown }).enabled;
+      } catch {
+        enabled = undefined;
+      }
+      if (typeof enabled !== "boolean") {
+        json(res, 400, { error: "enabled must be a boolean" });
+        return;
+      }
+      await proofPr.setPublish(enabled);
+      json(res, 200, await proofPr.status());
+    })().catch((error: unknown) => json(res, 500, { error: String(error) }));
     return true;
   }
 
@@ -197,6 +226,7 @@ export function handleBranchRoutes(
           message,
           newBranch: created,
           worktreesRoot: "",
+          ...(ctx.proofPr ? { proofSection: () => ctx.proofPr!.section(dir) } : {}),
         });
         if (result.createdBranch) ctx.onSwitched(result.createdBranch, previous);
         ctx.onShipped(shipNote(result, message));

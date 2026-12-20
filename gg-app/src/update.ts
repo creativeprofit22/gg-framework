@@ -1,6 +1,7 @@
 import { useCallback, useEffect, useMemo, useRef, useState } from "react";
 import { check, type Update } from "@tauri-apps/plugin-updater";
 import { relaunch } from "@tauri-apps/plugin-process";
+import { getVersion } from "@tauri-apps/api/app";
 import { error as logError, info as logInfo } from "@tauri-apps/plugin-log";
 import {
   checkLocalPatchedUpdate,
@@ -11,10 +12,16 @@ import {
 import type { SafeTauriUnlisten } from "./tauri-listener";
 import { appBuildInfo } from "./build-info";
 import { installUpdateForBuild } from "./update-policy";
-import { installUpdate } from "./update-install";
+import { playSound } from "./sounds";
+import { announceUpdate } from "./update-announce";
+import { BLOCKED_INSTALL_MESSAGE, installUpdate, isBlockedInstallError } from "./update-install";
 import { claimUpdateCheck, recordUpdateCheck, versionFromStorageEvent } from "./update-schedule";
+import { recordPendingUpdate, unappliedUpdate } from "./update-verify";
 
 export type UpdatePhase = "idle" | "checking" | "available" | "installing" | "completed" | "error";
+
+/** What a check asked for by hand found. */
+export type UpdateCheckResult = "available" | "latest" | "failed";
 
 export interface UpdateInfo {
   update: Update | null;
@@ -31,7 +38,10 @@ export interface UpdateInfo {
   installerPath: string | null;
   /** Why the last official install failed (null unless phase is "error"). */
   error: string | null;
+  /** Local Fork: starts the protected source merge; official builds download → install → relaunch. */
   install: (options?: { summarizeDecisions?: boolean }) => Promise<void>;
+  /** Check now, skipping the shared hourly lease (Settings › General). */
+  checkNow: () => Promise<UpdateCheckResult>;
 }
 
 const POLL_INTERVAL_MS = 60 * 60 * 1000;
@@ -90,6 +100,14 @@ function describeLocalProgress(line: string): string | null {
   return null;
 }
 
+const mb = (bytes: number): string => `${(bytes / 1048576).toFixed(1)} MB`;
+let launchLogged = false;
+
+/** The update-ready sound, once per version across every window. */
+function announce(version: string): void {
+  announceUpdate(version, storageOrNull(), () => playSound("updateReady"));
+}
+
 export function useAppUpdate(): UpdateInfo {
   const [update, setUpdate] = useState<Update | null>(null);
   const [phase, setPhase] = useState<UpdatePhase>("idle");
@@ -100,10 +118,12 @@ export function useAppUpdate(): UpdateInfo {
   const [progressLines, setProgressLines] = useState<string[]>([]);
   const [installerPath, setInstallerPath] = useState<string | null>(null);
   const localListenerReady = useRef<Deferred | null>(null);
+  /** An install that relaunched into the old version (macOS can refuse it quietly). */
+  const [unapplied, setUnapplied] = useState<string | null>(null);
 
   const hasUpdateRef = useRef(false);
 
-  const runCheck = useCallback(async (force = false): Promise<void> => {
+  const runCheck = useCallback(async (force = false): Promise<UpdateCheckResult | null> => {
     // Local Fork builds use the reviewed source-merge flow and must never contact
     // the production updater endpoint.
     if (appBuildInfo.localPatched) {
@@ -124,24 +144,27 @@ export function useAppUpdate(): UpdateInfo {
               ? "available"
               : "idle",
         );
+        return status.available ? "available" : "latest";
       } catch (error) {
         setPhase((current) =>
           current === "installing" || current === "completed" ? current : "idle",
         );
         logError(`Local update check failed: ${String(error)}`);
+        return "failed";
       }
-      return;
     }
     if (devFakeEnabled) {
       setFakeVersion(FAKE_VERSION);
-      setPhase((current) => (current === "installing" ? current : "available"));
-      return;
+      setPhase((p) => (p === "installing" ? p : "available"));
+      announce(FAKE_VERSION);
+      return "available";
     }
     // One check per lease across all windows/hooks (update-schedule.ts).
     const storage = storageOrNull();
     const decision = force ? { kind: "check" as const } : claimUpdateCheck(storage, Date.now());
-    if (decision.kind === "skip") return;
-    setPhase((current) => (current === "installing" ? current : "checking"));
+    if (decision.kind === "skip") return null;
+    // Don't interrupt an in-flight install with a re-check.
+    setPhase((p) => (p === "installing" || p === "error" ? p : "checking"));
     try {
       const found = await check();
       hasUpdateRef.current = Boolean(found?.available);
@@ -152,16 +175,47 @@ export function useAppUpdate(): UpdateInfo {
       }
       if (found?.available) {
         setUpdate(found);
-        setPhase((current) => (current === "installing" ? current : "available"));
+        setPhase((p) => (p === "installing" || p === "error" ? p : "available"));
+        announce(found.version);
         logInfo(`Update available: ${found.version}`);
-      } else {
-        setUpdate(null);
-        setPhase((current) => (current === "installing" ? current : "idle"));
+        return "available";
       }
-    } catch (error) {
-      setPhase((current) => (current === "installing" ? current : "idle"));
-      logError(`Update check failed: ${String(error)}`);
+      setUpdate(null);
+      setPhase((p) => (p === "installing" || p === "error" ? p : "idle"));
+      return "latest";
+    } catch (e) {
+      // No endpoint / no release yet / offline — stay quiet, just no banner.
+      setPhase((p) => (p === "installing" || p === "error" ? p : "idle"));
+      logError(`Update check failed: ${String(e)}`);
+      return "failed";
     }
+  }, []);
+
+  const checkNow = useCallback(
+    async (): Promise<UpdateCheckResult> => (await runCheck(true)) ?? "latest",
+    [runCheck],
+  );
+
+  useEffect(() => {
+    if (devFakeEnabled) return;
+    let live = true;
+    void getVersion()
+      .then((running) => {
+        if (!launchLogged) {
+          launchLogged = true;
+          logInfo(`Running v${running}`);
+        }
+        const promised = unappliedUpdate(storageOrNull(), running);
+        if (!live || !promised) return;
+        setUnapplied(promised);
+        setPhase("error");
+        setError(`The update to v${promised} didn't install. This is still v${running}.`);
+        logError(`Update to ${promised} didn't apply: still running ${running}`);
+      })
+      .catch(() => {});
+    return () => {
+      live = false;
+    };
   }, []);
 
   useEffect(() => {
@@ -276,23 +330,53 @@ export function useAppUpdate(): UpdateInfo {
       setPhase("installing");
       setProgress(0);
       setError(null);
-      try {
+      const run = async (pending: Update): Promise<void> => {
         let total = 0;
         let downloaded = 0;
-        await installUpdate(update, (event) => {
-          if (event.event === "Started") total = event.data.contentLength ?? 0;
-          else if (event.event === "Progress") {
+        const started = Date.now();
+        logInfo(`Update ${pending.version}: download started`);
+        await installUpdate(pending, (event) => {
+          if (event.event === "Started") {
+            total = event.data.contentLength ?? 0;
+            logInfo(`Update ${pending.version}: downloading ${mb(total)}`);
+          } else if (event.event === "Progress") {
             downloaded += event.data.chunkLength;
+            // Cap at 99 until Finished: the install + relaunch tail isn't download time.
             if (total > 0) setProgress(Math.min(99, Math.round((downloaded / total) * 100)));
-          } else setProgress(100);
+          } else {
+            setProgress(100);
+            // Recorded before installing: on Windows the installer quits this app.
+            recordPendingUpdate(storageOrNull(), pending.version);
+            const secs = ((Date.now() - started) / 1000).toFixed(1);
+            logInfo(
+              `Update ${pending.version}: downloaded ${mb(downloaded)} in ${secs}s, running installer`,
+            );
+          }
         });
+      };
+      try {
+        try {
+          await run(update);
+        } catch (e) {
+          if (!isBlockedInstallError(String(e))) throw e;
+          // A locked or quarantined download can pass on a fresh copy.
+          logError(`Update install blocked, retrying once: ${String(e)}`);
+          const fresh = await check();
+          if (!fresh?.available) throw e;
+          setUpdate(fresh);
+          setProgress(0);
+          await run(fresh);
+        }
+        logInfo("Update installed, relaunching");
         await relaunch();
-      } catch (error) {
+      } catch (e) {
+        const message = e instanceof Error ? e.message : String(e);
+        const shown = isBlockedInstallError(message) ? BLOCKED_INSTALL_MESSAGE : message;
         setPhase("error");
         setProgress(null);
-        setStatusMessage(`Update install failed: ${String(error)}`);
-        setError(error instanceof Error ? error.message : String(error));
-        logError(`Update install failed: ${String(error)}`);
+        setStatusMessage(`Update install failed: ${shown}`);
+        setError(shown);
+        logError(`Update install failed: ${message}`);
       }
     },
     [update],
@@ -319,7 +403,7 @@ export function useAppUpdate(): UpdateInfo {
 
   return {
     update,
-    version,
+    version: update?.version ?? unapplied ?? fakeVersion,
     phase,
     progress,
     localPatched: appBuildInfo.localPatched,
@@ -331,5 +415,6 @@ export function useAppUpdate(): UpdateInfo {
     installerPath,
     error,
     install,
+    checkNow,
   };
 }

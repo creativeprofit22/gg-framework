@@ -361,7 +361,6 @@
    small soft rim, so they read as the same material as the buttons without
    competing with them. Badges tinted by colour (Badge.tsx sets that inline)
    keep their tint and gain only the rim and the frost. */
-:where(:root[data-appearance-theme="light"]) .rank-badge,
 :where(:root[data-appearance-theme="light"]) .badge,
 :where(:root[data-appearance-theme="light"]) .window-index,
 :where(:root[data-appearance-theme="light"]) .attach-chip,
@@ -371,9 +370,6 @@
   -webkit-backdrop-filter: var(--glass-backdrop);
   backdrop-filter: var(--glass-backdrop);
   box-shadow: var(--liquid-rim-soft-small);
-}
-:where(:root[data-appearance-theme="light"]) .rank-badge:hover {
-  background: var(--glass-clear-hover);
 }
 :where(:root[data-appearance-theme="light"]) .mention-chip {
   -webkit-backdrop-filter: var(--glass-backdrop);
@@ -676,8 +672,6 @@
    the model download bar. The usage meter's ripple and floating particles give
    way to veditor's single white sheen gliding over the fill. */
 :where(:root[data-appearance-theme="light"]) .title-usage-track,
-:where(:root[data-appearance-theme="light"]) .scorecard-bar,
-:where(:root[data-appearance-theme="light"]) .scorecard-stat-bar,
 :where(:root[data-appearance-theme="light"]) .hf-progress {
   border: 0;
   border-radius: var(--radius-pill);
@@ -687,7 +681,6 @@
     inset 0 -1px 2px rgb(255 255 255 / 0.05);
 }
 :where(:root[data-appearance-theme="light"]) .title-usage-fill,
-:where(:root[data-appearance-theme="light"]) .scorecard-bar span,
 :where(:root[data-appearance-theme="light"]) .hf-progress-fill {
   position: relative;
   height: 100%;
@@ -705,9 +698,6 @@
 }
 /* Per-stat bars compare categories rather than track work, so they keep their
    quiet grey and only gain the lit top edge. */
-:where(:root[data-appearance-theme="light"]) .scorecard-stat-bar span {
-  box-shadow: inset 0 1px 0 rgb(255 255 255 / 0.35);
-}
 :where(:root[data-appearance-theme="light"]) .title-usage-particles {
   display: none;
 }
@@ -903,15 +893,12 @@
     border-color: Highlight;
   }
   :where(:root[data-appearance-theme="light"]) .title-usage-track,
-  :where(:root[data-appearance-theme="light"]) .scorecard-bar,
-  :where(:root[data-appearance-theme="light"]) .scorecard-stat-bar,
   :where(:root[data-appearance-theme="light"]) .hf-progress,
   :where(:root[data-appearance-theme="light"]) .radio-volume-track,
   :where(:root[data-appearance-theme="light"]) .cl-switch > span::before {
     border: 1px solid CanvasText;
   }
   :where(:root[data-appearance-theme="light"]) .title-usage-fill,
-  :where(:root[data-appearance-theme="light"]) .scorecard-bar span,
   :where(:root[data-appearance-theme="light"]) .hf-progress-fill,
   :where(:root[data-appearance-theme="light"]) .radio-volume-fill {
     background: Highlight;
@@ -1028,7 +1015,6 @@
     scale: none;
   }
   :where(:root[data-appearance-theme="light"]) .title-usage-fill,
-  :where(:root[data-appearance-theme="light"]) .scorecard-bar span,
   :where(:root[data-appearance-theme="light"]) .hf-progress-fill {
     transition: none;
   }

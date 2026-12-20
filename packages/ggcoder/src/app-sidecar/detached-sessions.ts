@@ -13,6 +13,8 @@ export interface DetachableSession {
   sessionPath: () => string | undefined;
   /** The project it belongs to when it works in a GG-made worktree of it. */
   ggWorktreeOf?: () => string | null;
+  /** A Play session: kept like any other, but never listed (Code's sidebar would show it). */
+  play?: () => boolean;
   title?: () => string;
   isBusy: () => boolean;
   /** Something it started is still running (a dev server): kept alive, but not listed as working. */
@@ -24,16 +26,26 @@ export interface DetachableSession {
   holdsState?: () => boolean;
   /** Waiting on the user (a plan to review, an open question): kept and listed as waiting. */
   awaitsUser?: () => boolean;
+  /** What it waits on is a plan to review, with no question open: listed as `plan`. */
+  planReady?: () => boolean;
   /** How its latest run ended, once it has. */
   lastRunOutcome?: () => BackgroundSessionEnd["outcome"] | null;
 }
 
-/** Worth keeping with no window: working, or owning something (a running app, state only in memory) that closing it would lose. */
-function keep(s: DetachableSession): boolean {
-  if (s.isBusy()) return true;
-  if (s.sessionPath() === undefined) return false;
-  return s.hasLiveProcesses?.() === true || s.holdsState?.() === true || s.awaitsUser?.() === true;
+export type KeepReason =
+  "working" | "waiting on the user" | "background processes" | "unsaved state";
+
+/** Why it's worth keeping with no window: working, or owning something (a running app, state only in memory) that closing it would lose. Null: close it. */
+export function keepReason(s: DetachableSession): KeepReason | null {
+  if (s.isBusy()) return "working";
+  if (s.sessionPath() === undefined) return null;
+  if (s.awaitsUser?.() === true) return "waiting on the user";
+  if (s.hasLiveProcesses?.() === true) return "background processes";
+  if (s.holdsState?.() === true) return "unsaved state";
+  return null;
 }
+
+const keep = (s: DetachableSession): boolean => keepReason(s) !== null;
 
 /**
  * Sessions a window switched away from mid-run, or with an app still running. They keep working with no
@@ -52,9 +64,15 @@ export function createDetachedSessions(deps: {
   const list = (): BackgroundSession[] =>
     [...detached].flatMap((id) => {
       const s = deps.get(id);
-      if (!s) return [];
+      if (!s || s.play?.() === true) return [];
       // Waiting on the user wins: a question mid-run blocks the run on them.
-      const status = s.awaitsUser?.() ? "ask" : s.isBusy() ? "run" : null;
+      const status = s.awaitsUser?.()
+        ? s.planReady?.()
+          ? "plan"
+          : "ask"
+        : s.isBusy()
+          ? "run"
+          : null;
       const ggWorktreeOf = s.ggWorktreeOf?.() ?? null;
       return status
         ? [
@@ -84,6 +102,11 @@ export function createDetachedSessions(deps: {
     get size(): number {
       return detached.size;
     },
+    /** Why a session would stay alive with no window (null: it would close). */
+    reasonFor(id: string): KeepReason | null {
+      const s = deps.get(id);
+      return s ? keepReason(s) : null;
+    },
     /** Keep a working session alive with no window. False: it's idle, close it. */
     detach(id: string): boolean {
       const s = deps.get(id);
@@ -93,13 +116,12 @@ export function createDetachedSessions(deps: {
       return true;
     },
     /** A window opens this conversation again: hand back the live session. */
-    reattach(sessionPath: string, mode: WorkspaceMode, chatAgent: ChatAgentId): string | null {
+    reattach(sessionPath: string, mode: WorkspaceMode): string | null {
       const want = path.resolve(sessionPath);
       for (const id of detached) {
         const s = deps.get(id);
         const own = s?.sessionPath();
-        if (!s || !own || path.resolve(own) !== want) continue;
-        if (s.mode !== mode || (mode === "chat" && s.chatAgent !== chatAgent)) continue;
+        if (!s || s.mode !== mode || !own || path.resolve(own) !== want) continue;
         detached.delete(id);
         announce();
         return id;

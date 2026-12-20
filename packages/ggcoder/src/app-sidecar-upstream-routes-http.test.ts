@@ -170,3 +170,49 @@ it.each([
   },
   120_000,
 );
+
+// Local Fork: TLDR mode is app-wide; the fork's inline routes must reach setTldrEverywhere.
+it("toggles TLDR mode for every code pane and reports it in /state", async () => {
+  await withRealSidecar(async ({ project, manager, open, request }) => {
+    const first = await open(
+      (await manager.create(project, "openai", "gpt-5", { openAICodexContextProfile: "stable" }))
+        .path,
+    );
+    const second = await open(
+      (await manager.create(project, "openai", "gpt-5", { openAICodexContextProfile: "stable" }))
+        .path,
+    );
+
+    expect(await (await request("/state", first)).json()).toMatchObject({ tldr: false });
+
+    const on = await request("/tldr", first, { enabled: true });
+    expect(on.status).toBe(200);
+    expect(await on.json()).toEqual({ tldr: true });
+    expect(await (await request("/state", second)).json()).toMatchObject({ tldr: true });
+
+    const off = await request("/tldr", second, { enabled: false });
+    expect(await off.json()).toEqual({ tldr: false });
+    expect(await (await request("/state", first)).json()).toMatchObject({ tldr: false });
+  });
+}, 120_000);
+
+it("lists loadable skills for the $ picker and reports mid-run state in /state", async () => {
+  await withRealSidecar(async ({ project, manager, open, request }) => {
+    const pane = await open(
+      (await manager.create(project, "openai", "gpt-5", { openAICodexContextProfile: "stable" }))
+        .path,
+    );
+    const skills = await request("/skills", pane);
+    expect(skills.status).toBe(200);
+    expect(Array.isArray(((await skills.json()) as { skills: unknown }).skills)).toBe(true);
+    // A window joining between runs gets an empty unsaved reply, nothing armed, no compaction.
+    expect(await (await request("/state", pane)).json()).toMatchObject({
+      streamingReply: "",
+      kenStreamingReply: "",
+      armedHooks: [],
+      compacting: false,
+      reviewPending: false,
+      queued: { count: 0, messages: [] },
+    });
+  });
+}, 120_000);

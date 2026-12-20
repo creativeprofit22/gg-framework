@@ -56,8 +56,8 @@ describe("thinking-level helpers", () => {
     expect(resolveInitialThinkingLevel("qwen-cloud", model, false, "high")).toBeUndefined();
   });
 
-  it("cycles GPT-6.2 Astra through the full six-rung ladder up to ultra", () => {
-    expect(getSupportedThinkingLevels("openai", "gpt-6.2-astra")).toEqual([
+  it("cycles GPT-6.3 Astra through the full six-rung ladder up to ultra", () => {
+    expect(getSupportedThinkingLevels("openai", "gpt-6.3-astra")).toEqual([
       "low",
       "medium",
       "high",
@@ -65,14 +65,14 @@ describe("thinking-level helpers", () => {
       "max",
       "ultra",
     ]);
-    expect(getDefaultThinkingLevel("gpt-6.2-astra")).toBe("low");
-    expect(getNextThinkingLevel("openai", "gpt-6.2-astra", undefined)).toBe("low");
-    expect(getNextThinkingLevel("openai", "gpt-6.2-astra", "low")).toBe("medium");
-    expect(getNextThinkingLevel("openai", "gpt-6.2-astra", "medium")).toBe("high");
-    expect(getNextThinkingLevel("openai", "gpt-6.2-astra", "high")).toBe("xhigh");
-    expect(getNextThinkingLevel("openai", "gpt-6.2-astra", "xhigh")).toBe("max");
-    expect(getNextThinkingLevel("openai", "gpt-6.2-astra", "max")).toBe("ultra");
-    expect(getNextThinkingLevel("openai", "gpt-6.2-astra", "ultra")).toBeUndefined();
+    expect(getDefaultThinkingLevel("gpt-6.3-astra")).toBe("low");
+    expect(getNextThinkingLevel("openai", "gpt-6.3-astra", undefined)).toBe("low");
+    expect(getNextThinkingLevel("openai", "gpt-6.3-astra", "low")).toBe("medium");
+    expect(getNextThinkingLevel("openai", "gpt-6.3-astra", "medium")).toBe("high");
+    expect(getNextThinkingLevel("openai", "gpt-6.3-astra", "high")).toBe("xhigh");
+    expect(getNextThinkingLevel("openai", "gpt-6.3-astra", "xhigh")).toBe("max");
+    expect(getNextThinkingLevel("openai", "gpt-6.3-astra", "max")).toBe("ultra");
+    expect(getNextThinkingLevel("openai", "gpt-6.3-astra", "ultra")).toBeUndefined();
   });
 
   it("keeps the legacy medium/high ladder for unregistered custom GPT ids", () => {

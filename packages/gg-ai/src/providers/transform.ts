@@ -2,6 +2,7 @@ import type Anthropic from "@anthropic-ai/sdk";
 import type OpenAI from "openai";
 import type {
   AssistantMessage,
+  AudioContent,
   CacheRetention,
   ContentPart,
   ImageContent,
@@ -656,7 +657,7 @@ const NON_VISION_TOOL_IMAGE_PLACEHOLDER = "(tool image omitted: model does not s
 const NON_VIDEO_USER_PLACEHOLDER = "(video omitted: model does not support video)";
 
 /** Replace image blocks with a text placeholder (deduping consecutive placeholders). */
-function stripImages<T extends TextContent | ImageContent | VideoContent>(
+function stripImages<T extends TextContent | ImageContent | AudioContent | VideoContent>(
   content: T[],
   placeholder: string,
 ): (Exclude<T, ImageContent> | TextContent)[] {
@@ -676,10 +677,10 @@ function stripImages<T extends TextContent | ImageContent | VideoContent>(
 
 /** Replace video blocks with a text placeholder (deduping consecutive placeholders). */
 function stripVideos(
-  content: (TextContent | ImageContent | VideoContent)[],
+  content: (TextContent | ImageContent | AudioContent | VideoContent)[],
   placeholder: string,
-): (TextContent | ImageContent)[] {
-  const out: (TextContent | ImageContent)[] = [];
+): (TextContent | ImageContent | AudioContent)[] {
+  const out: (TextContent | ImageContent | AudioContent)[] = [];
   let lastWasPlaceholder = false;
   for (const block of content) {
     if (block.type === "video") {
@@ -1753,7 +1754,7 @@ export function toCodexReasoningEffort(
   model: string,
 ): Exclude<ThinkingLevel, "ultra"> {
   if (level !== "ultra") return level;
-  return model === "gpt-6.2-astra" || model === "gpt-6.2-sol" || model === "gpt-6.1-terra"
+  return model === "gpt-6.3-astra" || model === "gpt-6.2-sol" || model === "gpt-6.1-terra"
     ? "xhigh"
     : "max";
 }
@@ -1785,7 +1786,7 @@ export function toOpenAIReasoningEffort(
   level: ThinkingLevel,
   model: string,
 ): "low" | "medium" | "high" | "xhigh" | "max" {
-  if (model === "gpt-6.2-astra" && level === "max") return "max";
+  if (model === "gpt-6.3-astra" && level === "max") return "max";
   const effort = level === "max" || level === "ultra" ? "xhigh" : level;
   // Sakana Fugu models reject any effort other than "high"/"xhigh", so floor a
   // lower manual selection up to "high" rather than letting the API 400.

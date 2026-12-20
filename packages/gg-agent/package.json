@@ -1,6 +1,6 @@
 {
   "name": "@kenkaiiii/gg-agent",
-  "version": "7.6.0",
+  "version": "8.4.2",
   "type": "module",
   "description": "Agent loop for LLMs: runs your tools, feeds results back and loops until done, with retries, steering and cancellation. Works with every gg-ai provider.",
   "author": "Ken Kai",
@@ -52,7 +52,7 @@
   },
   "devDependencies": {
     "typescript": "^6.0.3",
-    "vitest": "^4.1.4"
+    "vitest": "^5.1.2"
   },
   "publishConfig": {
     "access": "public"

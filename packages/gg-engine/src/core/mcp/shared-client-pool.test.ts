@@ -42,6 +42,8 @@ function createProcessBackedPool(state: FakeManagerState): SharedMcpClientPool {
         name: identity.providerName,
         description: "Echo a routing marker",
         parameters: {} as AgentTool["parameters"],
+        // Real MCP tools carry a raw schema; tool_search measures it before promoting.
+        rawInputSchema: { type: "object", properties: { marker: { type: "string" } } },
         execute: async (args) => String((args as { marker: string }).marker),
       },
       identity,

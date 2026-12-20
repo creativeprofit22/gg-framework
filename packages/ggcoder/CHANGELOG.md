@@ -1,5 +1,500 @@
 # @kenkaiiii/ggcoder
 
+## 8.4.2
+
+### Patch Changes
+
+- Restore MCP tools in open sessions when a server reconnects, clarify connection errors, and improve follow-through on unfinished tasks.
+  - @kenkaiiii/gg-ai@8.4.2
+  - @kenkaiiii/gg-agent@8.4.2
+  - @kenkaiiii/gg-core@8.4.2
+  - @kenkaiiii/gg-engine@8.4.2
+  - @kenkaiiii/gg-protocol@8.4.2
+
+## 8.4.1
+
+### Patch Changes
+
+- Update the bundled guide to explain how chat displays equations, invalid TeX and file type icons.
+  - @kenkaiiii/gg-ai@8.4.1
+  - @kenkaiiii/gg-agent@8.4.1
+  - @kenkaiiii/gg-core@8.4.1
+  - @kenkaiiii/gg-engine@8.4.1
+  - @kenkaiiii/gg-protocol@8.4.1
+
+## 8.4.0
+
+### Minor Changes
+
+- Add native web search with clickable citations on ChatGPT plans, fall back to built-in search when unavailable, and reuse identical lookups within a session.
+
+### Patch Changes
+
+- @kenkaiiii/gg-ai@8.4.0
+- @kenkaiiii/gg-agent@8.4.0
+- @kenkaiiii/gg-core@8.4.0
+- @kenkaiiii/gg-engine@8.4.0
+- @kenkaiiii/gg-protocol@8.4.0
+
+## 8.3.2
+
+### Patch Changes
+
+- Fix resuming the same Chat conversation after an agent handoff or compaction, including when switching between desktop and phone.
+  - @kenkaiiii/gg-ai@8.3.2
+  - @kenkaiiii/gg-agent@8.3.2
+  - @kenkaiiii/gg-core@8.3.2
+  - @kenkaiiii/gg-engine@8.3.2
+  - @kenkaiiii/gg-protocol@8.3.2
+
+## 8.3.1
+
+### Patch Changes
+
+- Prevent duplicate imports by showing only saved GG Coder conversations in project history, search and resume suggestions. Previously imported Claude Code and Codex conversations remain available.
+  - @kenkaiiii/gg-ai@8.3.1
+  - @kenkaiiii/gg-agent@8.3.1
+  - @kenkaiiii/gg-core@8.3.1
+  - @kenkaiiii/gg-engine@8.3.1
+  - @kenkaiiii/gg-protocol@8.3.1
+
+## 8.3.0
+
+### Minor Changes
+
+- Add audio and video analysis for GPT-6.3 Astra and Astra Fast with an OpenAI API key, restore original queued attachments on Stop, and preserve conversation history across reconnects and compaction.
+
+### Patch Changes
+
+- @kenkaiiii/gg-ai@8.3.0
+- @kenkaiiii/gg-agent@8.3.0
+- @kenkaiiii/gg-core@8.3.0
+- @kenkaiiii/gg-engine@8.3.0
+- @kenkaiiii/gg-protocol@8.3.0
+
+## 8.2.0
+
+### Minor Changes
+
+- Keep OpenAI GPT chats in the prompt cache for their whole length, so long sessions cost less and reply faster; show a warning in the chat when a provider's prompt cache keeps missing; add provider cache contracts and `pnpm cache:check`, a live prompt-cache check per signed-in provider
+
+### Patch Changes
+
+- @kenkaiiii/gg-ai@8.2.0
+- @kenkaiiii/gg-agent@8.2.0
+- @kenkaiiii/gg-core@8.2.0
+- @kenkaiiii/gg-engine@8.2.0
+- @kenkaiiii/gg-protocol@8.2.0
+
+## 8.1.7
+
+### Patch Changes
+
+- Fix long sessions' `/history` reply being cut into `[TRUNCATED]` rows, which crashed the desktop app's tool blocks; update the gg-guide for the tray's new mode items and the removed Remote toggle
+  - @kenkaiiii/gg-ai@8.1.7
+  - @kenkaiiii/gg-agent@8.1.7
+  - @kenkaiiii/gg-core@8.1.7
+  - @kenkaiiii/gg-engine@8.1.7
+  - @kenkaiiii/gg-protocol@8.1.7
+
+## 8.1.6
+
+### Patch Changes
+
+- Update the gg-guide skill's Sound setting for the new drag-to-reorder sounds.
+  - @kenkaiiii/gg-ai@8.1.6
+  - @kenkaiiii/gg-agent@8.1.6
+  - @kenkaiiii/gg-core@8.1.6
+  - @kenkaiiii/gg-engine@8.1.6
+  - @kenkaiiii/gg-protocol@8.1.6
+
+## 8.1.5
+
+### Patch Changes
+
+- Update the gg-guide skill for the rail's What's new key, drag-to-reorder sidebar sections and projects, Home's list staying beside opened sessions, and the tray's Quit GG Coder item.
+  - @kenkaiiii/gg-ai@8.1.5
+  - @kenkaiiii/gg-agent@8.1.5
+  - @kenkaiiii/gg-core@8.1.5
+  - @kenkaiiii/gg-engine@8.1.5
+  - @kenkaiiii/gg-protocol@8.1.5
+
+## 8.1.4
+
+### Patch Changes
+
+- Update the gg-guide skill for GG Home's per-mode sidebar and instant session deletes
+  - @kenkaiiii/gg-ai@8.1.4
+  - @kenkaiiii/gg-agent@8.1.4
+  - @kenkaiiii/gg-core@8.1.4
+  - @kenkaiiii/gg-engine@8.1.4
+  - @kenkaiiii/gg-protocol@8.1.4
+
+## 8.1.3
+
+### Patch Changes
+
+- Fix OpenAI cache reporting and custom-endpoint cache health, make background task alerts reliable after exits and stops, and trim system and tool prompts.
+  - @kenkaiiii/gg-ai@8.1.3
+  - @kenkaiiii/gg-agent@8.1.3
+  - @kenkaiiii/gg-core@8.1.3
+  - @kenkaiiii/gg-engine@8.1.3
+  - @kenkaiiii/gg-protocol@8.1.3
+
+## 8.1.2
+
+### Patch Changes
+
+- Updated dependencies
+  - @kenkaiiii/gg-engine@8.1.2
+  - @kenkaiiii/gg-ai@8.1.2
+  - @kenkaiiii/gg-agent@8.1.2
+  - @kenkaiiii/gg-core@8.1.2
+  - @kenkaiiii/gg-protocol@8.1.2
+
+## 8.1.1
+
+### Patch Changes
+
+- Limit automatic Proof reports for visible changes to requests from paired phones. Other sessions can still request a Proof explicitly.
+  - @kenkaiiii/gg-ai@8.1.1
+  - @kenkaiiii/gg-agent@8.1.1
+  - @kenkaiiii/gg-core@8.1.1
+  - @kenkaiiii/gg-engine@8.1.1
+  - @kenkaiiii/gg-protocol@8.1.1
+
+## 8.1.0
+
+### Minor Changes
+
+- Keep conversation history across compaction and resume, let the Play captain stop individual jobs without dropping queued messages, and add native macOS window recording.
+
+### Patch Changes
+
+- @kenkaiiii/gg-ai@8.1.0
+- @kenkaiiii/gg-agent@8.1.0
+- @kenkaiiii/gg-core@8.1.0
+- @kenkaiiii/gg-engine@8.1.0
+- @kenkaiiii/gg-protocol@8.1.0
+
+## 8.0.0
+
+### Major Changes
+
+- Remove the `/steroids` command and `steroids` tool, and retire XP, Scorecard and trophies. Drop references to the progress and trophy types in `@kenkaiiii/gg-protocol` and the `progressFile`, `progressBackupFile` and `trophiesFile` fields returned by `getAppPaths()`. Session listings now include an optional `createdMs` for sorting by start time.
+
+### Patch Changes
+
+- @kenkaiiii/gg-ai@8.0.0
+- @kenkaiiii/gg-agent@8.0.0
+- @kenkaiiii/gg-core@8.0.0
+- @kenkaiiii/gg-engine@8.0.0
+- @kenkaiiii/gg-protocol@8.0.0
+
+## 7.16.1
+
+### Patch Changes
+
+- Fix Claude Code sign-in when Claude Code prints a short authorize link, and update the gg-guide skill for the Tools popover, Double-check and the Background tasks panel.
+  - @kenkaiiii/gg-ai@7.16.1
+  - @kenkaiiii/gg-agent@7.16.1
+  - @kenkaiiii/gg-core@7.16.1
+  - @kenkaiiii/gg-engine@7.16.1
+  - @kenkaiiii/gg-protocol@7.16.1
+
+## 7.16.0
+
+### Minor Changes
+
+- Add GPT-6.3 Astra, queued-message steer/send-now controls, model-switch markers, and app support for the waiting strip, reasoning slider and selection quoting
+
+### Patch Changes
+
+- @kenkaiiii/gg-ai@7.16.0
+- @kenkaiiii/gg-agent@7.16.0
+- @kenkaiiii/gg-core@7.16.0
+- @kenkaiiii/gg-engine@7.16.0
+- @kenkaiiii/gg-protocol@7.16.0
+
+## 7.15.0
+
+### Minor Changes
+
+- Add TLDR mode for short Code replies, side-panel Git pane sidecar support (worktree branch on sessions), and steering polls that defer context-only notes at turn end
+
+### Patch Changes
+
+- @kenkaiiii/gg-ai@7.15.0
+- @kenkaiiii/gg-agent@7.15.0
+- @kenkaiiii/gg-core@7.15.0
+- @kenkaiiii/gg-engine@7.15.0
+- @kenkaiiii/gg-protocol@7.15.0
+
+## 7.14.3
+
+### Patch Changes
+
+- Find opensrc in the packed Windows sidecar runtime, push phone notifications only for Play sessions, and stream proof recordings to the phone in parts.
+  - @kenkaiiii/gg-ai@7.14.3
+  - @kenkaiiii/gg-agent@7.14.3
+  - @kenkaiiii/gg-core@7.14.3
+  - @kenkaiiii/gg-engine@7.14.3
+  - @kenkaiiii/gg-protocol@7.14.3
+
+## 7.14.2
+
+### Patch Changes
+
+- Remove Telegram voice-note transcription and its heavy onnxruntime/transformers dependencies, shrinking installs and the desktop sidecar.
+  - @kenkaiiii/gg-ai@7.14.2
+  - @kenkaiiii/gg-agent@7.14.2
+  - @kenkaiiii/gg-core@7.14.2
+  - @kenkaiiii/gg-engine@7.14.2
+  - @kenkaiiii/gg-protocol@7.14.2
+
+## 7.14.1
+
+### Patch Changes
+
+- Keep Play coders listed while they still run or ask after their job ends, and push a phone notification for every finished run
+  - @kenkaiiii/gg-ai@7.14.1
+  - @kenkaiiii/gg-agent@7.14.1
+  - @kenkaiiii/gg-core@7.14.1
+  - @kenkaiiii/gg-engine@7.14.1
+  - @kenkaiiii/gg-protocol@7.14.1
+
+## 7.14.0
+
+### Minor Changes
+
+- Add encrypted push notifications for paired phones (per-phone push key and prefs in the phone bridge) and the new dot-face CLI banner
+
+### Patch Changes
+
+- @kenkaiiii/gg-ai@7.14.0
+- @kenkaiiii/gg-agent@7.14.0
+- @kenkaiiii/gg-core@7.14.0
+- @kenkaiiii/gg-engine@7.14.0
+- @kenkaiiii/gg-protocol@7.14.0
+
+## 7.13.3
+
+### Patch Changes
+
+- Update the gg-guide sidebar docs: Now keeps sessions for 2 hours after they were last worked in, and the open session moves there as soon as you send it something.
+  - @kenkaiiii/gg-ai@7.13.3
+  - @kenkaiiii/gg-agent@7.13.3
+  - @kenkaiiii/gg-core@7.13.3
+  - @kenkaiiii/gg-engine@7.13.3
+  - @kenkaiiii/gg-protocol@7.13.3
+
+## 7.13.2
+
+### Patch Changes
+
+- Let a paired phone start a New session and list or delete a Play captain's memory entries.
+  - @kenkaiiii/gg-ai@7.13.2
+  - @kenkaiiii/gg-agent@7.13.2
+  - @kenkaiiii/gg-core@7.13.2
+  - @kenkaiiii/gg-engine@7.13.2
+  - @kenkaiiii/gg-protocol@7.13.2
+
+## 7.13.1
+
+### Patch Changes
+
+- Show messages sent from a paired phone live in the desktop window: the phone bridge marks them as the phone's, and the sidecar announces them with a `phone_prompt` event.
+  - @kenkaiiii/gg-ai@7.13.1
+  - @kenkaiiii/gg-agent@7.13.1
+  - @kenkaiiii/gg-core@7.13.1
+  - @kenkaiiii/gg-engine@7.13.1
+  - @kenkaiiii/gg-protocol@7.13.1
+
+## 7.13.0
+
+### Minor Changes
+
+- Play captains now keep a per-channel memory plus shared facts about you and a work log, channels get per-kind approval switches and "This job" approvals for risky steps, and two GG Coders on one computer no longer drop each other's paired phones.
+
+### Patch Changes
+
+- @kenkaiiii/gg-ai@7.13.0
+- @kenkaiiii/gg-agent@7.13.0
+- @kenkaiiii/gg-core@7.13.0
+- @kenkaiiii/gg-engine@7.13.0
+- @kenkaiiii/gg-protocol@7.13.0
+
+## 7.12.0
+
+### Patch Changes
+
+- Play: a captain or coder row now updates to Thinking or Idle the moment its turn starts or ends, so the app's sidebar status stays live.
+- Updated dependencies [4aea059]
+- Updated dependencies [b6d2b90]
+  - @kenkaiiii/gg-engine@7.12.0
+  - @kenkaiiii/gg-ai@7.12.0
+  - @kenkaiiii/gg-agent@7.12.0
+  - @kenkaiiii/gg-core@7.12.0
+  - @kenkaiiii/gg-protocol@7.12.0
+
+## 7.11.0
+
+### Minor Changes
+
+- Add the app sidecar's phone bridge: pair GG Coder Mobile by QR code over an end-to-end encrypted relay, list paired phones with live connection status, and drive sessions from the phone. GG now defaults to CLAUDE.md for project instructions (feature map rules, Initialize Git and /init), falling back to an existing AGENTS.md.
+
+### Patch Changes
+
+- @kenkaiiii/gg-ai@7.11.0
+- @kenkaiiii/gg-agent@7.11.0
+- @kenkaiiii/gg-core@7.11.0
+- @kenkaiiii/gg-engine@7.11.0
+- @kenkaiiii/gg-protocol@7.11.0
+
+## 7.10.0
+
+### Minor Changes
+
+- Add Proofs (screenshots, recordings and verdicts for visible changes), the device tool for phones and desktop windows, MCP import from other apps, and a per-project switch to leave project knowledge out of prompts.
+
+### Patch Changes
+
+- @kenkaiiii/gg-ai@7.10.0
+- @kenkaiiii/gg-agent@7.10.0
+- @kenkaiiii/gg-core@7.10.0
+- @kenkaiiii/gg-engine@7.10.0
+- @kenkaiiii/gg-protocol@7.10.0
+
+## 7.9.1
+
+### Patch Changes
+
+- Code sessions now get the rich reply formatting guide (tables, mermaid, charts, html, math)
+  - @kenkaiiii/gg-ai@7.9.1
+  - @kenkaiiii/gg-agent@7.9.1
+  - @kenkaiiii/gg-core@7.9.1
+  - @kenkaiiii/gg-engine@7.9.1
+  - @kenkaiiii/gg-protocol@7.9.1
+
+## 7.9.0
+
+### Minor Changes
+
+- Add Play channels (captains, per-project coders, CI/PR watchers and approval-gated risky steps), a `/skills` route for the `$` skill picker, restored tool blocks in history, and Gemini 4 model updates; remove Project Health.
+
+### Patch Changes
+
+- @kenkaiiii/gg-ai@7.9.0
+- @kenkaiiii/gg-agent@7.9.0
+- @kenkaiiii/gg-core@7.9.0
+- @kenkaiiii/gg-engine@7.9.0
+- @kenkaiiii/gg-protocol@7.9.0
+
+## 7.8.1
+
+### Patch Changes
+
+- Faster project and session listing, hand-edited mcp.json and new skills reach open sessions, compaction keeps the last reply, and closing a session stops MCP servers still connecting
+  - @kenkaiiii/gg-ai@7.8.1
+  - @kenkaiiii/gg-agent@7.8.1
+  - @kenkaiiii/gg-core@7.8.1
+  - @kenkaiiii/gg-engine@7.8.1
+  - @kenkaiiii/gg-protocol@7.8.1
+
+## 7.8.0
+
+### Minor Changes
+
+- Add the ui-design skill (color, contrast and slop-lint scripts) and a history-preview route that lets the app show a saved session instantly, including any interrupted-run notice
+
+### Patch Changes
+
+- @kenkaiiii/gg-ai@7.8.0
+- @kenkaiiii/gg-agent@7.8.0
+- @kenkaiiii/gg-core@7.8.0
+- @kenkaiiii/gg-engine@7.8.0
+- @kenkaiiii/gg-protocol@7.8.0
+
+## 7.7.6
+
+### Patch Changes
+
+- Session lists now include each session's last-active time (`lastActiveMs`), so the desktop sidebar can group recent work, and the in-app guide covers the new sidebar layout.
+  - @kenkaiiii/gg-ai@7.7.6
+  - @kenkaiiii/gg-agent@7.7.6
+  - @kenkaiiii/gg-core@7.7.6
+  - @kenkaiiii/gg-engine@7.7.6
+  - @kenkaiiii/gg-protocol@7.7.6
+
+## 7.7.5
+
+### Patch Changes
+
+- Document the desktop app's close guard and hold-⌘Q-to-quit in the gg-guide skill
+  - @kenkaiiii/gg-ai@7.7.5
+  - @kenkaiiii/gg-agent@7.7.5
+  - @kenkaiiii/gg-core@7.7.5
+  - @kenkaiiii/gg-engine@7.7.5
+  - @kenkaiiii/gg-protocol@7.7.5
+
+## 7.7.4
+
+### Patch Changes
+
+- Update the in-app guide for the redesigned sidebar: the mode name beside the sidebar toggle and an always-open session search.
+  - @kenkaiiii/gg-ai@7.7.4
+  - @kenkaiiii/gg-agent@7.7.4
+  - @kenkaiiii/gg-core@7.7.4
+  - @kenkaiiii/gg-engine@7.7.4
+  - @kenkaiiii/gg-protocol@7.7.4
+
+## 7.7.3
+
+### Patch Changes
+
+- Update the GG Coder guide for the + new-item button on the icon rail and sidebar-only session search.
+  - @kenkaiiii/gg-ai@7.7.3
+  - @kenkaiiii/gg-agent@7.7.3
+  - @kenkaiiii/gg-core@7.7.3
+  - @kenkaiiii/gg-engine@7.7.3
+  - @kenkaiiii/gg-protocol@7.7.3
+
+## 7.7.2
+
+### Patch Changes
+
+- Background commands left running after a crash or force quit are now recorded and cleaned up. The daemon and subagent workers start lighter: the TypeScript compiler and the Claude agent SDK load on first use. A stopped run now records how it was stopped, and a session's run state is restored when it is reopened.
+  - @kenkaiiii/gg-ai@7.7.2
+  - @kenkaiiii/gg-agent@7.7.2
+  - @kenkaiiii/gg-core@7.7.2
+  - @kenkaiiii/gg-engine@7.7.2
+  - @kenkaiiii/gg-protocol@7.7.2
+
+## 7.7.1
+
+### Patch Changes
+
+- Republish 7.7.0's changes: the registry held 7.7.0 back, so it never went live.
+  - @kenkaiiii/gg-ai@7.7.1
+  - @kenkaiiii/gg-agent@7.7.1
+  - @kenkaiiii/gg-core@7.7.1
+  - @kenkaiiii/gg-engine@7.7.1
+  - @kenkaiiii/gg-protocol@7.7.1
+
+## 7.7.0
+
+### Minor Changes
+
+- Open saved sessions about twice as fast (parallel git reads, a skipped git probe outside repos, a cached `/history` preview and a kept-alive Feature map), keep archived sessions archived when opened, stop re-archiving from corrupting stored images, and start each app mode straight into work.
+
+### Patch Changes
+
+- @kenkaiiii/gg-ai@7.7.0
+- @kenkaiiii/gg-agent@7.7.0
+- @kenkaiiii/gg-core@7.7.0
+- @kenkaiiii/gg-engine@7.7.0
+- @kenkaiiii/gg-protocol@7.7.0
+
 ## 7.6.0
 
 ### Minor Changes

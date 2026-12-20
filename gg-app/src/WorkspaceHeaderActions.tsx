@@ -1,12 +1,11 @@
-import type { ReactNode } from "react";
+import { useId, type ReactNode } from "react";
 import { ListChecksIcon, PlusIcon } from "./phosphor-icons";
 import type { ProjectTask, WorkspaceMode } from "./agent";
-import { Icon } from "./icons";
+import { PopCritter, critterById } from "./PopCritter";
 import { WindowLayoutButton } from "./WindowLayoutButton";
 import { describeTally, tallyParts, type GoalRunState, type GoalTally } from "./goal-progress";
 import { StatusGlyph, type SessionStatus } from "./StatusGlyph";
-import { PixelCheck } from "./PixelCheck";
-import { StudioIcon } from "./studio-icons";
+import { Icon } from "./Icon";
 import "./AppPreview.css";
 import "./FeatureMap.css";
 
@@ -49,8 +48,8 @@ export function LiveKey({
       <span
         className={`key-stop clk-selector${open || state === "live" ? " clk-selector-selected" : ""}`}
       >
-        {state === "none" ? (
-          <StudioIcon name="panel" size={14} />
+        {state === "none" || state === "off" ? (
+          <Icon name="window" size={16} />
         ) : (
           <span className="lk-dot" aria-hidden="true" />
         )}
@@ -83,6 +82,7 @@ export function MapKey({
       onClick={onToggle}
     >
       <span className={`key-stop clk-selector${open ? " clk-selector-selected" : ""}`}>
+        <Icon name="goal" size={16} />
         <span className="mk-label">Map</span>
       </span>
     </button>
@@ -97,10 +97,7 @@ const GOAL_STATE_LABEL: Readonly<Record<"running" | "paused" | "stopped", string
 };
 
 /**
- * The right end of the one-row title bar: what has to stay visible in every
- * window, however small. In a project that's the ship key (Commit & push…,
- * with the count of uncommitted files in it, or "Clean"); in a started Goal, also one readout
- * of its workers' tasks with its pause key.
+ * The window's actions when the panel is open or closed, plus a running goal's readout.
  */
 export function TitleBarActions({
   workspaceMode,
@@ -108,7 +105,6 @@ export function TitleBarActions({
   goalTally = null,
   goalState = "stopped",
   onGoalPauseChange,
-  xpChips,
   running,
   dirtyCount,
   needsGitInit,
@@ -125,7 +121,9 @@ export function TitleBarActions({
   shipKey,
   liveKey,
   mapKey,
+  onShowPanel,
 }: {
+  onShowPanel?: () => void;
   workspaceMode: WorkspaceMode;
   isGoal?: boolean;
   /** Local Fork: New session is pinned to each pane's header (one click, every pane). */
@@ -141,8 +139,6 @@ export function TitleBarActions({
   goalTally?: GoalTally | null;
   goalState?: GoalRunState;
   onGoalPauseChange?: (paused: boolean) => void;
-  /** XP gains float up from the title bar for a moment. */
-  xpChips: Array<{ id: string; label: string }>;
   running: boolean;
   /** Tracked, staged and untracked files not yet committed. */
   dirtyCount: number;
@@ -156,7 +152,6 @@ export function TitleBarActions({
   shipKey?: React.ReactNode;
   /** Code windows: the preview panel's key, left of the ship key, and where its page tools go. */
   liveKey?: React.ComponentProps<typeof LiveKey> & {
-    onToolsHost?: (el: HTMLElement | null) => void;
     /** The panel shows, and its head carries the key: none here. */
     inPanel?: boolean;
   };
@@ -165,12 +160,78 @@ export function TitleBarActions({
     /** The panel shows, and its head carries the key: none here. */
     inPanel?: boolean;
   };
-}): React.ReactElement {
+}): React.ReactElement | null {
   const showGit = workspaceMode === "code" || isGoal;
   const pending = (projectTasks ?? []).filter((t) => t.status !== "done").length;
   const showPins = (onNewSession && !isGoal) || notes || onOpenTasks;
-  const { onToolsHost, inPanel = false, ...liveKeyProps } = liveKey ?? {};
+  const gitKey =
+    needsGitInit && !isGoal ? (
+      <button
+        type="button"
+        className="key key-sm git-init-key"
+        disabled={running}
+        title="Initialize Git + create a GitHub repository"
+        aria-label="Initialize Git"
+        onClick={onInitGit}
+      >
+        <span className="key-stop clk-selector">
+          <span className="lb">Initialize Git</span>
+        </span>
+      </button>
+    ) : (
+      <>
+        {/* Local Fork: the one commit key runs the user's own /commit (their
+            rules decide grouping, checks and pushing); while it shows, the ship key
+            beside it only appears for push, pull and blocked states. */}
+        {commitCommand && dirtyCount > 0 && (
+          <button
+            type="button"
+            className="key key-sm commit-key"
+            disabled={running}
+            title={hasCommit ? `Run /${commitCommand}` : "Generate a /commit command"}
+            aria-label={`Commit ${dirtyCount} ${dirtyCount === 1 ? "file" : "files"}`}
+            onClick={onCommit}
+          >
+            <span className="key-stop clk-selector">
+              <span className="lb">Commit</span>
+              <span className="well">{dirtyCount}</span>
+            </span>
+          </button>
+        )}
+        {shipKey ??
+          (commitCommand && dirtyCount === 0 ? (
+            <span className="clean-mark clk-selector" title="Nothing to commit">
+              <Icon name="check" size={14} />
+              <span>Clean</span>
+            </span>
+          ) : null)}
+      </>
+    );
+  const { inPanel = false, ...liveKeyProps } = liveKey ?? {};
   const { inPanel: mapInPanel = false, ...mapKeyProps } = mapKey ?? {};
+  if (onShowPanel && !isGoal && liveKey && mapKey) {
+    if (inPanel) return <>{gitKey}</>;
+    return (
+      <>
+        <div className="head-keys">
+          <MapKey open={mapKey.open} onToggle={mapKey.onToggle} />
+          <LiveKey state={liveKey.state} open={liveKey.open} onToggle={liveKey.onToggle} />
+        </div>
+        {gitKey}
+        <div className="head-keys">
+          <button
+            type="button"
+            className="ghost"
+            aria-label="Show side panel"
+            title="Show side panel"
+            onClick={onShowPanel}
+          >
+            <Icon name="panel" size={16} />
+          </button>
+        </div>
+      </>
+    );
+  }
   return (
     <>
       {showPins && (
@@ -217,69 +278,16 @@ export function TitleBarActions({
           )}
         </div>
       )}
-      <div className="rank-xp-chip-layer" aria-hidden="true">
-        {xpChips.map((chip) => (
-          <span className="rank-xp-chip" key={chip.id}>
-            {chip.label}
-          </span>
-        ))}
-      </div>
       {isGoal && goalTally && (
         <GoalReadout tally={goalTally} state={goalState} onPauseChange={onGoalPauseChange} />
       )}
       {mapKey && !isGoal && !mapInPanel && (
         <MapKey {...(mapKeyProps as React.ComponentProps<typeof MapKey>)} />
       )}
-      {liveKey && !isGoal && (
-        <>
-          {!inPanel && <LiveKey {...(liveKeyProps as React.ComponentProps<typeof LiveKey>)} />}
-          {/* The open panel's key and tools land here while the title row runs across the window. */}
-          <div className="pv-tools-host" ref={onToolsHost} />
-        </>
+      {liveKey && !isGoal && !inPanel && (
+        <LiveKey {...(liveKeyProps as React.ComponentProps<typeof LiveKey>)} />
       )}
-      {showGit &&
-        (needsGitInit && !isGoal ? (
-          <button
-            type="button"
-            className="key key-sm git-init-key"
-            disabled={running}
-            title="Initialize Git + create a GitHub repository"
-            aria-label="Initialize Git"
-            onClick={onInitGit}
-          >
-            <span className="key-stop clk-selector">
-              <span className="lb">Initialize Git</span>
-            </span>
-          </button>
-        ) : (
-          <>
-            {/* Local Fork: the one commit key runs the user's own /commit (their
-                rules decide grouping, checks and pushing); while it shows, the ship key
-                beside it only appears for push, pull and blocked states. */}
-            {commitCommand && dirtyCount > 0 && (
-              <button
-                type="button"
-                className="key key-sm commit-key"
-                disabled={running}
-                title={hasCommit ? `Run /${commitCommand}` : "Generate a /commit command"}
-                aria-label={`Commit ${dirtyCount} ${dirtyCount === 1 ? "file" : "files"}`}
-                onClick={onCommit}
-              >
-                <span className="key-stop clk-selector">
-                  <span className="lb">Commit</span>
-                  <span className="well">{dirtyCount}</span>
-                </span>
-              </button>
-            )}
-            {shipKey ??
-              (commitCommand && dirtyCount === 0 ? (
-                <span className="clean-mark clk-selector" title="Nothing to commit">
-                  <PixelCheck />
-                  <span>Clean</span>
-                </span>
-              ) : null)}
-          </>
-        ))}
+      {showGit && gitKey}
     </>
   );
 }
@@ -329,15 +337,117 @@ function GoalReadout({
         <button
           type="button"
           className="goal-readout-key"
+          data-dust=""
           aria-pressed={state === "paused"}
           title={GOAL_STATE_LABEL[state]}
           aria-label={GOAL_STATE_LABEL[state]}
           onClick={() => onPauseChange(state === "running")}
         >
-          <Icon name={state === "running" ? "pause" : "play"} size={12} />
+          <Icon name={state === "running" ? "pause" : "play"} />
         </button>
       )}
     </div>
+  );
+}
+
+/** One of GG's own tools: its critter, what it does and its switch. */
+function ToolSwitch({
+  critter,
+  name,
+  detail,
+  title,
+  on,
+  disabled = false,
+  onChange,
+}: {
+  /** A critter id: each tool keeps its own. */
+  critter: string;
+  name: string;
+  detail: string;
+  title: string;
+  on: boolean;
+  disabled?: boolean;
+  onChange: (next: boolean) => void;
+}): React.ReactElement {
+  const id = useId();
+  return (
+    <button
+      type="button"
+      className="pop-item tool-switch"
+      role="switch"
+      aria-checked={on}
+      aria-labelledby={`${id}-name`}
+      aria-describedby={`${id}-detail`}
+      disabled={disabled}
+      title={title}
+      onClick={() => onChange(!on)}
+    >
+      {/* Up and about while its tool is on; resting, dimmed, while it is off. */}
+      <PopCritter critter={critterById(critter)} pose={on ? "busy" : "waiting"} size={22} />
+      <span className="pop-item-text">
+        <span id={`${id}-name`} className="pop-item-main">
+          {name}
+        </span>
+        <span id={`${id}-detail`} className="pop-item-meta">
+          {detail}
+        </span>
+      </span>
+      <span className="key-switch" aria-hidden="true" />
+    </button>
+  );
+}
+
+/** The deck's Tools popover: GG's own switches, in a Code window. */
+export function DeckSwitches({
+  running,
+  autopilot,
+  autopilotReviewing,
+  onAutopilotChange,
+  tldr,
+  onTldrChange,
+  doubleCheck,
+  onDoubleCheckChange,
+}: {
+  running: boolean;
+  autopilot: boolean;
+  autopilotReviewing: boolean;
+  onAutopilotChange: (next: boolean) => void;
+  /** TLDR mode: app-wide, so every Code window's switch follows it. */
+  tldr: boolean;
+  onTldrChange: (next: boolean) => void;
+  /** Double-check: app-wide too; it never reaches the agent until it sends. */
+  doubleCheck: boolean;
+  onDoubleCheckChange: (next: boolean) => void;
+}): React.ReactElement {
+  return (
+    <>
+      <ToolSwitch
+        critter="robot"
+        name="Autopilot"
+        detail="Ken reviews the work after each run"
+        title="Autopilot: after each run, Ken reviews the work and GG continues if it needs changes"
+        on={autopilot}
+        disabled={running || autopilotReviewing}
+        onChange={onAutopilotChange}
+      />
+      <ToolSwitch
+        critter="fox"
+        name="TLDR"
+        detail="Replies say only what you need to know"
+        title="TLDR: GG's replies say only what you need to know, in every Code session"
+        on={tldr}
+        disabled={running}
+        onChange={onTldrChange}
+      />
+      <ToolSwitch
+        critter="owl"
+        name="Double-check"
+        detail="Empty Enter asks if everything is done"
+        title="Double-check: press Enter in an empty message box to ask GG if everything is clear and done, in every Code session"
+        on={doubleCheck}
+        onChange={onDoubleCheckChange}
+      />
+    </>
   );
 }
 
@@ -361,9 +471,6 @@ export function DeckMenu({
   onOpenChecklist,
   onOpenLivePreview,
   livePreviewRunning = false,
-  onOpenFeatureMap,
-  hasHealth = false,
-  onOpenHealth,
   onOpenRadio,
   onOpenGoalSettings,
   onAddFolder,
@@ -371,6 +478,7 @@ export function DeckMenu({
   canExport = false,
   exporting = false,
   onExport,
+  onOpenFeatureMap,
   onBack,
   backLabel,
   extras,
@@ -389,11 +497,6 @@ export function DeckMenu({
   /** Code windows: open the project's running app in the browser, with the chat on it. */
   onOpenLivePreview?: () => void;
   livePreviewRunning?: boolean;
-  /** Code windows: open the Feature map panel. */
-  onOpenFeatureMap?: () => void;
-  /** A Project Health score exists for this project. */
-  hasHealth?: boolean;
-  onOpenHealth?: () => void;
   onOpenRadio: () => void;
   onOpenGoalSettings?: () => void;
   /** Code and Chat windows: add another folder GG can work in. */
@@ -404,6 +507,8 @@ export function DeckMenu({
   canExport?: boolean;
   exporting?: boolean;
   onExport?: () => void;
+  /** Code windows: open the Feature map panel. */
+  onOpenFeatureMap?: () => void;
   onBack: () => void;
   backLabel: string;
   extras?: ReactNode;
@@ -460,16 +565,6 @@ export function DeckMenu({
           onClick={onOpenFeatureMap}
         >
           Feature map
-        </button>
-      )}
-      {code && hasHealth && onOpenHealth && (
-        <button
-          type="button"
-          className="key"
-          title="Scores for file size, hygiene, safety and debt, with what holds each down"
-          onClick={onOpenHealth}
-        >
-          Project Health
         </button>
       )}
       {onAddFolder && !isGoal && (workspaceMode === "code" || workspaceMode === "chat") && (

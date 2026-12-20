@@ -6,25 +6,33 @@
 - Mentioning files with @
 - Attaching images and files
 - Sending while GG is busy
+- Quoting or attaching text from the chat
+- Background tasks
 - Stopping a run
 - Running your own commands with !
 - Working across more than one folder
 - Live preview
 - Feature map
 - Testing in a real browser
+- Recordings and Proofs
+- GG's view
 - Slash commands
 - Schedules
 - Prompt enhancement
 - Plan mode and plan review
+- Tools
 - Autopilot
+- TLDR
+- Double-check
 - Tasks
 - Notes
-- Checklist and project health
+- Checklist
 - Git in the title row
 - CI indicator
-- Activity bar and working beam
+- Working line and working beam
 - Sub-agents
 - Notices in the transcript
+- Model switches in the chat
 - Moving around the transcript
 - Common questions
 
@@ -36,12 +44,13 @@ A Code-mode window is one session on one project folder. You type in the compose
 - The placeholder reads "Type a message, / commands, @ files, @Ken for help". Every few seconds it rotates to another tip, such as **Start with ! to run a command, like !git status** or "Need a second opinion? Ask @Ken". While GG is working the tips change to ones like **Got another thought? Queue it here**.
 - Up and Down in an empty composer bring back prompts you sent earlier. In a multi-line draft they move the cursor as usual.
 - Esc stops the current run (or Ken) when no menu is open. With the slash menu open, Esc clears the input.
-- `/` opens the command menu, `@` opens the file picker and `!` opens the command picker. Each menu works with Up/Down, Tab or Enter to pick, and Esc to close.
+- `/` opens the command menu, `@` opens the file picker, `$` opens the skill picker and `!` opens the command picker. Each menu works with Up/Down, Tab or Enter to pick, and Esc to close.
 
 ## Mentioning files with @
 
 - Type `@` and part of a file name to open the file picker. With nothing typed after `@`, it shows recent files.
 - Picking a file adds it as a chip above the input. GG gets the list of referenced files when you send (it isn't shown in your message bubble). Remove a chip to drop that file.
+- Skills work the same way: type `$` and part of a skill's name, pick it, and it becomes a chip beside the file chips. GG is told to use those skills when you send. `$` followed by a digit is a price, not a skill.
 
 ## Attaching images and files
 
@@ -49,14 +58,34 @@ A Code-mode window is one session on one project folder. You type in the compose
 - Attachments show above the input: images as square previews, other files as a named pill. Each has an x in its corner to remove it. Click an image to see it full size inside the app.
 - Images and videos are recognised by type. Anything else, such as a PDF or a text file, is sent as a file.
 - All attachments in one message can add up to 100 MB. Above that you get "Attachments are too big to send" and nothing is sent.
+- GPT-6.3 Astra and Astra Fast can listen to WAV, MP3, M4A, OGG and WEBA recordings and inspect video when using an OpenAI API key. Attach the file and ask about it. Keep audio clips under 36 MB and 20 minutes. GG sends audio inline and uploads video to OpenAI with a one-hour expiry. **Continue with ChatGPT** does not support these inputs, even on Astra. Attaching media does not switch billing to an API key.
 - If the current model can't watch video, the transcript notes that GG can still pull frames or audio out of it, and suggests switching to a video-capable model.
 - Send stays disabled while attachments are loading. Its tooltip reads **Loading attachments…**.
 
 ## Sending while GG is busy
 
 - You can keep typing during a run. Enter queues the message instead of interrupting.
-- A queued message goes to GG at the next turn boundary, not after the whole run ends. It shows in the chat dimmed, with a **queued** label above it.
+- A queued message goes to GG at the next turn boundary, not after the whole run ends. It shows in the chat dimmed, with a **queued** label above it. For images, the label and controls sit above the previews, even without a caption.
 - To cancel a queued message, click the x next to its label (**Cancel this queued message**). Each queued message has its own x. A message that is already being delivered can't be cancelled.
+- Point at a queued message to see its buttons (on a touch screen they always show):
+  - **Send now** stops the run and sends this message straight away as a new turn. The chat notes that you stopped the run to send it.
+  - **Send next** holds it until GG finishes, then sends it as its own turn instead of steering the current one. Its label changes to **next turn**. **Steer** switches it back.
+  - **Edit** takes it off the queue and puts its text back in the message box. It isn't offered for a message with attachments.
+- If you press Stop, queued messages and their attachments, including held ones, go back into the message box alongside your draft. Messages already being delivered stay in the chat.
+
+## Quoting or attaching text from the chat
+
+- Select text in the chat and a small bar appears by it with **Quote** and **Attach**.
+- **Quote** adds the text to your message as a Markdown quote (`> ` lines), with a blank line under it to write your reply.
+- **Attach** adds it as a file named `selection.md`, which GG can open and read.
+- The bar hides when you clear the selection, press Escape or click elsewhere. It doesn't appear for text in the message box or other inputs.
+
+## Background tasks
+
+- While GG has processes running in the background (a dev server, a watcher), a key under the message box shows how many. Click it to open the **Background tasks** list in the message box's place.
+- Running ones come first, each with its tool's icon, its command and how long it has run. Ones that ended sit under them as **Finished**, **Stopped** (you stopped it) or "Exit N" (it failed with that code).
+- **Stop** stops one. **Stop all** shows when more than one is running and stops them all. Stopping the last running one takes you back to the message box.
+- The key goes away once nothing is running.
 
 ## Stopping a run
 
@@ -81,7 +110,7 @@ A Code-mode window is one session on one project folder. You type in the compose
 - It works in Code and Chat windows. In a code project, the folder name's tooltip in the title row lists them.
 - You can add a folder while GG is working. A folder already inside the workspace can't be added twice, and the message says why.
 - Commands in the added folder's `.gg/commands` show up in the `/` menu.
-- To drop one again, click **Remove folder** (it appears right after **Add folder** once a folder is added). The **Added folders** panel lists each folder with its own **Remove** key.
+- To drop one again, click **Remove folder** (it appears right after **Add folder** once a folder is added). The **Added folders** panel lists each folder as a row, with the folder it sits in; point at a row (or tab to it) and click its bin key (**Remove**) to drop it.
 
 ## Live preview
 
@@ -95,25 +124,26 @@ A Code-mode window is one session on one project folder. You type in the compose
 
 ### Preview inside the window
 
-- Click **Live** (or **Preview**) left of **Commit** in the title row to open the preview panel on the right. Its dot pulses green while the app runs. While the panel is open, the key moves to the panel's top-left corner, at the head of its tools; click it there to close the panel.
+- Click the window icon in the title row to show the **App** tab. A dot shows when the preview is live, starting or stopped. The tab row shows **App**, **GG's view** and **Map**; Git lives in the deck's **Git** panel instead. In a narrow panel, **GG's view** reads GG. Switch tabs with the arrow keys. The diagonal arrows expand the panel or restore split view. The rightmost button hides the panel or reopens it on its last tab.
+- Under the tabs, a row shows the page's address on the left and the page's tools on the right.
 - The open page shows on top, scaled to fit. Every page of the project shows underneath as a live thumbnail, read from your framework's page files (Next, SvelteKit, Astro, Nuxt, Remix, or plain `.html`). Pages with a variable in their address, like `/posts/[id]`, aren't listed. Click a thumbnail, or use the arrow keys, to open that page. The page-strip key hides the thumbnails. A project with a single page shows no thumbnails. For a site served from one of its folders, the pages are listed as that server serves them.
 - The panel updates as GG saves. A thumbnail says **Editing** while GG changes its page, then **Updated**.
 - Click the pointer key, then click an element on the page. It shows as a chip above the message box, like an attachment; type what to change and send, and GG gets the element with your message. Picking stays on, so you can pick again (a new pick replaces the chip) until you click the pointer key again or press Esc. There's no separate chat in the panel.
-- The width keys show the page at desktop, tablet or phone width. Zoom with the − and + keys, a pinch, or ⌘/Ctrl+scroll over the page (⌘+, ⌘− and ⌘0 work too); the percentage key fits the page to the panel again. A plain scroll still scrolls your app. The globe key opens the page in your browser. The × key disconnects the preview and hides the panel; your dev server keeps running, and clicking **Live** again reconnects. Drag the panel's left edge, or focus it and use the arrow keys, to resize it; the width is remembered per project.
-- With the sidebar hidden, the page's tools sit in the title row next to **Live** and **Commit**. In a narrow window the less-used ones step aside first; the width keys and the pointer key stay.
+- The width keys show the page at desktop, tablet or phone width. Zoom with the − and + keys, a pinch, or ⌘/Ctrl+scroll over the page (⌘+, ⌘− and ⌘0 work too); the percentage key fits the page to the panel again. A plain scroll still scrolls your app. The globe key opens the page in your browser. The × key in the tools row disconnects the preview and hides the panel; your dev server keeps running, and clicking **Live** again reconnects. Drag the panel's left edge, or focus it and use the arrow keys, to resize it; every tab shares that width, and it's remembered per project.
+- The page's tools sit in the row under the panel's tabs, whether or not the sidebar is hidden. In a narrow window the less-used ones step aside first; the width keys and the pointer key stay.
 - You can move the window by dragging the panel's empty space around the page.
 - If nothing is running, the panel shows the dev command it found and **Start dev server**, which asks GG in this chat to start it. The key follows the project: **Serve its pages** for plain HTML files, and **Preview its UI** for a desktop app built with Electron, Electrobun, Tauri, Wails or Neutralino. That shows the app's windows as web pages; anything that needs the desktop app itself won't work there. If the dev server stops, click **Restart**. A project with no web app says so.
 - In a window narrower than 1280px the sidebar steps aside while the panel is open. Under 960px the panel slides over the chat; the back key or Esc returns to the chat.
 
 ## Feature map
 
-- Click **Map** in the title row, or **Feature map** in the **More** panel (the ⋯ key), to open the map on the right. It shares that space with the preview panel: opening one closes the other.
+- Click the target icon in the title row, or **+** and **Map** in the open panel. The tab counts the boxes that need a look.
 - The first time, click **Build map**. GG reads the project in this chat and writes the feature list to `.gg-feature-map.json` at the project's root; commit it so everyone shares the same map. Boxes appear as GG writes. Later, **Update map** asks GG to add new features and fix files that moved.
 - Each box is a feature and says in plain words what needs fixing, drawn brighter the more it needs a look. Boxes down the middle are files many features share, and the lines show which features use them. Files no feature lists are placed by their imports, or in **Uncharted**.
 - Click a box to see its findings. Each has a button that sends the exact fix to GG in this chat, and **Explain how it works** asks GG to walk you through the feature.
-- The map stays live. While GG works, the boxes it's changing show a turning ring and the head says **Updating as GG works**; each edit is re-checked, so a fixed finding disappears. Findings read from Git history (**Keeps breaking**, **Hidden link**) clear once their fix changed those files, and come back only with newer evidence.
-- General checks run on any project: files that are too big, functions that are too complex, untested or copy-pasted code, dead code, heavy packages and accessibility problems. Checks for this project's own conventions run only when its AGENTS.md states them, and each quotes that line.
-- Drag to move the map, scroll to pan, and ⌘/Ctrl+scroll or pinch to zoom; the − and + keys zoom and the percentage key fits the map again. With the sidebar hidden, the map's keys sit in the title row like the preview's.
+- The map stays live. While GG works, the boxes it's changing show a turning ring and the row under the tabs says **Updating as GG works**; each edit is re-checked, so a fixed finding disappears. Findings read from Git history (**Keeps breaking**, **Hidden link**) clear once their fix changed those files, and come back only with newer evidence.
+- General checks run on any project: files that are too big, functions that are too complex, untested or copy-pasted code, dead code, heavy packages and accessibility problems. Checks for this project's own conventions run only when its CLAUDE.md (or AGENTS.md) states them, and each quotes that line.
+- Drag to move the map, scroll to pan, and ⌘/Ctrl+scroll or pinch to zoom; the − and + keys zoom and the percentage key fits the map again. The map's keys sit in the row under the panel's tabs, like the preview's.
 - A folder that isn't a Git repository says **Can't map this project**.
 - **Fix all** (next to **Update map**) fixes every finding it can, one at a time, on a new branch named `gg/fix-all-…`, in a folder of its own (a worktree under `~/.gg/worktrees`). Your project folder and its branch stay exactly as they are, uncommitted work included, so you can keep working while it runs. The first checks there install dependencies and build from scratch, so they take longer. The dialog shows how many it will fix in each phase (dead code first, then tests, bugs, merging copies, and splitting big files last) and what it leaves for you (wording, older prompts, TODOs, light mode, heavy packages, and fixes in code none of your checks run on, such as Swift with no test command). It waits until your project's checks pass before the first fix. Checks in subfolders (say, an app's own `package.json` or `Cargo.toml`) run too, for fixes inside them; one that already fails is left out, and the dialog says what that leaves for you.
 - Each fix runs in a fresh session. GG Coder then runs your project's checks and commits the fix when they pass. A fix that still fails after one retry is undone and set aside with the reason. A fix that passes but the map still flags is kept, noted, and not tried again unless it made progress. Ignored files such as `.env` are never touched. Before splitting or simplifying code, the run pauses and asks you to continue. In a workspace project, each fix is checked in the packages it touched and the ones that use them, and the full checks run every 10 fixes and at the end. The fixes run in a background session listed in the sidebar; click **Open** in the Fixes panel to watch it. Every session in the project, on any branch, shows the same run and can pause, resume or stop it. Nothing is pushed or merged: you end up with a branch of small commits to review. The run's folder stays afterwards so you can review the branch; remove it from Home's worktree list when you're done. A run that ends without a single fix (its first checks failed, you cancelled it, or every fix failed) removes its folder and branch itself.
@@ -122,17 +152,35 @@ A Code-mode window is one session on one project folder. You type in the compose
 
 - Ask GG to test your web app in the browser (for example "check the signup flow works"). It opens pages in its own browser, clicks, fills in forms and takes screenshots, and reports console errors and failed or slow requests.
 - It runs on this computer, so it can only reach pages this computer can reach, such as your local dev server.
+- GG can also drive a phone app on a booted iOS Simulator or Android emulator, or a desktop app's window. Taps on the iOS Simulator need idb (`pip install fb-idb`). On macOS, desktop windows need GG Coder allowed under System Settings → Privacy & Security → Screen Recording and Accessibility.
+- GG checks visible changes and can use screenshots as needed. For layout or theme changes it can show every width and light/dark in one grid, and for a visual fix a before/after side by side.
+
+## Recordings and Proofs
+
+- Click a screenshot or a linked picture to open it in chat. Other local file links open in your default app. If the file can't be found, the app tells you.
+- On macOS 15 or newer, native window recordings include the selected app's sound, not the microphone. Screenshot-based recordings have no audio. Older silent recordings stay silent.
+
+- GG can record a flow or animation as a short video: a cursor, a ripple where it clicks, zoom toward the action, captions for each step, and a title and end slide. Idle moments are cut short. The video shows in the chat with its poster and length; click it to play.
+- A **Proof** is GG's verdict on a change you can see: the checks it planned, each step's result, and the screenshots and recordings that show it. It shows as one card in the chat that moves from **Planned** to **Passed**, **Failed** or **Partly passed**. **Open report** opens a single HTML page with everything in it, saved in the project's `.gg/proof` folder.
+- GG automatically makes a Proof for visible changes only when you message from your paired phone. It uses screenshots unless the behaviour needs video. Otherwise, including scheduled runs and pull requests, GG makes a Proof or records video only when you ask for it.
+- A Proof only passes when every step passed and it has evidence; otherwise it says what failed.
+- After the first passing Proof in a project, GG may ask to save how it started and tested the app as a `test-this-app` skill, so the next run starts faster. It never writes passwords or keys into it.
+
+## GG's view
+
+- In the side panel, click the **GG's view** tab to watch GG's own browser (or the simulator it's driving) live while it works. The row under the tabs shows the page's address.
+- **Take over** (in that row) gives you the page: click, scroll and type in it while GG waits. **Give back** hands it back. Closing the panel gives it back too.
 
 ## Slash commands
 
 Type `/` to open the menu. You only see commands in a Code-mode window.
 
 - `/schedule` (or the short form /sched): run a prompt on a repeating schedule (see Schedules below).
-- `/init`: create or update the project's AGENTS.md / CLAUDE.md.
+- `/init`: create or update the project's CLAUDE.md, or its AGENTS.md if it already has one.
+- `/knowledge`: writes or updates `.gg/knowledge/`, short notes on how this project builds things (where a new screen or route goes, which helpers to copy, the steps a repeating change takes). Every later session sees its index and reads the matching notes before building. Re-running it updates only what changed since the last run. Text after the command sets a focus. To keep the notes but stop the agent seeing them in one project, use **Turn off** on the Checklist's Project knowledge row.
 - `/commit`: runs the project's checks and tests and fixes failures, has a helper review the diff, stages the changed files, commits with a one-line message and pushes if the branch has an upstream. If the review finds real issues, GG asks whether to fix them first or commit anyway. A project's own `.gg/commands/commit.md` takes precedence.
 - `/setup-commit`: writes a project-specific `.gg/commands/commit.md` with that project's checks.
 - `/expand`: researches similar products and reports a ranked table of user-facing features to add. Nothing is changed until you pick an option. Text after the command sets a focus.
-- `/steroids`: finds well-maintained repos like this project, shows them in a table, asks how many to index, then adds them to the Steroids index. It needs Agent Steroids installed.
 
 Custom commands: each Markdown file in the project's `.gg/commands/` folder becomes a `/<name>` command with its own description. Folders added with **Add folder** bring their `.gg/commands` too. A custom command can't take over a built-in name.
 
@@ -166,10 +214,33 @@ Custom commands: each Markdown file in the project's `.gg/commands/` folder beco
 - While Autopilot is on, Ken may review the plan as well. A line says Ken is reviewing and that you can still decide now; when he's done, your approval is still required.
 - During a run, the activity bar shows plan progress as "Plan: step X of Y". Each finished step leaves a line in the chat such as "✓ Step 2 completed".
 
+## Tools
+
+- The **Tools** key on the bottom bar, beside ⋯, opens GG's own switches: **Autopilot**, **TLDR** and **Double-check**. It shows in Code windows.
+- It floats over the chat from its key, like the model picker, so the message box stays where it is and you can keep typing. Click outside it or press Esc to close it.
+- Each tool has its own critter. It's up and moving while its tool is on, and rests, dimmed, while it's off.
+
 ## Autopilot
 
-- Turn **Autopilot** on or off in the **More** panel (the ⋯ key on the bottom bar). After each run, Ken reviews the work and GG continues if it needs changes. Busywork such as commits or status checks is skipped.
+- Turn **Autopilot** on or off in the **Tools** popover (the **Tools** key on the bottom bar, beside ⋯). After each run, Ken reviews the work and GG continues if it needs changes. Busywork such as commits or status checks is skipped.
 - You can't change the switch during a run or a review.
+
+## TLDR
+
+- Turn **TLDR** on or off in the **Tools** popover (the **Tools** key on the bottom bar, beside ⋯), right after **Autopilot**. Its tooltip says: **TLDR: GG's replies say only what you need to know, in every Code session**. You'll see "TLDR IS ON" or "TLDR IS OFF" over the chat for a moment.
+- With it on, GG's reply is just the outcome in one line, then a few bullets for anything you must do or decide. Ask for more detail any time.
+- It's one setting for the whole app: turning it on in one window turns it on in every Code window, and it's remembered after a restart. It's off until you turn it on.
+- It doesn't change Goals, Play, Chat or Motion, or Ken's reviews.
+- You can't change the switch during a run.
+
+## Double-check
+
+- Turn **Double-check** on or off in the **Tools** popover (the **Tools** key on the bottom bar, beside ⋯), right after **TLDR**. Its tooltip says: **Double-check: press Enter in an empty message box to ask GG if everything is clear and done, in every Code session**.
+- With it on, once the session has loaded and is idle, the empty composer's placeholder reads **Is everything clear? Have you done everything I've asked for in this conversation?** Press Enter or click send without typing anything, and that question goes to GG as a normal message.
+- Type something, or attach, mention or pick something, and the composer works as usual: only what you wrote is sent.
+- It waits while GG, Ken or an Autopilot review is working, or while a question is open: the placeholder goes back to normal and Enter in an empty composer does nothing. During a run the send button is Stop.
+- It's one setting for the whole app: turning it on in one window turns it on in every Code window, and it's remembered after a restart. It's off until you turn it on.
+- It doesn't apply in Goals, Play, Chat or Motion.
 
 ## Tasks
 
@@ -192,6 +263,7 @@ Custom commands: each Markdown file in the project's `.gg/commands/` folder beco
 - You can drag phases to reorder them. Done phases can't be moved.
 - **Delete phase** moves a phase to deleted phases; deleted phases are kept and **Recover** brings one back.
 - When GG drafts phases from your notes, a review opens: **Create phases with references** accepts them and **Reject draft** discards them. Edits and moves GG proposes are shown for your review the same way. When GG changes or reorders several phases at once, one review lists them all and they are saved together or not at all; **Reject edits** or **Reject moves** discards the whole set.
+- When GG proposes archiving or deleting phases, a review lists them (**Phases to archive** or **Phases to delete**). Confirm with the **Archive** or **Delete** key, or **Reject** it. A proposal made against older notes says **This proposal is out of date.**
 - A due reminder shows **Roadmap reminder due** with **Open phase** and **Resume**.
 
 ## Opportunities and Post-check
@@ -205,17 +277,16 @@ Custom commands: each Markdown file in the project's `.gg/commands/` folder beco
 
 - Cmd/Ctrl+K opens the command palette (**Search commands**) listing the commands from your command collections. Pick one to put it in the composer or send it straight away.
 
-## Checklist and project health
+## Checklist
 
 - **Checklist** in the **More** panel, or **Project checklist** on the icon rail, opens the project checklist: tests, CI, security, design and more. It shows how many items pass, and you can run a check on any item.
-- The project health badge shows a score and **Rescans every 2 min**. Click it for a breakdown and an option to have GG review project health. **Project Health** in the deck opens the full scores for file size, hygiene, safety and debt.
 
 ## Git in the title row
 
 - In a folder that isn't a git repository yet, the title row shows **Initialize Git** on the right. It opens a dialog that sets up git, creates a GitHub repository and configures CI for the stack.
   - **Repository name** defaults to the folder name. If it needs cleaning up, the dialog shows the name it will use.
   - Visibility: Private or Public.
-  - **Also set up**: **CI workflow + Dependabot**, **Branch protection** and **AGENTS.md**, each a checkbox.
+  - **Also set up**: **CI workflow + Dependabot**, **Branch protection** and **CLAUDE.md**, each a checkbox. If the project already has an AGENTS.md, that file is updated instead.
   - Click **Initialize** (or press Enter in the name field), and GG does the setup as a normal run. **Cancel** closes the dialog.
 - In a repository with uncommitted changes, the title row shows **Commit** with the number of changed files. Clicking it runs `/commit`.
 - When there is nothing to commit it shows **Clean** (tooltip **Nothing to commit**).
@@ -235,13 +306,11 @@ Custom commands: each Markdown file in the project's `.gg/commands/` folder beco
 - A finished, passing result hides itself after about 10 seconds. A failure stays until you click **Dismiss CI failure**.
 - If the status can't be fetched it reads **CI unavailable**, and the last result may be out of date.
 
-## Activity bar and working beam
+## Working line and working beam
 
-- The activity bar above the composer shows what GG is doing. Idle, it shows lines like **Ready for work** or **Your move**. During a run it shows lines like **Working…** and a timer, then a short summary when it finishes.
-- The bar starts with the same status mark as the sidebar: a turning ring while GG works, a pixel check when a reply is ready, ? when it needs you, and × when the run failed.
-- On the right, the bar shows the elapsed time and the exact number of output tokens. The count rolls up each time the model reports a new total.
+- While GG works, a working line under the reply being written shows a turning mark, a word such as "Thinking…" (or what GG is doing right now, such as "Writing…") and the time so far. It says "Waiting for you", "Stopping…", "Retrying…" or "Interrupted" instead when that's what is happening, and it fades out when the run ends.
 - While GG, Ken or an Autopilot review is running, a light beam moves around the composer. It is decorative only.
-- During **Fix all**, a **Fixes** badge on the right shows how many are done (for example **14/41**), how many were set aside, and what it's doing between fixes (**Checking…**, **Committing…**). Click it to see the progress, the fix in hand and what it's doing right now, and to **Pause**, **Resume** or **Stop**, or **Open** the session doing the fixes. Under **needs a look** it lists each fix that was set aside or that the map still flags, with its reason; click one to see more of it. **Pause** takes effect at once: the unfinished fix is undone and runs again when you resume. **Stop** ends the run and clears the badge; the branch and its commits stay. A run that finishes shows its result until you dismiss it.
+- During **Fix all**, a **Fixes** key in the deck shows how many are done (for example **14/41**), how many were set aside, and what it's doing between fixes (**Checking…**, **Committing…**). Click it to see the progress, the fix in hand and what it's doing right now, and to **Pause**, **Resume** or **Stop**, or **Open** the session doing the fixes. Under **needs a look** it lists each fix that was set aside or that the map still flags, with its reason; click one to see more of it. **Pause** takes effect at once: the unfinished fix is undone and runs again when you resume. **Stop** ends the run and clears the key; the branch and its commits stay. A run that finishes shows its result until you dismiss it.
 
 ## Sub-agents
 
@@ -249,8 +318,16 @@ Custom commands: each Markdown file in the project's `.gg/commands/` folder beco
 
 ## Notices in the transcript
 
-- Compaction: when the context is compacted, a line led by a critter silhouette shows it working and then done.
+- Tool calls in a reply are grouped in a block with a one-line summary. Each row opens to the call and its output (long output shows its first lines, then "Show all N lines"). The block stays open while the run is live and folds when it ends, unless you opened or folded it yourself.
+- A `mermaid` diagram in a reply is drawn as box art. Below it, switch between **Diagram** and **Source** or copy the source. Unsupported kinds stay as code.
+
+- Compaction: when the context is compacted, a line led by a critter silhouette shows it working and then done. If you switch away and back while GG is working, the chat still shows queued images, answered questions and messages you sent after compaction.
 - Hooks: when a project hook steps in, a shimmering line led by a critter says what it's doing, for example "A critter is running the project's checks…". Others cover reviewing the work, re-checking new edits, checking that tests weren't weakened, breaking out of a loop, or re-reading the request after compaction. They are informational; no action is needed.
+
+## Model switches in the chat
+
+- When you change the model partway through a conversation, a quiet line in the chat marks the spot, for example "Switched from Opus 5.5 to Sol 6.2". It's there live and when you reopen the conversation.
+- Switching several times in a row without sending a message shows one line, from the first model to the latest. Switching back to where you started removes it.
 
 ## Moving around the transcript
 
@@ -260,6 +337,8 @@ Custom commands: each Markdown file in the project's `.gg/commands/` folder beco
 
 ## Common questions
 
+Q: If I ask whether GG finished a step, will it just tell me?
+A: If the step was part of the task, GG should check, finish any safe work it missed and tell you what changed. Say “just check, don't change anything” for a status report only.
 Q: How do I enhance my prompt?
 A: Type a draft, then click **Enhance** next to the send button. GG rewrites it with clearer wording using the current model, and you can edit it before pressing Enter.
 Q: Can I undo an enhancement?
@@ -267,8 +346,8 @@ A: There is no undo button. Edit or retype the text; any change removes the enha
 Q: What are the highlighted words after enhancing?
 A: They are technical terms swapped in for your wording. Hover one to see what you originally said.
 Q: How do I commit my changes?
-A: Click **Commit** in the title row, or type `/commit`. GG runs the checks, reviews the diff, commits and pushes.
-Q: Why does the title row say Clean?
+A: Open **Changes** from the title row, then click **Commit** and choose **Review & commit**. Or type `/commit`. GG runs the checks, reviews the diff, commits and pushes.
+Q: Why does the panel say Clean?
 A: There are no uncommitted changes in the project, so there is nothing to commit.
 Q: How do I merge a pull request the agent opened?
 A: Click **Ship it** on its card in the chat. The agent merges it, and the card shows **Shipped** once GitHub has it merged.
@@ -284,6 +363,12 @@ Q: Does GG see my command output?
 A: Yes, with your next message. The block shows **Shared with GG** once it has been sent.
 Q: Can I send a message while GG is working?
 A: Yes. It is queued and delivered at the next turn boundary. Click its x to cancel it.
+Q: Can I make a queued message wait until GG is done, or send it right away?
+A: Point at it and click **Send next** to hold it for its own turn, or **Send now** to stop the run and send it at once.
+Q: How do I reply to one part of GG's answer?
+A: Select that text in the chat and click **Quote**. It goes into your message as a quote.
+Q: How do I stop a dev server GG started?
+A: Click the key under the message box that counts background tasks, then click **Stop** next to it in the **Background tasks** list.
 Q: How do I stop GG?
 A: Click the square send button (**Stop the run**) or press Esc.
 Q: How do I reference a file?
@@ -306,6 +391,8 @@ Q: How do I see my web app and talk to GG from it?
 A: Click **Live preview** in the **More** panel (the ⋯ key). If your dev server isn't running yet, click **Start dev server**. Your app opens in the browser with GG's chat on it; right-click an element to ask about it.
 Q: How do I work on two folders at once?
 A: Click **Add folder** in the **More** panel (the ⋯ key on the bottom bar) and pick the folder. To drop it, click **Remove folder** and then **Remove** next to it.
+Q: GG missed something I asked for. Is there a quick way to check?
+A: Turn on **Double-check** in the **Tools** popover (the **Tools** key on the bottom bar). Then press Enter in an empty composer and GG is asked whether everything is clear and done.
 Q: Where can I keep private notes?
 A: Open **Notes** in the deck. GG never sees them.
 Q: How do I switch branches?
@@ -313,6 +400,6 @@ A: Click the branch name in the **Git** panel heading, then pick a branch or typ
 Q: How do I create a branch?
 A: Click the branch name in the **Git** panel heading, type the new name, then pick **Create branch**. It's paused while an agent works in that project.
 Q: How do I fix everything on the Feature map at once?
-A: Open the map and click **Fix all**. It works on a new branch in its own folder, commits each fix after your checks pass, and never pushes. You can keep working in your folder meanwhile. Follow it with the **Fixes** badge in the activity bar.
+A: Open the map and click **Fix all**. It works on a new branch in its own folder, commits each fix after your checks pass, and never pushes. You can keep working in your folder meanwhile. Follow it with the **Fixes** key in the deck.
 Q: Why won't Fix all start?
 A: The dialog says why. Usually another Fix all run is already going in this project, the install in the run's folder failed, or your project's checks already fail before any fix.

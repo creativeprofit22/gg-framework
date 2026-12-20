@@ -77,6 +77,8 @@ vi.mock("./agent", () => ({
   newWindow: bridge.newWindow,
   setWindowTitle: bridge.setWindowTitle,
   windowLabel: "main",
+  workspaceProductName: (mode: string) =>
+    mode === "chat" ? "GG Chat" : mode === "motion" ? "GG Motion" : "GG Coder",
 }));
 vi.mock("./AgentPane", () => ({ AgentPane: () => null }));
 

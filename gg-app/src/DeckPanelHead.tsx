@@ -1,16 +1,20 @@
 import type { ReactNode } from "react";
-import { Icon } from "./icons";
+import { Icon } from "./Icon";
+import "./SidePanel.css";
 
-/** A panel's header: its name, then "esc" and a close key on the right. `heading` replaces the plain name when the title holds a control. */
+/** A panel's header: its name and status, then a quiet close key (Escape closes it too). */
 export function PanelHead({
   title,
   heading,
   meta,
+  actions,
   onClose,
 }: {
   title: string;
   heading?: ReactNode;
   meta?: ReactNode;
+  /** Keys for the whole panel (Stop all), beside the close key. */
+  actions?: ReactNode;
   onClose: () => void;
 }): React.ReactElement {
   return (
@@ -18,17 +22,15 @@ export function PanelHead({
       {heading ?? <h2 className="tool-title">{title}</h2>}
       {meta && <span className="deck-pm">{meta}</span>}
       <span className="deck-spacer" />
-      <span className="deck-hint" aria-hidden="true">
-        esc
-      </span>
+      {actions}
       <button
         type="button"
-        className="key key-icon key-sm"
+        className="key sp-icon"
         aria-label={`Close ${title}`}
-        title="Close"
+        title="Close (Esc)"
         onClick={onClose}
       >
-        <Icon name="xmark" size={13} />
+        <Icon name="close" size={14} />
       </button>
     </div>
   );

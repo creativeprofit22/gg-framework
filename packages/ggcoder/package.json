@@ -1,6 +1,6 @@
 {
   "name": "@kenkaiiii/ggcoder",
-  "version": "7.6.0",
+  "version": "8.4.2",
   "type": "module",
   "description": "The engine and CLI behind the GG Coder desktop app: a lean coding agent for Claude, ChatGPT, Grok, Kimi, 12 providers and local models.",
   "author": "Ken Kai",
@@ -47,10 +47,10 @@
     "build": "pnpm clean && tsc -p tsconfig.build.json",
     "check": "tsc --noEmit",
     "test": "node scripts/run-tests.mjs",
-    "test:parallel": "vitest run --exclude src/app-sidecar-auth-broadcast.test.ts --exclude src/app-sidecar-chat-research-restoration.test.ts --exclude src/app-sidecar-plan-handoff.test.ts --exclude src/app-sidecar-queue-metadata.test.ts --exclude src/motion-agent/motion-helpers.test.ts --exclude src/modes/acp-mode.test.ts --exclude src/motion-agent/motion-review-frames.test.ts --exclude src/core/programmatic/execution.test.ts --exclude src/app-sidecar-ask-supersede.test.ts --exclude src/app-sidecar-attachments-http.test.ts --exclude src/app-sidecar-new-session-http.test.ts --exclude src/app-sidecar-programmatic-focus.test.ts --exclude src/app-sidecar-progress.test.ts --exclude src/app-sidecar-prompt-http.test.ts --exclude src/app-sidecar-prompt-supersession-http.test.ts --exclude src/app-sidecar-qwen-auth.test.ts --exclude src/app-sidecar-refusal-http.test.ts --exclude src/app-sidecar-restored-enhancements.test.ts --exclude src/app-sidecar-trophies-http.test.ts --exclude src/app-sidecar-upstream-routes-http.test.ts --tags-filter=!alone",
+    "test:parallel": "vitest run --exclude src/app-sidecar-auth-broadcast.test.ts --exclude src/app-sidecar-chat-research-restoration.test.ts --exclude src/app-sidecar-plan-handoff.test.ts --exclude src/app-sidecar-queue-metadata.test.ts --exclude src/motion-agent/motion-helpers.test.ts --exclude src/modes/acp-mode.test.ts --exclude src/motion-agent/motion-review-frames.test.ts --exclude src/core/programmatic/execution.test.ts --exclude src/app-sidecar-ask-supersede.test.ts --exclude src/app-sidecar-attachments-http.test.ts --exclude src/app-sidecar-new-session-http.test.ts --exclude src/app-sidecar-programmatic-focus.test.ts --exclude src/app-sidecar-prompt-http.test.ts --exclude src/app-sidecar-prompt-supersession-http.test.ts --exclude src/app-sidecar-qwen-auth.test.ts --exclude src/app-sidecar-refusal-http.test.ts --exclude src/app-sidecar-restored-enhancements.test.ts --exclude src/app-sidecar-upstream-routes-http.test.ts --tags-filter=!alone",
     "test:windows-serial": "vitest run src/app-sidecar-auth-broadcast.test.ts src/app-sidecar-chat-research-restoration.test.ts src/app-sidecar-plan-handoff.test.ts src/app-sidecar-queue-metadata.test.ts src/motion-agent/motion-helpers.test.ts src/modes/acp-mode.test.ts src/motion-agent/motion-review-frames.test.ts src/core/programmatic/execution.test.ts --no-file-parallelism --tags-filter=!alone",
     "test:alone": "vitest run src/motion-agent/motion-helpers.test.ts --tags-filter=alone --no-file-parallelism",
-    "test:daemon-serial": "vitest run src/app-sidecar-ask-supersede.test.ts src/app-sidecar-attachments-http.test.ts src/app-sidecar-new-session-http.test.ts src/app-sidecar-programmatic-focus.test.ts src/app-sidecar-progress.test.ts src/app-sidecar-prompt-http.test.ts src/app-sidecar-prompt-supersession-http.test.ts src/app-sidecar-qwen-auth.test.ts src/app-sidecar-refusal-http.test.ts src/app-sidecar-restored-enhancements.test.ts src/app-sidecar-trophies-http.test.ts src/app-sidecar-upstream-routes-http.test.ts --no-file-parallelism"
+    "test:daemon-serial": "vitest run src/app-sidecar-ask-supersede.test.ts src/app-sidecar-attachments-http.test.ts src/app-sidecar-new-session-http.test.ts src/app-sidecar-programmatic-focus.test.ts src/app-sidecar-prompt-http.test.ts src/app-sidecar-prompt-supersession-http.test.ts src/app-sidecar-qwen-auth.test.ts src/app-sidecar-refusal-http.test.ts src/app-sidecar-restored-enhancements.test.ts src/app-sidecar-upstream-routes-http.test.ts --no-file-parallelism"
   },
   "dependencies": {
     "@kenkaiiii/agent-home-sdk": "^0.3.8",
@@ -60,15 +60,18 @@
     "@kenkaiiii/gg-engine": "workspace:*",
     "@kenkaiiii/gg-protocol": "workspace:*",
     "@modelcontextprotocol/client": "^2.4.0",
+    "@noble/ciphers": "2.4.0",
+    "@noble/curves": "2.4.0",
+    "@noble/hashes": "2.4.0",
     "chalk": "^6.0.1",
     "diff": "^8.0.4",
     "fast-glob": "^3.3.3",
-    "ignore": "^7.0.16",
+    "ignore": "^7.0.17",
     "ink": "npm:@kenkaiiii/ink@6.8.0-gg.2",
     "lowlight": "^3.3.0",
-    "marked": "^15.0.12",
+    "marked": "^18.4.0",
     "react": "^19.3.1",
-    "string-width": "^8.3.0",
+    "string-width": "^9.0.0",
     "strip-ansi": "^7.2.0",
     "tslib": "2.9.1",
     "wrap-ansi": "^10.0.2",
@@ -79,14 +82,14 @@
   },
   "devDependencies": {
     "@types/hast": "^3.0.4",
-    "@types/node": "^26.6.6",
-    "@types/react": "^19.3.0",
+    "@types/node": "^26.6.11",
+    "@types/react": "^19.3.3",
     "esbuild": "0.28.2",
     "playwright": "^1.65.1",
-    "sharp": "^0.35.5",
+    "sharp": "^0.35.6",
     "tsx": "^4.23.15",
     "typescript": "^6.0.3",
-    "vitest": "^4.1.4"
+    "vitest": "^5.1.2"
   },
   "publishConfig": {
     "access": "public"

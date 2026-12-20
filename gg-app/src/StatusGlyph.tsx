@@ -2,21 +2,38 @@ import { useEffect, useRef, useState } from "react";
 import { hotInk, useThemeName } from "./studio-ink";
 import { subscribeTick } from "./studio-ticker";
 import type { SessionStatus } from "./agent";
-import { PixelCheck } from "./PixelCheck";
+import { Icon } from "./Icon";
 
 export type { SessionStatus };
 
+/** The short name: in rows, alerts and the tray. */
 export const STATUS_WORD: Readonly<Record<SessionStatus, string>> = {
   run: "Working",
   ask: "Needs you",
+  plan: "Plan ready",
+  limited: "Hit a limit",
   bad: "Failed",
   ok: "Done",
+  stop: "Stopped",
   idle: "Idle",
 };
 
-const CHAR: Readonly<Record<Exclude<SessionStatus, "run" | "ok">, string>> = {
+/** The long name: the mark's tooltip. */
+export const STATUS_LONG: Readonly<Record<SessionStatus, string>> = {
+  run: "Working",
+  ask: "Waiting on your answer",
+  plan: "Plan ready to review",
+  limited: "Hit a usage or rate limit",
+  bad: "Failed",
+  ok: "Finished",
+  stop: "Stopped",
+  idle: "Idle",
+};
+
+const CHAR: Readonly<
+  Record<Exclude<SessionStatus, "run" | "plan" | "limited" | "ok" | "bad" | "stop">, string>
+> = {
   ask: "?",
-  bad: "×",
   // Nothing has run: an empty column keeps the titles lined up.
   idle: "",
 };
@@ -51,7 +68,8 @@ function Ring({ size }: { readonly size: number }): React.ReactElement {
     const dpr = Math.max(1, Math.round(window.devicePixelRatio || 1));
     cv.width = size * dpr;
     cv.height = size * dpr;
-    const seed = Math.random() * 6;
+    // Off the clock alone, so a ring drawn afresh (its row moved, say) carries on where it was.
+    const seed = 0;
     const paint = (t: number): void => {
       g.setTransform(dpr, 0, 0, dpr, 0, 0);
       g.clearRect(0, 0, size, size);
@@ -73,8 +91,8 @@ function Ring({ size }: { readonly size: number }): React.ReactElement {
 
 /**
  * One monospace column in front of every session: a turning ring while it
- * works, `?` when it needs you, `×` failed, a pixel check when done. With `label`, the state
- * is also spoken.
+ * works, `?` for a question, a list for a plan to review, a warning for a
+ * limit, a circled × when it failed or was stopped, a check when done. With `label`, the state is also spoken.
  */
 export function StatusGlyph({
   status,
@@ -103,7 +121,19 @@ export function StatusGlyph({
     return () => window.clearTimeout(t);
   }, [n, leaving]);
   const mark = (s: SessionStatus): React.ReactNode =>
-    s === "run" ? <Ring size={size} /> : s === "ok" ? <PixelCheck /> : CHAR[s];
+    s === "run" ? (
+      <Ring size={size} />
+    ) : s === "ok" ? (
+      <Icon name="check" size={size} />
+    ) : s === "bad" || s === "stop" ? (
+      <Icon name="cross" size={size} />
+    ) : s === "plan" ? (
+      <Icon name="list" size={size} />
+    ) : s === "limited" ? (
+      <Icon name="warn" size={size} />
+    ) : (
+      CHAR[s]
+    );
   return (
     <span className="g" data-status={status}>
       {leaving !== null && (

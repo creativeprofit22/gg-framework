@@ -43,9 +43,6 @@ vi.mock("@tauri-apps/api/webviewWindow", async () =>
 vi.mock("./useKenMentor", async (importOriginal) =>
   (await import("./test-support/agent-pane-harness")).kenMentorModuleMock(importOriginal),
 );
-vi.mock("./useProgress", async (importOriginal) =>
-  (await import("./test-support/agent-pane-harness")).progressModuleMock(importOriginal),
-);
 vi.mock("./useAgentEvents", async (importOriginal) =>
   (await import("./test-support/agent-pane-harness")).agentEventsModuleMock(importOriginal),
 );
@@ -748,7 +745,7 @@ describe("AgentPane lifecycle", () => {
     const emit = paneEvents(pane);
     const actual = { ...destination, profile: request.profile ?? ("stable" as const) };
     vi.mocked(pane.getState).mockResolvedValue({
-      ...agentState("gpt-6.2-astra"),
+      ...agentState("gpt-6.3-astra"),
       ...actual,
       openAICodexContextProfile: actual.profile,
     });
@@ -783,7 +780,7 @@ describe("AgentPane lifecycle", () => {
       const sourceProfile = profile === "stable" ? "experimental" : "stable";
       await renderKenPromptPane(pane, false, KEN_PROMPT, undefined, {
         provider: "openai",
-        model: "gpt-6.2-astra",
+        model: "gpt-6.3-astra",
         accountId: "account-1",
         openAICodexContextProfile: sourceProfile,
         openAICodexContextProfileEligibility: { canChange: false, reason: "Started" },
@@ -885,7 +882,7 @@ describe("AgentPane lifecycle", () => {
       });
       await renderKenPromptPane(pane, false, KEN_PROMPT, undefined, {
         provider: "openai",
-        model: "gpt-6.2-astra",
+        model: "gpt-6.3-astra",
         accountId: "account-1",
         openAICodexContextProfile: "experimental",
       });
@@ -1025,7 +1022,7 @@ describe("AgentPane lifecycle", () => {
     }));
     await renderKenPromptPane(pane, false, KEN_PROMPT, undefined, {
       provider: "openai",
-      model: "gpt-6.2-astra",
+      model: "gpt-6.3-astra",
       accountId: "account-1",
       openAICodexContextProfile: "experimental",
     });

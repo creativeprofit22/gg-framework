@@ -1,5 +1,6 @@
 // Core entry point
-export { stream, localWireModelId } from "./stream.js";
+export { stream, localWireModelId, usesOpenAIResponses } from "./stream.js";
+export { acceptsOpenAIMedia } from "./providers/openai-media.js";
 export { LOCAL_NO_API_KEY, localBearerKey } from "./local-api-key.js";
 export {
   FAST_MODE_SUFFIX,
@@ -36,6 +37,8 @@ export { providerFetch } from "./utils/provider-fetch.js";
 
 // Provider registry
 export { providerRegistry } from "./provider-registry.js";
+export { PROVIDER_CACHE_CONTRACTS, providerCacheContract } from "./providers/cache-contract.js";
+export type { ProviderCacheContract, ProviderCaching } from "./providers/cache-contract.js";
 export {
   preconnectProvider,
   preconnectOrigin,
@@ -52,6 +55,7 @@ export type {
   TextContent,
   ThinkingContent,
   ImageContent,
+  AudioContent,
   VideoContent,
   ToolCall,
   ToolResult,

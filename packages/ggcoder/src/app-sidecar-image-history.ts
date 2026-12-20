@@ -63,7 +63,12 @@ function imageResult(value: unknown): ToolResult["imageResult"] {
 }
 
 /** Display-only previews survive storage without adding more images to model context. */
-export async function restoreToolImages(result: ToolResult): Promise<HistoryImage[]> {
+export async function restoreToolImages(
+  result: ToolResult,
+  /** Base64 in, downscaled base64 out (the history restore passes its shared cache). */
+  preview: (data: string) => Promise<string> = async (data) =>
+    (await downscaleForPreview(Buffer.from(data, "base64"))).toString("base64"),
+): Promise<HistoryImage[]> {
   const metadata = imageResult(result.imageResult);
   if (metadata) {
     return Promise.all(
@@ -93,7 +98,7 @@ export async function restoreToolImages(result: ToolResult): Promise<HistoryImag
     blocks.map(async (block) => {
       let data = block.data;
       try {
-        data = (await downscaleForPreview(Buffer.from(data, "base64"))).toString("base64");
+        data = await preview(data);
       } catch {
         // Preserve the old preview, but never invent access to a missing original.
       }

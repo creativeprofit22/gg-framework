@@ -1,4 +1,5 @@
 import assert from "node:assert/strict";
+import { spawnSync } from "node:child_process";
 import { readFileSync } from "node:fs";
 import test from "node:test";
 
@@ -56,7 +57,7 @@ test("required check name stays synchronized with the aggregate CI job", () => {
   assert.deepEqual(REQUIRED_CI_JOBS, ["Release CI gate"]);
   const workflow = readFileSync(new URL("../.github/workflows/ci.yml", import.meta.url), "utf8");
   assert.match(workflow, /\n  release-gate:\r?\n(?:.|\r?\n)*?    name: Release CI gate\r?\n/);
-  assert.match(workflow, /needs: \[test, app\]/);
+  assert.match(workflow, /needs: \[changes, lint, test, app\]/);
 });
 
 test("engine programmatic lint remains a non-mutating CI gate", () => {
@@ -107,11 +108,117 @@ test("command discovery and desktop refresh lint is a mandatory non-mutating CI 
   assert.doesNotMatch(lintStep, /--fix|--max-warnings|continue-on-error|\|\|/);
   assert.doesNotMatch(lintStep, /^\s*if:/m);
   assert.doesNotMatch(testJob, /^\s*continue-on-error:/m);
-  assert.doesNotMatch(testJob, /^    if:/m);
+  // The only job-level condition is the `changes` gate; release-gate checks it.
+  assert.deepEqual(testJob.match(/^    if:.*$/gm), [
+    "    if: needs.changes.outputs.framework == 'true'",
+  ]);
   const aggregate = workflow.split("\n  release-gate:")[1];
-  assert.match(aggregate, /needs: \[test, app\]/);
+  assert.match(aggregate, /needs: \[changes, lint, test, app\]/);
   assert.match(aggregate, /if: always\(\)/);
-  assert.ok(aggregate.includes('[[ "$TEST_RESULT" == "success" ]]'));
+  assert.ok(aggregate.includes('[[ "$CHANGES_RESULT" == "success" ]]'));
+  assert.ok(aggregate.includes('require lint "$LINT_RESULT" "$lint_changed"'));
+  assert.ok(aggregate.includes('require test "$TEST_RESULT" "$FRAMEWORK_CHANGED"'));
+});
+
+function releaseGateScript() {
+  const workflow = readFileSync(new URL("../.github/workflows/ci.yml", import.meta.url), "utf8")
+    .replace(/\r\n/g, "\n")
+    .split("\n  release-gate:")[1];
+  const body = workflow.split("        run: |\n")[1];
+  return body
+    .split("\n")
+    .filter((line) => line.startsWith("          "))
+    .map((line) => line.slice(10))
+    .join("\n");
+}
+
+function runReleaseGate(env) {
+  return spawnSync("bash", ["-c", releaseGateScript()], {
+    env: { ...process.env, ...env },
+    encoding: "utf8",
+  }).status;
+}
+
+const affected = {
+  CHANGES_RESULT: "success",
+  FRAMEWORK_CHANGED: "true",
+  APP_CHANGED: "true",
+  LINT_RESULT: "success",
+  TEST_RESULT: "success",
+  APP_RESULT: "success",
+};
+
+test("release gate passes only when every affected job passed", () => {
+  assert.equal(runReleaseGate(affected), 0);
+  for (const result of ["failure", "cancelled", "skipped"]) {
+    assert.equal(runReleaseGate({ ...affected, TEST_RESULT: result }), 1, `test ${result}`);
+    assert.equal(runReleaseGate({ ...affected, APP_RESULT: result }), 1, `app ${result}`);
+    assert.equal(runReleaseGate({ ...affected, LINT_RESULT: result }), 1, `lint ${result}`);
+  }
+});
+
+test("release gate accepts a job skipped only because the change cannot affect it", () => {
+  const docsOnly = {
+    ...affected,
+    FRAMEWORK_CHANGED: "false",
+    APP_CHANGED: "false",
+    LINT_RESULT: "skipped",
+    TEST_RESULT: "skipped",
+    APP_RESULT: "skipped",
+  };
+  assert.equal(runReleaseGate(docsOnly), 0);
+  assert.equal(
+    runReleaseGate({ ...affected, FRAMEWORK_CHANGED: "false", TEST_RESULT: "skipped" }),
+    0,
+  );
+  // An unaffected job that ran anyway must still pass.
+  assert.equal(runReleaseGate({ ...docsOnly, TEST_RESULT: "failure" }), 1);
+  assert.equal(runReleaseGate({ ...docsOnly, LINT_RESULT: "failure" }), 1);
+  // Lint covers gg-app too, so skipping it is only fine when nothing changed.
+  assert.equal(
+    runReleaseGate({
+      ...docsOnly,
+      APP_CHANGED: "true",
+      APP_RESULT: "success",
+    }),
+    1,
+  );
+  assert.equal(
+    runReleaseGate({
+      ...docsOnly,
+      FRAMEWORK_CHANGED: "true",
+      TEST_RESULT: "success",
+    }),
+    1,
+  );
+});
+
+test("release gate fails when the changes job failed and skipped everything", () => {
+  for (const result of ["failure", "cancelled", "skipped"]) {
+    assert.equal(
+      runReleaseGate({
+        CHANGES_RESULT: result,
+        FRAMEWORK_CHANGED: "",
+        APP_CHANGED: "",
+        TEST_RESULT: "skipped",
+        APP_RESULT: "skipped",
+      }),
+      1,
+      `changes ${result}`,
+    );
+  }
+  // Even with outputs present, a non-successful classification is not trusted.
+  assert.equal(
+    runReleaseGate({
+      ...affected,
+      CHANGES_RESULT: "failure",
+      FRAMEWORK_CHANGED: "false",
+      APP_CHANGED: "false",
+      TEST_RESULT: "skipped",
+      APP_RESULT: "skipped",
+    }),
+    1,
+  );
 });
 
 test("desktop lint and format checks are mandatory non-mutating app gates", () => {

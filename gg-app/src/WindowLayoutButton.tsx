@@ -1,5 +1,5 @@
 import { useEffect, useId, useRef, useState } from "react";
-import { SquaresFourIcon } from "./phosphor-icons";
+import { Icon } from "./Icon";
 import { setupWindows, arrangeAllWindows } from "./agent";
 import { supportsNativeSelectPopup } from "./platform";
 import { playSound } from "./sounds";
@@ -98,7 +98,7 @@ export function WindowLayoutButton({
             className="winlayout-icon-btn btn btn-ghost btn-quiet btn-sm btn-nav-icon"
             aria-hidden="true"
           >
-            <SquaresFourIcon size={16} />
+            <Icon name="window" />
             {label && <span className="winlayout-label">{label}</span>}
           </span>
         )}
@@ -139,7 +139,7 @@ export function WindowLayoutButton({
         aria-controls={open ? menuId : undefined}
         onClick={() => setOpen((current) => !current)}
       >
-        {!knob && <SquaresFourIcon size={16} />}
+        {!knob && <Icon name="window" />}
         {!knob && label && <span className="winlayout-label">{label}</span>}
       </button>
       {open && (

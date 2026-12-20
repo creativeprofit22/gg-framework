@@ -12,8 +12,8 @@ import type {
 async function openUrl(href: string): Promise<void> {
   await (await import("./agent")).openUrl(href);
 }
-import { PixelCheck } from "./PixelCheck";
 import { appearance } from "./appearance";
+import { Icon } from "./Icon";
 
 /*
  * The parts every Settings page is built from, as in the Studio mockup's
@@ -42,6 +42,7 @@ export function SetSection({
   title,
   count,
   lede,
+  action,
   children,
 }: {
   readonly title: string;
@@ -49,14 +50,25 @@ export function SetSection({
   readonly count?: string;
   /** One plain sentence on what the group is for, under its heading. */
   readonly lede?: string;
+  readonly action?: ReactNode;
   readonly children: ReactNode;
 }): React.ReactElement {
+  const heading = (
+    <h3>
+      {title}
+      {count && <small>{count}</small>}
+    </h3>
+  );
   return (
     <section className="cs-sec" aria-label={title}>
-      <h3>
-        {title}
-        {count && <small>{count}</small>}
-      </h3>
+      {action ? (
+        <div className="cs-sec-heading">
+          {heading}
+          {action}
+        </div>
+      ) : (
+        heading
+      )}
       {lede && <p className="cs-lede">{lede}</p>}
       {children}
     </section>
@@ -173,7 +185,7 @@ export function Field({
   );
 }
 
-/** A state, in the sidebar's marks: a pixel check done ("✓"), ? needs you, × failed; off has no mark. */
+/** A state, in the sidebar's marks: a check done ("✓"), ? needs you, × failed; off has no mark. */
 export function Val({
   glyph,
   tone,
@@ -187,7 +199,7 @@ export function Val({
     <span className="cs-val" data-tone={tone}>
       {glyph && (
         <span className="g" aria-hidden="true">
-          {glyph === "✓" ? <PixelCheck /> : glyph}
+          {glyph === "✓" ? <Icon name="check" /> : glyph}
         </span>
       )}
       {children}

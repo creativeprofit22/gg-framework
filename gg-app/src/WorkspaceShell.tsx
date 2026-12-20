@@ -1,4 +1,5 @@
 import { useCallback, useEffect, useMemo, useRef, useState } from "react";
+import { markAppReady } from "./boot";
 import { getCurrentWebview } from "@tauri-apps/api/webview";
 import {
   arrangeAllWindows,
@@ -216,6 +217,8 @@ function ReadyWorkspaceShell({
   renderPane,
 }: ReadyWorkspaceShellProps): React.ReactElement {
   const [layout, setLayout] = useState<WorkspaceLayout>(initialLayout);
+  // The launch splash lifts once the panes are laid out; each pane loads its own data.
+  useEffect(() => markAppReady(), []);
   const [snapshots, setSnapshots] = useState<Record<string, PaneSnapshot>>({});
   const [windowFocused, setWindowFocused] = useState(document.hasFocus());
   const [rearrangementEnabled, setRearrangementEnabled] = useState(false);

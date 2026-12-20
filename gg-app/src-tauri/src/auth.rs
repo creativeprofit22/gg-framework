@@ -264,7 +264,7 @@ pub(crate) const AUTH_PROVIDERS: &[ProviderMeta] = &[
     ProviderMeta {
         value: "openai",
         label: "OpenAI",
-        description: "GPT-6.2 Astra, GPT-6.2 Astra Fast, GPT-6.2 Sol, GPT-6.2 Sol Fast, GPT-6.1 Terra, GPT-6.1 Terra Fast, GPT-6 Luna, GPT-6 Luna Fast",
+        description: "GPT-6.3 Astra, GPT-6.3 Astra Fast, GPT-6.2 Sol, GPT-6.2 Sol Fast, GPT-6.1 Terra, GPT-6.1 Terra Fast, GPT-6 Luna, GPT-6 Luna Fast",
         // The ChatGPT plan sign-in lives under `openai-chatgpt`, the API key
         // under `openai` — a dual-auth provider (gg-core DUAL_AUTH_PROVIDERS).
         methods: &["oauth", "apikey"],
@@ -293,7 +293,7 @@ pub(crate) const AUTH_PROVIDERS: &[ProviderMeta] = &[
     ProviderMeta {
         value: "gemini",
         label: "Gemini",
-        description: "Gemini 4 Hydrogen, 4 Argon, 4 Carbon, 3.8 Flash, 3.6 Flash, 3.5 Flash Lite, 3.1 Flash Lite, 3.5 Flash, 3.1 Pro (Preview)",
+        description: "Gemini 4 Hydrogen, 4 Neon, 4 Carbon, 3.8 Flash, 3.6 Flash, 3.5 Flash Lite, 3.1 Flash Lite, 3.1 Pro (Preview)",
         // Stored under `gemini-api`: `gemini` held the retired Google sign-in.
         methods: &["apikey"],
         oauth_key: None,
@@ -564,6 +564,26 @@ pub(crate) const AUTH_PROVIDERS: &[ProviderMeta] = &[
         api_key_base_url: None,
         api_key_variants: &[],
     },
+    ProviderMeta {
+        value: "huggingface",
+        label: "Hugging Face",
+        description: "Kimi K2.7 Code, DeepSeek V4.1 Flash, GPT-OSS 120B",
+        methods: &["apikey"],
+        oauth_key: None,
+        oauth_label: None,
+        method_details: &[
+            MethodDetail {
+                method: "apikey",
+                label: "Hugging Face token",
+                billing: "Pay per token, from Hugging Face credits.",
+                when: "",
+                requires: None,
+            },
+        ],
+        api_key_label: Some("Hugging Face"),
+        api_key_base_url: None,
+        api_key_variants: &[],
+    },
 ];
 
 /// Pure: resolve `(storage_key, base_url)` for an API-key submission to
@@ -791,6 +811,7 @@ pub(crate) fn auth_provider_status(
                     .map(|v| {
                         serde_json::json!({
                             "key": v.key,
+                            "connected": has_usable(v.key),
                             "label": v.label,
                             "kind": v.kind,
                             "billing": v.billing,
@@ -1207,7 +1228,7 @@ mod tests {
     // asserts the fork's provider order, which lists Qwen Cloud first.
 
     #[test]
-    fn auth_providers_keep_regional_groups_and_openrouter_last() {
+    fn auth_providers_keep_regional_groups_and_gateways_last() {
         let values: Vec<&str> = AUTH_PROVIDERS
             .iter()
             .map(|provider| provider.value)
@@ -1229,6 +1250,7 @@ mod tests {
                 "opencode-go",
                 "opencode",
                 "openrouter",
+                "huggingface",
             ]
         );
     }
@@ -1347,6 +1369,11 @@ mod tests {
         );
         // Unknown provider → None.
         assert!(resolve_apikey_target("nope", None).is_none());
+        // The app's Hugging Face row saves its token here (it was missing, so Connect never showed).
+        assert_eq!(
+            resolve_apikey_target("huggingface", None),
+            Some(("huggingface".to_string(), None)),
+        );
         // GLM defaults to the Coding Plan key; the pay-per-token key is the other variant.
         assert_eq!(
             resolve_apikey_target("glm", None),
@@ -1702,6 +1729,8 @@ mod tests {
         assert_eq!(kimi["methods"], serde_json::json!(["apikey"]));
         assert_eq!(kimi["apiKeyVariants"][0]["key"], "kimi-code");
         assert_eq!(kimi["apiKeyVariants"][0]["kind"], "plan");
+        assert_eq!(kimi["apiKeyVariants"][0]["connected"], true);
+        assert_eq!(kimi["apiKeyVariants"][1]["connected"], false);
         assert_eq!(kimi["apiKeyVariants"][1]["kind"], "payg");
         assert!(kimi["priorityNote"]
             .as_str()

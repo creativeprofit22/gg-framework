@@ -254,25 +254,22 @@ function smokeClaudeAgentSdk() {
 }
 
 /**
- * Payload gate: bundle-sidecar strips dev-only weight after copying the
- * dependency tree (source maps; onnxruntime-web's browser wasm/webgl/webgpu
- * payloads, which the Node exports map never resolves). If either returns,
- * ~120 MB of dead files ships in every desktop build unnoticed.
+ * Payload gate: bundle-sidecar strips source maps after copying the
+ * dependency tree. If they return, ~50 MB of dead files ships in every
+ * desktop build unnoticed.
  */
 function smokeLeanPayload() {
   const nodeModules = join(srcTauri, "sidecar", "node_modules");
   const files = existsSync(nodeModules)
     ? readdirSync(nodeModules, { recursive: true }).filter((f) => {
         const base = basename(String(f));
-        return (
-          base.endsWith(".map") || (String(f).includes("onnxruntime-web") && base.endsWith(".wasm"))
-        );
+        return base.endsWith(".map");
       })
     : [];
   if (files.length > 0) {
     fail(`bundled payload carries pruned file types (first 3: ${files.slice(0, 3).join(", ")})`);
   }
-  console.log("smoke: bundled payload is lean (no source maps, no browser onnx wasm)");
+  console.log("smoke: bundled payload is lean (no source maps)");
 }
 
 async function main() {

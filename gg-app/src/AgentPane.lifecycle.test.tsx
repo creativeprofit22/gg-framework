@@ -50,9 +50,6 @@ vi.mock("@tauri-apps/api/webviewWindow", async () =>
 vi.mock("./useKenMentor", async (importOriginal) =>
   (await import("./test-support/agent-pane-harness")).kenMentorModuleMock(importOriginal),
 );
-vi.mock("./useProgress", async (importOriginal) =>
-  (await import("./test-support/agent-pane-harness")).progressModuleMock(importOriginal),
-);
 vi.mock("./useAgentEvents", async (importOriginal) =>
   (await import("./test-support/agent-pane-harness")).agentEventsModuleMock(importOriginal),
 );
@@ -111,7 +108,7 @@ describe("AgentPane lifecycle", () => {
       const reason =
         "Context mode is fixed after this session starts. Start a new session to change it.";
       vi.mocked(pane.getState).mockResolvedValue({
-        ...agentState("gpt-6.2-astra"),
+        ...agentState("gpt-6.3-astra"),
         provider: "openai",
         accountId: "account-1",
         openAICodexContextProfile: "experimental",
@@ -137,7 +134,7 @@ describe("AgentPane lifecycle", () => {
   it("shows context profiles only for GPT-6 Astra using Codex OAuth", async () => {
     const oauthPane = client("astra-oauth", 1);
     vi.mocked(oauthPane.getState).mockResolvedValue({
-      ...agentState("gpt-6.2-astra"),
+      ...agentState("gpt-6.3-astra"),
       provider: "openai",
       accountId: "account-1",
       openAICodexContextProfile: "stable",
@@ -160,7 +157,7 @@ describe("AgentPane lifecycle", () => {
     // profiles stay reachable after the toggle's retirement.
     const fastPane = client("astra-fast-oauth", 1);
     vi.mocked(fastPane.getState).mockResolvedValue({
-      ...agentState("gpt-6.2-astra-fast"),
+      ...agentState("gpt-6.3-astra-fast"),
       provider: "openai",
       accountId: "account-1",
       openAICodexContextProfile: "experimental",
@@ -178,13 +175,13 @@ describe("AgentPane lifecycle", () => {
 
     const apiKeyPane = client("astra-api-key", 1);
     vi.mocked(apiKeyPane.getState).mockResolvedValue({
-      ...agentState("gpt-6.2-astra"),
+      ...agentState("gpt-6.3-astra"),
       provider: "openai",
       openAICodexContextProfile: "stable",
       contextWindow: 1_050_000,
     });
     render(<AgentPane client={apiKeyPane} target={target} workspaceOwnsSessionLifecycle />);
-    await screen.findAllByText("gpt-6.2-astra");
+    await screen.findAllByText("gpt-6.3-astra");
     await openMoreMenus();
     expect(screen.queryByRole("combobox", { name: "OpenAI Codex context profile" })).toBeNull();
   });
@@ -193,7 +190,7 @@ describe("AgentPane lifecycle", () => {
     const left = client("astra-left", 1);
     const right = client("astra-right", 1);
     vi.mocked(left.getState).mockResolvedValue({
-      ...agentState("gpt-6.2-astra"),
+      ...agentState("gpt-6.3-astra"),
       provider: "openai",
       accountId: "left-account",
       openAICodexContextProfile: "stable",
@@ -201,7 +198,7 @@ describe("AgentPane lifecycle", () => {
       contextWindow: 272_000,
     });
     vi.mocked(right.getState).mockResolvedValue({
-      ...agentState("gpt-6.2-astra"),
+      ...agentState("gpt-6.3-astra"),
       provider: "openai",
       accountId: "right-account",
       openAICodexContextProfile: "experimental",
@@ -247,6 +244,12 @@ describe("AgentPane lifecycle", () => {
     fireEvent.click(await screen.findByRole("button", { name: /^Model .*\. Change$/ }));
     const picker = await screen.findByTitle(/is pinned to a separate model/);
     fireEvent.click(picker);
+    // Upstream's model popover opens folded: the full list is one click away.
+    fireEvent.click(await screen.findByRole("button", { name: /Show all models$/ }));
+    // The list rests on the current model's provider; search reaches the others.
+    fireEvent.change(await screen.findByLabelText("Search models"), {
+      target: { value: "Missing" },
+    });
     fireEvent.click(await screen.findByRole("option", { name: /Missing/ }));
     await waitFor(() => expect(nativeMocks.toast).toHaveBeenCalledWith(message, "error"));
     expect(pane.switchKenModel).toHaveBeenCalledExactlyOnceWith("missing");
@@ -286,7 +289,7 @@ describe("AgentPane lifecycle", () => {
   it("disables the context profile selector while running", async () => {
     const pane = client("astra-running", 1);
     vi.mocked(pane.getState).mockResolvedValue({
-      ...agentState("gpt-6.2-astra"),
+      ...agentState("gpt-6.3-astra"),
       provider: "openai",
       accountId: "account-1",
       openAICodexContextProfile: "stable",
@@ -306,7 +309,7 @@ describe("AgentPane lifecycle", () => {
     const pane = client("astra-autopilot", 1);
     const emit = paneEvents(pane);
     vi.mocked(pane.getState).mockResolvedValue({
-      ...agentState("gpt-6.2-astra"),
+      ...agentState("gpt-6.3-astra"),
       provider: "openai",
       accountId: "account-1",
       openAICodexContextProfile: "stable",
@@ -328,7 +331,7 @@ describe("AgentPane lifecycle", () => {
   it.each([false, true])("restores context profile focus unless moved (%s)", async (moved) => {
     const pane = client("astra-switch", 1);
     vi.mocked(pane.getState).mockResolvedValue({
-      ...agentState("gpt-6.2-astra"),
+      ...agentState("gpt-6.3-astra"),
       provider: "openai",
       accountId: "account-1",
       openAICodexContextProfile: "stable",
@@ -370,7 +373,7 @@ describe("AgentPane lifecycle", () => {
     const pane = client("astra-stale", 1);
     const emit = paneEvents(pane);
     vi.mocked(pane.getState).mockResolvedValue({
-      ...agentState("gpt-6.2-astra"),
+      ...agentState("gpt-6.3-astra"),
       provider: "openai",
       accountId: "account-1",
       openAICodexContextProfile: "experimental",
@@ -403,7 +406,7 @@ describe("AgentPane lifecycle", () => {
   it("displays a refused context-profile change without mutating the selector", async () => {
     const pane = client("astra-refusal", 1);
     vi.mocked(pane.getState).mockResolvedValue({
-      ...agentState("gpt-6.2-astra"),
+      ...agentState("gpt-6.3-astra"),
       provider: "openai",
       accountId: "account-1",
       openAICodexContextProfile: "experimental",
@@ -816,6 +819,8 @@ describe("AgentPane lifecycle", () => {
     const modelButton = await screen.findByRole("button", { name: /^Model .*\. Change$/ });
     await waitFor(() => expect((modelButton as HTMLButtonElement).disabled).toBe(false));
     fireEvent.click(modelButton);
+    // Upstream's model popover opens folded: the full list is one click away.
+    fireEvent.click(await screen.findByRole("button", { name: /Show all models$/ }));
     expect(await screen.findByRole("listbox", { name: "GG's model" })).toBeTruthy();
 
     await act(async () => {
@@ -2477,7 +2482,7 @@ describe("AgentPane lifecycle", () => {
           ],
         });
       });
-      await screen.findByRole("button", { name: /Allow action/ });
+      await screen.findByRole("radio", { name: /Allow action/ });
       fireEvent.click(hub);
       expect(nativeMocks.toast).toHaveBeenCalledWith(
         "Answer the open question before running Post-check.",
@@ -2635,7 +2640,10 @@ describe("AgentPane lifecycle", () => {
     );
     expect(await screen.findByText(question.questions[0].question)).toBeTruthy();
     expect(pane.answerAskUser).not.toHaveBeenCalled();
-    fireEvent.click(screen.getByRole("button", { name: "Approve and start task" }));
+    // The question is answered in the message box (AskPanel): pick, then Submit.
+    fireEvent.click(screen.getByRole("radio", { name: /Approve and start task/ }));
+    expect(pane.answerAskUser).not.toHaveBeenCalled();
+    fireEvent.click(screen.getByRole("button", { name: "Submit" }));
     await waitFor(() =>
       expect(pane.answerAskUser).toHaveBeenCalledExactlyOnceWith("ask-1", "answer", {
         "specialist-approval": "approved-snapshot",

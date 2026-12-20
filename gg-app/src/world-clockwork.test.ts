@@ -238,9 +238,10 @@ describe("clockwork world pack", () => {
       expect(tokens).toContain(`.world-clockwork .${recipe} {`);
       const used = new RegExp(`${recipe}(?![\\w-])`);
       const users = sources.filter(([, text]) => used.test(text));
+      // The code plate is the shared CodeBlock (upstream 0.159.0); Markdown draws its fences.
       expect(users.map(([file]) => relative(SRC, file).replace(/\\/g, "/")).sort()).toEqual([
         "Clockwork.css",
-        "Markdown.tsx",
+        "CodeBlock.tsx",
       ]);
     }
   });
@@ -252,9 +253,10 @@ describe("clockwork world pack", () => {
     const owners: Record<string, string[]> = {
       "clk-enamel-face": ["AgentPane.tsx", "Clockwork.css"],
       "clk-enamel": ["AgentPane.tsx"],
-      "clk-order-slip": ["AgentPane.tsx", "App.css", "Clockwork.css", "LocalForkCarry.css"],
-      "clk-order-slip-pin": ["AgentPane.tsx"],
-      "clk-ticker-stamp": ["AgentPane.tsx"],
+      // Rows are drawn by the shared TranscriptRow (upstream 0.159.0); the pane owns the face.
+      "clk-order-slip": ["App.css", "Clockwork.css", "LocalForkCarry.css", "TranscriptRow.tsx"],
+      "clk-order-slip-pin": ["TranscriptRow.tsx"],
+      "clk-ticker-stamp": ["TranscriptRow.tsx"],
     };
     for (const [recipe, owner] of Object.entries(owners)) {
       expect(tokens).toContain(`.world-clockwork .${recipe} {`);

@@ -87,7 +87,6 @@ describe("ask_user", () => {
     expect(prompt).toContain("While the user is asking or discussing, answer and stop");
     // …and never manufactures a question when none exists.
     expect(prompt).toContain("No question? Just end.");
-    // The old blocked-only scoping must be gone, not merely softened.
     expect(description).not.toContain("ask once, at the point you are blocked");
   });
 

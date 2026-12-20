@@ -14,9 +14,14 @@ const FILES = [
   "NotesRoadmap.css",
   "LocalUpdateSummaryOption.css",
   "Deck.css",
+  "DigitalSand.css",
+  "Onboarding.css",
+  "StudioHome.css",
+  "Yaa.css",
   "ChecklistScreen.css",
   "ChatErrorNotice.css",
-  "Trophies.css",
+  "PlayWorkingLine.css",
+  "SidePanel.css",
 ];
 const read = (path) => readFileSync(new URL(path, import.meta.url), "utf8");
 const sheets = FILES.map((name) => ({
@@ -116,9 +121,6 @@ const MIRRORS = [
   ["EnhanceDissolve.tsx", "DISSOLVE_MS", "--dur-enhance-dissolve", "equal"],
   // Fork: the docked PlanReviewModal unmounts without a JS exit timer, so there
   // is no EXIT_FALLBACK_MS to mirror --dur-plan-out.
-  ["AskBand.tsx", "HOLD_MS", "--dur-ask-hold", "equal"],
-  ["AskBand.tsx", "EXIT_MS", "--dur-strip-out", "equal"],
-  ["AskBand.tsx", "KEY_PRESS_MS", "--dur-press", "equal"],
   ["animated-height.ts", "DURATION_MS", "--dur-row", "equal"],
   ["animated-height.ts", "EASING", "--ease-out", "equal"],
   ["chat-layout-motion.ts", "DURATION_MS", "--dur-row", "equal"],
@@ -126,12 +128,16 @@ const MIRRORS = [
   ["sidebar-glide.ts", "DURATION_MS", "--dur-row", "equal"],
   ["sidebar-glide.ts", "DISSOLVE_MS", "--dur-dissolve", "equal"],
   ["sidebar-glide.ts", "EASING", "--ease-out", "equal"],
+  ["sidebar-glide.ts", "EXIT_MS", "--dur-fold-fade-out", "equal"],
+  ["sidebar-fold.ts", "OPEN_MS", "--dur-fold-open", "equal"],
+  ["sidebar-fold.ts", "CLOSE_MS", "--dur-fold-close", "equal"],
+  ["sidebar-fold.ts", "FADE_IN_MS", "--dur-fold-fade-in", "equal"],
+  ["sidebar-fold.ts", "FADE_OUT_MS", "--dur-fold-fade-out", "equal"],
+  ["sidebar-fold.ts", "EASING", "--ease-fold", "equal"],
+  ["FadeSwap.tsx", "XFADE_MS", "--dur-xfade", "equal"],
   ["transcript-motion.ts", "EASE_OUT", "--ease-out", "equal"],
   ["transcript-motion.ts", "EASE_IN", "--ease-in", "equal"],
   ["ActionDial.tsx", "HOLD_MS", "--dur-dial-hold", "equal"],
-  ["TrophyUnlock.tsx", "EASE_OUT", "--ease-out", "equal"],
-  ["TrophyUnlock.tsx", "EASE_EXPO", "--ease-expo", "equal"],
-  ["TrophyUnlock.tsx", "EASE_IN", "--ease-in", "equal"],
   ["ImageViewer.tsx", "EASE_EXPO", "--ease-expo", "equal"],
 ];
 

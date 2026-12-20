@@ -1224,7 +1224,7 @@ describe("app sidecar Notes routes", () => {
     };
     const declared = await request("a", "/notes/migrate", {
       method: "POST",
-      headers: { "content-length": String(NOTES_REQUEST_BODY_MAX_BYTES + 1) },
+      // fetch declares this body's exact length itself (undici rejects a hand-set header).
       body: " ".repeat(NOTES_REQUEST_BODY_MAX_BYTES + 1),
     });
     const chunk = Buffer.alloc(Math.floor(NOTES_REQUEST_BODY_MAX_BYTES / 2) + 1, " ");
@@ -1359,7 +1359,7 @@ describe("app sidecar Notes routes", () => {
 
     const declared = await request("a", "/notes", {
       method: "PUT",
-      headers: { "content-length": String(NOTES_REQUEST_BODY_MAX_BYTES + 1) },
+      // fetch declares this body's exact length itself (undici rejects a hand-set header).
       body: " ".repeat(NOTES_REQUEST_BODY_MAX_BYTES + 1),
     });
     const chunk = Buffer.alloc(Math.floor(NOTES_REQUEST_BODY_MAX_BYTES / 2) + 1, " ");

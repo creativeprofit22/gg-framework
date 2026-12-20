@@ -170,6 +170,9 @@ export async function detectChecklist(
       // A missing global command folder is normal.
     }
   }
+  const knowledgeIndex = await contained(".gg/knowledge/index.md");
+  if (knowledgeIndex && (await fs.stat(knowledgeIndex)).isFile())
+    add("knowledge", "Knowledge index found");
   if ((await names("docs/adr")).files.length > 0)
     add("naming", "Decision records found in docs/adr");
   const workflows = await names(".github/workflows");
@@ -252,6 +255,7 @@ export async function detectChecklist(
   }
   const summaries: Readonly<Record<string, string>> = {
     "agent-setup": "Agent instructions found",
+    knowledge: "Project knowledge found",
     docs: "Documentation found",
     naming: "Project vocabulary found",
     "git-github": facts.get("git-github")?.has("Git repository initialized")

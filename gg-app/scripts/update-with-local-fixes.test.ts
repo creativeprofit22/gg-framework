@@ -317,7 +317,7 @@ describe("local-fixes updater", () => {
       "src/HomeScreen.test.tsx",
       "src/local-update-confirmation.test.ts",
       "src/update-policy.test.ts",
-      "src/update.test.tsx",
+      "src/update-local.test.tsx",
     ]);
     expect(targetedVitestArgs("gg-app", GG_APP_TARGETED_VITEST_PATHS)).toEqual([
       "--filter",

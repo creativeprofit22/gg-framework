@@ -235,7 +235,11 @@ async function runInstalledSmoke() {
     });
     const registration = readInstalledSmokeRegistration();
     assertInstalledSmokeRegistration(registration, stageRoot);
-    const layout = discoverPackagedLayout(stageRoot, manifest.payload.name);
+    const layout = discoverPackagedLayout(
+      stageRoot,
+      manifest.payload.name,
+      INSTALLED_SMOKE_IDENTITY.identifier,
+    );
     const installedPayload = fileMetadata(layout.executable);
     if (
       installedPayload.size !== manifest.payload.size ||

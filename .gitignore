@@ -79,6 +79,7 @@ packages/ggcoder/ideal-sim/
 !/bench/search/
 # Raw per-call search benchmark results stay local (zipped evidence goes to .gg/verification/).
 /bench/search-results/
+/.bench/
 /benchmarks/
 /experiments/
 # Repo scripts (audit, release CI gate) are tracked; other files here stay local.
@@ -112,3 +113,6 @@ packages/*/.bench-*.mjs
 
 # agent-race: local race harness (Claude Code vs GG Coder), see agent-race/README.md
 /agent-race/
+
+# Steady skill reports
+.steady/

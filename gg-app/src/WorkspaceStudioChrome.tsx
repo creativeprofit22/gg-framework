@@ -2,20 +2,21 @@ import { useCallback, useEffect, useMemo, useState, type ReactNode } from "react
 import {
   focusWindow,
   importTranscript,
+  trashSession,
   openProjectPath,
   openSessionWindow,
+  openWhatsNewWindow,
   setProjectHidden,
   windowLabel,
 } from "./agent";
 import type { PaneInputActions, PaneSnapshot } from "./AgentPane";
 import { AppShell } from "./AppShell";
-import type { IconRailProps, RailPlace } from "./IconRail";
+import { NEW_LABEL, type IconRailProps, type RailPlace } from "./IconRail";
 import type { SessionSidebarProps } from "./SessionSidebar";
 import { DeleteGoalModal, DeleteSessionModal, RenameSessionModal } from "./SessionDialogs";
-import { setProjectPinned } from "./session-marks";
+import { forgetSession, setProjectPinned } from "./session-marks";
+import { markRead } from "./session-unread";
 import { SidebarUpdate } from "./SidebarUpdate";
-import { useSubscriptionUsage } from "./TitleUsageMeter";
-import { fullResetLabel } from "./usage-display";
 import { toast } from "./toast";
 import { useAppUpdate } from "./update";
 import { useSetupReady } from "./useSetupReady";
@@ -87,12 +88,10 @@ export function WorkspaceStudioChrome({
   const sidebarData = useSidebarProjects(refresh, query);
   const appUpdate = useAppUpdate();
   const [picked, setPicked] = useState<SidebarView | null>(null);
-  const [searchOpen, setSearchOpen] = useState(false);
   const [dialog, setDialog] = useState<SessionDialog | null>(null);
   const focused = snapshots[focusedPaneId];
-  const usage = useSubscriptionUsage(focused?.provider ?? "");
   const view: SidebarView = picked ?? (focused?.projectBound ? modeOf(focused) : "code");
-  const modeList = useModeList(view, sidebarData.windows, refresh);
+  const modeList = useModeList(view, sidebarData, refresh);
   const setup = useSetupReady(refresh);
   const { reload } = sidebarData;
   const homeData = useMemo<WorkspaceHomeData>(
@@ -138,31 +137,32 @@ export function WorkspaceStudioChrome({
     })().catch(fail("open that session"));
   };
 
-  const current: RailPlace = !focused?.projectBound ? "new" : picked;
-  // Usage is a ring in the rail, for the focused pane's provider.
-  const railUsageWindow = usage.snapshot?.windows[0];
+  const current: RailPlace = !focused?.projectBound ? "home" : picked;
+  const newSession = (): void => {
+    shell.closePeek();
+    setPicked(null);
+    actions()?.newSession();
+  };
   const rail: IconRailProps = {
-    usage:
-      usage.snapshot && railUsageWindow
-        ? {
-            label: `${railUsageWindow.label} usage`,
-            percent: railUsageWindow.usedPercent,
-            title: `${usage.snapshot.displayName} ${railUsageWindow.label} usage: ${Math.round(railUsageWindow.usedPercent)}% used · ${fullResetLabel(railUsageWindow.resetsAt, usage.now)}${usage.snapshot.stale ? " · last known" : ""}`,
-          }
-        : null,
     current,
-    onNewSession: () => {
+    onHome: () => {
+      shell.closePeek();
       setPicked(null);
-      actions()?.newSession();
+      actions()?.showEntry("home");
     },
-    onSearch: () => {
-      setSearchOpen(true);
-      if (shell.layout !== "open") shell.toggleSidebar();
-    },
+    onNewSession: newSession,
+    newLabel: NEW_LABEL[view],
+    // Local Fork: panes have no Play room, so the rail leaves its key out.
+    showPlay: false,
     onMode: (mode) => {
+      if (mode === "play") return;
       shell.closePeek();
       setPicked(mode);
       actions()?.showEntry(mode);
+    },
+    onWhatsNew: () => {
+      shell.closePeek();
+      void openWhatsNewWindow("calm").catch(() => {});
     },
     onSettings: () => {
       shell.closePeek();
@@ -175,12 +175,9 @@ export function WorkspaceStudioChrome({
     modeList,
     projects: sidebarData.projects,
     loading: sidebarData.loading,
-    homeCurrent: !focused?.projectBound,
-    onNewSession: () => {
-      shell.closePeek();
-      setPicked(null);
-      actions()?.newSession();
-    },
+    onNew: newSession,
+    newLabel: NEW_LABEL[view],
+    newCurrent: !focused?.projectBound,
     onSession: openSession,
     onProject: (project) => {
       shell.closePeek();
@@ -229,11 +226,6 @@ export function WorkspaceStudioChrome({
     },
     query,
     onQuery: setQuery,
-    searchOpen,
-    onSearchOpen: (open) => {
-      setSearchOpen(open);
-      if (!open) setQuery("");
-    },
     footer:
       !appUpdate.localPatched &&
       appUpdate.version &&
@@ -266,17 +258,24 @@ export function WorkspaceStudioChrome({
       />
     ) : (
       <DeleteSessionModal
-        path={dialog.path}
         title={dialog.title}
         onClose={() => setDialog(null)}
-        onDone={done}
-        beforeDelete={
-          dialog.paneId
-            ? async () => {
-                await paneActions(dialog.paneId ?? "")?.leaveSession();
-              }
-            : undefined
-        }
+        onConfirm={() => {
+          const { path, paneId } = dialog;
+          setDialog(null);
+          // It's open in a pane: move that pane off it first, so nothing writes it again.
+          void (
+            paneId ? (paneActions(paneId)?.leaveSession() ?? Promise.resolve()) : Promise.resolve()
+          )
+            .then(() => trashSession(path))
+            .then(() => {
+              forgetSession(path);
+              markRead(path);
+              toast("Session deleted.", "success");
+              done();
+            })
+            .catch(fail("delete it"));
+        }}
       />
     );
 

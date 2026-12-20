@@ -1,7 +1,7 @@
 import fs from "node:fs/promises";
 import os from "node:os";
 import path from "node:path";
-import { afterEach, beforeEach, describe, expect, it } from "vitest";
+import { afterEach, beforeEach, describe, expect, it, vi } from "vitest";
 import { distinctRoots, isWatchedPath, watchProject, type ProjectWatcher } from "./watcher.js";
 
 let dir: string;
@@ -36,6 +36,25 @@ async function until(check: () => boolean, ms = 3000) {
   while (!check() && Date.now() < end) await wait(25);
 }
 
+/**
+ * macOS can drop a change made just as the watcher starts. Save a file until
+ * one lands, then forget those batches: the change under test comes after the
+ * watcher is known to be listening, and can't be repeated the way a save can.
+ */
+async function listening(batches: string[][], settleMs = 120) {
+  let saves = 0;
+  await vi.waitFor(
+    async () => {
+      await fs.writeFile(path.join(dir, "src", "a.ts"), `warm ${saves++}`);
+      expect(batches.length).toBeGreaterThan(0);
+    },
+    // Spaced past the settle window, so each save gets to land.
+    { timeout: 10_000, interval: Math.max(400, settleMs + 300) },
+  );
+  await wait(settleMs + 300);
+  batches.length = 0;
+}
+
 describe("isWatchedPath", () => {
   it("takes source and asset files, skips noise folders and file types", () => {
     expect(isWatchedPath("src/App.tsx")).toBe(true);
@@ -60,9 +79,11 @@ describe("distinctRoots", () => {
 });
 
 describe("watchProject", () => {
-  it("reports a multi-file edit once it settles, as one batch", async () => {
+  it("reports a multi-file edit once it settles, as one batch", { timeout: 20_000 }, async () => {
     // Wide enough that a loaded CI machine still delivers both writes within it.
     const batches = collect([dir], 600);
+    // An unwarmed watcher can drop the first write, splitting or losing the batch.
+    await listening(batches, 600);
     await fs.writeFile(path.join(dir, "src", "a.ts"), "changed");
     await fs.writeFile(path.join(dir, "src", "b.html"), "<p>new</p>");
     await until(() => batches.length > 0);
@@ -75,10 +96,12 @@ describe("watchProject", () => {
 
   it("reports deletes", async () => {
     const batches = collect([dir]);
+    await listening(batches);
     await fs.rm(path.join(dir, "src", "gone.css"));
     await until(() => batches.flat().some((f) => f.endsWith("gone.css")));
     expect(batches.flat()).toContain(path.join(dir, "src", "gone.css"));
-  });
+    // Room for the warm-up's retries on a loaded machine.
+  }, 20_000);
 
   it("ignores skipped folders and non-source files", async () => {
     const batches = collect([dir]);
@@ -105,6 +128,7 @@ describe("watchProject folder by folder (Linux)", () => {
       settleMs: 120,
       byFolder: true,
     });
+    await listening(batches);
     await fs.writeFile(path.join(dir, "node_modules", "dep", "index.js"), "x");
     await fs.mkdir(path.join(dir, "src", "new"));
     await wait(100);
@@ -112,5 +136,19 @@ describe("watchProject folder by folder (Linux)", () => {
     await until(() => batches.flat().some((f) => f.endsWith("page.html")));
     expect(batches.flat()).toContain(path.join(dir, "src", "new", "page.html"));
     expect(batches.flat().some((f) => f.includes("node_modules"))).toBe(false);
-  });
+  }, 20_000);
+
+  it("reports files already in a new folder when its watch starts", async () => {
+    const batches: string[][] = [];
+    watcher = watchProject([dir], (files) => batches.push(files), {
+      settleMs: 120,
+      byFolder: true,
+    });
+    await listening(batches);
+    // Written before the new folder's own watch can exist.
+    await fs.mkdir(path.join(dir, "src", "fresh", "deep"), { recursive: true });
+    await fs.writeFile(path.join(dir, "src", "fresh", "deep", "page.html"), "<p>hi</p>");
+    await until(() => batches.flat().some((f) => f.endsWith("page.html")));
+    expect(batches.flat()).toContain(path.join(dir, "src", "fresh", "deep", "page.html"));
+  }, 20_000);
 });

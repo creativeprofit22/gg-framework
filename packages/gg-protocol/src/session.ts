@@ -1,5 +1,44 @@
 import type { ChatAgentId } from "./chat.js";
 
+export interface QueuedMessage {
+  id: string;
+  text: string;
+  delivering?: boolean;
+  next?: boolean;
+  // Resume snapshots include the bubble media; ordinary queue updates stay small.
+  images?: string[];
+  attachments?: Array<{ kind: "file" | "video"; name: string }>;
+}
+
+export interface StoppedDraft {
+  ids: string[];
+  attachments: Array<{
+    kind: "image" | "file" | "video";
+    name: string;
+    mediaType: string;
+    chunks: string[];
+  }>;
+}
+
+export interface AnsweredQuestion {
+  prompt: {
+    id: string;
+    questions: Array<{
+      id: string;
+      question: string;
+      kind: "text" | "confirm" | "choice" | "multi";
+    }>;
+  };
+  answers: Record<string, string>;
+  answeredBy?: "ken";
+}
+
+// A compaction changes the file, not the conversation, in every window.
+export interface SessionContinuation {
+  from: string;
+  to: string;
+}
+
 export type WorkspaceMode = "code" | "chat" | "motion";
 
 /** A session still working after its window switched away (GET /sessions/background). */
@@ -11,8 +50,11 @@ export interface BackgroundSession {
   chatAgent: ChatAgentId;
   /** Its first prompt (or chosen title), so a sidebar can list it before its file is listed. */
   title: string | null;
-  /** Working, or waiting on the user (a plan to review, a question). Absent from older sidecars: working. */
-  status?: "run" | "ask";
+  /**
+   * Working, waiting on an answer (`ask`), or a plan waiting for review
+   * (`plan`). Absent from older sidecars: working; they send `ask` for plans too.
+   */
+  status?: "run" | "ask" | "plan";
   /** The project it belongs to when it works in a GG-made worktree of it (a Fix all run). */
   ggWorktreeOf?: string | null;
 }
@@ -95,6 +137,12 @@ export interface SlashCommandInfo {
   source: "built-in" | "custom";
 }
 
+/** One entry of GET /skills: a skill the user can ask the agent to use. */
+export interface SkillInfo {
+  name: string;
+  description: string;
+}
+
 export interface RadioStation {
   /** Stable identifier used by the picker + state. */
   id: string;
@@ -146,6 +194,33 @@ export interface McpServerRow {
   warning?: string;
 }
 
+/** Outcome of saving one MCP server from a paste or an import. */
+export interface McpAddedServer {
+  name: string;
+  /** False when it couldn't be saved; `error` says why. */
+  ok: boolean;
+  /** Whether the probe connection succeeded (the config is saved regardless). */
+  connected: boolean;
+  toolCount: number;
+  error?: string;
+  /** True when the server needs an interactive OAuth login before it connects. */
+  requiresAuth?: boolean;
+}
+
+/** An MCP server found in another app's config, offered for import. */
+export interface McpImportSource {
+  /** The app to import it from (first one it was found in). */
+  app: string;
+  /** Every app it was found in, by display name. */
+  apps: string[];
+  name: string;
+  kind: "stdio" | "http";
+  /** What will run or be reached: URL, or command and args. */
+  summary: string;
+  /** A server with this name is already configured. */
+  added: boolean;
+}
+
 export type SubscriptionUsageProvider = "anthropic" | "moonshot";
 
 export interface SubscriptionUsageWindow {
@@ -171,4 +246,23 @@ export interface RunProgress {
     | { kind: "thinking" }
     | { kind: "writing" }
     | null;
+}
+
+/**
+ * A chat's prompt cache keeps missing for no reason GG Coder knows about: the
+ * `cache_warning` event, sent at most once per chat per model.
+ */
+export interface CacheWarning {
+  /** Provider id of the model whose cache is missing. */
+  provider: string;
+  /** Model id. */
+  model: string;
+  /** The model's display name, for the warning text. */
+  modelName: string;
+  /** Share of the last `turns` requests' prompt tokens read from cache, 0-100 (rounded). */
+  reusePercent: number;
+  /** How many requests in a row missed. */
+  turns: number;
+  /** Prompt size of the latest request, in tokens. */
+  promptTokens: number;
 }

@@ -15,7 +15,10 @@ vi.mock("./agent", () => ({
   readChatImage,
   sendPrompt: vi.fn(),
 }));
-vi.mock("./ImageViewer", () => ({ openImage }));
+vi.mock(import("./ImageViewer"), async (original) => ({
+  ...(await original()),
+  openImage,
+}));
 
 import { Markdown } from "./Markdown";
 import { displayStreamingMarkdown } from "./streaming-markdown";
@@ -42,6 +45,47 @@ describe("markdown links", () => {
     render(<Markdown>{"see [docs](https://example.com/loader)"}</Markdown>);
     fireEvent.click(screen.getByText("docs"));
     expect(openUrl).toHaveBeenCalledWith("https://example.com/loader");
+  });
+
+  it.each([
+    // Local Fork: file URLs open as their path (decoded by openProjectPath's "url" kind).
+    ["file:///tmp/a%20b.ts#L12", "/tmp/a%20b.ts#L12"],
+    ["file://localhost/tmp/a.ts", "/tmp/a.ts"],
+    ["file:///C:/project/a.ts", "C:/project/a.ts"],
+    ["C:/project/a.ts:12", "C:/project/a.ts:12"],
+    ["README.md:12:4", "./README.md:12:4"],
+    ["src/widget.ts:30", "src/widget.ts:30"],
+  ])("opens %s as a file", (url, path) => {
+    render(<Markdown>{`[source](${url})`}</Markdown>);
+    fireEvent.click(screen.getByText("source"));
+    // Local Fork: opened against the link's own pane, as a link (not a literal tool path).
+    expect(openProjectPath).toHaveBeenCalledWith(path, "primary", "url");
+    expect(openUrl).not.toHaveBeenCalled();
+  });
+
+  it.each(["javascript:alert(1)", "data:text/html,test", "file://server/share/file"])(
+    "does not launch %s",
+    (url) => {
+      render(<Markdown>{`[bad](${url})`}</Markdown>);
+      fireEvent.click(screen.getByText("bad"));
+      expect(openProjectPath).not.toHaveBeenCalled();
+      expect(openUrl).not.toHaveBeenCalled();
+    },
+  );
+
+  it("ignores an earlier link that finishes after a second click", async () => {
+    let resolve!: (url: string) => void;
+    readChatImage
+      .mockReturnValueOnce(new Promise((done) => (resolve = done)))
+      .mockResolvedValueOnce("new");
+    render(<Markdown>{"[first](/a.png) [second](/b.png)"}</Markdown>);
+    fireEvent.click(screen.getByText("first"));
+    fireEvent.click(screen.getByText("second"));
+    await vi.waitFor(() => expect(openImage).toHaveBeenCalledWith("new", expect.any(HTMLElement)));
+    resolve("old");
+    await Promise.resolve();
+    expect(openImage).toHaveBeenCalledOnce();
+    expect(openProjectPath).not.toHaveBeenCalled();
   });
 
   it("opens a linked picture in the app's viewer, not the OS", async () => {

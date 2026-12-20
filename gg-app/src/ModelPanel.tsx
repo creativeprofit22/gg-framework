@@ -1,14 +1,19 @@
 import { useContext, useEffect, useId, useMemo, useRef, useState } from "react";
+import { useAnimatedHeight } from "./animated-height";
+import { useScrollEdges } from "./popover";
+import { ReasoningSlider } from "./ReasoningSlider";
+import { Icon } from "./Icon";
+import { ProviderMark } from "./ProviderMark";
+import { toggleModelFavorite, useModelFavorites } from "./model-favorites";
 import { PaneIdContext } from "./pane-context";
 import { authStatus, openUrl, setThinkingLevel, type AgentState, type ModelOption } from "./agent";
 import { CHATGPT_USAGE_URL } from "./chat-error";
 import { PanelHead } from "./DeckPanelHead";
-import { Icon } from "./icons";
-import { modelDisplayName } from "./model-name";
+import { droppedBrand, modelDisplayName, modelShortName, shortModelName } from "./model-name";
 import { searchModels } from "./model-search";
-import { modelSourceLabel } from "./provider-labels";
+import { groupByProvider, modelSourceLabel } from "./provider-labels";
 import { getQwenCloudThinkingLabel } from "@kenkaiiii/gg-core/qwen-cloud-token-plan";
-import { thinkingLabel, ThinkingDots } from "./thinking-display";
+import { thinkingLabel } from "./thinking-display";
 import { RowsSkeleton } from "./Skeleton";
 
 /** Who the picker is choosing for: GG itself, or its second agent. */
@@ -36,12 +41,17 @@ export interface SecondAgent {
 }
 
 const FOLLOW_ID = "__follow__";
+/** The provider strip's first tab: starred models from every provider. */
+const FAVORITES_TAB = "__favorites__";
 
 interface Option {
   id: string;
   name: string;
   /** Group heading shown with flat (search) results. */
   provider: string;
+  /** Provider id and local server, for the row's logo. */
+  providerId?: string;
+  endpoint?: string;
   disabled: boolean;
   hint?: string;
   /** Picking this model spends real money (Claude fast mode). */
@@ -79,10 +89,11 @@ function Highlighted({ name, query }: { name: string; query: string }): React.Re
 }
 
 /**
- * The deck's model picker. It takes the message box's place, so the caret
- * stays where the user was typing: a search field over every model GG can run,
- * grouped by provider, with a switch between GG and its second agent (Ken, or a
- * Goal's critters) and GG's thinking level beside it.
+ * The deck's model picker: a search field over every model GG can run, grouped
+ * by provider, with a switch between GG and its second agent (Ken, or a Goal's
+ * critters) and GG's Reasoning slider at the foot. `compact` is the floating
+ * popover's form: it opens folded to the current model and Reasoning, and
+ * unfolds to the tabs, search and list on a click, an arrow key or typing.
  */
 export function ModelPanel({
   state,
@@ -92,6 +103,7 @@ export function ModelPanel({
   onSelectModel,
   second,
   onClose,
+  compact = false,
 }: {
   state: AgentState | null;
   models: readonly ModelOption[];
@@ -100,10 +112,14 @@ export function ModelPanel({
   onSelectModel: (modelId: string, options?: { confirmPaid?: boolean }) => void;
   second: SecondAgent | null;
   onClose: () => void;
+  compact?: boolean;
 }): React.ReactElement {
   const paneId = useContext(PaneIdContext);
   const [target, setTarget] = useState<ModelTarget>("gg");
   const [query, setQuery] = useState("");
+  // The provider strip's choice; null rests on the current model's provider.
+  const [tab, setTab] = useState<string | null>(null);
+  const favorites = useModelFavorites();
   // null: rest on the current model; a number once the user moves or types.
   const [active, setActive] = useState<number | null>(null);
   const [thinkingError, setThinkingError] = useState<string | null>(null);
@@ -112,9 +128,15 @@ export function ModelPanel({
   const [pendingPaid, setPendingPaid] = useState<Option | null>(null);
   const inputRef = useRef<HTMLInputElement>(null);
   const listRef = useRef<HTMLDivElement>(null);
+  const rootRef = useRef<HTMLDivElement>(null);
+  const currentRef = useRef<HTMLButtonElement>(null);
   const listId = useId();
   const primaryRoleId = useId();
   const secondRoleId = useId();
+  // Compact opens folded: the current model and Reasoning, nothing to scroll.
+  const [expanded, setExpanded] = useState(!compact);
+  const captureHeight = useAnimatedHeight(rootRef, expanded);
+  const onListScroll = useScrollEdges(listRef, compact && expanded);
 
   // OpenAI asks apps to say when requests use the ChatGPT plan, with a link
   // to manage that usage. Read once per open from the native auth status.
@@ -139,6 +161,22 @@ export function ModelPanel({
   const currentId = forSecond ? second.model : (state?.model ?? "");
   const locked = forSecond ? second.disabled : running;
 
+  const tabs = useMemo(() => groupByProvider(models), [models]);
+  const starred = useMemo(
+    () => models.filter((model) => favorites.includes(model.id)),
+    [models, favorites],
+  );
+  const restingTab =
+    tabs.find((group) => group.models.some((model) => model.id === currentId))?.key ??
+    tabs[0]?.key ??
+    null;
+  const shownTab =
+    tab === FAVORITES_TAB && starred.length > 0
+      ? FAVORITES_TAB
+      : tabs.some((group) => group.key === tab)
+        ? tab
+        : restingTab;
+
   const groups = useMemo(() => {
     const out: { label: string; options: Option[] }[] = [];
     if (forSecond && !query.trim()) {
@@ -155,7 +193,13 @@ export function ModelPanel({
         ],
       });
     }
-    for (const group of searchModels(models, query)) {
+    // A search looks across every provider; otherwise the list is the chosen tab.
+    const listed = query.trim()
+      ? searchModels(models, query)
+      : shownTab === FAVORITES_TAB
+        ? [{ key: FAVORITES_TAB, provider: "", label: "Favourites", models: starred }]
+        : tabs.filter((group) => group.key === shownTab);
+    for (const group of listed) {
       out.push({
         label: group.label,
         options: group.models.map((model) => {
@@ -166,6 +210,8 @@ export function ModelPanel({
             id: model.id,
             name: model.name,
             provider: modelSourceLabel(model),
+            providerId: model.provider,
+            endpoint: model.endpoint,
             disabled: model.supportsTools === false || paidForSecond || Boolean(model.unavailable),
             // Fast modes change what the user pays, so the row says so up front.
             // A model the user's plan or keys can't run says why, rather than
@@ -188,7 +234,7 @@ export function ModelPanel({
       });
     }
     return out;
-  }, [forSecond, models, query, second, state?.model]);
+  }, [forSecond, models, query, second, state?.model, shownTab, starred, tabs]);
 
   const flat = useMemo(() => groups.flatMap((group) => group.options), [groups]);
   const searching = query.trim() !== "";
@@ -198,8 +244,44 @@ export function ModelPanel({
   const activeIndex = Math.min(active ?? Math.max(0, selectedIndex), Math.max(0, flat.length - 1));
 
   useEffect(() => {
-    inputRef.current?.focus({ preventScroll: true });
-  }, []);
+    (expanded ? inputRef.current : currentRef.current)?.focus({ preventScroll: true });
+  }, [expanded]);
+
+  function expand(seed = ""): void {
+    captureHeight();
+    setQuery(seed);
+    setActive(seed ? 0 : null);
+    setExpanded(true);
+  }
+
+  function fold(): void {
+    captureHeight();
+    setQuery("");
+    setActive(null);
+    setTab(null);
+    setExpanded(false);
+  }
+
+  // Folded, an arrow key or a typed letter unfolds the list (the letter seeds
+  // the search). The slider keeps its own arrow keys.
+  function onFoldedKeyDown(event: React.KeyboardEvent<HTMLDivElement>): void {
+    if (expanded || pendingPaid) return;
+    const target = event.target as HTMLElement;
+    if (target.closest("[role='slider'], input, textarea")) return;
+    if (event.key === "ArrowDown" || event.key === "ArrowUp") {
+      event.preventDefault();
+      expand();
+    } else if (
+      event.key.length === 1 &&
+      event.key !== " " &&
+      !event.metaKey &&
+      !event.ctrlKey &&
+      !event.altKey
+    ) {
+      event.preventDefault();
+      expand(event.key);
+    }
+  }
 
   useEffect(() => {
     listRef.current
@@ -225,6 +307,13 @@ export function ModelPanel({
     onClose();
   }
 
+  function pickTab(key: string): void {
+    setTab(key);
+    setQuery("");
+    setActive(null);
+    inputRef.current?.focus({ preventScroll: true });
+  }
+
   function cancelPaid(): void {
     setPendingPaid(null);
     requestAnimationFrame(() => inputRef.current?.focus({ preventScroll: true }));
@@ -239,104 +328,137 @@ export function ModelPanel({
     } else if (event.key === "Enter") {
       event.preventDefault();
       choose(flat[activeIndex]);
+    } else if ((event.metaKey || event.ctrlKey) && event.key.toLowerCase() === "d") {
+      event.preventDefault();
+      const option = flat[activeIndex];
+      if (option && option.id !== FOLLOW_ID) toggleModelFavorite(option.id);
     } else if (event.key === "Escape") {
       event.preventDefault();
       event.stopPropagation();
       if (query) setQuery("");
+      else if (compact) fold();
       else onClose();
     }
   }
 
   const levels = state?.supportedThinkingLevels ?? [];
   const level = state?.thinkingLevel ?? null;
+  // Local Fork: Qwen Cloud's wording (binary models read on/off); levels that
+  // read alike collapse to one notch, and the current level shows as its notch.
+  const levelLabel = (choice: string | null): string =>
+    state?.provider === "qwen-cloud"
+      ? getQwenCloudThinkingLabel(
+          state.model,
+          choice as Parameters<typeof getQwenCloudThinkingLabel>[1],
+        ).replace(/^Thinking /, "")
+      : thinkingLabel(choice);
+  const sliderChoices: (string | null)[] = [];
+  for (const choice of [null, ...levels]) {
+    const existing = sliderChoices.findIndex((c) => levelLabel(c) === levelLabel(choice));
+    if (existing === -1) sliderChoices.push(choice);
+    // Prefer the explicit level over Off when they read alike.
+    else if (sliderChoices[existing] === null) sliderChoices[existing] = choice;
+  }
+  const sliderLevel = sliderChoices.find((c) => levelLabel(c) === levelLabel(level)) ?? level;
   // The chosen model's cost note stays visible while the picker is open.
-  const currentBilling = models.find((model) => model.id === currentId)?.billing;
+  const currentModel = models.find((model) => model.id === currentId);
+  const currentBilling = currentModel?.billing;
+  const showList = expanded && pendingPaid === null;
   let index = 0;
 
   return (
-    <div className="deck-panel model-panel">
-      <PanelHead title="Model" onClose={onClose} />
-      <div className="deck-prow model-head">
-        {second && (
-          <div className="key-group" role="radiogroup" aria-label="Choose a model for">
-            <button
-              type="button"
-              className="key key-sm target-key"
-              role="radio"
-              aria-checked={target === "gg"}
-              title={second.primaryTitle}
-              aria-describedby={second.primaryRole ? primaryRoleId : undefined}
-              onClick={() => {
-                setTarget("gg");
-                setActive(null);
-              }}
-            >
-              <span title={second.primaryRole}>GG</span>
-              <span className="well trunc">{modelDisplayName(models, state?.model)}</span>
-            </button>
-            <button
-              type="button"
-              className="key key-sm target-key"
-              role="radio"
-              aria-checked={target === "second"}
-              title={
-                second.title ??
-                (second.following
-                  ? `${second.name} follows ${second.followLabel}'s model`
-                  : `${second.name} is pinned to ${modelDisplayName(models, second.model)}`)
-              }
-              aria-describedby={second.role ? secondRoleId : undefined}
-              onClick={() => {
-                setTarget("second");
-                setActive(null);
-              }}
-            >
-              <span title={second.role}>{second.name}</span>
-              <span className="well trunc">
-                {second.following
-                  ? `= ${second.followLabel}`
-                  : modelDisplayName(models, second.model)}
-              </span>
-            </button>
-            {second.primaryRole && (
-              <span id={primaryRoleId} className="sr-only">
-                {second.primaryRole}
-              </span>
+    <div
+      ref={rootRef}
+      className="deck-panel model-panel"
+      data-compact={compact || undefined}
+      data-expanded={expanded || undefined}
+      onKeyDown={onFoldedKeyDown}
+    >
+      {!compact && <PanelHead title="Model" onClose={onClose} />}
+      {second && (
+        <div className="deck-prow model-head">
+          {
+            <div className="key-group" role="radiogroup" aria-label="Choose a model for">
+              <button
+                type="button"
+                className="key key-sm target-key"
+                role="radio"
+                aria-checked={target === "gg"}
+                title={second.primaryTitle}
+                aria-describedby={second.primaryRole ? primaryRoleId : undefined}
+                onClick={() => {
+                  setTarget("gg");
+                  setActive(null);
+                }}
+              >
+                <span title={second.primaryRole}>GG</span>
+                <span className="well trunc">{modelShortName(models, state?.model)}</span>
+              </button>
+              <button
+                type="button"
+                className="key key-sm target-key"
+                role="radio"
+                aria-checked={target === "second"}
+                title={
+                  second.title ??
+                  (second.following
+                    ? `${second.name} follows ${second.followLabel}'s model`
+                    : `${second.name} is pinned to ${modelDisplayName(models, second.model)}`)
+                }
+                aria-describedby={second.role ? secondRoleId : undefined}
+                onClick={() => {
+                  setTarget("second");
+                  setActive(null);
+                }}
+              >
+                <span title={second.role}>{second.name}</span>
+                <span className="well trunc">
+                  {second.following
+                    ? `= ${second.followLabel}`
+                    : modelShortName(models, second.model)}
+                </span>
+              </button>
+              {second.primaryRole && (
+                <span id={primaryRoleId} className="sr-only">
+                  {second.primaryRole}
+                </span>
+              )}
+              {second.role && (
+                <span id={secondRoleId} className="sr-only">
+                  {second.role}
+                </span>
+              )}
+            </div>
+          }
+        </div>
+      )}
+      {!expanded && (
+        <button
+          ref={currentRef}
+          type="button"
+          className="model-current"
+          data-pop-focus=""
+          aria-expanded="false"
+          aria-label={`${
+            forSecond && second.following
+              ? `Follow ${second.followLabel}, ${modelDisplayName(models, currentId)}`
+              : modelDisplayName(models, currentId)
+          }. Show all models`}
+          onClick={() => expand()}
+        >
+          <span className="opt-mark" aria-hidden="true">
+            {currentModel && (
+              <ProviderMark provider={currentModel.provider} endpoint={currentModel.endpoint} />
             )}
-            {second.role && (
-              <span id={secondRoleId} className="sr-only">
-                {second.role}
-              </span>
-            )}
-          </div>
-        )}
-        <span className="deck-spacer" />
-        {!forSecond && levels.length > 0 && (
-          <ThinkingKeys
-            levels={levels}
-            level={level}
-            locked={running}
-            labelFor={(choice) =>
-              state?.provider === "qwen-cloud"
-                ? getQwenCloudThinkingLabel(
-                    state.model,
-                    choice as Parameters<typeof getQwenCloudThinkingLabel>[1],
-                  ).replace(/^Thinking /, "")
-                : thinkingLabel(choice)
-            }
-            onChange={(choice) => {
-              setThinkingError(null);
-              setThinkingLevel(paneId, choice).catch((reason: unknown) =>
-                setThinkingError(reason instanceof Error ? reason.message : String(reason)),
-              );
-            }}
-          />
-        )}
-      </div>
-      {thinkingError && !forSecond && (
-        <p className="deck-note" role="alert">
-          Couldn't change thinking: {thinkingError}
-        </p>
+          </span>
+          <span className="opt-name trunc">
+            {forSecond && second.following
+              ? `Follow ${second.followLabel}`
+              : modelShortName(models, currentId) || "Choose a model"}
+          </span>
+          <span className="opt-end">{contextLabel(currentModel?.contextWindow)}</span>
+          <Icon name="chev" size={14} />
+        </button>
       )}
       {pendingPaid && (
         <PaidConfirm
@@ -369,91 +491,189 @@ export function ModelPanel({
           Can't switch models while the agent is working. Stop it or wait.
         </p>
       )}
-      {models.length === 0 &&
+      {expanded && tabs.length > 0 && (
+        <div
+          className="model-tabs"
+          role="tablist"
+          aria-label="Providers"
+          hidden={pendingPaid !== null}
+        >
+          {starred.length > 0 && (
+            <button
+              type="button"
+              className="model-tab"
+              data-dust=""
+              role="tab"
+              aria-selected={!searching && shownTab === FAVORITES_TAB}
+              aria-controls={listId}
+              aria-label="Favourites"
+              title="Favourites"
+              onClick={() => pickTab(FAVORITES_TAB)}
+            >
+              <Icon name="star" size={16} />
+            </button>
+          )}
+          {tabs.map((group) => (
+            <button
+              key={group.key}
+              type="button"
+              className="model-tab"
+              data-dust=""
+              role="tab"
+              aria-selected={!searching && shownTab === group.key}
+              aria-controls={listId}
+              aria-label={group.label}
+              title={group.label}
+              onClick={() => pickTab(group.key)}
+            >
+              {/* Plain until chosen; the chosen provider wears its colours. */}
+              <ProviderMark
+                provider={group.provider}
+                endpoint={group.models[0]?.endpoint}
+                size={16}
+                tone={!searching && shownTab === group.key ? "color" : "plain"}
+              />
+            </button>
+          ))}
+        </div>
+      )}
+      {expanded && (
+        <label className="deck-field model-search" hidden={pendingPaid !== null}>
+          <Icon name="search" size={15} />
+          <input
+            ref={inputRef}
+            type="text"
+            role="combobox"
+            aria-expanded="true"
+            aria-controls={listId}
+            aria-autocomplete="list"
+            aria-activedescendant={flat.length ? `${listId}-${activeIndex}` : undefined}
+            aria-label="Search models"
+            autoComplete="off"
+            spellCheck={false}
+            placeholder={`Search ${models.length} models`}
+            value={query}
+            onChange={(event) => {
+              setQuery(event.target.value);
+              setActive(0);
+            }}
+            onKeyDown={onKeyDown}
+          />
+        </label>
+      )}
+      {expanded &&
+        models.length === 0 &&
         (modelsFailed ? (
           <p className="deck-note">
             Couldn&apos;t load models from the agent. Reopen the project to try again.
           </p>
         ) : (
-          <RowsSkeleton rows={4} lead={false} label="Loading models…" />
+          <RowsSkeleton rows={4} label="Loading models…" />
         ))}
-      <div
-        ref={listRef}
-        id={listId}
-        hidden={pendingPaid !== null}
-        className="deck-list model-list"
-        role="listbox"
-        aria-label={forSecond ? `${second.name}'s model` : "GG's model"}
-      >
-        {groups.map((group) =>
-          group.options.length === 0 ? null : (
-            <div key={group.label} role="group" aria-label={group.label}>
-              <div className="deck-group" aria-hidden="true">
-                {group.label}
-                {!searching && <span className="deck-count">{group.options.length}</span>}
+      {expanded && (
+        <div
+          ref={listRef}
+          id={listId}
+          hidden={!showList}
+          className={compact ? "deck-list model-list pop-scroll" : "deck-list model-list"}
+          role="listbox"
+          aria-label={forSecond ? `${second.name}'s model` : "GG's model"}
+          onScroll={compact ? onListScroll : undefined}
+        >
+          {groups.map((group) =>
+            group.options.length === 0 ? null : (
+              <div key={group.label} role="group" aria-label={group.label}>
+                <div className="deck-group" aria-hidden="true">
+                  {group.label}
+                  {!searching && <span className="deck-count">{group.options.length}</span>}
+                </div>
+                {group.options.map((option) => {
+                  const i = index++;
+                  const current =
+                    option.id === FOLLOW_ID ? Boolean(second?.following) : option.id === currentId;
+                  const starredRow = favorites.includes(option.id);
+                  return (
+                    <div
+                      key={`${group.label}:${option.id}`}
+                      id={`${listId}-${i}`}
+                      data-index={i}
+                      className="deck-option"
+                      role="option"
+                      aria-selected={i === activeIndex}
+                      aria-disabled={option.disabled || locked || undefined}
+                      data-current={current || undefined}
+                      onMouseMove={() => setActive(i)}
+                      onClick={() => choose(option)}
+                    >
+                      <span className="opt-mark" aria-hidden="true">
+                        {option.providerId && (
+                          <ProviderMark provider={option.providerId} endpoint={option.endpoint} />
+                        )}
+                      </span>
+                      <span className="opt-name">
+                        {/* The logo says whose it is; screen readers still hear the brand. */}
+                        {droppedBrand(option.name) && (
+                          <>
+                            <span className="sr-only">{droppedBrand(option.name)}</span>{" "}
+                          </>
+                        )}
+                        <Highlighted name={shortModelName(option.name)} query={query} />
+                      </span>
+                      {/* Always present so the context size keeps to the right edge. */}
+                      <span className="opt-sub" data-paid={option.paid || undefined}>
+                        {searching || option.hint ? (option.hint ?? option.provider) : ""}
+                      </span>
+                      <span className="opt-end">{contextLabel(option.contextWindow)}</span>
+                      {/* Pointer only: inside an option it can't be a button. ⌘D / Ctrl+D stars from the keyboard. */}
+                      <span
+                        className="opt-star"
+                        aria-hidden="true"
+                        data-on={starredRow || undefined}
+                        title={starredRow ? "Unstar (⌘D)" : "Star (⌘D)"}
+                        onClick={(event) => {
+                          event.stopPropagation();
+                          if (option.id !== FOLLOW_ID) toggleModelFavorite(option.id);
+                        }}
+                      >
+                        {option.id !== FOLLOW_ID && (
+                          <Icon name={starredRow ? "star-filled" : "star"} size={14} />
+                        )}
+                      </span>
+                      {starredRow && <span className="sr-only">, starred</span>}
+                    </div>
+                  );
+                })}
               </div>
-              {group.options.map((option) => {
-                const i = index++;
-                const current =
-                  option.id === FOLLOW_ID ? Boolean(second?.following) : option.id === currentId;
-                return (
-                  <div
-                    key={`${group.label}:${option.id}`}
-                    id={`${listId}-${i}`}
-                    data-index={i}
-                    className="deck-option"
-                    role="option"
-                    aria-selected={i === activeIndex}
-                    aria-disabled={option.disabled || locked || undefined}
-                    data-current={current || undefined}
-                    onMouseMove={() => setActive(i)}
-                    onClick={() => choose(option)}
-                  >
-                    <span className="opt-name">
-                      <Highlighted name={option.name} query={query} />
-                    </span>
-                    {/* Always present so the context size keeps to the right edge. */}
-                    <span className="opt-sub" data-paid={option.paid || undefined}>
-                      {searching || option.hint ? (option.hint ?? option.provider) : ""}
-                    </span>
-                    <span className="opt-end">{contextLabel(option.contextWindow)}</span>
-                  </div>
-                );
-              })}
-            </div>
-          ),
-        )}
-        {searching && flat.length === 0 && (
-          <p className="deck-note">
-            No model matches &ldquo;{query}&rdquo;. Try a provider name, like &ldquo;grok&rdquo;.
-          </p>
-        )}
-      </div>
-      <label className="deck-field" hidden={pendingPaid !== null}>
-        <Icon name="search" size={15} />
-        <input
-          ref={inputRef}
-          type="text"
-          role="combobox"
-          aria-expanded="true"
-          aria-controls={listId}
-          aria-autocomplete="list"
-          aria-activedescendant={flat.length ? `${listId}-${activeIndex}` : undefined}
-          aria-label="Search models"
-          autoComplete="off"
-          spellCheck={false}
-          placeholder={`Search ${models.length} models`}
-          value={query}
-          onChange={(event) => {
-            setQuery(event.target.value);
-            setActive(0);
+            ),
+          )}
+          {searching && flat.length === 0 && (
+            <p className="deck-note">
+              No model matches &ldquo;{query}&rdquo;. Try a provider name, like &ldquo;grok&rdquo;.
+            </p>
+          )}
+        </div>
+      )}
+      {!forSecond && levels.length > 0 && pendingPaid === null && (
+        <ReasoningSlider
+          levels={levels}
+          choices={sliderChoices}
+          level={sliderLevel}
+          locked={running}
+          labelFor={levelLabel}
+          onChange={(choice) => {
+            setThinkingError(null);
+            return setThinkingLevel(paneId, choice).catch((reason: unknown) => {
+              setThinkingError(reason instanceof Error ? reason.message : String(reason));
+              throw reason;
+            });
           }}
-          onKeyDown={onKeyDown}
         />
-        <span className="deck-hint" aria-hidden="true">
-          ↑↓ ↵
-        </span>
-      </label>
+      )}
+      {thinkingError && !forSecond && (
+        <p className="deck-note" role="alert">
+          Couldn't change thinking: {thinkingError}
+        </p>
+      )}
     </div>
   );
 }
@@ -504,56 +724,6 @@ function PaidConfirm({
           </button>
         </div>
       </div>
-    </div>
-  );
-}
-
-/** Off plus every level the current model supports. */
-function ThinkingKeys({
-  levels,
-  level,
-  locked,
-  labelFor = thinkingLabel,
-  onChange,
-}: {
-  levels: readonly string[];
-  level: string | null;
-  locked: boolean;
-  /** Provider-specific wording (Qwen Cloud binary models read on/off). */
-  labelFor?: (level: string | null) => string;
-  onChange: (level: string | null) => void;
-}): React.ReactElement {
-  // Levels a provider renders identically (e.g. Qwen Cloud's binary "on")
-  // collapse to one key; prefer the explicit level over off/null.
-  const choices: (string | null)[] = [];
-  for (const choice of [null, ...levels]) {
-    const existing = choices.findIndex((c) => labelFor(c) === labelFor(choice));
-    if (existing === -1) choices.push(choice);
-    else if (choices[existing] === null) choices[existing] = choice;
-  }
-  const currentLabel = labelFor(level);
-  return (
-    <div
-      className="key-group thinking-keys"
-      role="radiogroup"
-      aria-label="Thinking"
-      title={locked ? "Can't change thinking while the agent is working" : undefined}
-    >
-      {choices.map((choice) => (
-        <button
-          key={choice ?? "off"}
-          type="button"
-          className="key key-sm"
-          role="radio"
-          aria-checked={labelFor(choice) === currentLabel}
-          aria-label={`Thinking ${labelFor(choice)}`}
-          disabled={locked}
-          onClick={() => onChange(choice)}
-        >
-          <ThinkingDots levels={levels} level={choice} />
-          <span className="lb">{labelFor(choice)}</span>
-        </button>
-      ))}
     </div>
   );
 }

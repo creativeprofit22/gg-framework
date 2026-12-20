@@ -188,25 +188,48 @@ function findNamedFiles(root, expectedName) {
 }
 
 /**
- * Locate a packaged install layout and assert the three files that must ship
- * together. A missing `ggnode.exe` or `sidecar/app-sidecar.mjs` is exactly the
- * "app installs but does nothing" bug this smoke exists to catch.
+ * Locate the extracted install layout and assert the files that must ship
+ * together. A missing `ggnode.exe` or sidecar is exactly the "app installs but
+ * does nothing" bug this smoke exists to catch. Windows builds ship the sidecar
+ * packed (`sidecar-packed/`), which the app unpacks on first launch; then
+ * `sidecar` is the unpacked entry's path under the app's local data folder.
  */
-export function discoverPackagedLayout(root, executableName = "gg-app.exe") {
+export function discoverPackagedLayout(
+  root,
+  executableName = "gg-app.exe",
+  identifier = "com.ggcoder.app",
+) {
   const apps = findNamedFiles(root, executableName);
   if (apps.length !== 1) fail(`expected one packaged ${executableName}, found ${apps.length}`);
   const executable = realpathSync.native(apps[0]);
   const installDir = dirname(executable);
   const node = join(installDir, "ggnode.exe");
-  const sidecar = join(installDir, "sidecar", "app-sidecar.mjs");
   if (!existsSync(node)) fail(`packaged Node runtime missing beside app: ${node}`);
+  const layout = { executable, installDir, node: realpathSync.native(node) };
+  const manifestPath = join(installDir, "sidecar-packed", "manifest.json");
+  if (existsSync(manifestPath)) {
+    const manifest = JSON.parse(readFileSync(manifestPath, "utf8"));
+    for (const archive of [manifest.deps, manifest.app]) {
+      const file = join(installDir, "sidecar-packed", archive?.file ?? "");
+      if (!archive?.key || !archive.file || !existsSync(file)) {
+        fail(`packed sidecar resource missing: ${file}`);
+      }
+    }
+    return {
+      ...layout,
+      packed: true,
+      sidecar: join(
+        identifier,
+        "sidecar-runtime",
+        manifest.deps.key,
+        `app-${manifest.app.key}`,
+        "app-sidecar.mjs",
+      ),
+    };
+  }
+  const sidecar = join(installDir, "sidecar", "app-sidecar.mjs");
   if (!existsSync(sidecar)) fail(`packaged sidecar resource missing: ${sidecar}`);
-  return {
-    executable,
-    installDir,
-    node: realpathSync.native(node),
-    sidecar: realpathSync.native(sidecar),
-  };
+  return { ...layout, packed: false, sidecar: realpathSync.native(sidecar) };
 }
 
 export async function waitFor(description, probe, options = {}) {
@@ -464,6 +487,9 @@ export async function smokePackagedLayout(layout, options) {
             entry.ExecutablePath &&
             normalizePath(entry.ExecutablePath) === normalizePath(layout.executable),
         );
+        // The sidecar must be the PACKAGED ggnode running the PACKAGED bundle,
+        // as a child of the app — not some node the runner happened to have.
+        // A packed build runs the copy it unpacked under the throwaway profile.
         const node = processes.find(
           (entry) =>
             entry.ParentProcessId === appPid &&
@@ -473,7 +499,8 @@ export async function smokePackagedLayout(layout, options) {
         );
         return app && node && visiblePids().has(appPid);
       },
-      options.waitOptions,
+      // The first launch of a packed build unpacks the sidecar before starting it.
+      options.waitOptions ?? { timeoutMs: 180000 },
     );
   } finally {
     enterStage("cleaning up packaged processes");

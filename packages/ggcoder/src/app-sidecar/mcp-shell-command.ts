@@ -27,7 +27,7 @@ import type { SessionRouteContext } from "./route-context.js";
 import { findVisibleBuiltin, hideVisibleBuiltin } from "./mcp-sync.js";
 
 /**
- * `!claude mcp …` / `!ggcoder mcp …` typed in the app's input. Handled here
+ * `!claude mcp …` / `!ggcoder mcp …` (or codex/gemini) typed in the app's input. Handled here
  * instead of in a shell so the line pasted from an MCP server's docs manages
  * GG Coder's own servers (the same files as the MCP modal), not Claude Code's.
  */
@@ -43,7 +43,6 @@ export interface McpShellDeps {
   clearOAuth: (name: string) => Promise<void>;
   /** A project-scope server was added: the user trusts this project's servers. */
   trustProject: (cwd: string) => Promise<void>;
-  onAdded: () => void;
   /** Keep a pre-registered OAuth client (and secret) for sign-in. */
   saveOAuthClient: (name: string, clientId: string, secret?: string) => Promise<void>;
   /** Load the saved change into open windows: this one's result, and how many others took it. */
@@ -83,8 +82,8 @@ Scopes (--scope):
   local / project   .gg/mcp.json in this project (default)
   user / global     ~/.gg/mcp.json, for every project
 
-\`ggcoder mcp …\` works the same. To run Claude Code's own CLI instead, use
-\`!command claude mcp …\`.`;
+\`ggcoder mcp …\`, \`codex mcp …\` and \`gemini mcp …\` work the same. To run
+another app's own CLI instead, use \`!command claude mcp …\`.`;
 
 function scopeFile(scope: MCPScope, cwd: string): string {
   return scope === "global" ? globalMcpPath() : projectMcpPath(cwd);
@@ -146,7 +145,6 @@ async function add(command: string, deps: McpShellDeps, out: Output): Promise<nu
   if (config.oauth?.clientId) {
     await deps.saveOAuthClient(config.name, config.oauth.clientId, parsed.value.clientSecret);
   }
-  deps.onAdded();
   out.line(`✓ Added "${config.name}" to ${scope} scope (${scopeFile(scope, deps.cwd)})`);
   const live = await deps.sync(config.name);
   // This window doesn't load MCP (or already had it): still report reachability.
@@ -333,7 +331,6 @@ export async function runMcpShell(
       saveOAuthClient: (name, clientId, secret) =>
         new McpOAuthStore().setClient(name, clientId, secret),
       trustProject: (cwd) => ctx.session.trustProject(cwd),
-      onAdded: () => void ctx.trophies.count("mcpServersAdded", ctx.sessionId),
       sync: async (name) => {
         const all = await ctx.syncMcpServer(name);
         const others = [...all].filter(([id, change]) => id !== ctx.sessionId && change).length;

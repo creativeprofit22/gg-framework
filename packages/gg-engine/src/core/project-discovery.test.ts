@@ -459,6 +459,93 @@ describe("discoverProjects (ggcoder store)", () => {
     }
   });
 
+  it("carries when each session was started, from its header", async () => {
+    const projectPath = path.join(tmp, "projects", "created-time");
+    await fs.mkdir(projectPath, { recursive: true });
+    const started = new Date(Date.now() - 300_000).toISOString();
+    const talked = new Date(Date.now() - 60_000).toISOString();
+    await writeSessionRecords(projectPath, "created.jsonl", {
+      id: "created",
+      timestamp: started,
+      records: [
+        { type: "message", timestamp: talked, message: { role: "user", content: "Hello" } },
+      ],
+    });
+
+    const [first] = await listRecentSessions(projectPath);
+    // Listed again from the summary index, it keeps the time.
+    const [again] = await listRecentSessions(projectPath);
+
+    expect(first?.createdMs).toBe(Date.parse(started));
+    expect(first?.lastActiveMs).toBe(Date.parse(talked));
+    expect(again?.createdMs).toBe(Date.parse(started));
+  });
+
+  // Regression: every saved session showed ✓, even one whose run was stopped.
+  it("reports how each session's last run ended, from its run journal", async () => {
+    const projectPath = path.join(tmp, "projects", "runs");
+    const dir = path.join(state.sessionsDir, encodeCwd(projectPath));
+    await fs.mkdir(projectPath, { recursive: true });
+    await writeSession(dir, projectPath);
+    const file = path.join(dir, "session.jsonl");
+    const run = (kind: string, data: object): string =>
+      `${JSON.stringify({ type: "custom", kind, data: { version: 1, ...data } })}\n`;
+    const lastRun = async () => (await listRecentSessions(projectPath))[0]?.lastRun;
+
+    expect(await lastRun()).toBeUndefined();
+    await fs.appendFile(file, run("run_started", { generation: 1, afterMessageCount: 1 }));
+    expect(await lastRun()).toBe("unfinished");
+    await fs.appendFile(file, run("run_finished", { generation: 1, outcome: "aborted" }));
+    expect(await lastRun()).toBe("aborted");
+    await fs.appendFile(file, run("run_started", { generation: 2, afterMessageCount: 1 }));
+    await fs.appendFile(file, run("run_finished", { generation: 2, outcome: "completed" }));
+    expect(await lastRun()).toBe("completed");
+  });
+
+  it("skips an excluded folder's session store without reading it", async () => {
+    // Regression: hundreds of temp-folder stores (evals, tests) were each
+    // walked and their headers read, then dropped from the list.
+    const scratch = path.join(tmp, "scratch");
+    const inside = path.join(scratch, "run-1");
+    const kept = path.join(tmp, "projects", "kept");
+    await fs.mkdir(inside, { recursive: true });
+    await fs.mkdir(kept, { recursive: true });
+    const store = path.join(state.sessionsDir, encodeCwd(inside));
+    await writeSession(store, inside);
+    await writeSession(path.join(state.sessionsDir, encodeCwd(kept)), kept);
+    const readdir = vi.spyOn(fs, "readdir");
+
+    const projects = await discoverProjects({ excludeRoots: [scratch] });
+
+    expect(projects.map((p) => p.path)).toEqual([kept]);
+    expect(readdir.mock.calls.some(([dir]) => String(dir) === store)).toBe(false);
+  });
+
+  it("skips an excluded folder's Claude Code store without reading it", async () => {
+    const scratch = path.join(tmp, "scratch");
+    const inside = path.join(scratch, "run-1");
+    await fs.mkdir(inside, { recursive: true });
+    const store = path.join(
+      tmp,
+      "home",
+      ".claude",
+      "projects",
+      inside.replace(/[^a-zA-Z0-9]/g, "-"),
+    );
+    await fs.mkdir(store, { recursive: true });
+    await fs.writeFile(
+      path.join(store, "t.jsonl"),
+      `${JSON.stringify({ cwd: inside })}\n`,
+      "utf-8",
+    );
+    const readdir = vi.spyOn(fs, "readdir");
+
+    const projects = await discoverProjects({ excludeRoots: [scratch] });
+
+    expect(projects.some((p) => p.path === inside)).toBe(false);
+    expect(readdir.mock.calls.some(([dir]) => String(dir) === store)).toBe(false);
+  });
+
   it("lists recent sessions only from an explicit agent session root", async () => {
     const projectPath = path.join(tmp, "projects", "shared-root");
     const chatSessionsDir = path.join(tmp, ".gg", "chat-sessions", "general");
@@ -1183,5 +1270,38 @@ describe.skipIf(process.platform !== "win32")("real Windows session round-trip",
     expect(projects.filter((p) => p.path === projectPath)).toHaveLength(1);
     // A prefixed path must never reach the picker.
     expect(projects.every((p) => !p.path.startsWith("\\\\?\\"))).toBe(true);
+  });
+});
+
+describe("listRecentSessions with worktree folders", () => {
+  let tmp: string;
+  beforeEach(async () => {
+    tmp = await fs.mkdtemp(path.join(os.tmpdir(), "gg-discovery-worktree-"));
+    state.sessionsDir = path.join(tmp, "sessions");
+  });
+  afterEach(async () => {
+    await fs.rm(tmp, { recursive: true, force: true });
+  });
+
+  // Regression: the 0.159 sync dropped the worktree folders, so their conversations vanished.
+  it("lists a project's worktree conversations with its own", async () => {
+    const project = path.join(tmp, "projects", "app");
+    const worktree = path.join(tmp, "worktrees", "app", "fix-x");
+    const timestamp = new Date().toISOString();
+    const message = { type: "message", timestamp, message: { role: "user", content: "hi" } };
+    await writeSessionRecords(project, "own.jsonl", { id: "own", timestamp, records: [message] });
+    await writeSessionRecords(worktree, "wt.jsonl", { id: "wt", timestamp, records: [message] });
+
+    const plain = await listRecentSessions(project);
+    expect(plain.map((s) => s.id)).toEqual(["own"]);
+    const withWorktree = await listRecentSessions(project, 5, state.sessionsDir, undefined, [
+      worktree,
+    ]);
+    expect(withWorktree.map((s) => s.id).sort()).toEqual(["own", "wt"]);
+    // A worktree without a sessions folder yet is not an error.
+    const missing = await listRecentSessions(project, 5, state.sessionsDir, undefined, [
+      path.join(tmp, "worktrees", "app", "none"),
+    ]);
+    expect(missing.map((s) => s.id)).toEqual(["own"]);
   });
 });

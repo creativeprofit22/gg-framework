@@ -50,14 +50,20 @@ function truncate(text: string, maxChars: number): string {
   return collapsed.length <= maxChars ? collapsed : `${collapsed.slice(0, maxChars - 1)}\u2026`;
 }
 
+export function processLabel(proc: { id: string; command: string }): string {
+  return `${proc.id} (${truncate(proc.command, 64)})`;
+}
+
 /**
  * FIFO with latest-only dedupe by `(kind, id)`. Insertion order is preserved
  * across updates: an entry that is updated keeps its original queue position,
  * so a chatty producer cannot starve an older, quieter one out of a drain.
  */
 export class AgentNotificationQueue {
-  private entries = new Map<string, AgentNotification>();
+  private entries = new Map<string, AgentNotification & { processOffset?: number }>();
   private urgentListeners = new Set<UrgentNotificationListener>();
+  // Local Fork: keys whose latest entry reached the agent through drain().
+  private delivered = new Set<string>();
 
   private static key(kind: NotificationKind, id: string): string {
     return `${kind}:${id}`;
@@ -71,7 +77,7 @@ export class AgentNotificationQueue {
     kind: NotificationKind,
     id: string,
     text: string,
-    options: { terminal?: boolean; urgent?: boolean } = {},
+    options: { terminal?: boolean; urgent?: boolean; processOffset?: number } = {},
   ): boolean {
     const terminal = options.terminal === true;
     const key = AgentNotificationQueue.key(kind, id);
@@ -88,8 +94,10 @@ export class AgentNotificationQueue {
       terminal,
       urgent,
       updatedAt: Date.now(),
+      ...(options.processOffset !== undefined && { processOffset: options.processOffset }),
     };
     this.entries.set(key, entry);
+    this.delivered.delete(key);
     if (options.urgent === true) {
       for (const listener of [...this.urgentListeners]) {
         try {
@@ -124,9 +132,26 @@ export class AgentNotificationQueue {
     return false;
   }
 
+  acknowledgeProcess(id: string, offset: number, exited: boolean): void {
+    const key = AgentNotificationQueue.key("process", id);
+    const entry = this.entries.get(key);
+    if (!entry || (entry.processOffset !== undefined && entry.processOffset > offset)) return;
+    // A full post-exit read supersedes even a wake queued before the exit notification.
+    if (exited || (entry.processOffset !== undefined && !entry.terminal && !entry.urgent)) {
+      this.entries.delete(key);
+    }
+  }
+
+  /** True once the latest entry for this producer was handed to the agent. */
+  wasDelivered(kind: NotificationKind, id: string): boolean {
+    return this.delivered.has(AgentNotificationQueue.key(kind, id));
+  }
+
   /** Discard any pending notification for one producer (e.g. on reap). */
   clear(kind: NotificationKind, id: string): void {
-    this.entries.delete(AgentNotificationQueue.key(kind, id));
+    const key = AgentNotificationQueue.key(kind, id);
+    this.entries.delete(key);
+    this.delivered.delete(key);
   }
 
   /** Discard everything (e.g. between runs). */
@@ -149,12 +174,14 @@ export class AgentNotificationQueue {
         if (taken.length === 0) {
           taken.push({ ...entry, text: truncate(entry.text, budget) });
           this.entries.delete(key);
+          this.delivered.add(key);
         }
         break;
       }
       budget -= entry.text.length;
       taken.push(entry);
       this.entries.delete(key);
+      this.delivered.add(key);
     }
     return taken;
   }

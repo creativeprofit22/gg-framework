@@ -3,6 +3,7 @@ import fs from "node:fs/promises";
 import { z } from "zod";
 import { withFileLock } from "@kenkaiiii/gg-core";
 import { getAppPaths } from "../config.js";
+import { DEFAULT_COMPACTION_THRESHOLD } from "./compaction/policy.js";
 import { atomicWrite } from "./session-storage.js";
 import {
   isVerifyPlanApprovedIn,
@@ -17,9 +18,9 @@ import { parseBuiltinMcpSettings, type BuiltinMcpSetting } from "./mcp/builtin-s
 
 const SettingsSchema = z.object({
   autoCompact: z.boolean().default(true),
-  compactThreshold: z.number().min(0.1).max(1.0).default(0.85),
+  compactThreshold: z.number().min(0.1).max(1.0).default(DEFAULT_COMPACTION_THRESHOLD),
   /** Absolute auto-compaction trigger in tokens. The trigger is
-   *  min(compactThreshold × window, compactAtTokens). Unset = 400,000
+   *  min(compactThreshold × window, compactAtTokens). Unset = no cap on ChatGPT plans, otherwise 400,000
    *  (DEFAULT_COMPACT_AT_TOKENS: keeps time-to-first-token down on 1M-window
    *  models), except OpenAI Codex OAuth, where the window-derived trigger
    *  applies so an explicit context profile (Experimental Astra) is kept; set
@@ -228,7 +229,7 @@ export type Settings = z.infer<typeof SettingsSchema>;
 
 export const DEFAULT_SETTINGS: Settings = {
   autoCompact: true,
-  compactThreshold: 0.85,
+  compactThreshold: DEFAULT_COMPACTION_THRESHOLD,
   bashPath: "auto",
   defaultProvider: "anthropic",
   maxTokens: 16384,

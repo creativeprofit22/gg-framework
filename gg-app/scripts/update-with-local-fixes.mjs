@@ -428,7 +428,7 @@ export const GG_APP_TARGETED_VITEST_PATHS = Object.freeze([
   "src/HomeScreen.test.tsx",
   "src/local-update-confirmation.test.ts",
   "src/update-policy.test.ts",
-  "src/update.test.tsx",
+  "src/update-local.test.tsx",
 ]);
 
 export function targetedVitestArgs(packageName, paths) {

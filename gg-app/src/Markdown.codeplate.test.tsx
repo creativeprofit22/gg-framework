@@ -1,7 +1,7 @@
 // @vitest-environment jsdom
 import { fireEvent, render, screen, waitFor } from "@testing-library/react";
 import { describe, expect, it, vi } from "vitest";
-import { CODE_COLLAPSE_LINE_THRESHOLD } from "./collapse";
+import { CODE_MOUNT_LINES } from "./collapse";
 
 vi.mock("./agent", () => ({
   openProjectPath: vi.fn(),
@@ -53,11 +53,10 @@ describe("code plates", () => {
     expect(block().querySelector(".hljs-deletion")?.textContent).toBe("-removed");
   });
 
-  it("marks lines in a folded diff preview too", () => {
+  it("marks only the mounted lines of a long diff", () => {
     const lines = Array.from({ length: 1000 }, (_, i) => (i % 2 ? `+add ${i}` : `-del ${i}`));
     render(<Markdown>{["```diff", ...lines, "```"].join("\n")}</Markdown>);
-    expect(block().classList).toContain("folded");
-    expect(screen.getAllByRole("img")).toHaveLength(CODE_COLLAPSE_LINE_THRESHOLD);
+    expect(screen.getAllByRole("img")).toHaveLength(CODE_MOUNT_LINES);
   });
 
   it("copies the raw source, never the mark labels", async () => {

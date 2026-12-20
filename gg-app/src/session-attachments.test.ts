@@ -3,6 +3,7 @@ import { act, renderHook } from "@testing-library/react";
 import { useState } from "react";
 import { describe, expect, it } from "vitest";
 import type { PendingAttachment } from "./attachments";
+import { continueSession } from "./session-continuations";
 import { useSessionAttachments } from "./session-attachments";
 
 const shot = { name: "shot.png" } as unknown as PendingAttachment;
@@ -11,8 +12,8 @@ function setup(store: Map<string, PendingAttachment[]>) {
   return renderHook(
     ({ sessionKey }: { sessionKey: string | null }) => {
       const [attachments, setAttachments] = useState<PendingAttachment[]>([]);
-      useSessionAttachments(sessionKey, attachments, setAttachments, store);
-      return { attachments, setAttachments };
+      const restore = useSessionAttachments(sessionKey, attachments, setAttachments, store);
+      return { attachments, setAttachments, restore };
     },
     { initialProps: { sessionKey: "a" as string | null } },
   );
@@ -35,6 +36,27 @@ describe("useSessionAttachments", () => {
     hook.rerender({ sessionKey: null });
     hook.rerender({ sessionKey: "a" });
     expect(hook.result.current.attachments).toEqual([shot]);
+  });
+
+  it("returns a late Stop response only to the originating session", () => {
+    const hook = setup(new Map());
+    const restore = hook.result.current.restore;
+    hook.rerender({ sessionKey: null });
+    act(() => restore([shot]));
+    hook.rerender({ sessionKey: "b" });
+    expect(hook.result.current.attachments).toEqual([]);
+    hook.rerender({ sessionKey: "a" });
+    expect(hook.result.current.attachments).toEqual([shot]);
+  });
+
+  it("keeps attachments under the new path after a checkpoint", () => {
+    const store = new Map<string, PendingAttachment[]>();
+    const hook = setup(store);
+    act(() => hook.result.current.setAttachments([shot]));
+    continueSession("a", "compacted");
+    hook.rerender({ sessionKey: "compacted" });
+    expect(hook.result.current.attachments).toEqual([shot]);
+    expect([...store]).toEqual([["compacted", [shot]]]);
   });
 
   it("brings nothing back on the window's first session", () => {

@@ -1,5 +1,6 @@
 import { CLIENT_OWNED_SLASH_COMMANDS } from "@kenkaiiii/gg-core/slash-command-contract";
 import type { SlashCommand } from "./agent";
+import { menuOptionId } from "./menu-rows";
 
 export type SlashMenuKeyAction =
   | { kind: "move"; delta: 1 | -1 }
@@ -71,8 +72,9 @@ export function slashMenuKeyAction(input: SlashMenuKeyInput): SlashMenuKeyAction
   return { kind: "complete", command };
 }
 
+// The same row ids the menu draws (menu-rows), so the input's active option is a real row.
 export function slashOptionId(listId: string, index: number): string {
-  return `${listId}-option-${index}`;
+  return menuOptionId(listId, index);
 }
 
 export interface SlashMenuInputAria {

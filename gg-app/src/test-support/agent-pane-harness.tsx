@@ -11,11 +11,10 @@ import type { ProgrammaticChatRequest } from "@kenkaiiii/gg-core/programmatic-ch
 import type { PaneEventEnvelope } from "../pane-routing";
 import type * as MentorModule from "../useKenMentor";
 import type * as EventsModule from "../useAgentEvents";
-import type * as ProgressModule from "../useProgress";
 import type * as ToastModule from "../toast";
 import type { RoadmapPhaseDraft } from "@kenkaiiii/gg-core/roadmap-workflow";
 import type { NotesDocumentV3 } from "../notes-types";
-import type { Item } from "../AgentPane";
+import type { Item } from "../transcript-item";
 import type {
   AgentState,
   PaneAgentClient,
@@ -44,7 +43,6 @@ export const nativeMocks = {
   kenStateRef: null as null | { current: AgentModule.AgentState | null },
   kenRunning: false,
   realMentor: false,
-  realProgress: false,
   toast: vi.fn(),
   appUpdate: {
     phase: "idle",
@@ -128,16 +126,6 @@ export async function kenMentorModuleMock(importOriginal: ImportOriginal) {
             captureKenOperation: () => () => true,
           };
     },
-  };
-}
-
-export async function progressModuleMock(importOriginal: ImportOriginal) {
-  const actual = await importOriginal<typeof ProgressModule>();
-  return {
-    useProgress: (client: PaneAgentClient) =>
-      nativeMocks.realProgress
-        ? actual.useProgress(client)
-        : { snapshot: null, levelUp: null, levelUpNonce: null, levelUpOrigin: false },
   };
 }
 
@@ -474,8 +462,6 @@ export function client(paneId: string, generation: number): PaneAgentClient {
     listCommands: vi.fn(async () => []),
     listTasks: vi.fn(async () => []),
     listHistory: vi.fn(async () => []),
-    getProgress: vi.fn(async () => null),
-    getTrophies: vi.fn(async () => null),
     listMemories: vi.fn(),
     deleteMemory: vi.fn(),
     listJiwa: vi.fn(),
@@ -502,6 +488,7 @@ export function client(paneId: string, generation: number): PaneAgentClient {
     sendKenPrompt: vi.fn().mockResolvedValue(undefined),
     cancelKen: vi.fn().mockResolvedValue(undefined),
     setAutopilot: vi.fn(),
+    setTldr: vi.fn(async (enabled: boolean) => enabled),
     acceptPlan: vi.fn(async () => ({ ok: true, planTotal: 0, operationId: "plan-accept-1" })),
     revisePlan: vi.fn(async () => ({ ok: true, operationId: "plan-revise-1" })),
     authOAuthStart: vi.fn(),
@@ -538,6 +525,8 @@ export function client(paneId: string, generation: number): PaneAgentClient {
     addMcpServer: vi.fn(),
     loginMcpServer: vi.fn(),
     removeMcpServer: vi.fn(),
+    listMcpImportSources: vi.fn(async () => []),
+    importMcpServers: vi.fn(async () => []),
     setBuiltinMcpServerEnabled: vi.fn(),
   } as unknown as PaneAgentClient;
   paneEvents(pane);

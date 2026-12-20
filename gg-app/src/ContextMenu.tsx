@@ -1,5 +1,6 @@
 import { useCallback, useLayoutEffect, useRef, useState, type ReactNode } from "react";
 import { createPortal } from "react-dom";
+import { Icon } from "./Icon";
 
 export interface MenuItem {
   readonly label: string;
@@ -9,6 +10,8 @@ export interface MenuItem {
   /** Shown but can't be picked; `title` says why. */
   readonly disabled?: boolean;
   readonly title?: string;
+  /** One of a set of choices: a radio item, ticked when it is the current one. */
+  readonly checked?: boolean;
   readonly onSelect: () => void;
 }
 /** An item, or `"sep"` for a divider between groups. */
@@ -21,9 +24,26 @@ interface MenuState {
   readonly entries: readonly MenuEntry[];
   readonly returnTo: HTMLElement | null;
   readonly fromKeyboard: boolean;
+  /** Opened from a button: the menu hangs under it, right edges lined up. */
+  readonly underEnd: boolean;
+}
+
+interface Box {
+  readonly left: number;
+  readonly top: number;
+  readonly right: number;
+  readonly bottom: number;
+}
+
+/** The app's main panel, else the window: a menu never spills past the panel it opened in. */
+function boundsOf(el: HTMLElement | null): Box {
+  const panel = el?.closest(".studio-main")?.getBoundingClientRect();
+  return panel ?? { left: 0, top: 0, right: window.innerWidth, bottom: window.innerHeight };
 }
 
 const EDGE = 8;
+/** Items that can be picked, plain and radio alike. */
+const ENABLED_ITEMS = "[role='menuitem']:not(:disabled), [role='menuitemradio']:not(:disabled)";
 
 /**
  * A right-click menu: icon, words and a letter key per item, groups split by
@@ -31,24 +51,39 @@ const EDGE = 8;
  * outside close it.
  */
 export function useContextMenu(): {
-  readonly open: (event: React.MouseEvent, label: string, entries: readonly MenuEntry[]) => void;
+  readonly open: (
+    event: React.MouseEvent,
+    label: string,
+    entries: readonly MenuEntry[],
+    opts?: { readonly under?: boolean },
+  ) => void;
   readonly menu: React.ReactElement | null;
 } {
   const [state, setState] = useState<MenuState | null>(null);
   const open = useCallback(
-    (event: React.MouseEvent, label: string, entries: readonly MenuEntry[]) => {
+    (
+      event: React.MouseEvent,
+      label: string,
+      entries: readonly MenuEntry[],
+      opts?: { readonly under?: boolean },
+    ) => {
       event.preventDefault();
       event.stopPropagation();
       const target = event.currentTarget as HTMLElement;
       // From the keyboard (Shift+F10) there's no pointer: open under the row.
       let { clientX: x, clientY: y } = event;
       const fromKeyboard = x === 0 && y === 0;
-      if (fromKeyboard) {
+      const underEnd = opts?.under === true;
+      if (underEnd) {
+        const r = target.getBoundingClientRect();
+        x = r.right;
+        y = r.bottom + EDGE / 2;
+      } else if (fromKeyboard) {
         const r = target.getBoundingClientRect();
         x = r.left + EDGE * 2;
         y = r.bottom;
       }
-      setState({ x, y, label, entries, returnTo: target, fromKeyboard });
+      setState({ x, y, label, entries, returnTo: target, fromKeyboard, underEnd });
     },
     [],
   );
@@ -78,13 +113,14 @@ function ContextMenu({
     const el = ref.current;
     if (!el) return;
     const { width, height } = el.getBoundingClientRect();
+    const box = boundsOf(state.returnTo);
+    const x = state.underEnd ? state.x - width : state.x;
     setPos({
-      left: Math.max(EDGE, Math.min(state.x, window.innerWidth - width - EDGE)),
-      top: Math.max(EDGE, Math.min(state.y, window.innerHeight - height - EDGE)),
+      left: Math.max(box.left + EDGE, Math.min(x, box.right - width - EDGE)),
+      top: Math.max(box.top + EDGE, Math.min(state.y, box.bottom - height - EDGE)),
     });
     // Mouse: nothing lit until pointed at; keyboard: start on the first item.
-    if (state.fromKeyboard)
-      el.querySelector<HTMLElement>("[role='menuitem']:not(:disabled)")?.focus();
+    if (state.fromKeyboard) el.querySelector<HTMLElement>(ENABLED_ITEMS)?.focus();
     else el.focus();
   }, [state]);
 
@@ -119,9 +155,7 @@ function ContextMenu({
       onClose(true);
       return;
     }
-    const items = Array.from(
-      e.currentTarget.querySelectorAll<HTMLElement>("[role='menuitem']:not(:disabled)"),
-    );
+    const items = Array.from(e.currentTarget.querySelectorAll<HTMLElement>(ENABLED_ITEMS));
     if (["ArrowDown", "ArrowUp", "Home", "End"].includes(e.key)) {
       e.preventDefault();
       const i = items.indexOf(document.activeElement as HTMLElement);
@@ -162,9 +196,10 @@ function ContextMenu({
           <div key={`sep-${i}`} className="ctx-sep" role="separator" />
         ) : (
           <button
-            key={entry.label}
+            key={`${i}:${entry.label}`}
             type="button"
-            role="menuitem"
+            role={entry.checked === undefined ? "menuitem" : "menuitemradio"}
+            aria-checked={entry.checked}
             className="ctx-item"
             data-dust="off"
             disabled={entry.disabled}
@@ -172,7 +207,7 @@ function ContextMenu({
             onClick={() => pick(entry)}
           >
             <span className="ctx-icon" aria-hidden="true">
-              {entry.icon}
+              {entry.checked === undefined ? entry.icon : entry.checked && <Icon name="check" />}
             </span>
             <span className="ctx-label">{entry.label}</span>
             {entry.keyHint && (

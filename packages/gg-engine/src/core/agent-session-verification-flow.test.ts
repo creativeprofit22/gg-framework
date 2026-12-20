@@ -1,4 +1,4 @@
-import { afterEach, beforeEach, describe, expect, it } from "vitest";
+import { afterEach, beforeEach, describe, expect, it, vi } from "vitest";
 import fs from "node:fs/promises";
 import os from "node:os";
 import path from "node:path";
@@ -9,10 +9,12 @@ import { useFakeHome } from "../test-support/fake-home.js";
 import { removeWhenReleased } from "./lsp/test-support.js";
 import type { AgentSession } from "./agent-session.js";
 import type { ProcessManager } from "./process-manager.js";
+import type { AgentNotificationQueue } from "./agent-notifications.js";
 import { createBashTool, REVIEW_SKIPPED_NOTE } from "../tools/bash.js";
 
 interface FlowInternals {
   processManager: ProcessManager;
+  notifications: AgentNotificationQueue;
   resetHookState(request: string): void;
   getHookFollowUpMessages(): Promise<Message[] | null>;
   trackHookEvent(event: AgentEvent): Promise<void>;
@@ -257,6 +259,16 @@ describe("honest reports without stop gates", () => {
       expect(await internal.processManager.waitForExit(started.id, 5000)).toBe("exited");
       expect(internal.processManager.list().find((task) => task.id === started.id)?.exitCode).toBe(
         exitCode,
+      );
+      // Both exits (direct and bash-tool) are reported to the agent before it stops;
+      // a delivered exit alert needs no extra task_output turn.
+      await vi.waitFor(
+        () => {
+          internal.notifications.drain();
+          const tasks = internal.processManager.list();
+          expect(tasks.every((task) => task.exitCode === 0 || task.exitNotified)).toBe(true);
+        },
+        { timeout: 5000 },
       );
       expect(await internal.getHookFollowUpMessages()).toBeNull();
     }

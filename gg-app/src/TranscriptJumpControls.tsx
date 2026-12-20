@@ -1,3 +1,4 @@
+import { Icon } from "./Icon";
 interface Props {
   /** The reader has scrolled up, so the chat no longer follows new output. */
   away: boolean;
@@ -42,6 +43,7 @@ export function TranscriptJumpControls({
         type="button"
         className={`transcript-new-pill transcript-ask-pill${showAsk ? " visible" : ""}`}
         onClick={onJumpToAsk}
+        data-dust=""
         aria-hidden={!showAsk}
         tabIndex={showAsk ? 0 : -1}
         aria-label="You have a new question"
@@ -54,6 +56,7 @@ export function TranscriptJumpControls({
         type="button"
         className={`transcript-new-pill${showNew ? " visible" : ""}`}
         onClick={onJumpToNew}
+        data-dust=""
         aria-hidden={!showNew}
         tabIndex={showNew ? 0 : -1}
         aria-label="You have new chats"
@@ -65,6 +68,7 @@ export function TranscriptJumpControls({
       <button
         type="button"
         className={`transcript-to-bottom${away ? " visible" : ""}`}
+        data-dust=""
         onClick={onScrollToBottom}
         aria-hidden={!away}
         tabIndex={away ? 0 : -1}
@@ -78,38 +82,9 @@ export function TranscriptJumpControls({
 }
 
 function ArrowDown(): React.ReactElement {
-  return (
-    <Arrow>
-      <line x1="12" y1="5" x2="12" y2="19" />
-      <polyline points="19 12 12 19 5 12" />
-    </Arrow>
-  );
+  return <Icon name="down" />;
 }
 
 function ArrowUp(): React.ReactElement {
-  return (
-    <Arrow>
-      <line x1="12" y1="19" x2="12" y2="5" />
-      <polyline points="5 12 12 5 19 12" />
-    </Arrow>
-  );
-}
-
-function Arrow({ children }: { children: React.ReactNode }): React.ReactElement {
-  return (
-    <svg
-      width="13"
-      height="13"
-      viewBox="0 0 24 24"
-      fill="none"
-      stroke="currentColor"
-      strokeWidth="2"
-      strokeLinecap="round"
-      strokeLinejoin="round"
-      aria-hidden="true"
-      style={{ display: "block" }}
-    >
-      {children}
-    </svg>
-  );
+  return <Icon name="send" />;
 }

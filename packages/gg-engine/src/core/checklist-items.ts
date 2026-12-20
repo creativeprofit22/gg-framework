@@ -51,8 +51,18 @@ export const CHECKLIST_ITEMS = [
     description:
       "I start here so the agent knows the project. /init can create or update project instructions.",
     check:
-      "A context file (AGENTS.md or CLAUDE.md) exists, its commands and architecture notes match the code today, and the project has the skills its recurring work needs.",
+      "A context file (CLAUDE.md, or an existing AGENTS.md) exists, its commands and architecture notes match the code today, and the project has the skills its recurring work needs.",
     setupCommand: "init",
+  },
+  {
+    id: "knowledge",
+    group: "Foundations",
+    title: "Project knowledge",
+    description:
+      "I use this so the agent builds things the way this project does. /knowledge writes and updates it.",
+    check:
+      "`.gg/knowledge/index.md` exists, lists one entry per area and repeating kind of work with when and covers lines, and its commit stamp is recent enough that the entries match the code today.",
+    setupCommand: "knowledge",
   },
   {
     id: "docs",

@@ -50,6 +50,16 @@ describe("detached sessions", () => {
     expect(announce).toHaveBeenLastCalledWith(reg.list());
   });
 
+  // Regression: a Play session left working showed in Code's sidebar.
+  it("keeps a Play session alive without listing it", () => {
+    const { add, reg } = setup();
+    const lead = add("lead", "/s/lead.jsonl", true);
+    Object.assign(lead, { play: () => true });
+    expect(reg.detach("lead")).toBe(true);
+    expect(reg.list()).toEqual([]);
+    expect(reg.size).toBe(1);
+  });
+
   // A Fix all run works in a worktree: the sidebar lists it under the project it names.
   it("names the project of a session working in one of its worktrees", () => {
     const { add, reg } = setup();
@@ -82,6 +92,24 @@ describe("detached sessions", () => {
     expect(close).toHaveBeenCalledWith("a");
   });
 
+  it("lists a session with a plan to review as plan, and a question over it as ask", () => {
+    const { add, reg, announce } = setup();
+    const a = add("a", "/s/a.jsonl", true);
+    reg.detach("a");
+    let planReady = true;
+    Object.assign(a, { planReady: () => planReady });
+    a.busy = false;
+    a.waiting = true;
+    reg.sweep();
+    expect(reg.list()).toMatchObject([{ sessionPath: "/s/a.jsonl", status: "plan" }]);
+    expect(announce).toHaveBeenLastCalledWith(reg.list());
+
+    planReady = false;
+    reg.sweep();
+    expect(reg.list()).toMatchObject([{ status: "ask" }]);
+    expect(announce).toHaveBeenLastCalledWith(reg.list());
+  });
+
   it("lets an idle session close as before", () => {
     const { add, reg } = setup();
     add("a", "/s/a.jsonl", false);
@@ -93,9 +121,19 @@ describe("detached sessions", () => {
     const { add, reg } = setup();
     add("a", "/s/a.jsonl", true);
     reg.detach("a");
-    expect(reg.reattach("/s/b.jsonl", "code", "general")).toBeNull();
-    expect(reg.reattach("/s/a.jsonl", "chat", "general")).toBeNull();
-    expect(reg.reattach("/s/./a.jsonl", "code", "general")).toBe("a");
+    expect(reg.reattach("/s/b.jsonl", "code")).toBeNull();
+    expect(reg.reattach("/s/a.jsonl", "chat")).toBeNull();
+    expect(reg.reattach("/s/./a.jsonl", "code")).toBe("a");
+    expect(reg.size).toBe(0);
+  });
+
+  it("reattaches the same chat after a handoff in the background", () => {
+    const { add, reg } = setup();
+    const chat = add("a", "/s/a.jsonl", true, "chat");
+    reg.detach("a");
+    Object.assign(chat, { chatAgent: "therapist" });
+    expect(reg.list()[0]?.chatAgent).toBe("therapist");
+    expect(reg.reattach("/s/a.jsonl", "chat")).toBe("a");
     expect(reg.size).toBe(0);
   });
 
@@ -130,7 +168,7 @@ describe("detached sessions", () => {
     expect(close).not.toHaveBeenCalled();
     expect(reg.list()).toEqual([]);
     expect(announce).toHaveBeenLastCalledWith([]);
-    expect(reg.reattach("/s/a.jsonl", "code", "general")).toBe("a");
+    expect(reg.reattach("/s/a.jsonl", "code")).toBe("a");
   });
 
   it("keeps an idle session with a running app instead of closing it, and closes it once the app exits", () => {
@@ -161,7 +199,7 @@ describe("detached sessions", () => {
     expect(close).not.toHaveBeenCalled();
     expect(reg.list()).toEqual([]);
     expect(announce).toHaveBeenLastCalledWith([]);
-    expect(reg.reattach("/s/a.jsonl", "code", "general")).toBe("a");
+    expect(reg.reattach("/s/a.jsonl", "code")).toBe("a");
 
     // Switched away again from the open review box, then the plan is decided.
     expect(reg.detach("a")).toBe(true);
@@ -204,7 +242,25 @@ describe("detached sessions: how a run ended", () => {
     const { add, reg, announce } = setup();
     Object.assign(add("a", "/s/a.jsonl", true), { lastRunOutcome: () => "completed" as const });
     reg.detach("a");
-    reg.reattach("/s/a.jsonl", "code", "general");
+    reg.reattach("/s/a.jsonl", "code");
     expect(announce).toHaveBeenLastCalledWith([]);
+  });
+});
+
+describe("why a session stays without a window", () => {
+  // Regression: an idle session kept only for its dev server was logged as
+  // "working", which read as a live run after it had stopped.
+  it("says working only while it works", () => {
+    const { add, reg } = setup();
+    const a = add("a", "/s/a.jsonl", true);
+    expect(reg.reasonFor("a")).toBe("working");
+    a.busy = false;
+    a.apps = true;
+    expect(reg.reasonFor("a")).toBe("background processes");
+    a.apps = false;
+    a.waiting = true;
+    expect(reg.reasonFor("a")).toBe("waiting on the user");
+    a.waiting = false;
+    expect(reg.reasonFor("a")).toBeNull();
   });
 });

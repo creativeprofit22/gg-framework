@@ -53,10 +53,20 @@ export const CURRENT_LOCAL_RELEASE_NOTES = requireCurrentReleaseNotes(releaseNot
 /** Newest first. Maintained only by the Local Fork release flow. */
 export const LOCAL_CHANGELOG: LocalChangelogEntry[] = [
   {
-    id: "local-2026-12-12-roadmap-removal-mark-done",
+    id: "local-2026-12-20-upstream-01590-tools-onboarding",
     label: CURRENT_LOCAL_RELEASE_NOTES.label,
     date: CURRENT_LOCAL_RELEASE_NOTES.date,
     items: CURRENT_LOCAL_RELEASE_NOTES.sections.flatMap(({ items }) => items),
+  },
+  {
+    id: "local-2026-12-12-roadmap-removal-mark-done",
+    label: "Agents can tidy your Roadmap with your say-so, and Mark done stops getting stuck",
+    date: "2026-12-12",
+    items: [
+      "Your agent can now suggest archiving or deleting Roadmap phases, but nothing goes until you agree. The suggestion opens as a review listing the `Phases to archive` or `Phases to delete`, with `Reject` beside the button that carries it out, and it warns you if the Roadmap changed since it was written. Agents also can no longer edit your Project Notes files behind your back, in the app or in the terminal, so every Roadmap change goes through a review like this.",
+      "`Mark done` works when it should. It's no longer blocked by a leftover link to a session that has already stopped, and it now waits only while a session somewhere else is genuinely still working on that phase.",
+      "Deleting or restoring a phase no longer fails just because something else in your Notes changed at the same moment: it picks up the latest version and tries again, and only stops if that same phase was changed in the meantime.",
+    ],
   },
   {
     id: "local-2026-12-12-clockwork-edit-gates",

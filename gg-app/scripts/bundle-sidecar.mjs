@@ -3,13 +3,13 @@
 // packages it loads at runtime copied into a sibling node_modules/.
 //
 // Why external + copy (not a single SEA binary): ggcoder's runtime pulls in
-// native `sharp` and lazily imports optional natives (playwright, transformers,
-// unpdf, ...). Those cannot be inlined by a bundler, so we mark them `external`
-// and copy the real packages (with their dependency trees) next to the bundle.
+// native `sharp` and lazily imports optional natives (playwright, unpdf, ...).
+// Those cannot be inlined by a bundler, so we mark them `external` and copy the real packages (with their dependency trees) next to the bundle.
 // Pure-JS linkedom is bundled to avoid flattening incompatible htmlparser2/entities
 // versions into that external node_modules tree. Each OS/arch bundle is built on
 // its own runner, so copied native binaries match the target.
 import { build } from "esbuild";
+import { execFileSync } from "node:child_process";
 import { createHash } from "node:crypto";
 import { createRequire } from "node:module";
 import {
@@ -28,7 +28,7 @@ import {
 import { copyFile, readFile } from "node:fs/promises";
 import { dirname, join, posix, relative, resolve, sep, win32 } from "node:path";
 import { fileURLToPath } from "node:url";
-import { pruneOnnxRuntimePayloads } from "./prune-native-payloads.mjs";
+import { packSidecar } from "./pack-sidecar.mjs";
 
 const here = dirname(fileURLToPath(import.meta.url));
 const repoRoot = join(here, "..", "..");
@@ -63,9 +63,7 @@ const livePreviewBuilt = join(here, "..", "dist-live-preview");
 const EXTERNAL = [
   "sharp",
   "playwright",
-  "@huggingface/transformers",
   "unpdf",
-  "ogg-opus-decoder",
   "turndown",
   "turndown-plugin-gfm",
   "@mozilla/readability",
@@ -142,82 +140,8 @@ const OPENSRC_BINARIES = new Set([
   "opensrc-linux-musl-arm64",
 ]);
 
-// Inventories describe the locked packages AFTER pruneSourceMaps. In particular,
-// decoder 1.7.5 / opus-ml 0.0.3 add .map siblings, not new runtime entry points.
+// Inventories describe the locked packages AFTER pruneSourceMaps.
 const PACKAGE_PAYLOAD_ALLOWLISTS = [
-  {
-    name: "onnxruntime-web",
-    version: "1.31.0-dev.20260914-8d85527a0",
-    requiredPaths: ["package.json", "types.d.ts", "dist/ort.node.min.js", "dist/ort.node.min.mjs"],
-    operations: [
-      {
-        path: ".",
-        expectedEntries: [
-          "README.md",
-          "__commit.txt",
-          "dist",
-          "docs",
-          "lib",
-          "package.json",
-          "types.d.ts",
-        ],
-        retainFiles: [
-          "package.json",
-          "types.d.ts",
-          "dist/ort.node.min.js",
-          "dist/ort.node.min.mjs",
-        ],
-      },
-    ],
-  },
-  {
-    name: "@huggingface/transformers",
-    version: "4.3.2",
-    // Node import still selects this self-contained ESM bundle and onnxruntime-node;
-    // 4.2.0+ no longer publishes the browser JSEP WASM alongside its dist loader.
-    requiredPaths: ["package.json", "LICENSE", "dist/transformers.node.mjs"],
-    operations: [
-      {
-        path: "dist",
-        expectedEntries: [
-          "ort-wasm-simd-threaded.jsep.mjs",
-          "transformers.js",
-          "transformers.min.js",
-          "transformers.node.cjs",
-          "transformers.node.min.cjs",
-          "transformers.node.min.mjs",
-          "transformers.node.mjs",
-          "transformers.web.js",
-          "transformers.web.min.js",
-        ],
-        retainFiles: ["transformers.node.mjs"],
-      },
-    ],
-  },
-  {
-    name: "ogg-opus-decoder",
-    version: "1.7.5",
-    requiredPaths: ["package.json", "index.js", "types.d.ts"],
-    operations: [
-      {
-        path: "dist",
-        expectedEntries: ["ogg-opus-decoder.min.js", "ogg-opus-decoder.opus-ml.min.js"],
-        removeDirectory: true,
-      },
-    ],
-  },
-  {
-    name: "@wasm-audio-decoders/opus-ml",
-    version: "0.0.3",
-    requiredPaths: ["package.json", "index.js", "types.d.ts"],
-    operations: [
-      {
-        path: "dist",
-        expectedEntries: ["opus-ml-decoder.min.js"],
-        removeDirectory: true,
-      },
-    ],
-  },
   {
     name: "@mixmark-io/domino",
     version: "2.2.0",
@@ -721,60 +645,6 @@ export async function copyPackagesConcurrently(
   return copyPlannedFiles(plan, { concurrency });
 }
 
-const LOCKED_ONNXRUNTIME_NODE_VERSION = "1.30.0";
-
-/**
- * Native packages can publish binaries for every supported OS/architecture in
- * one npm tarball. Keep only this build runner's payload: shipping dormant Intel
- * Mach-O files makes an arm64 app look Intel-based to macOS inventory scanners
- * and adds roughly 180 MB of unused files before compression.
- */
-export function pruneForeignNativePayloads(
-  stagedOutDir,
-  { platform = process.platform, arch = process.arch } = {},
-) {
-  const nodeModules = join(stagedOutDir, "node_modules");
-  const packageRoot = join(nodeModules, "onnxruntime-node");
-  const manifest = JSON.parse(readFileSync(join(packageRoot, "package.json"), "utf8"));
-  const declared = manifest.binary?.napi_versions;
-  if (manifest.name !== "onnxruntime-node" || !Array.isArray(declared) || declared.length === 0) {
-    throw new Error("onnxruntime-node manifest changed: expected binary.napi_versions");
-  }
-  // Local Fork: a new release is a new native payload; review it before shipping.
-  if (manifest.version !== LOCKED_ONNXRUNTIME_NODE_VERSION) {
-    throw new Error(
-      `onnxruntime-node version changed: expected ${LOCKED_ONNXRUNTIME_NODE_VERSION}, found ${manifest.version}`,
-    );
-  }
-  // Every N-API ABI the package ships gets pruned (upstream once pruned only
-  // one and shipped the rest); any other bin entry is unreviewed layout.
-  const bin = join(packageRoot, "bin");
-  const expectedAbis = declared.map((v) => `napi-v${v}`).sort();
-  if (JSON.stringify(readdirSync(bin).sort()) !== JSON.stringify(expectedAbis)) {
-    throw new Error(
-      `onnxruntime-node bin layout changed: expected only ${expectedAbis.join(", ")}`,
-    );
-  }
-
-  // Validate every selected runtime (regular files, no links) before removing anything.
-  for (const abi of expectedAbis) {
-    const selected = join(bin, abi, platform, arch);
-    if (!existsSync(selected)) {
-      throw new Error(`onnxruntime-node ${abi} has no native payload for ${platform}/${arch}`);
-    }
-    const nativeFiles = walkFiles(selected).map((file) => file.relative);
-    if (!nativeFiles.includes("onnxruntime_binding.node")) {
-      throw new Error(`onnxruntime-node ${abi} selected runtime is missing its native binding`);
-    }
-    if (platform === "win32" && arch === "x64" && !nativeFiles.includes("onnxruntime.dll")) {
-      throw new Error(`onnxruntime-node ${abi} Windows x64 payload is missing onnxruntime.dll`);
-    }
-  }
-  for (const abi of pruneOnnxRuntimePayloads(nodeModules, platform, arch)) {
-    console.log(`pruned onnxruntime-node ${abi} payloads to ${platform}/${arch}`);
-  }
-}
-
 export function pruneSourceMaps(stagedOutDir) {
   const removed = [];
   for (const file of walkFiles(stagedOutDir)) {
@@ -871,8 +741,9 @@ function assertPrunedLayout(
   if (removedMaps.files !== beforeMaps.files) {
     fail(`removed source-map file count failed: ${removedMaps.files} != ${beforeMaps.files}`);
   }
-  if (removedMaps.bytes < 25 * MIB) {
-    fail(`removed source-map size threshold failed: ${formatBytes(removedMaps.bytes)} < 25.00 MiB`);
+  // Retuned 2026-12-19 (owner): the onnx runtime left with voice transcription; measured 18.51 MiB.
+  if (removedMaps.bytes < 15 * MIB) {
+    fail(`removed source-map size threshold failed: ${formatBytes(removedMaps.bytes)} < 15.00 MiB`);
   }
   if (retainedMaps.files !== 0 || retainedMaps.bytes !== 0) {
     fail(
@@ -901,12 +772,6 @@ function assertPrunedLayout(
       ? ["node_modules/@img/colour/package.json", "node_modules/@img/sharp-win32-x64/package.json"]
       : []),
     "node_modules/playwright/package.json",
-    "node_modules/@huggingface/transformers/LICENSE",
-    "node_modules/@huggingface/transformers/dist/transformers.node.mjs",
-    "node_modules/onnxruntime-web/dist/ort.node.min.js",
-    "node_modules/onnxruntime-web/dist/ort.node.min.mjs",
-    "node_modules/ogg-opus-decoder/index.js",
-    "node_modules/@wasm-audio-decoders/opus-ml/index.js",
     "node_modules/@mixmark-io/domino/LICENSE",
     "node_modules/@anthropic-ai/sandbox-runtime/LICENSE",
     "node_modules/@anthropic-ai/sandbox-runtime/dist/cli.js",
@@ -918,7 +783,6 @@ function assertPrunedLayout(
     "node_modules/typescript-language-server/lib/cli.mjs",
     "node_modules/opensrc/bin/opensrc.js",
     `node_modules/opensrc/bin/${selectedOpenSrcBinary}`,
-    `node_modules/onnxruntime-node/bin/napi-v6/${process.platform}/${process.arch}`,
   ];
   for (const path of requiredFiles) {
     if (!existsSync(join(stagedOutDir, ...path.split("/"))))
@@ -939,8 +803,9 @@ function assertPrunedLayout(
 
   const releaseTarget =
     (process.platform === "win32" && process.arch === "x64") || process.platform === "darwin";
-  if (releaseTarget && removed.bytes < 65 * MIB) {
-    fail(`minimum removed size gate failed: ${formatBytes(removed.bytes)} < 65.00 MiB`);
+  // Retuned 2026-12-19 (owner): ~27 MiB of onnx removals are gone; measured 56.31 MiB.
+  if (releaseTarget && removed.bytes < 50 * MIB) {
+    fail(`minimum removed size gate failed: ${formatBytes(removed.bytes)} < 50.00 MiB`);
   }
   if (releaseTarget && after.bytes > before.bytes * 0.82) {
     fail(
@@ -1635,6 +1500,18 @@ async function main(argv) {
         }
       }
       cpSync(livePreviewBuilt, join(stagedOutDir, "live-preview"), { recursive: true });
+      if (process.platform === "darwin") {
+        // Stage before sign-nested-macos.sh signs the sidecar's Mach-O payloads.
+        execFileSync("xcrun", [
+          "swiftc",
+          "-O",
+          "-target",
+          `${process.arch === "arm64" ? "arm64" : "x86_64"}-apple-macos15.0`,
+          join(ggcoderRoot, "assets", "record-window.swift"),
+          "-o",
+          join(stagedOutDir, "record-window"),
+        ]);
+      }
 
       await build({
         entryPoints: [sidecarEntry],
@@ -1674,7 +1551,6 @@ async function main(argv) {
         console.log(
           `copied ${copiedFiles.files} files from ${copiedFiles.packages} packages in ${((Date.now() - copyStartedAt) / 1000).toFixed(1)}s`,
         );
-        pruneForeignNativePayloads(directory);
         const before = inventory(directory);
         pruneSourceMaps(directory);
         const packagePrune = pruneAllowlistedPackagePayloads(join(directory, "node_modules"));
@@ -1705,6 +1581,10 @@ async function main(argv) {
   console.log(
     `bundled sidecar → ${outFile}\ncopied ${result.copied.size} external packages → ${nodeModulesOut}`,
   );
+  // Windows installers ship the sidecar as two tars, not ~8,700 loose files
+  // (tauri.windows.conf.json). macOS signs nested binaries and Linux installs
+  // read-only, so both keep the plain folder.
+  if (process.platform === "win32") packSidecar(outDir);
 }
 
 const invokedDirectly =

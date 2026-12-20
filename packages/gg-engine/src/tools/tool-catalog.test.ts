@@ -51,6 +51,7 @@ const OPT_IN_TOOLS = new Set([
   "generate_image", // gated on OpenAI or kie.ai auth
   "media_models", // gated on OpenAI or kie.ai auth
   "steroids", // gated on the `steroids` binary being on this machine
+  "device", // needs the app sidecar's simulator/window handler
 ]);
 
 /** Deterministic JSON: object keys sorted at every depth, stable stringification. */

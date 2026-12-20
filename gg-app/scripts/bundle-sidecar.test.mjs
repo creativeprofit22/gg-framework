@@ -35,7 +35,6 @@ import {
   parseBundleArgs,
   planDependencyCopy,
   pruneAllowlistedPackagePayloads,
-  pruneForeignNativePayloads,
   pruneSourceMaps,
   readDepsStamp,
   recordDepsStamp,
@@ -268,107 +267,11 @@ function createVersionedPackage(nodeModules, name, version, files) {
   return root;
 }
 
-function createNativePruneFixture() {
-  const root = mkdtempSync(join(tmpdir(), "gg-native-prune-"));
-  temporaryDirectories.push(root);
-  const packageRoot = join(root, "node_modules", "onnxruntime-node");
-  writeFixtureFile(
-    packageRoot,
-    "package.json",
-    JSON.stringify({
-      name: "onnxruntime-node",
-      version: "1.30.0",
-      binary: { napi_versions: [6] },
-    }),
-  );
-  for (const name of [
-    "DirectML.dll",
-    "dxcompiler.dll",
-    "dxil.dll",
-    "onnxruntime.dll",
-    "onnxruntime_binding.node",
-  ]) {
-    writeFixtureFile(packageRoot, `bin/napi-v6/win32/x64/${name}`, `runtime:${name}`);
-  }
-  writeFixtureFile(packageRoot, "bin/napi-v6/linux/x64/onnxruntime_binding.node", "foreign");
-  return { root, packageRoot };
-}
-
-describe("locked ONNX native runtime selection", () => {
-  it("keeps every Windows N-API 6 DLL and removes foreign runtimes", () => {
-    const { root, packageRoot } = createNativePruneFixture();
-    const selected = join(packageRoot, "bin/napi-v6/win32/x64");
-    const before = readdirSync(selected).map((name) => [name, readFileSync(join(selected, name))]);
-    pruneForeignNativePayloads(root, { platform: "win32", arch: "x64" });
-    expect(existsSync(join(packageRoot, "bin/napi-v6/linux"))).toBe(false);
-    for (const [name, bytes] of before)
-      expect(readFileSync(join(selected, name)).equals(bytes)).toBe(true);
-  });
-
-  it.each(["version", "abi", "extra-root", "missing-dll", "missing-platform"])(
-    "rejects %s drift before removing foreign files",
-    (kind) => {
-      const { root, packageRoot } = createNativePruneFixture();
-      if (kind === "version" || kind === "abi") {
-        const p = join(packageRoot, "package.json");
-        const manifest = JSON.parse(readFileSync(p, "utf8"));
-        if (kind === "version") manifest.version = "1.24.4";
-        else manifest.binary.napi_versions = [3];
-        writeFileSync(p, JSON.stringify(manifest));
-      } else if (kind === "extra-root") writeFixtureFile(packageRoot, "bin/unreviewed/file");
-      else if (kind === "missing-dll")
-        rmSync(join(packageRoot, "bin/napi-v6/win32/x64/onnxruntime.dll"));
-      expect(() =>
-        pruneForeignNativePayloads(root, {
-          platform: kind === "missing-platform" ? "darwin" : "win32",
-          arch: "x64",
-        }),
-      ).toThrow(/onnxruntime-node/);
-      expect(
-        readFileSync(join(packageRoot, "bin/napi-v6/linux/x64/onnxruntime_binding.node"), "utf8"),
-      ).toBe("foreign");
-    },
-  );
-});
-
 function createPackagePruneFixture() {
   const root = mkdtempSync(join(tmpdir(), "gg-sidecar-prune-"));
   temporaryDirectories.push(root);
   const nodeModules = join(root, "node_modules");
 
-  createVersionedPackage(nodeModules, "onnxruntime-web", "1.31.0-dev.20260914-8d85527a0", [
-    "README.md",
-    "__commit.txt",
-    "types.d.ts",
-    "dist/ort.node.min.js",
-    "dist/ort.node.min.mjs",
-    "dist/ort-wasm-simd-threaded.jsep.wasm",
-    "docs/webgl-operators.md",
-    "lib/index.ts",
-  ]);
-  createVersionedPackage(nodeModules, "@huggingface/transformers", "4.3.2", [
-    "LICENSE",
-    "dist/ort-wasm-simd-threaded.jsep.mjs",
-    "dist/transformers.js",
-    "dist/transformers.min.js",
-    "dist/transformers.node.cjs",
-    "dist/transformers.node.min.cjs",
-    "dist/transformers.node.min.mjs",
-    "dist/transformers.node.mjs",
-    "dist/transformers.web.js",
-    "dist/transformers.web.min.js",
-  ]);
-  createVersionedPackage(nodeModules, "ogg-opus-decoder", "1.7.5", [
-    "index.js",
-    "types.d.ts",
-    "dist/ogg-opus-decoder.min.js",
-    "dist/ogg-opus-decoder.opus-ml.min.js",
-  ]);
-  createVersionedPackage(nodeModules, "@wasm-audio-decoders/opus-ml", "0.0.3", [
-    "index.js",
-    "types.d.ts",
-    "dist/opus-ml-decoder.min.js",
-  ]);
   createVersionedPackage(nodeModules, "@mixmark-io/domino", "2.2.0", [
     "LICENSE",
     "test/domino.js",
@@ -419,14 +322,7 @@ async function createInstalledPruneFixture() {
   temporaryDirectories.push(root);
   const nodeModules = join(root, "node_modules");
   const manifest = fileURLToPath(new URL("../../packages/ggcoder/package.json", import.meta.url));
-  const packages = [
-    ["@huggingface/transformers"],
-    ["onnxruntime-web", "@huggingface/transformers"],
-    ["ogg-opus-decoder"],
-    ["@wasm-audio-decoders/opus-ml", "ogg-opus-decoder"],
-    ["@mixmark-io/domino", "turndown"],
-    ["@anthropic-ai/sandbox-runtime"],
-  ];
+  const packages = [["@mixmark-io/domino", "turndown"], ["@anthropic-ai/sandbox-runtime"]];
   const cacheDir = fileURLToPath(
     new URL("../node_modules/.cache/installed-layout-listing", import.meta.url),
   );
@@ -463,8 +359,7 @@ async function createInstalledPruneFixture() {
       // discarded WASM/native bundles. Copy manifests, licenses and entry JS.
       if (
         (!relativePath && /^(package\.json|LICENSE|NOTICE|index\.js)$/.test(fileName)) ||
-        (relativePath === "dist" &&
-          /^(ort\.node\.min\.(js|mjs)|transformers\.node\.mjs|cli\.js)$/.test(fileName)) ||
+        (relativePath === "dist" && fileName === "cli.js") ||
         path === join("vendor", "java-proxy-agent", "srt-proxy-agent.jar")
       ) {
         writes.push(() => copyFile(from, to));
@@ -507,7 +402,7 @@ describe("allowlisted package payload pruning", () => {
     expect(() =>
       pruneAllowlistedPackagePayloads(nodeModules, { platform: "win32", arch: "x64" }),
     ).toThrow(/missing.*srt-proxy-agent.jar/);
-    expect(existsSync(join(nodeModules, "ogg-opus-decoder/dist"))).toBe(true);
+    expect(existsSync(join(nodeModules, "@mixmark-io/domino/test"))).toBe(true);
   });
   it("retains required Windows runtime and license files while removing forbidden payloads", () => {
     const { nodeModules } = createPackagePruneFixture();
@@ -548,23 +443,6 @@ describe("allowlisted package payload pruning", () => {
     ).toBe(false);
     expect(existsSync(join(nodeModules, "@anthropic-ai", "sandbox-runtime", "LICENSE"))).toBe(true);
 
-    expect(
-      existsSync(
-        join(nodeModules, "@huggingface", "transformers", "dist", "transformers.node.mjs"),
-      ),
-    ).toBe(true);
-    expect(
-      existsSync(join(nodeModules, "@huggingface", "transformers", "dist", "transformers.web.js")),
-    ).toBe(false);
-    expect(existsSync(join(nodeModules, "@huggingface", "transformers", "LICENSE"))).toBe(true);
-    expect(existsSync(join(nodeModules, "onnxruntime-web", "dist", "ort.node.min.mjs"))).toBe(true);
-    expect(
-      existsSync(join(nodeModules, "onnxruntime-web", "dist", "ort-wasm-simd-threaded.jsep.wasm")),
-    ).toBe(false);
-    expect(existsSync(join(nodeModules, "ogg-opus-decoder", "index.js"))).toBe(true);
-    expect(existsSync(join(nodeModules, "ogg-opus-decoder", "dist"))).toBe(false);
-    expect(existsSync(join(nodeModules, "@wasm-audio-decoders", "opus-ml", "index.js"))).toBe(true);
-    expect(existsSync(join(nodeModules, "@wasm-audio-decoders", "opus-ml", "dist"))).toBe(false);
     expect(existsSync(join(nodeModules, "@mixmark-io", "domino", "test"))).toBe(false);
     expect(existsSync(join(nodeModules, "@mixmark-io", "domino", ".yarn"))).toBe(false);
     expect(existsSync(join(nodeModules, "@mixmark-io", "domino", "LICENSE"))).toBe(true);
@@ -572,33 +450,29 @@ describe("allowlisted package payload pruning", () => {
 
   it("aborts before pruning when a known package has an unknown layout", () => {
     const { nodeModules } = createPackagePruneFixture();
-    const unexpected = join(
-      nodeModules,
-      "@huggingface",
-      "transformers",
-      "dist",
-      "unexpected-runtime.js",
-    );
+    const unexpected = join(nodeModules, "@mixmark-io", "domino", "test", "unexpected-runtime.js");
     writeFileSync(unexpected, "unknown");
 
     expect(() =>
       pruneAllowlistedPackagePayloads(nodeModules, { platform: "win32", arch: "x64" }),
-    ).toThrow("@huggingface/transformers layout changed");
+    ).toThrow("@mixmark-io/domino layout changed");
     expect(existsSync(unexpected)).toBe(true);
     expect(
-      existsSync(join(nodeModules, "onnxruntime-web", "dist", "ort-wasm-simd-threaded.jsep.wasm")),
+      existsSync(join(nodeModules, "@anthropic-ai", "sandbox-runtime", "vendor", "seccomp")),
     ).toBe(true);
   });
 
   it("aborts before pruning when an allowlisted package version changes", () => {
     const { nodeModules } = createPackagePruneFixture();
-    const manifest = join(nodeModules, "ogg-opus-decoder", "package.json");
-    writeFileSync(manifest, JSON.stringify({ name: "ogg-opus-decoder", version: "1.8.0" }));
+    const manifest = join(nodeModules, "@mixmark-io", "domino", "package.json");
+    writeFileSync(manifest, JSON.stringify({ name: "@mixmark-io/domino", version: "2.3.0" }));
 
     expect(() =>
       pruneAllowlistedPackagePayloads(nodeModules, { platform: "win32", arch: "x64" }),
-    ).toThrow("ogg-opus-decoder version changed");
-    expect(existsSync(join(nodeModules, "ogg-opus-decoder", "dist"))).toBe(true);
+    ).toThrow("@mixmark-io/domino version changed");
+    expect(
+      existsSync(join(nodeModules, "@anthropic-ai", "sandbox-runtime", "vendor", "seccomp")),
+    ).toBe(true);
   });
 
   it("rejects nested package symlinks before pruning any package", () => {
@@ -612,7 +486,7 @@ describe("allowlisted package payload pruning", () => {
       pruneAllowlistedPackagePayloads(nodeModules, { platform: "win32", arch: "x64" }),
     ).toThrow(/unexpected symbolic link.*fixture[/\\]linked/);
     expect(
-      existsSync(join(nodeModules, "onnxruntime-web", "dist", "ort-wasm-simd-threaded.jsep.wasm")),
+      existsSync(join(nodeModules, "@anthropic-ai", "sandbox-runtime", "vendor", "seccomp")),
     ).toBe(true);
   });
 

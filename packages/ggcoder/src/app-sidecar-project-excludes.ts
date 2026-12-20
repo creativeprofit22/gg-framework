@@ -3,6 +3,7 @@ import os from "node:os";
 import path from "node:path";
 import { CHAT_FOLDER_NAME } from "./chat-agents/shared.js";
 import { goalsRoot } from "@kenkaiiii/gg-engine/internal/core/goals-store.js";
+import { playRoot } from "@kenkaiiii/gg-engine/internal/core/play-store.js";
 
 /** GG Motion's video workspace inside the projects root (gg-app's motion-workspace.ts). */
 const MOTION_FOLDER_NAME = "GG Motion";
@@ -31,6 +32,8 @@ export function tempRoots(): string[] {
 export function projectExcludeRoots(agentDir: string, projectsRoot: string | undefined): string[] {
   return [
     goalsRoot(agentDir),
+    // Play's Lead and channel folders are Play's, not projects.
+    playRoot(agentDir),
     path.join(agentDir, "worktrees"),
     ...(projectsRoot
       ? [path.join(projectsRoot, CHAT_FOLDER_NAME), path.join(projectsRoot, MOTION_FOLDER_NAME)]

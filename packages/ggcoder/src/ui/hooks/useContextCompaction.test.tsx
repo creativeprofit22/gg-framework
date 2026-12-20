@@ -1,4 +1,4 @@
-import React, { useEffect, useRef, useState } from "react";
+import { useEffect, useRef, useState } from "react";
 import { render } from "ink";
 import { beforeEach, describe, expect, it, vi } from "vitest";
 import type { Message, Provider, Usage } from "@kenkaiiii/gg-ai";
@@ -14,6 +14,7 @@ import {
 } from "@kenkaiiii/gg-engine/internal/core/compaction/token-estimator.js";
 
 const compactMock = vi.hoisted(() => vi.fn());
+const persistCheckpoint = vi.fn(async (_checkpoint: unknown) => {});
 
 vi.mock("@kenkaiiii/gg-engine/internal/core/compaction/compactor.js", async () => {
   const actual = await vi.importActual<typeof CompactorModule>(
@@ -33,7 +34,7 @@ vi.mock("@kenkaiiii/gg-engine/internal/core/compaction/tool-result-pruner.js", a
   };
 });
 
-const usage: Usage = {
+const defaultUsage: Usage = {
   inputTokens: 145_000,
   cacheRead: 2_000,
   cacheWrite: 1_000,
@@ -52,18 +53,25 @@ const pendingMessage: Message = {
 
 function Harness({
   provider,
-  model = "test-model",
+  accountId,
+  model,
   codexOAuth = false,
   codexProfile,
-  providerUsage = usage,
+  subscription,
+  compactAtTokens,
+  usage = defaultUsage,
   reuseRecordedUsage = false,
   onTransformed,
 }: {
   provider: Provider;
+  accountId?: string;
   model?: string;
+  /** Local Fork: a ChatGPT-plan (Codex) session, with its saved context profile. */
   codexOAuth?: boolean;
   codexProfile?: OpenAICodexContextProfile;
-  providerUsage?: Usage;
+  subscription?: boolean;
+  compactAtTokens?: number;
+  usage?: Usage;
   reuseRecordedUsage?: boolean;
   onTransformed: (messages: Message[]) => void;
 }) {
@@ -79,51 +87,66 @@ function Harness({
   const settingsRef = useRef({
     get(key: string) {
       if (key === "autoCompact") return true;
-      if (key === "compactThreshold") return 0.8;
+      if (key === "compactAtTokens") return compactAtTokens;
+      if (key === "compactThreshold") return account ? 0.85 : 0.8;
       return undefined;
     },
   } as unknown as SettingsManager);
   const approvedPlanPathRef = useRef<string | undefined>(undefined);
   const [, setLiveItems] = useState<CompletedItem[]>([]);
   const startedRef = useRef(false);
+  const account = accountId ?? (codexOAuth ? "chatgpt-account" : undefined);
   const { transformContext, recordProviderUsage } = useContextCompaction({
-    currentModel: model,
+    currentModel: model ?? (account ? "gpt-6.2-sol" : "test-model"),
     currentProvider: provider,
-    contextWindowOptions: {
-      provider,
-      accountId: codexOAuth ? "chatgpt-account" : undefined,
-      openAICodexContextProfile: codexProfile,
-    },
+    contextWindowOptions: { provider, accountId: account, openAICodexContextProfile: codexProfile },
     activeApiKey: "test-key",
-    activeAccountId: codexOAuth ? "chatgpt-account" : undefined,
+    activeAccountId: account,
     activeBaseUrl: undefined,
     setLiveItems,
     getId: () => "compact-1",
     approvedPlanPathRef,
     settingsRef,
-    messagesRef,
-    persistCompactedSession: async () => {},
+    persistCheckpoint,
   });
 
   useEffect(() => {
     if (startedRef.current) return;
     startedRef.current = true;
     if (reuseRecordedUsage) {
-      recordProviderUsage(providerUsage, messagesRef.current.slice(0, -1));
+      recordProviderUsage(usage, messagesRef.current.slice(0, -1));
       void transformContext(messagesRef.current, { pendingMessages: [] }).then(onTransformed);
       return;
     }
-    void transformContext(messagesRef.current, {
-      usage: providerUsage,
-      pendingMessages: [pendingMessage],
-    }).then(onTransformed);
-  }, [onTransformed, providerUsage, recordProviderUsage, reuseRecordedUsage, transformContext]);
+    void transformContext(
+      messagesRef.current,
+      {
+        usage,
+        pendingMessages: [pendingMessage],
+      },
+      {
+        accountId: account,
+        claudeCode: subscription
+          ? { executable: "/fake/claude", cwd: "/tmp/project", env: {} }
+          : null,
+      },
+    ).then(onTransformed);
+  }, [
+    onTransformed,
+    recordProviderUsage,
+    reuseRecordedUsage,
+    transformContext,
+    usage,
+    account,
+    subscription,
+  ]);
 
   return null;
 }
 
 describe("useContextCompaction", () => {
   beforeEach(() => {
+    persistCheckpoint.mockClear();
     compactMock.mockReset();
     compactMock.mockResolvedValue({
       messages: [
@@ -133,6 +156,7 @@ describe("useContextCompaction", () => {
       result: {
         compacted: true,
         originalCount: 4,
+        retainedCount: 0,
         newCount: 2,
         tokensBeforeEstimate: 161_000,
         tokensAfterEstimate: 2_000,
@@ -153,6 +177,12 @@ describe("useContextCompaction", () => {
       mounted.unmount();
 
       expect(compactMock).toHaveBeenCalledTimes(1);
+      expect(persistCheckpoint).toHaveBeenCalledExactlyOnceWith({
+        kind: "compaction",
+        messages: transformed,
+        retainedCount: 0,
+      });
+      expect(compactMock.mock.calls[0]?.[1]).toMatchObject({ targetTokens: 160_000 });
       expect(transformed).toEqual([
         { role: "system", content: "sys" },
         { role: "user", content: "[compacted]" },
@@ -161,15 +191,15 @@ describe("useContextCompaction", () => {
   );
 
   it("uses the restored Codex profile for compaction sizing and defaults legacy sessions stable", async () => {
-    const highUsage: Usage = { ...usage, inputTokens: 300_000 };
+    const highUsage: Usage = { ...defaultUsage, inputTokens: 300_000 };
     let transformed: Message[] | undefined;
     const experimental = render(
       <Harness
         provider="openai"
-        model="gpt-6.2-astra"
+        model="gpt-6.3-astra"
         codexOAuth
         codexProfile="experimental"
-        providerUsage={highUsage}
+        usage={highUsage}
         onTransformed={(messages) => (transformed = messages)}
       />,
       { patchConsole: false },
@@ -183,9 +213,9 @@ describe("useContextCompaction", () => {
     const legacy = render(
       <Harness
         provider="openai"
-        model="gpt-6.2-astra"
+        model="gpt-6.3-astra"
         codexOAuth
-        providerUsage={highUsage}
+        usage={highUsage}
         onTransformed={(messages) => (transformed = messages)}
       />,
       { patchConsole: false },
@@ -194,6 +224,63 @@ describe("useContextCompaction", () => {
     await vi.waitFor(() => expect(transformed).toBeDefined());
     legacy.unmount();
     expect(compactMock).toHaveBeenCalledTimes(1);
+  });
+
+  it.each([
+    [false, 100_000, 80_000],
+    [true, 100_000, undefined],
+    [true, 300_000, 300_000],
+  ] as const)(
+    "uses the Haiku route and configured limit (subscription %s, input %i)",
+    async (subscription, inputTokens, expected) => {
+      const onTransformed = vi.fn();
+      const app = render(
+        <Harness
+          provider="anthropic"
+          model="claude-haiku-5-5"
+          subscription={subscription}
+          compactAtTokens={300_000}
+          usage={{ inputTokens, outputTokens: 0 }}
+          onTransformed={onTransformed}
+        />,
+        { patchConsole: false },
+      );
+      try {
+        await vi.waitFor(() => expect(onTransformed).toHaveBeenCalled());
+        if (!expected) expect(compactMock).not.toHaveBeenCalled();
+        else
+          expect(compactMock.mock.lastCall![1]).toMatchObject({
+            targetTokens: expected,
+            complete: subscription ? expect.any(Function) : undefined,
+          });
+      } finally {
+        app.unmount();
+      }
+    },
+  );
+
+  it.each([410_000, 450_000])("uses Sol's plan limit at %i tokens", async (inputTokens) => {
+    let transformed: Message[] | undefined;
+    const mounted = render(
+      <Harness
+        provider="openai"
+        accountId="acct"
+        usage={{ inputTokens, outputTokens: 0 }}
+        onTransformed={(messages) => (transformed = messages)}
+      />,
+      { patchConsole: false },
+    );
+    await vi.waitFor(() => expect(transformed).toBeDefined());
+    mounted.unmount();
+    if (inputTokens < 450_000) {
+      expect(compactMock).not.toHaveBeenCalled();
+    } else {
+      expect(compactMock.mock.calls[0]?.[1]).toMatchObject({
+        accountId: "acct",
+        contextWindow: 500_000,
+        targetTokens: 450_000,
+      });
+    }
   });
 
   it("calibrates the token estimator from the anchored provider usage", async () => {
@@ -264,7 +351,7 @@ describe("useContextCompaction", () => {
     const mounted = render(
       <Harness
         provider="openai"
-        providerUsage={warmUsage}
+        usage={warmUsage}
         onTransformed={(messages) => (transformed = messages)}
       />,
       { patchConsole: false },

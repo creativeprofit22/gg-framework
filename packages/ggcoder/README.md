@@ -25,7 +25,7 @@
 
 - **More work per plan.** In a race of 20 coding agents on the same model, GG Coder was the fastest and used the least. Claude Code used 169% more for the same work. [See the results.](https://github.com/KenKaiii/gg-framework#why-gg-coder)
 - **A small prompt.** Every request carries the system prompt and tool list. GG Coder keeps both short, and loads rarely used tools only when the agent asks for them.
-- **No MCP pile-up.** None are installed by default. Checking against real-world code is a built-in tool (`steroids`) that costs nothing until it's used.
+- **No MCP pile-up.** None are installed by default.
 - **Your subscriptions.** Switch provider or model mid-conversation without losing anything.
 
 ## Get started
@@ -43,23 +43,23 @@ Needs Node.js 24 or newer. Sign-ins are saved in `~/.gg/auth.json`, shared with 
 
 Switch any time with `/model`.
 
-| Provider         | Models                                                                                                                   | Sign-in                                |
-| ---------------- | ------------------------------------------------------------------------------------------------------------------------ | -------------------------------------- |
-| **Anthropic**    | Claude Fable 5.2, Opus 5.5, Sonnet 5.5, Haiku 5.5                                                                        | Claude or API key                      |
-| **OpenAI**       | GPT-6.2 Astra, GPT-6.2 Sol, GPT-6.1 Terra, GPT-6 Luna                                                                    | Continue with ChatGPT or API key       |
-| **Gemini**       | Gemini 4 Hydrogen, 4 Argon, 4 Carbon, 3.8 Flash, 3.6 Flash, 3.5 Flash Lite, 3.1 Flash Lite, 3.5 Flash, 3.1 Pro (Preview) | API key (Google AI Studio)             |
-| **xAI**          | Grok 4.7                                                                                                                 | API key                                |
-| **Kimi**         | Kimi K3, K2.8 Preview, K2.7 Code, K2.7 Code HighSpeed                                                                    | Kimi Code plan key or Moonshot API key |
-| **Z.AI**         | GLM-5.4 (Coding Plan), GLM-5.3 (API key), GLM-5.3-Flash                                                                  | Coding Plan key or API key             |
-| **MiniMax**      | MiniMax M3.1 Flash, M3                                                                                                   | M Plan key or API key                  |
-| **Xiaomi**       | MiMo-V2.6-Pro, MiMo-V2.6-Flash, MiMo-V2.6-Pro-UltraSpeed                                                                 | Token Plan key or API Credits key      |
-| **DeepSeek**     | DeepSeek V4 Pro, V4.1 Flash                                                                                              | API key                                |
-| **Sakana**       | Fugu, Fugu Max, Fugu Ultra                                                                                               | API key                                |
-| **OpenRouter**   | Qwen3.8 Max                                                                                                              | API key                                |
-| **Hugging Face** | Kimi K2.7 Code, DeepSeek V4.1 Flash, GPT-OSS 120B                                                                        | API key                                |
-| **OpenCode Go**  | Kimi K3, GLM-5.3, GLM-5.3-Flash and more Go models                                                                       | OpenCode API key (Go subscription)     |
-| **OpenCode**     | Kimi K3, GLM-5.3, GLM-5.3-Flash and more paid Console models                                                             | OpenCode API key (pay-per-token)       |
-| **Local**        | Anything on Ollama, LM Studio, llama.cpp, vLLM or another OpenAI-compatible server                                       | None                                   |
+| Provider         | Models                                                                                                       | Sign-in                                |
+| ---------------- | ------------------------------------------------------------------------------------------------------------ | -------------------------------------- |
+| **Anthropic**    | Claude Fable 5.2, Opus 5.5, Sonnet 5.5, Haiku 5.5                                                            | Claude or API key                      |
+| **OpenAI**       | GPT-6.3 Astra, GPT-6.2 Sol, GPT-6.1 Terra, GPT-6 Luna                                                        | Continue with ChatGPT or API key       |
+| **Gemini**       | Gemini 4 Hydrogen, 4 Neon, 4 Carbon, 3.8 Flash, 3.6 Flash, 3.5 Flash Lite, 3.1 Flash Lite, 3.1 Pro (Preview) | API key (Google AI Studio)             |
+| **xAI**          | Grok 4.7                                                                                                     | API key                                |
+| **Kimi**         | Kimi K3, K2.8 Preview, K2.7 Code, K2.7 Code HighSpeed                                                        | Kimi Code plan key or Moonshot API key |
+| **Z.AI**         | GLM-5.4 (Coding Plan), GLM-5.3 (API key), GLM-5.3-Flash                                                      | Coding Plan key or API key             |
+| **MiniMax**      | MiniMax M3.1 Flash, M3                                                                                       | M Plan key or API key                  |
+| **Xiaomi**       | MiMo-V2.6-Pro, MiMo-V2.6-Flash, MiMo-V2.6-Pro-UltraSpeed                                                     | Token Plan key or API Credits key      |
+| **DeepSeek**     | DeepSeek V4 Pro, V4.1 Flash                                                                                  | API key                                |
+| **Sakana**       | Fugu, Fugu Max, Fugu Ultra                                                                                   | API key                                |
+| **OpenRouter**   | Qwen3.8 Max                                                                                                  | API key                                |
+| **Hugging Face** | Kimi K2.7 Code, DeepSeek V4.1 Flash, GPT-OSS 120B                                                            | API key                                |
+| **OpenCode Go**  | Kimi K3, GLM-5.3, GLM-5.3-Flash and more Go models                                                           | OpenCode API key (Go subscription)     |
+| **OpenCode**     | Kimi K3, GLM-5.3, GLM-5.3-Flash and more paid Console models                                                 | OpenCode API key (pay-per-token)       |
+| **Local**        | Anything on Ollama, LM Studio, llama.cpp, vLLM or another OpenAI-compatible server                           | None                                   |
 
 Every model above except GLM-5.3, DeepSeek V4 Pro and GPT-OSS 120B accepts images. Paste, drag or type a path to attach images or video. Models that can't watch video get it as a file to inspect with their own tools.
 
@@ -111,7 +111,7 @@ See the [programmatic workflow guide](../../docs/programmatic-workflow.md) for c
 The agent always has `read`, `write`, `edit`, `bash`, `grep`, `skill`, `ask_user` and `tool_search`. Everything else costs one short line in the prompt until the agent loads it:
 
 - **Files and search:** `find`, `ls`, `source_path` (the source of an installed dependency)
-- **Web:** `web_search`, `web_fetch`, `steroids` (current open-source code similar to yours)
+- **Web:** `web_search`, `web_fetch`
 - **Checking work:** `browser` (tests a page in a real browser: clicks, forms, checks, screenshots, console and network errors), `debug` (Node debugger)
 - **Planning:** `enter_plan` / `exit_plan`, `tasks`
 - **Helpers:** `subagent` for one focused job, or `spawn_agent` to run several in parallel

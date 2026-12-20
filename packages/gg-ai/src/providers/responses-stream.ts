@@ -1,9 +1,13 @@
 import type {
   ContentPart,
+  AudioContent,
   ImageContent,
+  VideoContent,
   Message,
   RawContent,
+  ServerToolCallEvent,
   StopReason,
+  TextContent,
   StreamEvent,
   StreamResponse,
   ToolCall,
@@ -31,6 +35,9 @@ export interface ResponsesStreamContext {
   thinking: boolean;
   /** Stamped on captured encrypted reasoning so it replays only where it is valid. */
   reasoningOrigin?: string;
+  onOutputItem?: (item: unknown) => ServerToolCallEvent | undefined;
+  onAnnotation?: (annotation: unknown, itemId?: string) => void;
+  citationSuffix?: (text: string, itemId?: string) => string;
   /** Provider-specific mapping of an in-stream error chunk to a hard error. */
   errorChunk?: (
     errorObj: Record<string, unknown>,
@@ -77,18 +84,81 @@ export async function* consumeResponsesEvents(
   // recorded inline so each one keeps its position relative to the function_call
   // it reasoned about — preserving the reasoning anchor even for parallel tool
   // calls (parallels the Anthropic thinking round-trip).
-  const orderedItems: ({ kind: "reasoning"; part: ContentPart } | { kind: "tool"; id: string })[] =
-    [];
+  const orderedItems: (
+    { kind: "reasoning" | "text"; part: ContentPart } | { kind: "tool"; id: string }
+  )[] = [];
   const outputItemTypes = new Map<string, string>();
   const outputTextByPart = new Map<string, string>();
   const pendingOutputTextByPart = new Map<
     string,
     { itemId: string; contentIndex: number; text: string }
   >();
+  const finishedMessages = new Map<string, TextContent>();
+  const hostedReasoning = new Set<string>();
+  function flushText() {
+    if (!textAccum) return;
+    const part: TextContent = { type: "text", text: textAccum };
+    orderedItems.push({ kind: "text", part });
+    textAccum = "";
+    return part;
+  }
+
+  function* finishOutput(raw: unknown, final = false): Generator<StreamEvent> {
+    if (!ctx.onOutputItem) return;
+    const call = ctx.onOutputItem(raw);
+    if (call) {
+      if (!final) {
+        flushText();
+        while (orderedItems.at(-1)?.kind === "reasoning") orderedItems.pop();
+      }
+      yield call;
+      yield {
+        type: "server_toolresult",
+        toolUseId: call.id,
+        resultType: "web_search_tool_result",
+        data: { status: "completed" },
+      };
+    }
+    const item = raw as {
+      type?: string;
+      id?: string;
+      content?: { type?: string; text?: string }[];
+    } | null;
+    if (item?.type !== "message" || !item.id) return;
+    const known = outputItemTypes.get(item.id);
+    if (known && !isVisibleOutputItem(known)) return;
+    outputItemTypes.set(item.id, item.type);
+    const previous = finishedMessages.get(item.id);
+    const content = Array.isArray(item.content) ? item.content : [];
+    for (const [index, part] of content.entries()) {
+      if (part?.type !== "output_text") continue;
+      const key = outputTextKey(item.id, index);
+      const seen = outputTextByPart.get(key) ?? "";
+      const full = typeof part.text === "string" && part.text.startsWith(seen) ? part.text : seen;
+      const delta = pendingOutputTextByPart.delete(key) ? full : full.slice(seen.length);
+      outputTextByPart.set(key, full);
+      if (delta) {
+        if (previous) previous.text += delta;
+        else textAccum += delta;
+        yield { type: "text_delta", text: delta };
+      }
+    }
+    if (!ctx.citationSuffix) return;
+    // The terminal response can add citations to an earlier, already flushed message.
+    const message = previous ?? flushText();
+    if (!message) return;
+    finishedMessages.set(item.id, message);
+    const suffix = ctx.citationSuffix(message.text, item.id);
+    if (suffix) {
+      message.text += suffix;
+      yield { type: "text_delta", text: suffix };
+    }
+  }
+
   let inputTokens = 0;
   let outputTokens = 0;
-  let cacheRead = 0;
-  let cacheWrite = 0;
+  let cacheRead: number | undefined;
+  let cacheWrite: number | undefined;
   // Whether any visible reasoning text has streamed yet — a section break is
   // only needed between sections, never before the first one.
   let thinkingTextEmitted = false;
@@ -153,6 +223,13 @@ export async function* consumeResponsesEvents(
       throw new ProviderError(ctx.provider, message, {
         ...(requestId != null ? { requestId } : {}),
       });
+    }
+
+    if (type === "response.output_text.annotation.added") {
+      ctx.onAnnotation?.(
+        event.annotation,
+        typeof event.item_id === "string" ? event.item_id : undefined,
+      );
     }
 
     // Text delta. OpenAI documents response.output_text.* as output content
@@ -314,8 +391,10 @@ export async function* consumeResponsesEvents(
     // Item done — capture encrypted reasoning (round-trips next request) and
     // finalize tool calls, recording both in stream arrival order.
     if (type === "response.output_item.done") {
+      yield* finishOutput(event.item);
       const item = event.item as Record<string, unknown>;
       if (item?.type === "reasoning") {
+        if (ctx.onOutputItem) flushText();
         const encrypted = item.encrypted_content as string | undefined;
         const reasoningId = item.id as string | undefined;
         if (encrypted && reasoningId) {
@@ -333,6 +412,10 @@ export async function* consumeResponsesEvents(
             },
           });
         }
+      }
+      // Hosted video reads stay server-side; don't replay reasoning orphaned by their omission.
+      if (item?.type === "video_read_call" || item?.type === "video_metadata_call") {
+        while (orderedItems.at(-1)?.kind === "reasoning") orderedItems.pop();
       }
       if (item?.type === "function_call") {
         const callId = item.call_id as string;
@@ -386,8 +469,21 @@ export async function* consumeResponsesEvents(
       // now — only for items the server positively types as "message", so
       // reasoning text still can't leak.
       if (Array.isArray(resp?.output)) {
+        const precedingReasoning: string[] = [];
         for (const raw of resp.output as unknown[]) {
+          yield* finishOutput(raw, true);
           const item = raw as { id?: unknown; type?: unknown } | null;
+          // A terminal-only search belongs to the reasoning before it, not the streamed tail.
+          if (ctx.onOutputItem) {
+            if (item?.type === "reasoning" && typeof item.id === "string") {
+              precedingReasoning.push(item.id);
+            } else {
+              if (item?.type === "web_search_call") {
+                for (const id of precedingReasoning) hostedReasoning.add(id);
+              }
+              precedingReasoning.length = 0;
+            }
+          }
           if (typeof item?.id !== "string" || typeof item.type !== "string") continue;
           if (!outputItemTypes.has(item.id)) outputItemTypes.set(item.id, item.type);
         }
@@ -408,9 +504,9 @@ export async function* consumeResponsesEvents(
           })
         | undefined;
       if (usage) {
-        cacheRead = usage.input_tokens_details?.cached_tokens ?? 0;
-        cacheWrite = usage.input_tokens_details?.cache_write_tokens ?? 0;
-        inputTokens = (usage.input_tokens ?? 0) - cacheRead - cacheWrite;
+        cacheRead = usage.input_tokens_details?.cached_tokens;
+        cacheWrite = usage.input_tokens_details?.cache_write_tokens;
+        inputTokens = (usage.input_tokens ?? 0) - (cacheRead ?? 0) - (cacheWrite ?? 0);
         outputTokens = usage.output_tokens ?? 0;
       }
     }
@@ -451,6 +547,12 @@ export async function* consumeResponsesEvents(
     });
   }
 
+  const suffix = ctx.citationSuffix?.(textAccum);
+  if (suffix) {
+    textAccum += suffix;
+    yield { type: "text_delta", text: suffix };
+  }
+
   // Finalize content parts. Any encrypted reasoning that arrived before the
   // first tool call leads the message so it precedes the function_call it
   // reasoned about when round-tripped into input; visible answer text sits
@@ -475,7 +577,13 @@ export async function* consumeResponsesEvents(
   const seenTool = new Set<string>();
   let textInserted = false;
   for (const entry of orderedItems) {
-    if (entry.kind === "reasoning") {
+    if (entry.kind !== "tool") {
+      if (
+        entry.part.type === "raw" &&
+        isEncryptedReasoning(entry.part.data) &&
+        hostedReasoning.has(entry.part.data.id)
+      )
+        continue;
       contentParts.push(entry.part);
       continue;
     }
@@ -532,6 +640,9 @@ export async function* consumeResponsesEvents(
         ? "tool_use"
         : "end_turn";
 
+  // OpenAI distinguishes a reported zero from an absent counter; keep xAI's sparse usage.
+  const reportCounter = (value: number | undefined) =>
+    typeof value === "number" && (value > 0 || (ctx.provider === "openai" && value === 0));
   const streamResponse: StreamResponse = {
     message: {
       role: "assistant",
@@ -541,8 +652,8 @@ export async function* consumeResponsesEvents(
     usage: {
       inputTokens,
       outputTokens,
-      ...(cacheRead > 0 && { cacheRead }),
-      ...(cacheWrite > 0 && { cacheWrite }),
+      ...(reportCounter(cacheRead) && { cacheRead }),
+      ...(reportCounter(cacheWrite) && { cacheWrite }),
     },
   };
 
@@ -568,8 +679,9 @@ export function toResponsesInput(
   messages: Message[],
   options: {
     supportsImages?: boolean;
+    encodeMedia?: (part: AudioContent | VideoContent) => unknown;
     /** Rewrite a tool-call id into the server's id grammar; identity by default. */
-    mapId?: (id: string, idMap: Map<string, string>) => string;
+    mapId?: (id: string) => string;
     /** Whether a captured encrypted reasoning part may be replayed to this server. */
     keepReasoning: (part: RawContent) => boolean;
     /**
@@ -590,6 +702,16 @@ export function toResponsesInput(
     toolNamespace?: string;
   },
 ): { system: string | undefined; input: unknown[] } {
+  const mediaInput = (part: ImageContent | AudioContent | VideoContent) => {
+    if (part.type === "image") {
+      return {
+        type: "input_image",
+        detail: "auto",
+        image_url: `data:${part.mediaType};base64,${part.data}`,
+      };
+    }
+    return options.encodeMedia?.(part) ?? { type: "input_text", text: `(${part.type} omitted)` };
+  };
   const mapId = options.mapId ?? ((id: string) => id);
   const assistantText = (text: string): unknown =>
     options.minimalAssistantItems
@@ -602,7 +724,6 @@ export function toResponsesInput(
         };
   let system: string | undefined;
   const input: unknown[] = [];
-  const idMap = new Map<string, string>();
   const loadedTools = new Set<string>();
   let toolLoads = 0;
 
@@ -618,11 +739,7 @@ export function toResponsesInput(
           ? [{ type: "input_text", text: msg.content }]
           : msg.content.map((part) => {
               if (part.type === "text") return { type: "input_text", text: part.text };
-              return {
-                type: "input_image",
-                detail: "auto",
-                image_url: `data:${part.mediaType};base64,${part.data}`,
-              };
+              return mediaInput(part);
             });
       input.push({ role: "user", content });
       continue;
@@ -642,6 +759,12 @@ export function toResponsesInput(
           // store:false + include reasoning.encrypted_content, both set on the
           // request).
           input.push(part.data);
+        } else if (
+          part.type === "server_tool_call" ||
+          (part.type === "raw" && part.data.type === "web_search_call")
+        ) {
+          // Older histories can still contain a hosted action. Omit its reasoning as a pair.
+          while ((input.at(-1) as { type?: string } | undefined)?.type === "reasoning") input.pop();
         } else if (part.type === "text") {
           input.push(assistantText(part.text));
         } else if (part.type === "tool_call") {
@@ -653,8 +776,8 @@ export function toResponsesInput(
             !options.minimalAssistantItems || (native && !!itemId && itemId !== "undefined");
           input.push({
             type: "function_call",
-            ...(sendItemId ? { id: mapId(itemId ?? callId, idMap) } : {}),
-            call_id: mapId(callId, idMap),
+            ...(sendItemId ? { id: mapId(itemId ?? callId) } : {}),
+            call_id: mapId(callId),
             name: part.name,
             ...(options.toolNamespace ? { namespace: options.toolNamespace } : {}),
             arguments: JSON.stringify(part.args),
@@ -666,7 +789,7 @@ export function toResponsesInput(
     }
 
     if (msg.role === "tool") {
-      const toolImages: ImageContent[] = [];
+      const media: (ImageContent | AudioContent | VideoContent)[] = [];
       for (const result of msg.content) {
         const [callId] = result.toolCallId.includes("|")
           ? result.toolCallId.split("|", 2)
@@ -674,7 +797,7 @@ export function toResponsesInput(
         const text = toolResultText(result.content);
         input.push({
           type: "function_call_output",
-          call_id: mapId(callId, idMap),
+          call_id: mapId(callId),
           output: text.length > 0 ? text : "(see attached image)",
         });
         const loads = options.toolSearchLoads;
@@ -702,24 +825,22 @@ export function toResponsesInput(
             },
           );
         }
-        if (options.supportsImages !== false && Array.isArray(result.content)) {
+        if (Array.isArray(result.content)) {
           for (const block of result.content) {
-            if (block.type === "image") toolImages.push(block);
+            if (block.type === "text") continue;
+            if (block.type === "image" ? options.supportsImages !== false : options.encodeMedia)
+              media.push(block);
           }
         }
       }
-      if (toolImages.length > 0) {
+      if (media.length > 0) {
+        const text = media.every((block) => block.type === "image")
+          ? "Attached image(s) from tool result:"
+          : "Attached media from tool result:";
         input.push({
           type: "message",
           role: "user",
-          content: [
-            { type: "input_text", text: "Attached image(s) from tool result:" },
-            ...toolImages.map((img) => ({
-              type: "input_image",
-              detail: "auto",
-              image_url: `data:${img.mediaType};base64,${img.data}`,
-            })),
-          ],
+          content: [{ type: "input_text", text }, ...media.map(mediaInput)],
         });
       }
     }

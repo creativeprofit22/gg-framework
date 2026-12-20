@@ -366,3 +366,31 @@ describe("table data helpers", () => {
     expect(relativeDate("Oct 18", now)).toBeNull();
   });
 });
+
+describe("comparison tables (upstream)", () => {
+  it("marks a ✓/— table with 3+ columns as a comparison, without copy buttons", () => {
+    const { container } = render(
+      <Markdown>
+        {[
+          "| Feature | Free | Pro |",
+          "|---|---|---|",
+          "| Sync | — | ✓ |",
+          "| Export | ✓ | ✓ |",
+        ].join("\n")}
+      </Markdown>,
+    );
+    const frame = screen.getByRole("region", { name: "Comparison table" });
+    expect(frame.hasAttribute("data-comparison")).toBe(true);
+    expect(container.querySelectorAll("td.md-yes")).toHaveLength(3);
+    expect(container.querySelectorAll("td.md-no")).toHaveLength(1);
+    expect(screen.queryByRole("button", { name: "Copy table as CSV" })).toBeNull();
+  });
+
+  it("is not a comparison with two columns or other values", () => {
+    render(<Markdown>{"| Feature | Free | Pro |\n|---|---|---|\n| Sync | — | Yes |"}</Markdown>);
+    expect(screen.getByRole("region", { name: "Table" }).hasAttribute("data-comparison")).toBe(
+      false,
+    );
+    expect(screen.getByRole("button", { name: "Copy table as CSV" })).toBeTruthy();
+  });
+});

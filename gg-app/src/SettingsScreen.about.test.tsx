@@ -13,7 +13,6 @@ vi.mock("./GeneralPage", () => ({ GeneralPage: () => <p>general page</p> }));
 // Local Fork: General is the embedded SettingsModal panel.
 vi.mock("./SettingsModal", () => ({ SettingsModal: () => <p>general page</p> }));
 vi.mock("./McpPage", () => ({ McpPage: () => <p>mcp page</p> }));
-vi.mock("./SteroidsPage", () => ({ SteroidsPage: () => <p>steroids page</p> }));
 
 vi.mock("./LoginScreen", () => ({ LoginScreen: () => <p>providers page</p> }));
 vi.mock("./agent", () => ({
@@ -22,7 +21,7 @@ vi.mock("./agent", () => ({
   getServeStatus: vi.fn(() => Promise.resolve({ running: false, configured: false })),
   startServe: vi.fn(),
   stopServe: vi.fn(),
-  setRemoteActive: vi.fn(),
+  getPhoneStatus: () => Promise.resolve({ relay: null, online: false, phones: [], pairing: null }),
   getSteroidsStatus: () => Promise.resolve({ installed: true, connected: true }),
   onSteroidsChange: () => () => {},
 }));
@@ -103,9 +102,9 @@ describe("SettingsScreen's About tab", () => {
     await chunkArrives();
     expect(waiting()).toBe(false);
 
-    // A page that is held itself (Remote waits for its status) in between
+    // A page that is held itself (Phone waits for its status) in between
     // must not bring About's hold back with it.
-    fireEvent.click(screen.getByRole("tab", { name: "Remote" }));
+    fireEvent.click(screen.getByRole("tab", { name: "Phone" }));
     fireEvent.click(screen.getByRole("tab", { name: "About" }));
 
     expect(waiting()).toBe(false);

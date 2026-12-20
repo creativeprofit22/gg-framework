@@ -37,45 +37,29 @@ const COMMANDS: SlashCommand[] = [
 ];
 
 describe("SlashMenu", () => {
-  it("is titled 'plays'", () => {
-    render(
-      <SlashMenu
-        id="slash-list"
-        commands={COMMANDS}
-        activeIndex={0}
-        onSelect={vi.fn()}
-        onHover={vi.fn()}
-      />,
+  it("names the list, with a small heading hidden from assistive tech", () => {
+    const { container } = render(
+      <SlashMenu commands={COMMANDS} activeIndex={0} onSelect={vi.fn()} onHover={vi.fn()} />,
     );
-    expect(screen.getByText("plays")).toBeTruthy();
+    expect(screen.getByRole("listbox", { name: "Commands" })).toBeTruthy();
+    const title = container.querySelector(".slash-menu-title");
+    expect(title?.textContent).toBe("Commands");
+    expect(title?.getAttribute("aria-hidden")).toBe("true");
   });
 
-  it("lists argument and no-input commands", () => {
-    render(
-      <SlashMenu
-        id="slash-list"
-        commands={COMMANDS}
-        activeIndex={0}
-        onSelect={vi.fn()}
-        onHover={vi.fn()}
-      />,
+  it("lists each command with a glyph, its /name and description", () => {
+    const { container } = render(
+      <SlashMenu commands={COMMANDS} activeIndex={0} onSelect={vi.fn()} onHover={vi.fn()} />,
     );
     expect(screen.getByText("/schedule")).toBeTruthy();
+    expect(container.querySelectorAll(".slash-item .menu-lead svg.ui-icon")).toHaveLength(3);
     expect(screen.getByText("Run a prompt on a repeating schedule")).toBeTruthy();
     expect(screen.getByText("/programmatic")).toBeTruthy();
   });
 
   it("selects a command on click", () => {
     const onSelect = vi.fn();
-    render(
-      <SlashMenu
-        id="slash-list"
-        commands={COMMANDS}
-        activeIndex={0}
-        onSelect={onSelect}
-        onHover={vi.fn()}
-      />,
-    );
+    render(<SlashMenu commands={COMMANDS} activeIndex={0} onSelect={onSelect} onHover={vi.fn()} />);
     fireEvent.click(screen.getByText("/schedule"));
     expect(onSelect).toHaveBeenCalledWith(COMMANDS[0]);
   });
@@ -83,7 +67,7 @@ describe("SlashMenu", () => {
   it("marks the active row", () => {
     render(
       <SlashMenu
-        id="slash-list"
+        listId="slash-list"
         commands={COMMANDS}
         activeIndex={1}
         onSelect={vi.fn()}
@@ -106,7 +90,7 @@ describe("SlashMenu", () => {
     ];
     render(
       <SlashMenu
-        id="slash-list"
+        listId="slash-list"
         commands={hinted}
         activeIndex={0}
         onSelect={vi.fn()}
@@ -120,22 +104,22 @@ describe("SlashMenu", () => {
   it("exposes a listbox of options with the active one selected", () => {
     render(
       <SlashMenu
-        id="slash-list"
+        listId="slash-list"
         commands={COMMANDS}
         activeIndex={1}
         onSelect={vi.fn()}
         onHover={vi.fn()}
       />,
     );
-    const list = screen.getByRole("listbox", { name: "plays" });
+    const list = screen.getByRole("listbox", { name: "Commands" });
     expect(list.id).toBe("slash-list");
     const options = screen.getAllByRole("option");
     expect(options).toHaveLength(3);
     expect(options.map((o) => o.getAttribute("aria-selected"))).toEqual(["false", "true", "false"]);
     expect(options.map((o) => o.id)).toEqual([
-      "slash-list-option-0",
-      "slash-list-option-1",
-      "slash-list-option-2",
+      "slash-list-opt-0",
+      "slash-list-opt-1",
+      "slash-list-opt-2",
     ]);
     expect(options[1]?.getAttribute("tabindex")).toBe("-1");
   });
@@ -150,14 +134,14 @@ describe("SlashMenu", () => {
     const menus = (second: number): React.ReactElement => (
       <>
         <SlashMenu
-          id="pane-a"
+          listId="pane-a"
           commands={COMMANDS}
           activeIndex={0}
           onSelect={vi.fn()}
           onHover={vi.fn()}
         />
         <SlashMenu
-          id="pane-b"
+          listId="pane-b"
           commands={COMMANDS}
           activeIndex={second}
           onSelect={vi.fn()}
@@ -169,7 +153,7 @@ describe("SlashMenu", () => {
       const { rerender } = render(menus(0));
       scrolled.length = 0;
       rerender(menus(2));
-      expect(scrolled.map((el) => el.id)).toEqual(["pane-b-option-2"]);
+      expect(scrolled.map((el) => el.id)).toEqual(["pane-b-opt-2"]);
     } finally {
       spy.mockRestore();
     }
@@ -178,7 +162,7 @@ describe("SlashMenu", () => {
   it("keeps focus in the composer when a row is pressed", () => {
     render(
       <SlashMenu
-        id="slash-list"
+        listId="slash-list"
         commands={COMMANDS}
         activeIndex={0}
         onSelect={vi.fn()}
@@ -188,5 +172,37 @@ describe("SlashMenu", () => {
     const option = screen.getAllByRole("option")[0];
     if (!option) throw new Error("no option");
     expect(fireEvent.mouseDown(option)).toBe(false);
+  });
+});
+
+describe("SlashMenu options", () => {
+  it("exposes each row as an option, the active one selected", () => {
+    render(
+      <SlashMenu
+        commands={COMMANDS}
+        activeIndex={1}
+        listId="cmds"
+        onSelect={vi.fn()}
+        onHover={vi.fn()}
+      />,
+    );
+    const options = screen.getAllByRole("option");
+    expect(options.map((o) => o.id)).toEqual(["cmds-opt-0", "cmds-opt-1", "cmds-opt-2"]);
+    expect(options[1]?.getAttribute("aria-selected")).toBe("true");
+    expect(options[0]?.getAttribute("tabindex")).toBe("-1");
+  });
+
+  it("keeps the caret in the message box when a row is pressed", () => {
+    render(<SlashMenu commands={COMMANDS} activeIndex={0} onSelect={vi.fn()} onHover={vi.fn()} />);
+    const down = new MouseEvent("mousedown", { bubbles: true, cancelable: true });
+    screen.getAllByRole("option")[0]?.dispatchEvent(down);
+    expect(down.defaultPrevented).toBe(true);
+  });
+
+  it("says so when nothing matches", () => {
+    render(
+      <SlashMenu commands={[]} query="zz" activeIndex={0} onSelect={vi.fn()} onHover={vi.fn()} />,
+    );
+    expect(screen.getByText("No commands matching \u201czz\u201d")).toBeTruthy();
   });
 });

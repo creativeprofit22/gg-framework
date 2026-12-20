@@ -82,6 +82,19 @@ export interface SharedAcquireOptions {
    * session has a tool call in flight on this connection (see `dispatchElicit`).
    */
   onElicit?: MCPElicitHandler;
+  /** The acquiring session closed: drop its claim, and a connect nobody else waits on. */
+  signal?: AbortSignal;
+}
+
+/** `pending`, or a rejection as soon as `signal` aborts. */
+function untilAborted<T>(pending: Promise<T>, signal: AbortSignal | undefined): Promise<T> {
+  if (!signal) return pending;
+  return new Promise<T>((resolve, reject) => {
+    const onAbort = (): void => reject(new Error("MCP connect cancelled: its session closed."));
+    if (signal.aborted) return onAbort();
+    signal.addEventListener("abort", onAbort, { once: true });
+    pending.then(resolve, reject).finally(() => signal.removeEventListener("abort", onAbort));
+  });
 }
 
 /**
@@ -94,6 +107,7 @@ export type SharedConnectorFactory = (opts: SharedAcquireOptions) => SharedConne
 /** A session's claim on a shared connection. `release` is idempotent. */
 export interface SharedServerHandle {
   result: MCPConnectResult;
+  isDisconnected: () => boolean;
   release: () => Promise<void>;
   /**
    * Mark a tool call from this session as in flight, returning the function
@@ -203,7 +217,7 @@ export class SharedMcpPool {
     const claimed = entry;
     let result: MCPConnectResult;
     try {
-      result = await claimed.connected;
+      result = await untilAborted(claimed.connected, opts.signal);
     } catch (err) {
       // The connector reports failure in-band, so a throw is unexpected. Drop
       // the claim so a broken entry cannot outlive it.
@@ -216,12 +230,18 @@ export class SharedMcpPool {
       // later session inherit this failure with no chance to retry. Release the
       // claim (tearing the entry down at zero) and report the failure as-is.
       await this.releaseKey(key, claimed, caller);
-      return { result, release: async () => {}, beginCall: () => () => {} };
+      return {
+        result,
+        isDisconnected: () => true,
+        release: async () => {},
+        beginCall: () => () => {},
+      };
     }
 
     let released = false;
     return {
       result,
+      isDisconnected: () => this.entries.get(key) !== claimed,
       release: async () => {
         if (released) return;
         released = true;

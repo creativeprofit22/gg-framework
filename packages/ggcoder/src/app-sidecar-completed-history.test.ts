@@ -62,6 +62,29 @@ it("serves the completed answer and image sizing warnings unchanged across sessi
     parentId = id;
   }
   await manager.appendRunFinished(saved.path, { version: 1, generation: 1, outcome: "completed" });
+  // Upstream 0.159 restores each run of tool calls as a tool block row (the gg-app
+  // fixture predates it), right after the text the calls followed.
+  const draftRow = fixture.history.findIndex(
+    (row) => (row as { text?: string }).text === "Initial implementation draft.",
+  );
+  expect(draftRow).toBeGreaterThan(-1);
+  fixture.history.splice(draftRow + 1, 0, {
+    role: "assistant",
+    text: "",
+    tools: {
+      calls: [
+        {
+          id: "check-1",
+          name: "bash",
+          args: { command: "node --test sample.test.mjs" },
+          isError: false,
+          result: "All checks passed.",
+          at: Date.parse(timestamp),
+        },
+      ],
+      turnMs: 0,
+    },
+  });
   const { default: sharp } = await import("sharp");
   const originals = new Map<string, Buffer>();
   for (const [width, height] of [

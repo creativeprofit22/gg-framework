@@ -14,7 +14,7 @@ import {
   Switch,
   Val,
 } from "./settings-ui";
-import { StudioIcon } from "./studio-icons";
+import { Icon } from "./Icon";
 import {
   openUrl,
   isMcpAuthDoneEvent,
@@ -375,7 +375,7 @@ export function McpPage({ client }: { readonly client: McpPaneClient }): React.R
       )}
       <SetSection title="Servers" count={scope === "global" ? "Global" : "This project"}>
         {loading && servers.length === 0 ? (
-          <RowsSkeleton rows={3} trail={false} label="Checking servers…" />
+          <RowsSkeleton rows={3} label="Checking servers…" />
         ) : visible.length === 0 ? (
           !managementError && <SetRow name="No MCP servers yet" desc="Add one below" />
         ) : (
@@ -414,7 +414,7 @@ export function McpPage({ client }: { readonly client: McpPaneClient }): React.R
                 }
                 onClick={() => void remove(s.name, s.scope)}
               >
-                <StudioIcon name="x" size={14} />
+                <Icon name="close" size={14} />
               </Pill>
             </SetRow>
           ))

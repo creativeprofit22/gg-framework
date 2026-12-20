@@ -11,6 +11,7 @@ import { afterEach, beforeEach, describe, expect, it, vi } from "vitest";
 import type * as GgAgentModule from "@kenkaiiii/gg-agent";
 import type { AgentTool } from "@kenkaiiii/gg-agent";
 import { useFakeHome } from "../test-support/fake-home.js";
+import { removeWhenReleased } from "./lsp/test-support.js";
 import type { MCPServerConfig } from "./mcp/types.js";
 
 vi.mock("@kenkaiiii/gg-agent", async () => {
@@ -48,8 +49,9 @@ beforeEach(async () => {
 
 afterEach(async () => {
   restoreHome?.();
-  await fs.rm(tmpHome, { recursive: true, force: true });
-  await fs.rm(tmpProject, { recursive: true, force: true });
+  // Windows keeps the dirs locked briefly after a disposed MCP child exits.
+  await removeWhenReleased(tmpHome, { attempts: 200 });
+  await removeWhenReleased(tmpProject, { attempts: 200 });
   vi.clearAllMocks();
 });
 
@@ -66,7 +68,7 @@ const life: MCPServerConfig = {
   shared: false,
 };
 
-async function makeSession() {
+async function makeSession(extra: Record<string, unknown> = {}) {
   const { AgentSession } = await import("./agent-session.js");
   const session = new AgentSession({
     provider: "anthropic",
@@ -77,6 +79,7 @@ async function makeSession() {
     loadExtensions: false,
     orchestrationPrompt: false,
     selfCorrectionHooks: false,
+    ...extra,
   });
   await session.initialize();
   return { session, internals: session as unknown as Internals };
@@ -158,5 +161,93 @@ describe("AgentSession MCP hot-load", () => {
     } finally {
       await session.dispose();
     }
+  }, 30_000);
+
+  it("picks up hand-edited global and project mcp.json at the next message", async () => {
+    // Regression: servers written straight into mcp.json (by the user or the
+    // agent) only appeared in a new window; even a new chat missed them.
+    const { session, internals } = await makeSession();
+    const entry = { command: process.execPath, args: [FIXTURE], timeout: 10_000 };
+    const writeMcp = (file: string, servers: Record<string, unknown>) =>
+      fs
+        .mkdir(path.dirname(file), { recursive: true })
+        .then(() => fs.writeFile(file, JSON.stringify({ mcpServers: servers })));
+    const globalFile = path.join(tmpHome, ".gg", "mcp.json");
+    try {
+      await fs.writeFile(
+        path.join(tmpHome, ".gg", "settings.json"),
+        JSON.stringify({ trustedProjects: [path.resolve(tmpProject)] }),
+      );
+      await writeMcp(globalFile, { handg: entry });
+      await writeMcp(path.join(tmpProject, ".gg", "mcp.json"), { handp: entry });
+      await session.prompt("hi");
+
+      const found = JSON.stringify(
+        await tool(internals, "tool_search").execute({ query: "echo text" }, ctx()),
+      );
+      expect(found).toContain("mcp__handg__echo");
+      expect(found).toContain("mcp__handp__echo");
+      const texts = session.getMessages().map((m) => String(m.content));
+      expect(texts.some((t) => t.includes('MCP server "handg"'))).toBe(true);
+
+      await writeMcp(globalFile, {});
+      await session.prompt("again");
+      const removed = session.getMessages().map((m) => String(m.content));
+      expect(removed.some((t) => t.includes('"handg" was removed'))).toBe(true);
+      expect(removed.some((t) => t.includes('"handp" was removed'))).toBe(false);
+    } finally {
+      await session.dispose();
+    }
+  }, 30_000);
+
+  it("never holds a message for a slow server still connecting in the background", async () => {
+    // Review catch: the resync once awaited the startup connect, so the first
+    // message waited out every slow server's connect timeout.
+    await fs.writeFile(
+      path.join(tmpHome, ".gg", "mcp.json"),
+      JSON.stringify({
+        mcpServers: {
+          silent: {
+            command: process.execPath,
+            args: ["-e", "setInterval(() => {}, 1000)"],
+            timeout: 15_000,
+          },
+        },
+      }),
+    );
+    const { session } = await makeSession({ backgroundMcpConnect: true });
+    try {
+      const started = Date.now();
+      await session.prompt("hi");
+      expect(Date.now() - started).toBeLessThan(5_000);
+    } finally {
+      await session.dispose();
+    }
+  }, 30_000);
+
+  it("leaves no MCP child running when disposed while its background connect is starting", async () => {
+    const pidFile = path.join(tmpProject, "silent.pid");
+    const script = `require("fs").writeFileSync(${JSON.stringify(pidFile)}, String(process.pid)); setInterval(() => {}, 1000)`;
+    await fs.writeFile(
+      path.join(tmpHome, ".gg", "mcp.json"),
+      JSON.stringify({
+        mcpServers: {
+          silent: { command: process.execPath, args: ["-e", script], timeout: 15_000 },
+        },
+      }),
+    );
+    const { session } = await makeSession({ backgroundMcpConnect: true });
+    await session.dispose();
+    await new Promise((resolve) => setTimeout(resolve, 2_000));
+    const pid = Number(await fs.readFile(pidFile, "utf8").catch(() => "0"));
+    const alive = (): boolean => {
+      try {
+        process.kill(pid, 0);
+        return true;
+      } catch {
+        return false;
+      }
+    };
+    if (pid) expect(alive()).toBe(false);
   }, 30_000);
 });

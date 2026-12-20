@@ -248,11 +248,11 @@ describe("ProjectPicker project creation", () => {
     const { rerender } = render(
       <ProjectPicker onChosen={vi.fn()} bindProject={bindProjectMock} refreshSignal={0} />,
     );
-    await waitFor(() => expect(getSettingsMock).toHaveBeenCalledTimes(1));
+    await waitFor(() => expect(listProjectsMock).toHaveBeenCalled());
 
+    // The New project modal reads the folder itself each time it opens (upstream 0.159.0).
     getSettingsMock.mockResolvedValue({ projectsRoot: "/Users/new-root", configured: true });
     rerender(<ProjectPicker onChosen={vi.fn()} bindProject={bindProjectMock} refreshSignal={1} />);
-    await waitFor(() => expect(getSettingsMock).toHaveBeenCalledTimes(2));
 
     // The empty-list state shows a second "+ New project" button; either opens the modal.
     fireEvent.click((await screen.findAllByRole("button", { name: "+ New project" }))[0]!);

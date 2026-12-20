@@ -12,11 +12,17 @@ const FILES = [
   "NotesRoadmap.css",
   "LocalUpdateSummaryOption.css",
   "Deck.css",
+  "DigitalSand.css",
+  "Onboarding.css",
+  "StudioHome.css",
+  "Yaa.css",
   "ChecklistScreen.css",
   "ChatErrorNotice.css",
   "AboutPage.css",
   "WhatsNew.css",
   "Studio.css",
+  "PlayWorkingLine.css",
+  "SidePanel.css",
 ];
 const sheets = FILES.map((name) => ({
   name,

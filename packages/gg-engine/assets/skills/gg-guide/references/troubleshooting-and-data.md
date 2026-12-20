@@ -17,7 +17,7 @@ GG Coder keeps its data in one folder in the user's home directory, `~/.gg/`. Th
 Settings and sign-ins:
 
 - `~/.gg/settings.json`: agent settings such as the chosen model, thinking level, keep-awake, the trust choices for project MCP servers and the built-in Supa Drivah server's path, on/off and hidden state (`builtinMcpServers`). Shared with the CLI.
-- `~/.gg/gg-app.json`: desktop-app settings, such as the projects folder and per-project app options like autopilot.
+- `~/.gg/gg-app.json`: desktop-app settings, such as the projects folder and per-project app options like autopilot, and TLDR mode (one setting for all Code sessions).
 - `~/.gg/gg-app-workspace.json`: a record of which windows were open, with their project, chat and position. The app uses it to reopen windows after a restart.
 - `~/.gg/auth.json`: sign-ins and API keys for AI providers. Every app window and the CLI share it. This is a credential file. Never share it.
 - `~/.gg/openai-host-id` and `~/.gg/openai-chatgpt-client.json`: identity data for the ChatGPT sign-in. Treat them as credentials.
@@ -39,7 +39,6 @@ Work and history:
 - `~/.gg/tool-output`: full tool outputs kept for recovery. The app deletes them after 48 hours.
 - `~/.gg/diagnostics/sessions`: diagnostic records. The app deletes them after 30 days.
 - `~/.gg/skills`: the user's global skills.
-- `~/.gg/progress.json` and `~/.gg/trophies.json`: progress and earned trophies.
 
 Logs and housekeeping:
 
@@ -117,6 +116,8 @@ MCP server not working (Settings, MCP):
 App updates:
 
 - The sidebar's "Update ready" key (or the update bar at the bottom of a workspace) offers the new version. Installing it downloads the update, then restarts the app. If the install fails, the sidebar shows **Update failed** with **Retry**, and a **Download** key that opens the latest release on GitHub.
+- If antivirus blocks the install, the app tries once more with a fresh download. If that also fails, hovering **Update failed** says the antivirus may have blocked it: allow GG Coder in the antivirus and retry, or use **Download**.
+- On Windows the first launch after an update unpacks the app's agent engine, which can take longer than usual.
 - On a Local Fork build, updates don't install the official release, and the sidebar key never appears. Home shows an update button that merges the new version into the local customizations and builds a patched installer; if that fails it reads **Local update failed**, the tooltip gives the reason and clicking retries.
 
 Quit and relaunch:
@@ -146,6 +147,9 @@ A: The desktop app's agent log is `~/.gg/gg-app-sidecar.log`. It starts fresh ea
 Q: GG says I'm out of usage, what now?
 A: Wait for the reset time shown under **Details**, or pick another provider or model from the picker next to the notice. If you also saved an API key for that provider, GG uses the key until the subscription resets.
 
+Q: A chat says "Prompt caching isn't working". What does that mean?
+A: The provider stopped reusing its cached copy of the conversation: three requests in a row read almost nothing from cache, with no model switch, compaction or long break to explain it. Each step then re-sends the whole conversation at full price, so the chat uses up your plan or credits much faster. GG Coder says this once per chat per model. Switch to another model or start a new chat if it keeps happening, and report it with the `cache` lines from `~/.gg/gg-app-sidecar.log`.
+
 Q: Where does GG Coder keep my data?
 A: In `~/.gg/` in your home folder, shared by the app and the CLI. Each project can also have its own `.gg/` folder for MCP servers, skills and commands.
 
@@ -159,10 +163,10 @@ Q: Every chat says I'm not signed in.
 A: Open the AI Providers settings and click **Connect** or **Sign in** for a provider. If a provider shows **Reconnect**, click it to log in again.
 
 Q: My MCP server won't connect.
-A: Open Settings, MCP and read the error under the server's row. Click **Sign in** if it needs a login, and for project servers make sure the project is trusted by adding the server for that project.
+A: Start the server, then click **Refresh** in Settings → MCP to reconnect open sessions. If it still fails, read the error under the server's row. Click **Sign in** if it needs a login, and for project servers make sure the project is trusted by adding the server for that project.
 
 Q: The update failed.
-A: On a Local Fork build, click **Local update failed** on Home to retry, and hover it for the reason. If it keeps failing, check `~/.gg/gg-app-sidecar.log`. On a standard build, click **Retry** at the foot of the sidebar; if it still fails, click **Download** next to it to get the latest release from GitHub.
+A: On a Local Fork build, click **Local update failed** on Home to retry, and hover it for the reason. If it keeps failing, check `~/.gg/gg-app-sidecar.log`. On a standard build, click **Retry** at the foot of the sidebar. Hover **Update failed** to see why; if it says antivirus may have blocked the update, allow GG Coder in the antivirus first. If it still fails, click **Download** next to it to get the latest release from GitHub.
 
 Q: Will my windows come back after I quit?
 A: Yes. The app reopens each window with its project, chat and position on the next launch, including after an update.

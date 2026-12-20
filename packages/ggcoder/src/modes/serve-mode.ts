@@ -1,3 +1,5 @@
+import type { Proof } from "@kenkaiiii/gg-protocol";
+import { sendProofToTelegram } from "@kenkaiiii/gg-engine/internal/core/proof-telegram.js";
 import fs from "node:fs/promises";
 import path from "node:path";
 import type { Provider, ThinkingLevel } from "@kenkaiiii/gg-ai";
@@ -6,16 +8,7 @@ import {
   paidModelRefusal,
 } from "@kenkaiiii/gg-engine/internal/core/agent-session.js";
 import { isAbortError } from "@kenkaiiii/gg-agent";
-import {
-  TelegramBot,
-  type TelegramMessage,
-  type TelegramVoiceMessage,
-} from "@kenkaiiii/gg-engine/internal/core/telegram.js";
-import {
-  transcribeVoice,
-  isModelLoaded,
-  setProgressCallback,
-} from "@kenkaiiii/gg-engine/internal/core/voice-transcriber.js";
+import { TelegramBot, type TelegramMessage } from "@kenkaiiii/gg-engine/internal/core/telegram.js";
 import chalk from "chalk";
 import { formatUserError } from "../utils/error-handler.js";
 import { log, closeLogger } from "@kenkaiiii/gg-engine/internal/core/logger.js";
@@ -140,6 +133,8 @@ interface ChatState {
   activeTools: Map<string, { name: string; startTime: number; args: Record<string, unknown> }>;
   isProcessing: boolean;
   typingInterval: ReturnType<typeof setInterval> | null;
+  /** The latest Proof verdict this run recorded; sent when the run ends. */
+  proof?: Proof;
 }
 
 /**
@@ -267,7 +262,10 @@ export async function startServeMode(options: ServeModeOptions): Promise<ServeCo
       state.activeTools.set(toolCallId, { name, startTime: Date.now(), args });
     });
 
-    session.eventBus.on("tool_call_end", ({ toolCallId, isError, durationMs }) => {
+    session.eventBus.on("tool_call_end", ({ toolCallId, isError, durationMs, details }) => {
+      const proof = (details as { proof?: Proof } | undefined)?.proof;
+      if (proof && (proof.stage === "pass" || proof.stage === "fail" || proof.stage === "partial"))
+        state.proof = proof;
       const tool = state.activeTools.get(toolCallId);
       state.activeTools.delete(toolCallId);
       if (tool) {
@@ -314,7 +312,22 @@ export async function startServeMode(options: ServeModeOptions): Promise<ServeCo
         contextPctRaw > 0 && contextPctRaw < 1 ? "<1" : String(Math.round(contextPctRaw));
 
       state.textBuffer += `\n\n_${tokens} tokens · ${turns} · ${contextStr}% context_`;
-      flushText(state).catch(() => {});
+      const proof = state.proof;
+      state.proof = undefined;
+      // The reply first, then what proves it: verdict, shots and the clip.
+      void flushText(state)
+        .catch(() => {})
+        .then(() =>
+          proof
+            ? sendProofToTelegram(bot, chatId, proof).catch((err: unknown) =>
+                log(
+                  "WARN",
+                  "telegram",
+                  `Failed to send the Proof: ${err instanceof Error ? err.message : String(err)}`,
+                ),
+              )
+            : undefined,
+        );
     });
 
     session.eventBus.on("error", ({ error }) => {
@@ -723,61 +736,6 @@ export async function startServeMode(options: ServeModeOptions): Promise<ServeCo
         state.isProcessing = false;
       }
       return;
-    }
-  });
-
-  // ── Voice note handler ────────────────────────────────
-
-  bot.onVoice(async (msg: TelegramVoiceMessage) => {
-    const { chatId } = msg;
-
-    const state = chatStates.get(chatId);
-    if (state?.isProcessing) {
-      await bot.send(
-        chatId,
-        "ggcoder is still processing. Wait for the current task to finish, or send /cancel to interrupt.",
-      );
-      return;
-    }
-
-    try {
-      if (!isModelLoaded()) {
-        await bot.send(
-          chatId,
-          "Setting up voice transcription — downloading Whisper model. This only happens once.",
-        );
-        setProgressCallback((info) => {
-          if (info.status === "progress" && info.progress !== undefined) {
-            const pct = Math.round(info.progress);
-            if (pct % 25 === 0 && pct > 0) {
-              bot.sendTyping(chatId).catch(() => {});
-            }
-          }
-        });
-      }
-      await bot.sendTyping(chatId);
-
-      const fileUrl = await bot.getFileUrl(msg.fileId);
-      const text = await transcribeVoice(fileUrl);
-
-      if (!text) {
-        await bot.send(chatId, "_Could not transcribe voice note._");
-        return;
-      }
-
-      // Show what was heard, then process as a prompt
-      await bot.send(chatId, `_Voice: "${text}"_`);
-      await handlePrompt(chatId, text);
-    } catch (err) {
-      log(
-        "ERROR",
-        "telegram",
-        `Voice transcription failed: ${err instanceof Error ? err.message : String(err)}`,
-      );
-      await bot.send(
-        chatId,
-        `_Voice transcription failed: ${err instanceof Error ? err.message : String(err)}_`,
-      );
     }
   });
 

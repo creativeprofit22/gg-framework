@@ -18,6 +18,7 @@ vi.mock("./agent", () => ({
   importTranscript: vi.fn(),
   openProjectPath: vi.fn(),
   openSessionWindow: vi.fn(),
+  openWhatsNewWindow: vi.fn(async () => undefined),
   setProjectHidden: vi.fn(),
 }));
 vi.mock("./useShell", () => ({
@@ -41,7 +42,7 @@ vi.mock("./useWindowSessions", () => ({
   useModeList: () => ({ rows: [], loading: false, error: null }),
 }));
 
-import { focusWindow } from "./agent";
+import { focusWindow, openWhatsNewWindow } from "./agent";
 import { WorkspaceStudioChrome } from "./WorkspaceStudioChrome";
 
 afterEach(() => {
@@ -148,6 +149,20 @@ describe("WorkspaceStudioChrome sidebar routing", () => {
     expect(panes["pane-2"].newSession).toHaveBeenCalled();
     expect(panes["pane-2"].openSettings).toHaveBeenCalled();
     expect(panes.primary.showEntry).not.toHaveBeenCalled();
+  });
+
+  it("leaves the Play key off the rail (panes have no Play room)", () => {
+    renderChrome("primary");
+    expect(shellProps.current!.rail.showPlay).toBe(false);
+  });
+
+  // Upstream moved What's new from Home onto the rail; the workspace rail must carry it.
+  it("opens What's new from the rail", () => {
+    renderChrome("primary");
+    const rail = shellProps.current!.rail;
+    expect(rail.onWhatsNew).toBeTypeOf("function");
+    rail.onWhatsNew!();
+    expect(openWhatsNewWindow).toHaveBeenCalledWith("calm");
   });
 });
 

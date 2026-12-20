@@ -2,6 +2,8 @@ import { describe, it, expect } from "vitest";
 import {
   buildBranchChangeMessage,
   buildEnvDeltaMessage,
+  buildKnowledgeUpdateMessage,
+  buildPhonePromptNote,
   fingerprintEnvironment,
 } from "./env-delta.js";
 
@@ -89,6 +91,63 @@ describe("fingerprintEnvironment", () => {
     expect(fingerprintEnvironment({})).toBe(
       fingerprintEnvironment({ additionalRoots: [], networkAllow: [] }),
     );
+  });
+
+  it("asks for one screenshot-first Proof for visible changes from a phone", () => {
+    const msg = buildPhonePromptNote();
+    expect(msg.provenance).toMatchObject({ source: "runtime", visibility: "hidden" });
+    expect(msg.content).toContain("preceding user message only");
+    expect(msg.content).toContain("from their paired phone");
+    expect(msg.content).toContain("For visible changes");
+    expect(msg.content).toContain("end with one Proof");
+    expect(msg.content).toContain("Prefer screenshots");
+  });
+
+  it.each(["scheduled", "play", "goal", "fix_all"] as const)(
+    "does not request Proof or video for %s",
+    (userAway) => {
+      const msg = buildEnvDeltaMessage({}, { userAway });
+      expect(msg?.content).toContain("Being away alone does not call for a Proof or video");
+      expect(msg?.content).not.toMatch(/end with|show screenshots|before a PR/);
+      expect(buildEnvDeltaMessage({ userAway }, { userAway })).toBeNull();
+    },
+  );
+
+  it("does not assume a human is watching the next run", () => {
+    const msg = buildEnvDeltaMessage({ userAway: "scheduled" }, {});
+    expect(msg?.content).toContain("previous unattended run has ended");
+    expect(msg?.content).not.toContain("watching");
+  });
+
+  it("sends the TLDR rules when it turns on", () => {
+    const msg = buildEnvDeltaMessage({}, { tldr: true });
+    expect(msg?.provenance).toMatchObject({ visibility: "hidden" });
+    expect(String(msg?.content)).toContain("TLDR mode is on");
+    expect(String(msg?.content)).toContain("outcome in one line");
+  });
+
+  it("says normal length is back when it turns off", () => {
+    const content = String(buildEnvDeltaMessage({ tldr: true }, { tldr: false })?.content);
+    expect(content).toContain("TLDR mode is off: reply at your normal length");
+    expect(content).not.toContain("TLDR mode is on");
+  });
+
+  it("sends nothing while it stays the same, and treats unset as off", () => {
+    expect(buildEnvDeltaMessage({ tldr: true }, { tldr: true })).toBeNull();
+    expect(buildEnvDeltaMessage({}, { tldr: false })).toBeNull();
+  });
+
+  it("carries the new index as a hidden runtime note", () => {
+    const note = buildKnowledgeUpdateMessage("- [API](api.md) · when: adding an endpoint");
+    expect(note.provenance).toMatchObject({ source: "runtime", visibility: "hidden" });
+    expect(String(note.content)).toContain("## Project knowledge");
+    expect(String(note.content)).toContain("[API](api.md)");
+  });
+
+  it("says the index is gone when it was removed", () => {
+    const note = buildKnowledgeUpdateMessage(null);
+    expect(String(note.content)).toContain(".gg/knowledge/index.md was removed");
+    expect(String(note.content)).not.toContain("## Project knowledge");
   });
 });
 

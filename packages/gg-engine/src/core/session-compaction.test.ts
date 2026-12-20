@@ -1,7 +1,8 @@
 import { mkdtemp, readFile, rm } from "node:fs/promises";
 import { tmpdir } from "node:os";
 import path from "node:path";
-import { afterEach, describe, expect, it } from "vitest";
+import fs from "node:fs/promises";
+import { afterEach, describe, expect, it, vi } from "vitest";
 import type { Message } from "@kenkaiiii/gg-ai";
 import { SessionManager, messageTime, stampMessage } from "./session-manager.js";
 import {
@@ -74,6 +75,29 @@ describe("session compaction persistence", () => {
     const file = await readFile(checkpoint.path, "utf-8");
     expect(file).not.toContain("system prompt");
     expect(file).toContain("[Previous conversation summary]");
+  });
+
+  it("keeps the parent canonical if a checkpoint write fails", async () => {
+    const manager = new SessionManager(await makeTempDir());
+    const parent = await manager.create("/repo", "openai", "test");
+    await appendMessagesToSession(manager, parent.path, [message("user", "keep this")]);
+    const fail = vi.spyOn(fs, "appendFile").mockRejectedValueOnce(new Error("disk full"));
+    try {
+      await expect(
+        createCompactedSessionCheckpoint(manager, {
+          cwd: "/repo",
+          provider: "openai",
+          model: "test",
+          conversationId: parent.id,
+          generation: 1,
+          parentSessionId: parent.id,
+          messages: [message("user", "summary")],
+        }),
+      ).rejects.toThrow("disk full");
+    } finally {
+      fail.mockRestore();
+    }
+    expect((await manager.load(parent.path)).header.id).toBe(parent.id);
   });
 
   it("never carries the retired Fast flag into a compacted checkpoint", async () => {

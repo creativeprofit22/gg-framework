@@ -430,7 +430,7 @@ function mediaSourceCandidates(content: unknown[]): string[] {
     const text = (block as { type?: unknown; text?: unknown }).text;
     if ((block as { type?: unknown }).type !== "text" || typeof text !== "string") continue;
     const patterns = [
-      /Read (?:image|video) file (.+?) \[/u,
+      /Read (?:image|video|audio) file (.+?) \[/u,
       /(?:Captured|Generated).*? → (.+?) \[/u,
       /(?:saved|written|output)(?: to| at)?\s+([^\n]+?\.(?:png|jpe?g|webp|gif|mp4|mov|webm|mkv|avi))\b/iu,
     ];
@@ -455,13 +455,18 @@ async function firstDurableMediaSource(content: unknown[]): Promise<string | nul
   return null;
 }
 
-type MediaBlock = { type: "image" | "video"; mediaType: string; data: string; fileId?: string };
+type MediaBlock = {
+  type: "image" | "video" | "audio";
+  mediaType: string;
+  data: string;
+  fileId?: string;
+};
 
 function isMediaBlock(value: unknown): value is MediaBlock {
   if (!value || typeof value !== "object") return false;
   const block = value as Partial<MediaBlock>;
   return (
-    (block.type === "image" || block.type === "video") &&
+    (block.type === "image" || block.type === "video" || block.type === "audio") &&
     typeof block.mediaType === "string" &&
     typeof block.data === "string"
   );
@@ -475,7 +480,10 @@ async function normalizeMediaBlocks(
 ): Promise<unknown[]> {
   const normalized: unknown[] = [];
   for (const value of blocks) {
-    if (!isMediaBlock(value)) {
+    // Already a stored-asset reference (a thawed archive being archived again):
+    // keep it. Storing the reference text as if it were the image wrote a junk
+    // asset and lost the picture, one more layer on every re-archive.
+    if (!isMediaBlock(value) || parseMediaMarker(value.data)) {
       normalized.push(value);
       continue;
     }

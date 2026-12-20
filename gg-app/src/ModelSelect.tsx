@@ -4,7 +4,7 @@ import { FloatingSurface } from "./FloatingSurface";
 import { theme } from "./theme";
 import { MENTOR_DISPLAY_NAME, PRODUCT_DISPLAY_NAME } from "./brand";
 import { useScrollEdges } from "./popover";
-import { modelDisplayName } from "./model-name";
+import { droppedBrand, modelDisplayName, modelShortName } from "./model-name";
 import { groupByProvider } from "./provider-labels";
 import { supportsNativeSelectPopup } from "./platform";
 import type { ModelOption } from "./agent";
@@ -154,7 +154,7 @@ export function ModelSelect({
   const activeLocal = models.find((model) => model.id === currentModel && model.local);
   // Which machine/server is answering matters when a local model is active.
   const triggerTitle =
-    unavailableReason ?? (activeLocal?.endpoint ? `${title} — ${activeLocal.endpoint}` : title);
+    unavailableReason ?? (activeLocal?.endpoint ? `${title}\n${activeLocal.endpoint}` : title);
   // Dim to match every other disabled control in the footer, so "you can't use
   // this right now" is visible before the click rather than after it.
   //
@@ -287,13 +287,14 @@ export function ModelSelect({
     return (
       <span className="model-picker model-picker-native" style={{ color: controlColor }}>
         <span className="model-select-text" aria-hidden="true">
-          {label ?? modelDisplayName(models, currentModel)}
+          {label ?? modelShortName(models, currentModel)}
         </span>
         <select
           className="model-select"
           value={value}
           disabled={unavailable}
           title={triggerTitle}
+          data-tip="split"
           aria-label={title}
           aria-describedby={describedBy}
           onChange={(event) => {
@@ -348,12 +349,21 @@ export function ModelSelect({
         disabled={unavailable}
         title={triggerTitle}
         aria-describedby={describedBy}
+        data-tip="split"
         aria-haspopup="menu"
         aria-expanded={open}
         aria-controls={open ? menuId : undefined}
         onClick={() => setOpen((current) => !current)}
       >
-        {label ?? modelDisplayName(models, currentModel)}
+        {/* Short beside the logo; screen readers still hear the brand. */}
+        {label === undefined && droppedBrand(modelDisplayName(models, currentModel)) && (
+          <>
+            <span className="sr-only">
+              {droppedBrand(modelDisplayName(models, currentModel))}
+            </span>{" "}
+          </>
+        )}
+        {label ?? modelShortName(models, currentModel)}
       </button>
       {createPortal(
         <FloatingSurface>

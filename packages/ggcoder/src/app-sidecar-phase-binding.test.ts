@@ -350,6 +350,8 @@ describe("transparent status leases", () => {
         expect(end).toBeGreaterThan(start);
         const observed: string[] = [];
         const context = {
+          // Not a Goal session (runAgent clears a stopped goal's stop mark).
+          goal: null,
           runLifecycle: {
             running: false,
             generation: 1,

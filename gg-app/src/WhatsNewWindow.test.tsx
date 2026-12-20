@@ -657,6 +657,16 @@ describe("WhatsNewWindow campfire shell (upstream)", () => {
     expect(close).toHaveBeenCalledTimes(1);
   });
 
+  // Regression: its own window never installed the dust, so its keys had no ░▒▓ hover.
+  it("gives its keys the Studio's dust hover", () => {
+    const { getByRole } = render(<WhatsNewWindow />);
+    for (const name of ["Close", "Got it"]) {
+      const key = getByRole("button", { name });
+      key.dispatchEvent(new PointerEvent("pointerover", { bubbles: true }));
+      expect(key.querySelector(":scope > canvas.dust")).not.toBeNull();
+    }
+  });
+
   it("starts hidden, then asks Rust to show it and fades in", async () => {
     const { container } = render(<WhatsNewWindow />);
     const card = container.querySelector(".whatsnew-window");

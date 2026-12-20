@@ -1,4 +1,4 @@
-import React, { act } from "react";
+import { act } from "react";
 import { describe, expect, it, vi } from "vitest";
 import { render } from "ink";
 import { Writable } from "node:stream";

@@ -1,4 +1,3 @@
-import React from "react";
 import { Text, Box, useInput } from "ink";
 import { useTheme } from "../theme/theme.js";
 import type { BackgroundTaskSnapshot } from "@kenkaiiii/gg-engine/internal/core/process-manager.js";

@@ -206,6 +206,30 @@ pub(crate) fn build_app_window_with_visibility(
     label: &str,
     reveal_mode: WindowReveal,
 ) -> Result<WebviewWindow, String> {
+    build_startup_window(app, label, reveal_mode, false)
+}
+
+pub(crate) fn needs_onboarding(
+    label: &str,
+    restoring: bool,
+    configured: impl FnOnce() -> bool,
+) -> bool {
+    label == "main" && !restoring && !configured()
+}
+
+const WORKSPACE_SIZE: (f64, f64) = (1280.0, 820.0);
+
+pub(crate) fn build_startup_window(
+    app: &tauri::AppHandle,
+    label: &str,
+    reveal_mode: WindowReveal,
+    setup: bool,
+) -> Result<WebviewWindow, String> {
+    let (url, (width, height)) = if setup {
+        ("index.html?onboarding=1", (680.0, 540.0))
+    } else {
+        ("index.html", WORKSPACE_SIZE)
+    };
     let wants_reveal = matches!(
         reveal_mode,
         WindowReveal::WhenLoaded | WindowReveal::WhenLoadedCallerMinimizes
@@ -219,9 +243,9 @@ pub(crate) fn build_app_window_with_visibility(
     // (then minimized) immediately, as before.
     let visible = wants_reveal && minimize_on_launch;
     let reveal = (wants_reveal && !minimize_on_launch).then(window_theme::RevealOnce::default);
-    let mut builder = WebviewWindowBuilder::new(app, label, WebviewUrl::App("index.html".into()))
+    let mut builder = WebviewWindowBuilder::new(app, label, WebviewUrl::App(url.into()))
         .title("Supah Coder")
-        .inner_size(1280.0, 820.0)
+        .inner_size(width, height)
         .min_inner_size(480.0, 360.0)
         .background_color(theme.background())
         .theme(Some(theme.tauri_theme()))
@@ -236,6 +260,9 @@ pub(crate) fn build_app_window_with_visibility(
     #[cfg(target_os = "windows")]
     if let Some(browser_args) = smoke_browser_args()? {
         builder = builder.additional_browser_args(&browser_args);
+    }
+    if setup {
+        builder = builder.center();
     }
     // Windows needs HTML5 drop enabled for the existing browser attachment path.
     // macOS keeps Tauri's native handler so folder drops include absolute paths.
@@ -290,6 +317,7 @@ pub(crate) fn apply_mac_glass<'a, R: tauri::Runtime, M: tauri::Manager<R>>(
     builder
 }
 
+#[cfg(any(target_os = "macos", windows))]
 pub(crate) fn build_app_window(
     app: &tauri::AppHandle,
     label: &str,
@@ -297,11 +325,185 @@ pub(crate) fn build_app_window(
     build_app_window_with_visibility(app, label, WindowReveal::WhenLoaded)
 }
 
+#[derive(Debug, PartialEq, Eq)]
+enum Reveal {
+    Show {
+        focus: bool,
+    },
+    #[cfg(target_os = "macos")]
+    FadeIn,
+}
+
+// Local Fork: workspace windows reveal through `window_theme::RevealOnce`; only
+// upstream's onboarding handoff (`finish_onboarding`) still parks a reveal here.
+#[derive(Default)]
+pub(crate) struct PendingReveals(Mutex<HashMap<String, Reveal>>);
+
+/// How long a window hidden for the onboarding handoff waits before it shows anyway.
+const REVEAL_FALLBACK: std::time::Duration = std::time::Duration::from_millis(1500);
+
+fn take_pending(map: &mut HashMap<String, Reveal>, label: &str) -> Option<Reveal> {
+    map.remove(label)
+}
+
 pub(crate) fn build_hidden_app_window(
     app: &tauri::AppHandle,
     label: &str,
 ) -> Result<WebviewWindow, String> {
     build_app_window_with_visibility(app, label, WindowReveal::Hidden)
+}
+
+fn schedule_reveal_fallback(window: &WebviewWindow) {
+    let app = window.app_handle().clone();
+    let label = window.label().to_string();
+    tauri::async_runtime::spawn(async move {
+        tokio::time::sleep(REVEAL_FALLBACK).await;
+        show_pending(&app, &label);
+    });
+}
+
+/// Show a pending window (once), focusing it if it was opened to be used now.
+fn show_pending(app: &tauri::AppHandle, label: &str) {
+    let pending = take_pending(
+        &mut app.state::<PendingReveals>().0.lock_or_recover(),
+        label,
+    );
+    let Some(action) = pending else { return };
+    let Some(win) = app.get_webview_window(label) else {
+        return;
+    };
+    match action {
+        Reveal::Show { focus } => {
+            let _ = win.show();
+            if focus {
+                let _ = win.set_focus();
+            }
+        }
+        #[cfg(target_os = "macos")]
+        Reveal::FadeIn => {
+            let _ = fade_window(&win, 1.0, 0.22);
+        }
+    }
+}
+
+/// Called by a workspace page once its first frame is committed: show its
+/// window if it was built hidden. A no-op for windows already showing.
+#[tauri::command]
+pub(crate) fn reveal_window(app: tauri::AppHandle, window: tauri::WebviewWindow) {
+    show_pending(&app, window.label());
+}
+
+// Fade the entire NSWindow, including the glass, shadow and traffic lights.
+#[cfg(target_os = "macos")]
+fn fade_window(
+    window: &WebviewWindow,
+    opacity: f64,
+    duration: f64,
+) -> Result<tauri::async_runtime::Receiver<()>, String> {
+    use objc2::{class, msg_send, runtime::AnyObject};
+    let (done, rx) = tauri::async_runtime::channel(1);
+    let target = window.clone();
+    window
+        .run_on_main_thread(move || {
+            let Ok(ptr) = target.ns_window() else { return };
+            let complete = block2::RcBlock::new(move || {
+                let _ = done.try_send(());
+            });
+            // AppKit copies the completion block and runs it after the last frame.
+            unsafe {
+                let _: () = msg_send![class!(NSAnimationContext), beginGrouping];
+                let context: *mut AnyObject = msg_send![class!(NSAnimationContext), currentContext];
+                let _: () = msg_send![context, setDuration: duration];
+                let _: () = msg_send![context, setCompletionHandler: &*complete];
+                let animator: *mut AnyObject = msg_send![ptr.cast::<AnyObject>(), animator];
+                let _: () = msg_send![animator, setAlphaValue: opacity];
+                let _: () = msg_send![class!(NSAnimationContext), endGrouping];
+            }
+        })
+        .map_err(|e| e.to_string())?;
+    Ok(rx)
+}
+
+// Keep the centre where the user put it, clamping only at the work area's edges.
+fn fit_axis(
+    origin: i32,
+    available: u32,
+    pos: i32,
+    outer: u32,
+    inner: u32,
+    desired: f64,
+) -> (i32, u32) {
+    let room = available.saturating_sub(outer.saturating_sub(inner));
+    let size = (desired.round() as u32).min(room);
+    let centered = pos + (inner as i32 - size as i32) / 2;
+    (centered.clamp(origin, origin + (room - size) as i32), size)
+}
+
+#[tauri::command]
+pub(crate) async fn finish_onboarding(
+    window: WebviewWindow,
+    reduced_motion: bool,
+) -> Result<(), String> {
+    if window.label() != "main" {
+        return Err("Only the first window can finish setup".into());
+    }
+    let monitor = window
+        .current_monitor()
+        .map_err(|e| e.to_string())?
+        .ok_or("No display")?;
+    let area = monitor.work_area();
+    let scale = monitor.scale_factor();
+    let pos = window.outer_position().map_err(|e| e.to_string())?;
+    let outer = window.outer_size().map_err(|e| e.to_string())?;
+    let inner = window.inner_size().map_err(|e| e.to_string())?;
+    let (x, width) = fit_axis(
+        area.position.x,
+        area.size.width,
+        pos.x,
+        outer.width,
+        inner.width,
+        WORKSPACE_SIZE.0 * scale,
+    );
+    let (y, height) = fit_axis(
+        area.position.y,
+        area.size.height,
+        pos.y,
+        outer.height,
+        inner.height,
+        WORKSPACE_SIZE.1 * scale,
+    );
+    if !reduced_motion {
+        #[cfg(target_os = "macos")]
+        let reveal = {
+            let mut faded = fade_window(&window, 0.0, 0.16)?;
+            if !matches!(
+                tokio::time::timeout(REVEAL_FALLBACK, faded.recv()).await,
+                Ok(Some(()))
+            ) {
+                let _ = fade_window(&window, 1.0, 0.0);
+                return Err("Setup fade interrupted".into());
+            }
+            Reveal::FadeIn
+        };
+        #[cfg(not(target_os = "macos"))]
+        let reveal = {
+            window.hide().map_err(|e| e.to_string())?;
+            Reveal::Show { focus: true }
+        };
+        // Arm recovery before either setter can fail. Home consumes this on commit.
+        window
+            .state::<PendingReveals>()
+            .0
+            .lock_or_recover()
+            .insert(window.label().into(), reveal);
+        schedule_reveal_fallback(&window);
+    }
+    window
+        .set_size(tauri::PhysicalSize::new(width, height))
+        .map_err(|e| e.to_string())?;
+    window
+        .set_position(tauri::PhysicalPosition::new(x, y))
+        .map_err(|e| e.to_string())
 }
 
 /// Open enough new project windows to reach `count` total (each with its own
@@ -852,6 +1054,19 @@ pub(crate) fn broadcast_window_order(app: &tauri::AppHandle) {
 mod tests {
     use super::*;
 
+    #[test]
+    fn pending_reveal_is_taken_once() {
+        let state = PendingReveals::default();
+        let mut map = state.0.lock_or_recover();
+        assert!(take_pending(&mut map, "main").is_none());
+        map.insert("main".into(), Reveal::Show { focus: true });
+        assert!(matches!(
+            take_pending(&mut map, "main"),
+            Some(Reveal::Show { focus: true })
+        ));
+        assert!(take_pending(&mut map, "main").is_none());
+    }
+
     // Local Fork: every window label the app creates must match a capability
     // glob, or that window gets no IPC (copy windows once could not listen).
     #[test]
@@ -878,6 +1093,29 @@ mod tests {
         ] {
             assert!(matches(&label), "no capability covers window {label}");
         }
+    }
+
+    #[test]
+    fn only_unconfigured_fresh_main_runs_setup() {
+        assert!(needs_onboarding("main", false, || false));
+        assert!(!needs_onboarding("main", false, || true));
+        assert!(!needs_onboarding("main", true, || panic!(
+            "restore read settings"
+        )));
+        assert!(!needs_onboarding("project-2", false, || panic!(
+            "secondary read settings"
+        )));
+    }
+
+    #[test]
+    fn home_stays_anchored_to_setup_unless_clamped_by_the_display() {
+        assert_eq!(
+            fit_axis(-1800, 1800, -1230, 700, 680, 1280.0),
+            (-1530, 1280)
+        );
+        assert_eq!(fit_axis(0, 1800, 85, 680, 680, 1280.0), (0, 1280));
+        assert_eq!(fit_axis(0, 1800, 1100, 700, 680, 1280.0), (500, 1280));
+        assert_eq!(fit_axis(30, 1440, 350, 588, 540, 1640.0), (30, 1392));
     }
 
     #[test]
@@ -1051,6 +1289,19 @@ mod tests {
                                // Indices 3 & 4 are the bottom row — they must be sized to the cell.
         assert_eq!(rects[3], (0, cell_h, cell_w as u32, cell_h as u32));
         assert_eq!(rects[4], (cell_w, cell_h, cell_w as u32, cell_h as u32));
+    }
+
+    #[test]
+    fn a_pending_window_is_revealed_once() {
+        let mut map = HashMap::new();
+        map.insert("project-2".to_string(), Reveal::Show { focus: true });
+        assert_eq!(
+            take_pending(&mut map, "project-2"),
+            Some(Reveal::Show { focus: true })
+        );
+        // The fallback timer, or a second call, finds nothing left to show.
+        assert_eq!(take_pending(&mut map, "project-2"), None);
+        assert_eq!(take_pending(&mut map, "main"), None);
     }
 
     #[test]

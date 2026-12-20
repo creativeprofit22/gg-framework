@@ -30,6 +30,7 @@ import { McpOAuthStore } from "./oauth-store.js";
 import { isLocalhost, alternateLoopback, isNetworkError } from "./loopback.js";
 import { toToolResult } from "./content.js";
 import { resolveStdioCommand } from "./resolve-stdio.js";
+import { expandServerVars } from "./expand-vars.js";
 import { checkMcpLaunch } from "../package-threats.js";
 import { launchCooldownEnv } from "../package-cooldown.js";
 import { McpCatalogCache, type ProtocolEra } from "./catalog-cache.js";
@@ -275,6 +276,14 @@ export class MCPClientManager {
 
   /** Set while `dispose` runs, so our own teardown is not reported as a death. */
   private disposing = false;
+  /** Servers whose connection closed unexpectedly (idle shutdown does not count). */
+  private readonly lostConnections = new Set<string>();
+  // Stdio children still in their handshake: dispose stops them too, not at their connect timeout.
+  private connecting = new Set<StdioClientTransport>();
+  // Aborted (and replaced) by dispose: a connect begun before it must not leave a child behind.
+  private lifetime = new AbortController();
+  // Pool claims still connecting: dispose waits for the pool to drop them.
+  private acquiring = new Set<Promise<unknown>>();
 
   /** Idle period before a stdio server is stopped; 0 disables idle shutdown. */
   private readonly idleTimeoutMs: number;
@@ -427,6 +436,11 @@ export class MCPClientManager {
   }
 
   /** Is this server's connection currently live? Diagnostic/test use. */
+  /** Idle shutdown deliberately keeps the connection usable on the next call. */
+  hasLostConnection(name: string): boolean {
+    return this.sharedHandles.get(name)?.isDisconnected() ?? this.lostConnections.has(name);
+  }
+
   isServerRunning(name: string): boolean {
     return this.servers.some((s) => s.name === name);
   }
@@ -500,7 +514,7 @@ export class MCPClientManager {
    * already formatted.
    */
   private async connectShared(config: MCPServerConfig): Promise<AgentTool[]> {
-    const handle = await this.pool.acquire(
+    const acquired = this.pool.acquire(
       config,
       // The pooled connection is just another manager with sharing switched
       // off, so it takes the normal connect path instead of recursing into the
@@ -542,8 +556,16 @@ export class MCPClientManager {
         modernProtocol: this.modernProtocol,
         onElicit: this.onElicit,
         onServerStateChange: this.onServerStateChange,
+        signal: this.lifetime.signal,
       },
     );
+    this.acquiring.add(acquired);
+    let handle: SharedServerHandle;
+    try {
+      handle = await acquired;
+    } finally {
+      this.acquiring.delete(acquired);
+    }
     if (!handle.result.ok) {
       // Nothing was claimed on a failed connect, but releasing is idempotent
       // and keeps this path honest if that ever changes.
@@ -727,10 +749,11 @@ export class MCPClientManager {
    * browser; the CLI prints it). Never throws — returns `{ ok:false, error }`.
    */
   async login(
-    config: MCPServerConfig,
+    stored: MCPServerConfig,
     onAuthorizationUrl: (url: string) => void,
     timeoutMs = 180_000,
   ): Promise<MCPLoginResult> {
+    const config = this.liveConfig(stored);
     if (!config.url) {
       return { ok: false, toolCount: 0, error: "Login is only supported for HTTP MCP servers." };
     }
@@ -756,6 +779,8 @@ export class MCPClientManager {
       store,
       onRedirect: (authUrl) => onAuthorizationUrl(authUrl.toString()),
       clientId: config.oauth?.clientId,
+      clientSecret: config.oauth?.clientSecret,
+      scope: config.oauth?.scope,
       callbackPort,
     });
     const expectedState = await provider.state();
@@ -858,11 +883,27 @@ export class MCPClientManager {
     }
   }
 
+  /** The config as it reaches the process/network: `${VAR}` expanded, stored copy untouched. */
+  private liveConfig(config: MCPServerConfig): MCPServerConfig {
+    const { config: live, missing } = expandServerVars(config);
+    if (missing.length > 0) {
+      log("WARN", "mcp", `MCP server "${config.name}" uses unset variables`, {
+        variables: missing.join(", "),
+      });
+    }
+    return live;
+  }
+
   private async connectServer(
     config: MCPServerConfig,
     opts: { probe?: boolean; restart?: boolean } = {},
   ): Promise<AgentTool[]> {
     const timeout = config.timeout ?? 30_000;
+    const { signal } = this.lifetime;
+    const disposedSince = (): Error | null =>
+      signal.aborted
+        ? new Error(`MCP server "${config.name}" not started: its session closed.`)
+        : null;
     // `command` is what actually selects the stdio path further down.
     const negotiate: NegotiationOptions = opts.probe
       ? {}
@@ -895,20 +936,24 @@ export class MCPClientManager {
       // unchanged. Mirrors the LSP `process.execPath`+bin pattern.
       // Same package guard as bash installs: a flagged `npx`/`uvx` package is
       // never started (P7). Throws like any other connect failure.
-      const packageBlocked = await checkMcpLaunch(config.command, config.args ?? []);
+      const live = this.liveConfig(config);
+      const command = live.command ?? config.command;
+      const packageBlocked = await checkMcpLaunch(command, live.args ?? []);
       if (packageBlocked) {
         log("WARN", "mcp", `not starting "${config.name}": ${packageBlocked}`);
         throw new Error(`MCP server "${config.name}" not started. ${packageBlocked}`);
       }
-      const cooldownEnv = await launchCooldownEnv(config.command, config.args ?? [], os.homedir());
-      const resolved = resolveStdioCommand(config.command, config.args);
+      const cooldownEnv = await launchCooldownEnv(command, live.args ?? [], os.homedir());
+      const resolved = resolveStdioCommand(command, live.args);
+      const closed = disposedSince();
+      if (closed) throw closed;
       transport = new StdioClientTransport({
         command: resolved.command,
         args: resolved.args,
         env: withoutQwenRuntimeSecret({
           ...process.env,
           ...cooldownEnv,
-          ...config.env,
+          ...live.env,
         }) as Record<string, string>,
         cwd: os.homedir(),
         stderr: "pipe",
@@ -922,6 +967,7 @@ export class MCPClientManager {
         stderrChunks.push(typeof chunk === "string" ? chunk : chunk.toString("utf8"));
       });
       client = this.createClient(config.name, negotiate);
+      this.connecting.add(transport);
       try {
         await client.connect(transport, connectOptions);
       } catch (err) {
@@ -930,16 +976,19 @@ export class MCPClientManager {
           log("WARN", "mcp", `stdio child stderr for "${config.name}"`, { stderr });
         }
         throw err;
+      } finally {
+        this.connecting.delete(transport);
       }
     } else {
       // HTTP transport (Streamable HTTP or SSE). See connectHttp for the
       // transport-selection + auth logic.
-      if (!config.url) throw new Error(`MCP server "${config.name}" needs a command or a url`);
-      const url = new URL(config.url);
+      const live = this.liveConfig(config);
+      if (!live.url) throw new Error(`MCP server "${config.name}" needs a command or a url`);
+      const url = new URL(live.url);
       const isLocal = isLocalhost(url);
 
       try {
-        const r = await this.connectHttp(url, config, isLocal, negotiate, connectOptions);
+        const r = await this.connectHttp(url, live, isLocal, negotiate, connectOptions);
         client = r.client;
         transport = r.transport;
       } catch (err) {
@@ -954,12 +1003,17 @@ export class MCPClientManager {
         });
         const altUrl = new URL(url);
         altUrl.hostname = alt;
-        const r = await this.connectHttp(altUrl, config, isLocal, negotiate, connectOptions);
+        const r = await this.connectHttp(altUrl, live, isLocal, negotiate, connectOptions);
         client = r.client;
         transport = r.transport;
       }
     }
 
+    const closed = disposedSince();
+    if (closed) {
+      await client.close().catch(() => {});
+      throw closed;
+    }
     const connectedServer: ConnectedServer = {
       name: config.name,
       client,
@@ -969,6 +1023,7 @@ export class MCPClientManager {
       listedToolSchemas: new Map(),
     };
     this.servers.push(connectedServer);
+    this.lostConnections.delete(config.name);
 
     // A close retires this exact generation synchronously. HTTP connections then
     // recover in the background; stdio stays failed closed and is never respawned.
@@ -1214,6 +1269,7 @@ export class MCPClientManager {
   /** Retire one exact connection before any await, then recover HTTP only. */
   private disconnectServer(server: ConnectedServer, reason: unknown): void {
     if (!this.removeServer(server)) return;
+    this.lostConnections.add(server.name);
     const error = formatConnectError(reason);
     this.onServerStateChange?.({ name: server.name, status: "disconnected", tools: [], error });
     this.onServerClosed?.(server.name);
@@ -1277,6 +1333,8 @@ export class MCPClientManager {
       : new McpOAuthProvider({
           serverName: config.name,
           clientId: config.oauth?.clientId,
+          clientSecret: config.oauth?.clientSecret,
+          scope: config.oauth?.scope,
           callbackPort: config.oauth?.callbackPort,
         });
     const sseTransport = (): SSEClientTransport =>
@@ -1348,6 +1406,7 @@ export class MCPClientManager {
     this.idle.delete(name);
     this.idleStoppedServers.delete(name);
     this.connections.delete(name);
+    this.lostConnections.delete(name);
     this.reconnecting.delete(name);
     this.hiddenTools.delete(name);
     const handle = this.sharedHandles.get(name);
@@ -1378,7 +1437,11 @@ export class MCPClientManager {
     // Our own teardown closes transports too; flag it so those closes are not
     // reported as unexpected deaths.
     this.disposing = true;
+    this.lifetime.abort();
+    this.lifetime = new AbortController();
+    await Promise.allSettled([...this.acquiring]);
     this.connections.clear();
+    this.lostConnections.clear();
     this.reconnecting.clear();
     // Idle countdowns must not outlive the manager (they are unref'd, but a
     // late fire would still try to close a client we are about to close).
@@ -1398,6 +1461,9 @@ export class MCPClientManager {
     const handles = [...this.sharedHandles.values()];
     this.sharedHandles.clear();
     await Promise.all(handles.map((handle) => handle.release()));
+    const connecting = [...this.connecting];
+    this.connecting.clear();
+    await Promise.allSettled(connecting.map((transport) => transport.close()));
     for (const server of this.servers) {
       try {
         await server.client.close();

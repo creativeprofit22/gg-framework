@@ -1,10 +1,15 @@
 // @vitest-environment jsdom
-import { describe, it, expect } from "vitest";
+import { describe, it, expect, vi } from "vitest";
 import { renderHook, act } from "@testing-library/react";
+
+// ./agent reaches for Tauri at module scope; the hook only calls getState (to fill a missed reply start).
+vi.mock("./agent", () => ({ getState: vi.fn().mockResolvedValue({}) }));
+
+import { getState } from "./agent";
 import { useKenMentor } from "./useKenMentor";
 import { createLiveTextStore } from "./live-text";
 import type { Item } from "./App";
-import type { SidecarEvent } from "./agent";
+import type { PaneAgentClient, SidecarEvent } from "./agent";
 
 /**
  * Drive the hook with a real (mutable) items array + monotonic id minter, mirroring
@@ -12,7 +17,7 @@ import type { SidecarEvent } from "./agent";
  * observable immediately; the hook's own React state (kenRunning, kenTokens, …) is
  * read off result.current after an act() flush.
  */
-function setup() {
+function setup(client?: Pick<PaneAgentClient, "getState">) {
   let items: Item[] = [];
   let id = 0;
   const setItems = (u: Item[] | ((prev: Item[]) => Item[])): void => {
@@ -20,7 +25,7 @@ function setup() {
   };
   const nextId = (): number => ++id;
   const liveText = createLiveTextStore();
-  const hook = renderHook(() => useKenMentor({ setItems, nextId, liveText }));
+  const hook = renderHook(() => useKenMentor({ setItems, nextId, liveText, client }));
   act(() => hook.result.current.hydrateKen({ ...identity, activeRunId: identity.runId }));
   return { hook, getItems: () => items, liveText };
 }
@@ -243,6 +248,37 @@ describe("useKenMentor", () => {
     expect(hook.result.current.captureKenRun()).toEqual(identity);
     expect(hook.result.current.kenRunning).toBe(true);
   });
+  it("puts back the start of Ken's reply when the window joined it midway", async () => {
+    vi.mocked(getState).mockResolvedValueOnce({ kenStreamingReply: "Short answer: yes." } as never);
+    const { hook, getItems } = setup();
+    await act(async () => {
+      hook.result.current.handleKenEvent(ev("ken_text_delta", { text: "yes", offset: 14 }));
+      await Promise.resolve();
+    });
+    act(() => {
+      hook.result.current.handleKenEvent(ev("ken_text_delta", { text: ".", offset: 17 }));
+      hook.result.current.handleKenEvent(ev("ken_run_end"));
+    });
+    expect(getItems()).toMatchObject([{ kind: "ken", text: "Short answer: yes." }]);
+  });
+
+  it("fills a pane's missed reply start from that pane's own state, not the primary's", async () => {
+    const paneGetState = vi.fn().mockResolvedValue({ kenStreamingReply: "Short answer: yes." });
+    vi.mocked(getState).mockClear();
+    const { hook, getItems } = setup({ getState: paneGetState } as never);
+    await act(async () => {
+      hook.result.current.handleKenEvent(ev("ken_text_delta", { text: "yes", offset: 14 }));
+      await Promise.resolve();
+    });
+    act(() => {
+      hook.result.current.handleKenEvent(ev("ken_text_delta", { text: ".", offset: 17 }));
+      hook.result.current.handleKenEvent(ev("ken_run_end"));
+    });
+    expect(paneGetState).toHaveBeenCalled();
+    expect(getState).not.toHaveBeenCalled();
+    expect(getItems()).toMatchObject([{ kind: "ken", text: "Short answer: yes." }]);
+  });
+
   it("ken_text_delta streams into a single kind:'ken' item", () => {
     const { hook, getItems, liveText } = setup();
     act(() => {

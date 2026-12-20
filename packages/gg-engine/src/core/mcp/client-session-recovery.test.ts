@@ -139,6 +139,16 @@ async function startStubServer(): Promise<StubServer> {
         case "tools/call": {
           const args = (message.params as { arguments?: { text?: unknown } } | undefined)
             ?.arguments;
+          if (args?.text === "protocol-error") {
+            res.writeHead(200, { "content-type": "application/json" }).end(
+              JSON.stringify({
+                jsonrpc: "2.0",
+                id: message.id,
+                error: { code: -32603, message: "Failed to fetch document" },
+              }),
+            );
+            return;
+          }
           sendResult({ content: [{ type: "text", text: String(args?.text ?? "") }] });
           return;
         }

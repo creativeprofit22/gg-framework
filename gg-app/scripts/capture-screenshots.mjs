@@ -9,7 +9,7 @@
  *
  * Usage:
  *   pnpm --filter gg-app dev            # terminal 1 (http://localhost:1420)
- *   node gg-app/scripts/capture-screenshots.mjs
+ *   node gg-app/scripts/capture-screenshots.mjs [shot...]   (default: all)
  *
  * Output: docs/screenshots/*.png (referenced by the root README).
  */
@@ -34,6 +34,7 @@ export function requireVisualFixtureUrl(value) {
 }
 
 const url = requireVisualFixtureUrl(process.env.GG_SHOT_URL ?? "http://localhost:1420");
+const APP_VERSION = JSON.parse(await readFile(resolve(here, "../package.json"), "utf8")).version;
 const viewport = { width: 1440, height: 900 };
 
 // ── Demo data ────────────────────────────────────────────────────────────────
@@ -53,7 +54,25 @@ const DEMO = {
     "Port the image resizer to sharp",
     "Fix flaky cart integration test",
   ],
+  // Per project, in DEMO.projects order: [title, minutes ago, messages].
+  projectSessions: [
+    [
+      ["Add checkout retry with idempotency keys", 12, 24],
+      ["Fix flaky cart integration test", 150, 61],
+    ],
+    [["Port the image resizer to sharp", 60, 18]],
+    [
+      ["Recover from errors in nested blocks", 20 * 60, 33],
+      ["Speed up the tokenizer", 22 * 60, 12],
+    ],
+    [
+      ["Tighten the hero copy", 40 * 60, 9],
+      ["Add a pricing table", 42 * 60, 15],
+    ],
+  ],
 };
+const ago = (m) =>
+  m < 60 ? `${m}m ago` : m < 20 * 60 ? `${Math.round(m / 60)}h ago` : "yesterday";
 
 const state = {
   provider: DEMO.provider,
@@ -84,7 +103,7 @@ const state = {
 const astraState = {
   ...state,
   provider: "openai",
-  model: "gpt-6.2-astra",
+  model: "gpt-6.3-astra",
   accountId: "fixture-account",
   // Eligibility fails closed when absent; the daemon grants it for an eligible account.
   openAICodexContextProfileEligibility: { canChange: true },
@@ -252,26 +271,6 @@ const commands = [
   source: "built-in",
 }));
 
-const progress = {
-  level: 14,
-  rankName: "Shipwright",
-  tier: 3,
-  tierName: "Gold",
-  tierGlyph: "◆",
-  effectId: "gold",
-  xp: 18240,
-  xpIntoLevel: 740,
-  xpForLevel: 1200,
-  percent: 62,
-  streak: { current: 9, best: 21 },
-  totals: { prompts: 1284, commits: 337, linesShipped: 91240, projects: 7 },
-  xpBySource: { prompts: 9820, commits: 6410, streakBonus: 2010 },
-  memberSince: "2026-01-14T00:00:00.000Z",
-  ladder: [],
-  levelUp: null,
-  eventNonce: null,
-};
-
 const usage = {
   provider: "anthropic",
   displayName: "Anthropic",
@@ -331,8 +330,11 @@ const localModels = {
 // Command → canned response. Anything unlisted resolves to null (harmless).
 export const responses = {
   sidecar_port: 45678,
+  // List commands answer with empty lists, as a fresh install would.
+  list_window_sessions: [],
+  agent_background_sessions: { sessions: [] },
+  agent_goals: { goals: [] },
   agent_state: state,
-  agent_progress: progress,
   agent_usage: usage,
   // The Studio window's sidebar reads these native lists; null crashes it, a real app returns lists.
   list_window_sessions: [],
@@ -380,30 +382,28 @@ export const responses = {
     projects: DEMO.projects.map((p, i) => ({
       ...p,
       lastActiveDisplay: ["2m ago", "1h ago", "yesterday", "3d ago"][i],
+      // The sidebar lists projects active in the last two days.
+      lastActiveMs: Date.now() - [2, 60, 20 * 60, 40 * 60][i] * 60_000,
       sources: [["gg-coder"], ["gg-coder", "claude-code"], ["codex"], ["gg-coder"]][i],
     })),
   },
+  // Each project lists its own sessions (`invoke` picks them by the asked cwd).
   agent_sessions: {
-    sessions: DEMO.sessions.map((preview, i) => ({
-      id: `demo-session-${i + 1}`,
-      path: DEMO.cwd,
-      preview,
-      lastActiveDisplay: ["12m ago", "2h ago", "yesterday"][i],
-      messageCount: [24, 61, 8][i],
-      // Synthetic demo text only; the last row omits both to show an older session.
-      ...[
+    byCwd: Object.fromEntries(
+      DEMO.projects.map((p, pi) => [
+        p.path,
         {
-          lastReply:
-            "Retries now reuse the same idempotency key, so a double submit can't charge twice.",
-          model: "Claude Sonnet 4.6",
+          sessions: DEMO.projectSessions[pi].map(([preview, minutes, messageCount], i) => ({
+            id: `demo-${pi + 1}-${i + 1}`,
+            path: `${p.path}/.gg/sessions/demo-${pi + 1}-${i + 1}.jsonl`,
+            preview,
+            lastActiveDisplay: ago(minutes),
+            lastActiveMs: Date.now() - minutes * 60_000,
+            messageCount,
+          })),
         },
-        {
-          lastReply: "The resizer runs on sharp now; thumbnails build about four times faster.",
-          model: "GPT-5.5",
-        },
-        {},
-      ][i],
-    })),
+      ]),
+    ),
   },
 };
 
@@ -479,7 +479,10 @@ export function initScript(payload) {
           sessionId,
         });
       }
-      return Promise.resolve(cmd in responses ? responses[cmd] : null);
+      const answer = responses[cmd];
+      if (answer && answer.byCwd)
+        return Promise.resolve(answer.byCwd[args?.cwd] ?? { sessions: [] });
+      return Promise.resolve(cmd in responses ? answer : null);
     },
   };
 
@@ -664,7 +667,7 @@ const INTO_SESSION = [
 const shots = [
   {
     name: "01-home",
-    settle: 2200,
+    settle: 5000,
   },
   {
     name: "02-chat",
@@ -895,7 +898,7 @@ async function captureWindowGrid(browser) {
         ],
       },
     };
-    await context.addInitScript(initScript, { responses: quadResponses, appVersion: "0.29.0" });
+    await context.addInitScript(initScript, { responses: quadResponses, appVersion: APP_VERSION });
     const page = await context.newPage();
     await page.goto(url, { waitUntil: "domcontentloaded" });
     await page.waitForTimeout(1500);
@@ -958,20 +961,26 @@ async function main() {
   await mkdir(outDir, { recursive: true });
   // Headless Chromium creates no visible OS window; the native app is never launched.
   const browser = await chromium.launch({ headless: true });
-  const results = [await captureWindowGrid(browser)];
-  for (const shot of shots) {
+  // `node capture-screenshots.mjs 01-home` captures just the named shots.
+  const only = process.argv.slice(2);
+  const unknown = only.filter((n) => n !== "00-many-windows" && !shots.some((s) => s.name === n));
+  if (unknown.length) throw new Error(`unknown shot(s): ${unknown.join(", ")}`);
+  const want = (name) => only.length === 0 || only.includes(name);
+  const results = want("00-many-windows") ? [await captureWindowGrid(browser)] : [];
+  for (const shot of shots.filter((s) => want(s.name))) {
     const context = await browser.newContext({
       viewport: shot.viewport ?? viewport,
       deviceScaleFactor: 2,
     });
     await context.addInitScript(initScript, {
       responses: { ...responses, ...shot.responses },
-      appVersion: "0.29.0",
+      appVersion: APP_VERSION,
     });
     const page = await context.newPage();
     page.on("console", (m) => {
       if (m.type() === "error") console.log(`  [console] ${m.text().slice(0, 160)}`);
     });
+    page.on("pageerror", (e) => console.log(`  [pageerror] ${e.message.slice(0, 200)}`));
     await page.goto(url, { waitUntil: "domcontentloaded" });
     await page.waitForTimeout(1500);
     for (const action of shot.actions ?? []) {
@@ -995,6 +1004,13 @@ async function main() {
         }
       });
       await page.waitForTimeout(250);
+    }
+    await page.evaluate(() => document.querySelectorAll(".dev-pill").forEach((el) => el.remove()));
+    // A stale fake IPC lands on the error screen: fail instead of committing it.
+    if (await page.locator("text=This window hit a problem").count()) {
+      await page.click("text=Error details").catch(() => {});
+      const detail = await page.locator("body").innerText();
+      throw new Error(`${shot.name}: the app showed its error screen\n${detail.slice(0, 1200)}`);
     }
     const file = resolve(outDir, `${shot.name}.png`);
     await page.screenshot({ path: file });

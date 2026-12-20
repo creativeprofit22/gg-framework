@@ -628,6 +628,10 @@ describe("upstream plan hand-off scenarios (fork contract)", () => {
     });
     expect(accepted.status).toBe(200);
     expect(accepted.json.planTotal).toBe(2);
+    const history = await request("GET", "/history", { session: window.session });
+    expect(history.json.history).toContainEqual(
+      expect.objectContaining({ text: "PLAN_IT please" }),
+    );
     // Offered once — no duplicate boxes from later settle points.
     expect(count(window.events, "plan_exit")).toBe(1);
   }, 120_000);

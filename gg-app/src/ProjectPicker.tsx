@@ -10,7 +10,6 @@ import {
   listSessionPage,
   renameSession as renameSessionTitle,
   importTranscript,
-  getSettings,
   saveSettings,
   focusWindowByOffset,
   arrangeAllWindows,
@@ -196,7 +195,6 @@ export function ProjectPicker({
   const [busy, setBusy] = useState(false);
   const [resumeError, setResumeError] = useState<ResumeFailure | null>(null);
   const resumeErrorId = useId();
-  const [projectsRoot, setProjectsRoot] = useState("");
   const [showNew, setShowNew] = useState(false);
   const [query, setQuery] = useState("");
   const [renaming, setRenaming] = useState<RenameDraft | null>(null);
@@ -234,21 +232,6 @@ export function ProjectPicker({
     window.addEventListener("keydown", onKey);
     return () => window.removeEventListener("keydown", onKey);
   }, []);
-
-  useEffect(() => {
-    let cancelled = false;
-    // Settings are read natively (Rust) — no sidecar wait needed. Re-read on
-    // refreshSignal so a tray Settings folder change updates the New project
-    // preview (Rust creates under the freshly read root).
-    void getSettings()
-      .then((s) => {
-        if (!cancelled && s) setProjectsRoot(s.projectsRoot);
-      })
-      .catch(() => {});
-    return () => {
-      cancelled = true;
-    };
-  }, [refreshSignal]);
 
   // Deep-linked: once discovery answers, swap the placeholder for the real
   // project (name, sources). Not among them: fall back to the project list.
@@ -447,7 +430,6 @@ export function ProjectPicker({
         setBusy(true);
         try {
           await saveProjectsRoot(picked);
-          setProjectsRoot(picked);
           setQuery("");
           reloadProjects();
         } catch (reason: unknown) {
@@ -826,7 +808,6 @@ export function ProjectPicker({
 
       {showNew && (
         <NewProjectModal
-          projectsRoot={projectsRoot}
           onClose={() => setShowNew(false)}
           onCreated={async (cwd) => {
             await bindProject(cwd);

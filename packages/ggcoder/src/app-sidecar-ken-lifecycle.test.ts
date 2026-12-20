@@ -795,7 +795,7 @@ describe("core before-transition integration", () => {
       await run(async () => {
         const session = new AgentSession({
           provider: "openai",
-          model: "gpt-6.2-astra",
+          model: "gpt-6.3-astra",
           cwd,
           sessionRootDir: store,
           systemPrompt: "deterministic test",

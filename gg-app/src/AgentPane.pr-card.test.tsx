@@ -29,9 +29,6 @@ vi.mock("@tauri-apps/api/webviewWindow", async () =>
 vi.mock("./useKenMentor", async (importOriginal) =>
   (await import("./test-support/agent-pane-harness")).kenMentorModuleMock(importOriginal),
 );
-vi.mock("./useProgress", async (importOriginal) =>
-  (await import("./test-support/agent-pane-harness")).progressModuleMock(importOriginal),
-);
 vi.mock("./useAgentEvents", async (importOriginal) =>
   (await import("./test-support/agent-pane-harness")).agentEventsModuleMock(importOriginal),
 );

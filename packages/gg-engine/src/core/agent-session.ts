@@ -1,3 +1,5 @@
+import type { QueuedMessage } from "@kenkaiiii/gg-protocol";
+import { AUDIO_MEDIA_TYPES } from "../utils/image.js";
 import { nativeDevAuthFile } from "../app-sidecar-native-auth.js";
 import { assertProviderExecutionAllowed, runUnattended } from "./provider-execution-policy.js";
 import {
@@ -8,6 +10,7 @@ import {
   type AgentEvent,
   type AgentTool,
   type AgentTurnEndEvent,
+  type SteeringPollContext,
   type ToolExecuteResult,
 } from "@kenkaiiii/gg-agent";
 import {
@@ -100,6 +103,7 @@ import {
   pruneClaudeCodeTranscriptsDaily,
 } from "./claude-code/transcripts.js";
 import {
+  runChatGPTWebSearch,
   runSideWebSearch,
   runSideWebSearchViaClaudeCode,
   SIDE_SEARCH_MODEL,
@@ -137,36 +141,45 @@ import {
   type CompactionContextSelection,
   type CompactionResult,
 } from "./compaction/compactor.js";
+import { remapAnchorForCompaction, stripRecordedPosition } from "./session-history.js";
+import { restoreDisplayHistory, type TranscriptSource } from "./session-transcript.js";
 import {
-  getHistoryMessageVisibility,
-  remapAnchorForCompaction,
-  stripRecordedPosition,
-} from "./session-history.js";
-import { sourceFingerprint as computeSourceFingerprint } from "./session-compaction.js";
+  sourceFingerprint as computeSourceFingerprint,
+  visibleRetainedCount,
+} from "./session-compaction.js";
 import {
   assertOpenAICodexContextProfileFitsUsage,
   getAuthStorageKeys,
   getContextWindow,
+  usesOpenAICodexTransport,
   getListedModels,
   getModel,
+  getModelMedia,
   getModelDisplayId,
   getToolResultCharLimit,
   resolveTransportModel,
   type OpenAICodexContextProfile,
 } from "./model-registry.js";
-import { discoverSkillsWithBlocked, type BlockedSkill, type Skill } from "./skills.js";
-import { ensureAppDirs } from "../config.js";
+import {
+  discoverSkillsWithBlocked,
+  type BlockedSkill,
+  type Skill,
+  type SkillDiscovery,
+} from "./skills.js";
+import { ensureAppDirs, getAppPaths, loadSavedSettings, projectScopeAllowed } from "../config.js";
 import { liveGoalDirs } from "./goals-store.js";
 import { trashFor } from "./trash.js";
 import {
   buildSubAgentSystemPrompt,
   buildSystemPrompt,
+  readKnowledgeIndex,
   type ApprovedPlanPromptContent,
   type SystemPromptEnvironment,
+  type UserAwayReason,
 } from "../system-prompt.js";
 import {
+  createSkillTool,
   createTools,
-  createWebSearchTool,
   type LspManager,
   type ProcessManager,
   type CreateToolsResult,
@@ -203,6 +216,8 @@ import { z } from "zod";
 import {
   MCPClientManager,
   getAllMcpServers,
+  globalMcpPath,
+  projectMcpPath,
   hiddenToolCallMessage,
   markHiddenMcpToolStub,
   usesZaiMcpServers,
@@ -238,7 +253,8 @@ import {
   isInternalDiagnosticsEnabled,
   SessionDiagnosticsRecorder,
 } from "./internal-diagnostics.js";
-import { CacheDiagnostics } from "./cache-diagnostics.js";
+import { CacheDiagnostics, type CacheUsageReport } from "./cache-diagnostics.js";
+import { CacheWatch } from "./cache-watch.js";
 import {
   assessCacheExpiry,
   CLAUDE_CODE_CACHE_TTL,
@@ -251,7 +267,7 @@ import {
   estimateConversationTokens,
 } from "./compaction/token-estimator.js";
 import { calculateActiveContextTokens } from "./compaction/active-context.js";
-import { resolveCompactionPolicy } from "./compaction/policy.js";
+import { outputCapForRequest, resolveCompactionPolicy } from "./compaction/policy.js";
 import {
   decidePlanStepCompaction,
   DEFAULT_CACHE_WRITE_READ_RATIO,
@@ -311,7 +327,9 @@ import {
 import {
   buildBranchChangeMessage,
   buildEnvDeltaMessage,
+  buildKnowledgeUpdateMessage,
   buildLanguageUpdateMessage,
+  buildPhonePromptNote,
 } from "./env-delta.js";
 import { buildUserShellContextText } from "./user-shell-context.js";
 import { buildPlanStateMessage, samePlanState, type PlanPromptState } from "./plan-delta.js";
@@ -389,41 +407,8 @@ const COMPACTION_PREDECESSOR_LIMIT = 32;
 /** Tools that change files in place: a preview rebuild waits until none is mid-call. */
 const FILE_WRITE_TOOLS = new Set(["edit", "write", "ui_adopt"]);
 
-// ── Output cap ─────────────────────────────────────────────
-
-/**
- * The output cap to send on a request. A model's output ceiling can equal its
- * whole window (Kimi K2.7 Code: 262,144 of 262,144), and providers that count
- * prompt + max_tokens against the window reject every request with a real
- * prompt. Cap it at the room the model's TOTAL window leaves once the context
- * reaches this session's compaction trigger — the largest prompt it lets build
- * up. The total window, not the route's: the ChatGPT/Codex route's 272K
- * window is an input budget, and GPT-6's 128K output sits outside it.
- */
-
-export function outputCapForRequest(options: {
-  provider: Provider;
-  model: string;
-  maxTokens: number;
-  threshold: number;
-  compactAtTokens?: number;
-  accountId?: string;
-}): number {
-  const totalWindow = getContextWindow(options.model, { provider: options.provider });
-  const { targetTokens } = resolveCompactionPolicy({
-    provider: options.provider,
-    model: options.model,
-    contextWindow: getContextWindow(options.model, {
-      provider: options.provider,
-      accountId: options.accountId,
-    }),
-    threshold: options.threshold,
-    compactAtTokens: options.compactAtTokens,
-    accountId: options.accountId,
-  });
-  const room = totalWindow - targetTokens;
-  return room > 0 ? Math.min(options.maxTokens, room) : options.maxTokens;
-}
+// Output cap: upstream 0.159 moved it into compaction/policy.ts; re-exported for callers.
+export { outputCapForRequest };
 
 // ── Paid models ────────────────────────────────────────────
 
@@ -476,6 +461,7 @@ export interface SessionAttachment {
 
 /** Per-prompt run controls. */
 export interface PromptRunOptions {
+  fromPhone?: boolean;
   /** Offer the model no tools for this prompt. */
   disableTools?: boolean;
   /** Hold reasoning effort at the plan-mode ceiling for this prompt. */
@@ -715,6 +701,8 @@ export interface AgentSessionOptions {
   skills?: readonly Skill[];
   /** Skills the caller's own discovery refused, shown alongside `skills`. */
   blockedSkills?: readonly BlockedSkill[];
+  /** With `skills`: reread them for each new chat, so skills added since start show up. */
+  reloadSkills?: () => Promise<SkillDiscovery>;
   /**
    * Background check of the project's lockfiles for packages flagged as
    * malware after install. Default on, except under vitest.
@@ -787,9 +775,8 @@ export function resolveSessionToolResultCharLimit(
  * Aggregate budget for ALL tool results produced in one assistant turn.
  * Individual results are already capped, but wide parallel fan-outs (GPT-5.6's
  * signature behavior) were observed injecting 100k+ uncached tokens in a single
- * turn. ~15% of the context window in chars (1 token ≈ 3.5 chars), floored at
- * 100KB so small windows still fit two full-size reads, ceilinged at 240KB so
- * 1M-context models don't waive the budget entirely.
+ * turn. ~15% of the context window in chars (1 token ≈ 3.5 chars), ceilinged
+ * at 240KB so 1M-context models don't waive the budget entirely.
  */
 export function resolveSessionTurnToolResultCharLimit(
   model: string,
@@ -799,7 +786,8 @@ export function resolveSessionTurnToolResultCharLimit(
 ): number {
   const contextChars =
     getContextWindow(model, { provider, accountId, openAICodexContextProfile }) * 3.5;
-  return Math.max(100_000, Math.min(Math.floor(contextChars * 0.15), 240_000));
+  // No fixed minimum: it could exceed an entire local window (upstream 0.159).
+  return Math.max(1, Math.min(Math.floor(contextChars * 0.15), 240_000));
 }
 
 /** Marker the compactor prepends to the summary message it injects. */
@@ -847,6 +835,10 @@ interface QueuedPrompt {
   deferred?: boolean;
   /** Typed as the answer to an open ask_user question. */
   answeredAsk?: boolean;
+  /** Sent from the paired phone: steering carries the phone note with it. */
+  fromPhone?: boolean;
+  /** Sent by a schedule: the host runs it unattended when it drains. */
+  scheduled?: boolean;
 }
 
 /** Display hints persisted with a consumed user message; `command` restores the `/name` chip. */
@@ -861,6 +853,7 @@ export interface AgentSessionState {
   sessionPath: string;
   messageCount: number;
   planMode: boolean;
+  supportsVideo: boolean;
   /** accountId from the most recently resolved credentials, if any — lets
    *  callers compute the transport-specific context window (e.g. OpenAI Codex
    *  OAuth) without re-resolving credentials. */
@@ -871,7 +864,6 @@ export interface AgentSessionState {
 
 // ── Agent Session ──────────────────────────────────────────
 
-/** A prompt that asks for the live web (see AgentSession.attachWebSearchIfAsked). */
 /** True when the transcript holds a native (server-side) `web_search` call. */
 export function historyUsesNativeWebSearch(messages: readonly Message[]): boolean {
   for (const message of messages) {
@@ -999,6 +991,9 @@ export class AgentSession {
   private appMarkers: AppMarkerPayload[] = [];
   private turnMetrics: TurnMetricPayload[] = [];
   private readonly cacheDiagnostics = new CacheDiagnostics();
+  private readonly cacheWatch = new CacheWatch();
+  /** Claude Code is sending this run's requests (no cache diagnostics report). */
+  private claudeCodeRunActive = false;
   /** Internal-only (GG_INTERNAL): live per-session cost/reliability recorder.
    * Absent entirely in public builds — see core/internal-diagnostics.ts. */
   private diagnosticsRecorder?: SessionDiagnosticsRecorder;
@@ -1028,6 +1023,8 @@ export class AgentSession {
   private skills: Skill[] = [];
   /** Skills discovery refused to load (safety scan); shown to the user, named by the skill tool. */
   private blockedSkills: BlockedSkill[] = [];
+  /** Rereads this session's skills; a new chat calls it. */
+  private reloadSkills: (() => Promise<SkillDiscovery>) | undefined;
   /** Lockfile entries now known to be malware (background check), for the app/CLI to show. */
   private installedThreats: InstalledThreat[] = [];
   private installedWatchStop: (() => void) | undefined;
@@ -1091,10 +1088,14 @@ export class AgentSession {
    * delta; anything that changes WITHOUT one is caught by the hook below.
    */
   private renderedEnvironment: SystemPromptEnvironment = {};
+  private userAway: UserAwayReason | undefined;
+  private tldr = false;
   /** Project files as of the first prompt build (undefined until then). */
   private projectFiles: ProjectFileList | null | undefined;
   /** `git ls-files` started at the top of initialize(), overlapping the rest of setup. */
   private projectFilesPending?: Promise<ProjectFileList | null>;
+  /** The knowledge index the model has been told (prompt or update note); undefined until the first build. */
+  private knowledgeIndex: string | null | undefined;
   /** Wall-clock start of the current run; scopes the background-process gate. */
   private runStartedAt = 0;
   /** Gate injections spent this run, capped by MAX_PROCESS_GATE_INJECTIONS. */
@@ -1171,7 +1172,12 @@ export class AgentSession {
   private askAnswerSteering = new WeakSet<Message>();
   // Taken into the run but not yet in the transcript. Claude Code takes queued
   // messages at once but reads them at its next turn, so they still show as queued.
-  private deliveringQueue: Array<{ id: string; text: string; content: unknown }> = [];
+  private deliveringQueue: Array<{
+    id: string;
+    text: string;
+    content: unknown;
+    attachments: SessionAttachment[];
+  }> = [];
   private queueSeq = 0;
   /** Monotonic count of human-originated prompts; idle-wake budgets reset on it. */
   private humanPromptSeq = 0;
@@ -1209,6 +1215,10 @@ export class AgentSession {
   private mcpConnectionGeneration = 0;
   /** Serializes desktop/config-triggered reloads so one lifecycle cannot dispose another. */
   private mcpReloadTail: Promise<void> = Promise.resolve();
+  /** Set once the startup MCP connect settles; a config resync waits for it. */
+  private mcpStartupDone = false;
+  /** mtimes of the mcp.json and settings files when they were last read. */
+  private mcpConfigStamp: string | undefined;
   private sharedMcpLeases = new Map<string, SharedMcpClientLease>();
   /** Deferred MCP tools awaiting discovery via tool_search. */
   private mcpCatalog?: DeferredToolCatalog;
@@ -1234,6 +1244,10 @@ export class AgentSession {
   private readonly failedMcpServers = new Map<string, { requiresAuth: boolean }>();
   /** Each session-owned server's last connected config (as JSON), for mid-session changes. */
   private readonly mcpServerConfigs = new Map<string, string>();
+  /** When a failed server may next be retried on a prompt (Infinity: login needed). */
+  private readonly mcpRetryAt = new Map<string, number>();
+  /** In-flight per-server changes, so a Settings probe joins a prompt-time retry. */
+  private readonly mcpChanges = new Map<string, Promise<McpServerChange | null>>();
   /** Deferred built-ins in tier order, fixed at session start. Sent as the
    * provider's on-demand catalog (see gg-ai `deferredTools`) so promoting one
    * loads it through the transcript and the cached tools block stays put. */
@@ -1312,17 +1326,11 @@ export class AgentSession {
   private sessionPreview = "";
   /** Runtime conversation identity for provider transport headers. Transient
    *  children need one even though they intentionally have no persisted session. */
-  private readonly transportSessionId = crypto.randomUUID();
+  private transportSessionId = crypto.randomUUID();
   private sessionPath = "";
+  private sessionHeader?: SessionHeader;
   private lastPersistedIndex = 0;
-  /**
-   * The array `agentLoop` is currently mutating, while a run is in flight.
-   *
-   * Normally identical to `this.messages`, but a mid-loop compaction rebinds
-   * `this.messages` to the compacted result while the loop keeps appending to
-   * its own array. Step-boundary flushes must follow the loop's array or they
-   * would silently persist nothing for the rest of the run.
-   */
+  // Step-boundary flushes follow the loop's array even when compact() temporarily rebinds this.messages.
   private activeLoopMessages: Message[] | null = null;
 
   /**
@@ -1391,14 +1399,44 @@ export class AgentSession {
     return modelInfo?.maxOutputTokens ?? 16384;
   }
 
-  /** {@link outputCapForRequest} for this session's live model and settings. */
+  private compactionSettings() {
+    return {
+      threshold: this.settingsManager.get("compactThreshold"),
+      compactAtTokens: this.settingsManager.get("compactAtTokens"),
+    };
+  }
+
+  private currentMedia() {
+    return getModelMedia(
+      this.model,
+      this.lastAccountId,
+      this.baseUrl ?? this.authStorage?.getStoredBaseUrl(this.provider),
+    );
+  }
+
+  private compactionPolicy(accountId?: string, claudeCode = false) {
+    const route = { provider: this.provider, accountId, claudeCode };
+    // Local Fork: the user's Experimental Astra window shapes the trigger too.
+    const contextWindow = getContextWindow(this.model, {
+      ...route,
+      openAICodexContextProfile: this.openAICodexContextProfile,
+    });
+    const policy = resolveCompactionPolicy({
+      ...route,
+      ...this.compactionSettings(),
+      model: this.model,
+      contextWindow,
+      approvedPlanPath: this.approvedPlanPath,
+    });
+    return { contextWindow, ...policy };
+  }
+
   private requestMaxTokens(accountId?: string): number {
     return outputCapForRequest({
       provider: this.provider,
       model: this.model,
       maxTokens: this.maxTokens,
-      threshold: this.settingsManager.get("compactThreshold"),
-      compactAtTokens: this.settingsManager.get("compactAtTokens"),
+      ...this.compactionSettings(),
       accountId,
     });
   }
@@ -1425,6 +1463,7 @@ export class AgentSession {
 
     this.authStorage = new AuthStorage(nativeDevAuthFile(paths.authFile));
     await this.authStorage.load();
+    this.lastAccountId = this.authStorage.getStoredAccountId(this.provider);
     await this.refreshStoredAuthState();
 
     // Session manager. Agent-specific roots keep chat and coder histories isolated.
@@ -1450,11 +1489,11 @@ export class AgentSession {
     if (this.opts.skills) {
       this.skills = [...this.opts.skills];
       this.blockedSkills = [...(this.opts.blockedSkills ?? [])];
+      this.reloadSkills = this.opts.reloadSkills;
     } else if (projectCustomization) {
-      const discovery = await discoverSkillsWithBlocked({
-        globalSkillsDir: paths.skillsDir,
-        projectDir: this.cwd,
-      });
+      this.reloadSkills = () =>
+        discoverSkillsWithBlocked({ globalSkillsDir: paths.skillsDir, projectDir: this.cwd });
+      const discovery = await this.reloadSkills();
       this.skills = discovery.skills;
       this.blockedSkills = discovery.blocked;
       this.startInstalledPackageWatch();
@@ -1610,6 +1649,7 @@ export class AgentSession {
       disableSubagents: this.opts.subagentWorker,
       onSubAgentState: (snapshot) => this.eventBus.emit("subagent_state", snapshot),
       notifications: this.notifications,
+      getSessionPath: () => this.sessionPath || undefined,
       // Plan mode: only wired when the host supplies callbacks. The ref is
       // shared so bash/edit/write enforce read-only restrictions live.
       ...(this.opts.onEnterPlan || this.opts.onExitPlan
@@ -2000,6 +2040,7 @@ export class AgentSession {
   private async resolveMcpServers(
     generation: number,
     manager: MCPClientManager,
+    fromDisk = false,
   ): Promise<MCPServerConfig[] | undefined> {
     if (this.mcpBlockedByAllowList()) return [];
     const mcpWhitelist = this.opts.allowedMcpServers;
@@ -2015,8 +2056,16 @@ export class AgentSession {
       }
       if (!this.isCurrentMcpConnection(generation, manager)) return undefined;
     }
+    // Stamped before reading, so an edit made during the read is seen next time.
+    this.mcpConfigStamp = await this.readMcpConfigStamp();
+    // A resync reads trust from disk: another window may have trusted this
+    // project since, and the app's own live sync already reads it that way.
+    const saved = fromDisk ? loadSavedSettings() : undefined;
+    const allowProjectScope = saved
+      ? projectScopeAllowed(saved.trustProjectMcpServers, saved.trustedProjects, this.cwd)
+      : this.settingsManager.isProjectTrusted(this.cwd);
     let servers = await getAllMcpServers(this.provider, apiKey, this.cwd, {
-      allowProjectScope: this.settingsManager.isProjectTrusted(this.cwd),
+      allowProjectScope,
       reportedProjectSkips: this.reportedProjectMcpSkips,
     });
     if (!this.isCurrentMcpConnection(generation, manager)) return undefined;
@@ -2030,6 +2079,58 @@ export class AgentSession {
     // Disabled servers must neither acquire shared leases nor publish cached
     // tools. Keep their cache metadata intact so re-enabling can reuse it.
     return servers.filter((server) => server.enabled !== false);
+  }
+
+  private async readMcpConfigStamp(): Promise<string> {
+    const files = [globalMcpPath(), projectMcpPath(this.cwd), getAppPaths().settingsFile];
+    const times = await Promise.all(
+      files.map((file) =>
+        fs.stat(file).then(
+          (st) => `${st.mtimeMs}:${st.size}`,
+          () => "-",
+        ),
+      ),
+    );
+    return times.join("|");
+  }
+
+  /**
+   * mcp.json edited by hand (or by the agent) since it was last read: bring
+   * just the servers that changed in line, as the app's MCP screen does.
+   */
+  private async syncMcpConfigIfChanged(): Promise<void> {
+    const manager = this.mcpManager;
+    // Never wait on the startup connect: a slow server must not hold up a message.
+    if (!manager || !this.mcpStartupDone) return;
+    // Recheck trust and config before retrying even when no file was edited.
+    const due = new Set(
+      [...this.mcpServerConfigs.keys()].filter(
+        (name) => !this.mcpChanges.has(name) && this.mcpRetryDue(name),
+      ),
+    );
+    if (!due.size && (await this.readMcpConfigStamp()) === this.mcpConfigStamp) return;
+    try {
+      const servers = await this.resolveMcpServers(this.mcpConnectionGeneration, manager, true);
+      if (!servers) return;
+      const wanted = new Map(servers.map((s) => [s.name, s]));
+      const retries: MCPServerConfig[] = [];
+      for (const name of new Set([...wanted.keys(), ...this.mcpServerConfigs.keys()])) {
+        const config = wanted.get(name);
+        if (config && this.mcpServerConfigs.get(name) === JSON.stringify(config)) {
+          if (due.has(name)) retries.push(config);
+          continue;
+        }
+        await this.applyMcpServerChange(name, config);
+      }
+      // Let fast local handshakes make this prompt; slow ones deliver a live notice later.
+      if (retries.length) {
+        await settleWithin(Promise.all(retries.map((config) => this.retryMcpServer(config))), 250);
+      }
+    } catch (err) {
+      log("WARN", "mcp", "MCP config resync failed", {
+        message: err instanceof Error ? err.message : String(err),
+      });
+    }
   }
 
   /**
@@ -2051,6 +2152,18 @@ export class AgentSession {
   }): void {
     if (outcome.ok) this.failedMcpServers.delete(outcome.name);
     else this.failedMcpServers.set(outcome.name, { requiresAuth: outcome.requiresAuth === true });
+    // Try once on the next message; login is user-driven.
+    this.mcpRetryAt.set(outcome.name, outcome.requiresAuth ? Infinity : 0);
+  }
+
+  /** Failed to connect, or connected and later lost its transport. */
+  private mcpServerDown(name: string): boolean {
+    if (this.failedMcpServers.has(name)) return true;
+    return this.mcpServerConfigs.has(name) && !!this.mcpManager?.hasLostConnection(name);
+  }
+
+  private mcpRetryDue(name: string): boolean {
+    return this.mcpServerDown(name) && Date.now() >= (this.mcpRetryAt.get(name) ?? 0);
   }
 
   private async connectMcpServers(): Promise<void> {
@@ -2060,6 +2173,7 @@ export class AgentSession {
     // Outcomes belong to one manager; a fresh connect starts a fresh record.
     this.failedMcpServers.clear();
     this.mcpServerConfigs.clear();
+    this.mcpRetryAt.clear();
     if (this.mcpBlockedByAllowList()) return;
     const acquiredLeases = new Set<SharedMcpClientLease>();
     try {
@@ -2151,6 +2265,8 @@ export class AgentSession {
         "mcp",
         `MCP initialization failed: ${err instanceof Error ? err.message : String(err)}`,
       );
+    } finally {
+      this.mcpStartupDone = true;
     }
   }
 
@@ -2202,6 +2318,21 @@ export class AgentSession {
       : { ok: true, status };
   }
 
+  /** A server whose last connect failed and could be retried now. */
+  needsMcpRetry(name: string): boolean {
+    return this.mcpChanges.has(name) || this.mcpServerDown(name);
+  }
+
+  /** Retry one failed server with its unchanged config; null when nothing to retry. */
+  async retryMcpServer(config: MCPServerConfig): Promise<McpServerChange | null> {
+    const { name } = config;
+    const pending = this.mcpChanges.get(name);
+    if (pending) return pending;
+    if (!this.mcpServerDown(name) || config.enabled === false) return null;
+    if (this.mcpServerConfigs.get(name) !== JSON.stringify(config)) return null;
+    return this.applyMcpServerChange(name, config);
+  }
+
   /**
    * The user added, changed or removed one MCP server mid-session: connect,
    * reconnect or drop just that server, without a restart. `config` is its
@@ -2225,6 +2356,11 @@ export class AgentSession {
       () => {},
       () => {},
     );
+    this.mcpChanges.set(name, run);
+    const forget = () => {
+      if (this.mcpChanges.get(name) === run) this.mcpChanges.delete(name);
+    };
+    run.then(forget, forget);
     return run;
   }
 
@@ -2240,11 +2376,10 @@ export class AgentSession {
     if (config && this.opts.sharedMcpPool?.canShare(config)) return null;
     const wanted = config && config.enabled !== false ? config : undefined;
     const previous = this.mcpServerConfigs.get(name);
+    const unchanged = wanted !== undefined && previous === JSON.stringify(wanted);
     // Same config still connected: nothing to do. Same config that failed
     // (e.g. before an OAuth sign-in) is retried.
-    if (wanted && previous === JSON.stringify(wanted) && !this.failedMcpServers.has(name)) {
-      return null;
-    }
+    if (unchanged && !this.mcpServerDown(name)) return null;
     if (!wanted && previous === undefined) return null;
     const generation = this.mcpConnectionGeneration;
 
@@ -2254,6 +2389,7 @@ export class AgentSession {
       this.applyMcpServerState({ name, status: "disconnected", tools: [] });
       this.mcpServerConfigs.delete(name);
       this.failedMcpServers.delete(name);
+      this.mcpRetryAt.delete(name);
     }
     if (!wanted) {
       this.pendingMcpNotices.push(
@@ -2267,6 +2403,11 @@ export class AgentSession {
     const [result] = await manager.connectAllDetailed([wanted]);
     if (!this.isCurrentMcpConnection(generation, manager)) return null;
     const ok = result?.ok ?? false;
+    if (result) this.recordMcpConnectOutcome(result);
+    // A failed retry of the same config is throttled so every message doesn't respawn it.
+    if (!result) this.mcpRetryAt.set(name, Infinity);
+    else if (unchanged && !ok && !result.requiresAuth)
+      this.mcpRetryAt.set(name, Date.now() + 15_000);
     const tools = (ok ? (result?.tools ?? []) : []).filter(
       (t) => !this.opts.allowedTools || this.isToolAllowed(t.name, getMcpToolIdentity(t)),
     );
@@ -2276,7 +2417,7 @@ export class AgentSession {
       const names = tools.map((t) => t.name);
       const shown = names.slice(0, 20).join(", ") + (names.length > 20 ? ", …" : "");
       this.pendingMcpNotices.push(
-        `- The user connected MCP server "${name}" with ${tools.length} tool${tools.length === 1 ? "" : "s"}` +
+        `- MCP server "${name}" ${unchanged ? "reconnected" : "connected"} with ${tools.length} tool${tools.length === 1 ? "" : "s"}` +
           (names.length > 0 ? `: ${shown}.` : ".") +
           (deferred
             ? " Load them with tool_search (e.g. by capability or the server name) when they help."
@@ -2304,7 +2445,7 @@ export class AgentSession {
       role: "user",
       provenance: { source: "runtime", kind: "notification", visibility: "hidden" },
       content:
-        "MCP update. The user changed MCP servers during this session:\n" +
+        "MCP update. Server availability changed during this session:\n" +
         lines.join("\n") +
         "\nTrust this over anything earlier that disagrees. Do not restate this note; just proceed.",
     };
@@ -2475,6 +2616,14 @@ export class AgentSession {
    * append-only. Untiered sessions and other providers keep it always on.
    */
   private nativeWebSearchOn(): boolean {
+    if (this.provider === "openai") {
+      return (
+        !!this.lastAccountId &&
+        this.settingsManager.get("networkMode") === "off" &&
+        !this.opts.withoutTools?.includes("web_search") &&
+        this.tools.some((t) => t.name === "web_search")
+      );
+    }
     if (this.provider !== "anthropic") return true;
     // Anthropic search runs inside the client web_search tool as a side
     // request (runSideWebSearch): its result pages cost 11–20k cache-write
@@ -2486,16 +2635,11 @@ export class AgentSession {
     return historyUsesNativeWebSearch(this.messages);
   }
 
-  /**
-   * A human prompt that plainly asks for the web gets native web search from
-   * its first request. Without this, an on-demand web_search costs an extra
-   * round trip (tool_search or a client search) before the native tool is
-   * attached — slower than the always-on tool it replaced for exactly the
-   * sessions that need it. Conservative on purpose: a miss only costs that
-   * one discovery turn, a false hit only the ~2.5k-token schema.
-   */
+  // Skip a discovery turn on explicit requests, without growing the prefix for ordinary chats.
   private attachWebSearchIfAsked(content: unknown): void {
-    if (this.provider !== "anthropic" || this.tools.some((t) => t.name === "web_search")) return;
+    if (this.provider !== "anthropic" && !(this.provider === "openai" && this.lastAccountId))
+      return;
+    if (this.tools.some((t) => t.name === "web_search")) return;
     const text =
       typeof content === "string"
         ? content
@@ -2506,10 +2650,14 @@ export class AgentSession {
               )
               .join(" ")
           : "";
-    if (WEB_INTENT.test(text)) this.promoteDeferredBuiltin("web_search");
+    if (WEB_INTENT.test(text) || /\bweb_search\b/i.test(text))
+      this.promoteDeferredBuiltin("web_search");
   }
 
   private async runSideWebSearch(request: SideSearchRequest): Promise<SideSearchResult | null> {
+    if (this.provider === "openai") {
+      return runChatGPTWebSearch(request, this.model, this.authStorage, this.baseUrl);
+    }
     if (this.provider !== "anthropic") return null;
     const claudeCode = await this.claudeCodeProcess();
     if (claudeCode) return await runSideWebSearchViaClaudeCode(request, claudeCode);
@@ -2533,20 +2681,8 @@ export class AgentSession {
       // settle first: it usually already compacted this history, so the
       // decision below turns into a no-op instead of duplicate work.
       if (this.postTurnCompaction) await this.postTurnCompaction;
-      const contextWindow = getContextWindow(this.model, {
-        provider: this.provider,
-        accountId: creds?.accountId,
-        openAICodexContextProfile: this.openAICodexContextProfile,
-      });
-      const policy = resolveCompactionPolicy({
-        provider: this.provider,
-        model: this.model,
-        contextWindow,
-        threshold: this.settingsManager.get("compactThreshold"),
-        compactAtTokens: this.settingsManager.get("compactAtTokens"),
-        accountId: creds?.accountId,
-        approvedPlanPath: this.approvedPlanPath,
-      });
+      const policy = this.compactionPolicy(creds?.accountId, !creds);
+      const { contextWindow } = policy;
       const activeTokens = this.idleActiveContextTokens();
       log("INFO", "compaction", "Pre-run compaction decision", {
         provider: this.provider,
@@ -2614,7 +2750,9 @@ export class AgentSession {
 
   private compactionTransport(creds?: { accountId?: string }): string {
     if (!creds) return "claude_code";
-    return this.provider === "openai" && creds.accountId ? "codex_oauth" : "public_api";
+    return usesOpenAICodexTransport({ provider: this.provider, accountId: creds.accountId })
+      ? "codex_oauth"
+      : "public_api";
   }
 
   /** One run on the Claude subscription route: Claude Code drives the loop with our prompt and tools. */
@@ -2664,7 +2802,7 @@ export class AgentSession {
       ...(options.disableTools
         ? {}
         : { resolveTool: (name: string) => this.resolveToolByName(name) }),
-      getSteeringMessages: () => this.getHookSteeringMessages(),
+      getSteeringMessages: (context) => this.getHookSteeringMessages(context),
       steeringAlreadyRead: (message) => this.askAnswerSteering.has(message),
       onSteeringAvailable: (listener) => {
         this.steeringListeners.add(listener);
@@ -2684,6 +2822,7 @@ export class AgentSession {
     });
 
     this.activeLoopMessages = loopMessages;
+    this.claudeCodeRunActive = true;
     try {
       for await (const event of generator) {
         await this.trackHookEvent(event);
@@ -2730,6 +2869,7 @@ export class AgentSession {
         this.eventBus.forwardAgentEvent(event);
       }
     } finally {
+      this.claudeCodeRunActive = false;
       // The SDK counts maxTurns per process, so a capped session runs one process per run.
       if (live !== this.claudeCodeLive?.session) live.close("one-shot");
       this.activeLoopMessages = null;
@@ -3378,7 +3518,8 @@ export class AgentSession {
     await this.persistMessage(userMessage, !!options.onAccepted);
     this.lastPersistedIndex = this.messages.length;
     await options.onAccepted?.();
-    if (provenance.source === "human") this.attachWebSearchIfAsked(content);
+    if (provenance.source === "human" && !options.disableTools)
+      this.attachWebSearchIfAsked(content);
 
     await this.runLoop(options);
   }
@@ -3393,7 +3534,10 @@ export class AgentSession {
   async promptWithAttachments(
     text: string,
     attachments: SessionAttachment[],
-    options: { onAccepted?: () => void | Promise<void>; meta?: PromptMeta } = {},
+    options: PromptRunOptions & {
+      onAccepted?: () => void | Promise<void>;
+      meta?: PromptMeta;
+    } = {},
   ): Promise<void> {
     if (attachments.length === 0) {
       await this.prompt(text, undefined, options);
@@ -3412,7 +3556,7 @@ export class AgentSession {
       throw new Error("Attachments produced no usable content. Nothing was sent.");
     await this.adoptDeferredCheckpointBeforePrompt();
     await this.ensureActivePhaseSessionMetadata();
-    this.attachWebSearchIfAsked(text);
+    if (!options.disableTools) this.attachWebSearchIfAsked(text);
     const userMessage: Message = {
       role: "user",
       content: parts,
@@ -3427,7 +3571,7 @@ export class AgentSession {
     await this.persistMessage(userMessage, !!options.onAccepted);
     this.lastPersistedIndex = this.messages.length;
     await options.onAccepted?.();
-    await this.runLoop();
+    await this.runLoop(options.fromPhone ? { fromPhone: true } : {});
   }
 
   /** A typed reply's attachments as blocks for the question it answers (ask_user). */
@@ -3449,7 +3593,7 @@ export class AgentSession {
     const parts: Array<TextContent | ImageContent | VideoContent> = [];
     const fileNotes: string[] = [];
     const modelInfo = getModel(this.model);
-    const modelSupportsVideo = modelInfo?.supportsVideo ?? false;
+    const media = this.currentMedia();
     // GLM only: GLM models have no native image input, but the GLM session is
     // the only one with the zai_vision MCP server connected (core/mcp/defaults.ts).
     // Point at the real tool instead of an inline image the provider layer would
@@ -3483,7 +3627,7 @@ export class AgentSession {
         // model's byte cap and delivers it in the provider's required shape.
         // Non-video models get a plain note so they know to use ffmpeg. The file
         // was already saved to disk by prepareAttachments in the sidecar.
-        if (modelSupportsVideo && a.path) {
+        if (media.supportsVideo && a.path) {
           parts.push({
             type: "text",
             text:
@@ -3524,8 +3668,17 @@ export class AgentSession {
       )
         ? "\nThe read tool opens PDF and EPUB files as text."
         : "";
+      const hasAudio = attachments.some(
+        (a) => a.kind === "file" && a.path && AUDIO_MEDIA_TYPES[path.extname(a.path).toLowerCase()],
+      );
+      const audioHint =
+        hasAudio && media.supportsAudio
+          ? "\nUse the read tool on the attached audio to listen to it directly."
+          : hasAudio && modelInfo?.supportsAudio
+            ? "\nThis connection cannot listen to audio directly. Use local tools if available."
+            : "";
       textParts.push(
-        `Attached files (inspect with your tools):\n${fileNotes.join("\n")}${docHint}`,
+        `Attached files (inspect with your tools):\n${fileNotes.join("\n")}${docHint}${audioHint}`,
       );
     }
     if (textParts.length > 0) parts.unshift({ type: "text", text: textParts.join("\n\n") });
@@ -3800,7 +3953,7 @@ export class AgentSession {
     const target = messages.length;
     try {
       for (let i = this.lastPersistedIndex; i < target; i++) {
-        await this.persistMessage(messages[i]);
+        await this.persistMessage(messages[i], false, { strict: true });
         this.lastPersistedIndex = i + 1;
       }
     } catch (err) {
@@ -3825,7 +3978,7 @@ export class AgentSession {
     return this.lspManager?.drainDiagnostics(!verified, { deferUnverified: true });
   }
 
-  private getHookSteeringMessages(): Message[] | null {
+  private getHookSteeringMessages(context?: SteeringPollContext): Message[] | null {
     // Environment drift: settings can move the network allowlist mid-session,
     // and `/add-dir` can widen the workspace, with no prompt rebuild — leaving
     // the cached Environment section describing facts that are no longer real.
@@ -3849,11 +4002,12 @@ export class AgentSession {
     }
     const mcpNotice = this.takeMcpNotice();
     const branchNotice = this.takeBranchNotice();
-    if (environmentDelta) {
+    const markEnvironmentTold = (): void => {
+      if (!environmentDelta) return;
       // The model has now been told; only a further change re-triggers this.
       this.renderedEnvironment = this.promptEnvironment();
       log("INFO", "session", "Injecting an environment update the prompt is too stale to show");
-    }
+    };
 
     // Push notifications: a child that finished or a background build that
     // exited is new *fact*, not a correction, and it is cheap (bounded to 1 KiB
@@ -3925,23 +4079,35 @@ export class AgentSession {
         if (m.meta) this.promptHints.set(message, m.meta);
         return message;
       });
-      steeringMessages.forEach((message, index) => {
-        const { id, text, answeredAsk } = queued[index]!;
+      const delivery = steeringMessages.flatMap((message, index) => {
+        const { id, text, attachments, answeredAsk, fromPhone } = queued[index]!;
         if (answeredAsk) this.askAnswerSteering.add(message);
-        this.deliveringQueue.push({ id, text, content: message.content });
+        this.deliveringQueue.push({ id, text, content: message.content, attachments });
+        return fromPhone ? [message, buildPhonePromptNote()] : [message];
       });
       const userShell = this.takeUserShellContext();
+      markEnvironmentTold();
       return [
         ...(environmentDelta ? [environmentDelta] : []),
         ...(planNotice ? [planNotice] : []),
         ...(mcpNotice ? [mcpNotice] : []),
         ...(branchNotice ? [branchNotice] : []),
         ...(userShell ? [userShell] : []),
-        ...steeringMessages,
+        ...delivery,
         ...(notificationMessage ? [notificationMessage] : []),
       ];
     }
-    if (environmentDelta || planNotice || mcpNotice || branchNotice || notificationMessage) {
+    // A finished reply must not be restarted just to hear a setting change (a
+    // second, unasked reply); the note waits for the next turn's first poll.
+    const deferEnvironment = context?.atStop === true;
+    if (
+      (environmentDelta && !deferEnvironment) ||
+      planNotice ||
+      mcpNotice ||
+      branchNotice ||
+      notificationMessage
+    ) {
+      markEnvironmentTold();
       return [
         ...(environmentDelta ? [environmentDelta] : []),
         ...(planNotice ? [planNotice] : []),
@@ -4308,7 +4474,7 @@ export class AgentSession {
     // one per stop cost a separate model round-trip each.
     const processFollowUp =
       buildProcessCompletionFollowUp(
-        this.processManager?.list() ?? [],
+        (await this.processManager?.listForCompletion(this.runStartedAt)) ?? [],
         this.runStartedAt,
         this.processGateInjected,
       ) ?? [];
@@ -4504,6 +4670,14 @@ export class AgentSession {
       .find((m) => m.role === "user" && m.provenance?.kind !== "notification");
     this.resetHookState(requestTextForRegrounding(lastUser));
 
+    // Claude Code sends the initial input before polling steering.
+    if (options.fromPhone) {
+      const note = buildPhonePromptNote();
+      this.messages.push(note);
+      await this.persistMessage(note);
+      this.lastPersistedIndex = this.messages.length;
+    }
+
     // A Claude subscription only connects through Claude Code; compaction stays ours.
     const claudeCode = await this.claudeCodeProcess();
     let creds: { accessToken: string; accountId?: string; baseUrl?: string } | undefined;
@@ -4590,6 +4764,7 @@ export class AgentSession {
           const live = await this.resolveRunCredentials(this.provider, {
             storageKeys: this.currentAuthStorageKeys(),
           });
+          creds = live;
           this.lastAccountId = live.accountId;
           lastResolvedAccessToken = live.accessToken;
           return {
@@ -4612,7 +4787,7 @@ export class AgentSession {
             model: this.model,
             at: Date.now(),
             cacheRetention: this.isSpeedOptimized() ? "long" : "short",
-            route: { baseUrl: effectiveBaseUrl, accountId: this.lastAccountId ?? accountId },
+            route: { baseUrl: effectiveBaseUrl, accountId: this.lastAccountId },
             settings: {
               thinking:
                 this.planModeRef.current || options.capThinking
@@ -4640,7 +4815,7 @@ export class AgentSession {
           }
         },
         supportsImages: modelInfo?.supportsImages,
-        supportsVideo: modelInfo?.supportsVideo,
+        supportsVideo: getModelMedia(this.model, accountId, effectiveBaseUrl).supportsVideo,
         // Codex caps each tool output at 10K tokens. Other transports retain the
         // generic 30%-of-context allowance used before this provider policy.
         maxToolResultChars: resolveSessionToolResultCharLimit(
@@ -4665,7 +4840,7 @@ export class AgentSession {
           : { resolveTool: (name: string) => this.resolveToolByName(name) }),
         // Self-correction hooks (same as the TUI): loop-break + re-grounding are
         // polled mid-loop; the ideal review is polled when the agent would stop.
-        getSteeringMessages: () => this.getHookSteeringMessages(),
+        getSteeringMessages: (context) => this.getHookSteeringMessages(context),
         onSteeringAvailable: (listener) => {
           this.steeringListeners.add(listener);
           return () => this.steeringListeners.delete(listener);
@@ -4699,20 +4874,10 @@ export class AgentSession {
           if (!force) {
             if (!this.settingsManager.get("autoCompact")) return messages;
 
-            const contextWindow = getContextWindow(this.model, {
-              provider: this.provider,
-              accountId,
-              openAICodexContextProfile: this.openAICodexContextProfile,
-            });
-            const policy = resolveCompactionPolicy({
-              provider: this.provider,
-              model: this.model,
-              contextWindow,
-              threshold: this.settingsManager.get("compactThreshold"),
-              compactAtTokens: this.settingsManager.get("compactAtTokens"),
-              accountId,
-              approvedPlanPath: this.approvedPlanPath,
-            });
+            const route = { provider: this.provider, accountId: creds.accountId };
+            const codex = usesOpenAICodexTransport(route);
+            const policy = this.compactionPolicy(creds.accountId);
+            const { contextWindow } = policy;
             // Provider usage when there is some, else an estimate of the history.
             const measureActiveTokens = (): number => {
               let usage = transformOpts.usage;
@@ -4730,16 +4895,11 @@ export class AgentSession {
             };
             let activeTokens = measureActiveTokens();
 
-            // Cheap stale-tool-output pruning before the expensive LLM
-            // compaction check (see pruneToolOutputsIfDue). First move the
-            // cache anchor the last prune left pending, never in the request
-            // that pruned: that one still reads through the previous anchor.
-            // The new anchor's cache entry is created by reading the previous
-            // request's tail, so a prune in this same step (which edits history
-            // before that tail) waits one step.
-            const freedTokens = this.applyPendingCacheAnchor(messages)
-              ? 0
-              : this.pruneToolOutputsIfDue(messages, activeTokens, policy.targetTokens);
+            // Leave Codex history intact; other routes move the cache anchor one request after pruning.
+            const freedTokens =
+              codex || this.applyPendingCacheAnchor(messages)
+                ? 0
+                : this.pruneToolOutputsIfDue(messages, activeTokens, policy.targetTokens);
             // The measured size counted the pruned content, so take the freed
             // tokens off it. Never swap the provider's count for a
             // whole-history estimate here: that estimate rides a shared
@@ -4750,7 +4910,9 @@ export class AgentSession {
             if (Date.now() < this.compactionRetryAfter) return messages;
             // An approved plan runs as ONE run, so step boundaries are only
             // visible here, between model steps — not after the run ends.
-            const planStep = this.observePlanStepProgress(messages, contextWindow, activeTokens);
+            const planStep = codex
+              ? undefined
+              : this.observePlanStepProgress(messages, contextWindow, activeTokens);
             // The decision line carries the outcome (compact=) next to its inputs.
             const overLimit = shouldCompact(
               messages,
@@ -4762,7 +4924,7 @@ export class AgentSession {
             log("INFO", "compaction", "In-flight compaction decision", {
               provider: this.provider,
               model: this.model,
-              transport: this.provider === "openai" && accountId ? "codex_oauth" : "public_api",
+              transport: this.compactionTransport(creds),
               contextWindow: String(contextWindow),
               activeTokens: String(activeTokens),
               triggerLimit: String(policy.targetTokens),
@@ -4777,11 +4939,15 @@ export class AgentSession {
           // so the current tool results are included in the summary.
           this.messages = messages;
           try {
+            // Steering lands after the step checkpoint. Save it before a summary can replace it.
+            await this.flushPendingMessages();
+            if (this.lastPersistedIndex < messages.length)
+              throw new Error("Could not save the pending messages before compaction.");
             await this.compact(
               {
-                accessToken: apiKey,
-                accountId,
-                baseUrl: effectiveBaseUrl,
+                accessToken: creds.accessToken,
+                accountId: creds.accountId,
+                baseUrl: this.baseUrl ?? creds.baseUrl,
               },
               force ? "forced" : "automatic",
             );
@@ -4808,7 +4974,10 @@ export class AgentSession {
 
           this.compactionRetryAfter = 0;
           this.markCompacted();
-          return this.messages;
+          // The loop copies the result into its own array. Keep live history on that array.
+          const compacted = this.messages;
+          this.messages = messages;
+          return compacted;
         },
       });
 
@@ -4821,11 +4990,7 @@ export class AgentSession {
       } finally {
         this.activeLoopMessages = null;
         this.settleDeliveredMessages(() => true);
-        // An in-flight compaction rebinds `this.messages` to the compacted array
-        // while the loop keeps appending to `loopMessages`. Resync on every exit
-        // — a failed or aborted run included — or the session silently drops
-        // this run's post-compaction messages (they are still on disk) and the
-        // next prompt replays a history the provider may reject.
+        // Keep the loop's final history even on failure or abort.
         this.messages = loopMessages;
       }
     };
@@ -5014,7 +5179,7 @@ export class AgentSession {
 
   /**
    * One-time move off the retired per-session Astra Fast flag. A session saved
-   * with it on resumes on `gpt-6.2-astra-fast`, but only where the flag used to
+   * with it on resumes on `gpt-6.3-astra-fast`, but only where the flag used to
    * apply: standard Astra through Codex OAuth, so no other pane is moved onto
    * premium billing. The flag is then cleared so a later choice of standard
    * Astra sticks. Clearing is best effort: a failed header write never blocks
@@ -5025,8 +5190,8 @@ export class AgentSession {
     sessionPath: string,
   ): Promise<void> {
     if (header.openAICodexFast !== true) return;
-    if (this.provider === "openai" && this.model === "gpt-6.2-astra" && this.lastAccountId) {
-      await this.switchModel("openai", "gpt-6.2-astra-fast");
+    if (this.provider === "openai" && this.model === "gpt-6.3-astra" && this.lastAccountId) {
+      await this.switchModel("openai", "gpt-6.3-astra-fast");
     }
     if (this.opts.transient) return;
     await this.sessionManager.clearLegacyOpenAICodexFast(sessionPath).catch((error: unknown) => {
@@ -5062,6 +5227,7 @@ export class AgentSession {
     const changed = model !== prevModel || (Boolean(provider) && provider !== prevProvider);
     if (provider) this.provider = provider as Provider;
     this.model = model;
+    this.lastAccountId = this.authStorage.getStoredAccountId(this.provider);
     this.providerContext = null;
     // Keep host-provided option closures (notably chat delegation) aligned with
     // the live selection after an in-session model switch.
@@ -5078,7 +5244,7 @@ export class AgentSession {
     this.eventBus.emit("model_change", {
       provider: this.provider,
       model: this.model,
-      supportsVideo: getModel(this.model)?.supportsVideo ?? false,
+      supportsVideo: this.currentMedia().supportsVideo,
     });
 
     // Rebuild the read tool for the new model's video byte cap. The tool's
@@ -5111,25 +5277,6 @@ export class AgentSession {
         });
       });
       this.appendModelSwitchNote(prevModel, prevProvider);
-    }
-
-    // Update provider-specific tools when provider changes
-    if (provider && provider !== prevProvider) {
-      // The client web_search tool serves every provider (on Anthropic it
-      // runs the native search as a side request), so a switch only adds it
-      // when an untiered session lacks it.
-      const hasWebSearch = this.registeredTools.has("web_search");
-      if (!this.deferredBuiltinToolNames.includes("web_search") && !hasWebSearch) {
-        this.registerTool(
-          createWebSearchTool(
-            () => ({
-              mode: this.settingsManager.get("networkMode"),
-              allow: this.settingsManager.get("networkAllow"),
-            }),
-            (request) => this.runSideWebSearch(request),
-          ),
-        );
-      }
     }
 
     // Reconnect MCP servers ONLY when the Z.AI server set flips on or off
@@ -5201,6 +5348,7 @@ export class AgentSession {
   ): Promise<void> {
     // Adoption always continues a conversation, even an empty historical checkpoint.
     this.contextProfileLocked = true;
+    const from = this.sessionPath;
     const systemMessage = this.messages[0];
     const loadedMessages = this.sessionManager.getMessages(loaded.entries, loaded.header.leafId);
     this.messages = [systemMessage, ...loadedMessages];
@@ -5210,7 +5358,7 @@ export class AgentSession {
     this.checkpointGeneration = loaded.header.generation ?? 0;
     this.openAICodexContextProfile = loaded.header.openAICodexContextProfile ?? "stable";
     this.currentLeafId = loaded.header.leafId;
-    this.setSessionPath(loaded.path);
+    this.setSessionPath(loaded.path, loaded.header);
     this.kenTurns = this.sessionManager.getKenTurns(loaded.entries, loaded.header.leafId);
     this.autopilotMarkers = this.sessionManager.getAutopilotMarkers(
       loaded.entries,
@@ -5225,6 +5373,13 @@ export class AgentSession {
     // and its lease marker continue with it.
     await this.rePersistActivePhaseContext();
     await this.rePersistRoadmapPhaseLeaseMarker();
+    this.notifyCheckpointMove(from);
+  }
+
+  // A deferred resume can adopt another window's checkpoint without running compact().
+  private notifyCheckpointMove(from: string): void {
+    if (from && this.sessionPath && from !== this.sessionPath)
+      this.eventBus.emit("session_continued", { from, to: this.sessionPath });
   }
 
   /** Canonicalize a deferred restore before a new prompt can fork stale history. */
@@ -5246,18 +5401,14 @@ export class AgentSession {
     result: CompactionResult,
   ): Promise<void> {
     this.contextProfileLocked = true;
+    const from = this.sessionPath;
     const parentSessionId = this.sessionId || undefined;
     const session = await this.sessionManager.create(this.cwd, this.provider, this.model, {
       conversationId: this.conversationId || undefined,
       generation: this.checkpointGeneration + 1,
       parentSessionId,
       sourceFingerprint,
-      retainedMessageCount:
-        result.retainedCount === 0
-          ? 0
-          : this.messages
-              .slice(-result.retainedCount)
-              .filter((message) => getHistoryMessageVisibility(message) !== "hidden").length,
+      retainedMessageCount: visibleRetainedCount(this.messages, result.retainedCount),
       preview: this.sessionPreview || undefined,
       openAICodexContextProfile: this.openAICodexContextProfile,
     });
@@ -5266,7 +5417,7 @@ export class AgentSession {
     this.checkpointGeneration = session.header.generation ?? 0;
     this.conversationId = session.header.conversationId ?? session.id;
     this.currentLeafId = null;
-    this.setSessionPath(session.path);
+    this.setSessionPath(session.path, session.header);
     await this.subAgentManager?.rebindParentSession(this.sessionId);
 
     for (const message of this.messages) {
@@ -5288,6 +5439,7 @@ export class AgentSession {
       originalCount: result.originalCount,
       newCount: result.newCount,
     });
+    this.notifyCheckpointMove(from);
   }
 
   /** Call before the session identity rotates to a compaction checkpoint. */
@@ -5429,14 +5581,14 @@ export class AgentSession {
     baseUrl?: string;
   }): void {
     if (!this.settingsManager.get("autoCompact")) return;
+    // Codex defaults model_post_turn_compact_threshold_percent to zero: wait for the next request.
+    if (usesOpenAICodexTransport({ provider: this.provider, accountId: creds?.accountId })) return;
     if (this.opts.signal?.aborted) return;
     if (this.userQueue.some((m) => !m.deferred)) return;
     if (this.postTurnCompaction) return;
     if (Date.now() < this.compactionRetryAfter) return;
-    const contextWindow = getContextWindow(this.model, {
-      provider: this.provider,
-      accountId: creds?.accountId,
-    });
+    const policy = this.compactionPolicy(creds?.accountId, !creds);
+    const { contextWindow } = policy;
     // One compaction per turn boundary: a pre-run, in-flight or overflow
     // compaction already shrank this run's history — re-probing right after
     // the final response would only re-derive that decision. Still record the
@@ -5445,15 +5597,6 @@ export class AgentSession {
       this.observePlanStepProgress(this.messages, contextWindow, undefined);
       return;
     }
-    const policy = resolveCompactionPolicy({
-      provider: this.provider,
-      model: this.model,
-      contextWindow,
-      threshold: this.settingsManager.get("compactThreshold"),
-      compactAtTokens: this.settingsManager.get("compactAtTokens"),
-      accountId: creds?.accountId,
-      approvedPlanPath: this.approvedPlanPath,
-    });
     let activeTokens: number | undefined;
     if (this.providerContext) {
       const anchorIndex = this.messages.lastIndexOf(this.providerContext.anchor);
@@ -5555,20 +5698,8 @@ export class AgentSession {
         : await this.resolveRunCredentials(this.provider, {
             storageKeys: this.currentAuthStorageKeys(),
           });
-    const contextWindow = getContextWindow(this.model, {
-      provider: this.provider,
-      accountId: creds.accountId,
-      openAICodexContextProfile: this.openAICodexContextProfile,
-    });
-    const policy = resolveCompactionPolicy({
-      provider: this.provider,
-      model: this.model,
-      contextWindow,
-      threshold: this.settingsManager.get("compactThreshold"),
-      compactAtTokens: this.settingsManager.get("compactAtTokens"),
-      accountId: creds.accountId,
-      approvedPlanPath: this.approvedPlanPath,
-    });
+    const policy = this.compactionPolicy(creds.accountId, Boolean(claudeCode));
+    const { contextWindow } = policy;
     const originalCount = this.messages.length;
     const contextTokensBefore = estimateConversationTokens(this.messages);
     this.eventBus.emit("compaction_start", { messageCount: originalCount });
@@ -5583,20 +5714,12 @@ export class AgentSession {
         accountId: creds.accountId,
         baseUrl: this.baseUrl ?? creds.baseUrl,
         contextWindow,
+        claudeCode: Boolean(claudeCode),
         targetTokens: policy.targetTokens,
         signal: compactionSignal,
         approvedPlanPath: this.approvedPlanPath,
         focus,
-        ...(claudeCode
-          ? {
-              complete: (req: {
-                model: string;
-                messages: Message[];
-                signal: AbortSignal;
-                onActivity: () => void;
-              }) => claudeCodeComplete({ ...claudeCode, ...req }),
-            }
-          : {}),
+        complete: claudeCode ? (req) => claudeCodeComplete({ ...claudeCode, ...req }) : undefined,
       });
       contextSelection = output.result.contextSelection;
       return output;
@@ -5705,6 +5828,7 @@ export class AgentSession {
 
     if (this.lastCompactionCompacted) {
       this.cacheDiagnostics.noteEdit("compaction");
+      this.cacheWatch.noteCompaction();
       this.recordPlanStepCompaction(contextTokensBefore);
     }
     this.eventBus.emit("compaction_end", {
@@ -5855,6 +5979,8 @@ export class AgentSession {
     // on failure; a successful checkpoint never establishes fresh eligibility.
     this.contextProfileLocked = true;
     this.cacheDiagnostics.reset();
+    if (preserveConversation) this.cacheWatch.reset();
+    else this.cacheWatch.newChat();
     // Approved-plan execution is a clean checkpoint of the same conversation;
     // explicit new sessions reset the conversation identity and phase binding.
     if (!preserveConversation) {
@@ -5871,6 +5997,8 @@ export class AgentSession {
     this.planModeRef.current = false;
     this.approvedPlanPath = undefined;
     this.approvedPlanConsumption = undefined;
+    // A fresh prompt picks up the current knowledge index.
+    this.knowledgeIndex = undefined;
     if (preserveConversation && this.activePhaseContext) {
       this.restorePlanStateFromActivePhase(this.activePhaseContext);
     }
@@ -5882,6 +6010,7 @@ export class AgentSession {
     this.autopilotMarkers = [];
     this.appMarkers = [];
     this.turnMetrics = [];
+    if (!preserveConversation) await this.refreshSkills();
     // Detect languages before the first render so the opening prompt already
     // carries their packs and only a genuinely new language needs an update.
     this.refreshActiveLanguages();
@@ -5897,6 +6026,7 @@ export class AgentSession {
     // cycle — the stream of 3-line "## Who you are … Ken Kai" sessions that
     // polluted the project's session list.
     if (this.opts.transient) {
+      this.transportSessionId = crypto.randomUUID();
       this.sessionId = "";
       this.conversationId = "";
       this.checkpointGeneration = 0;
@@ -5904,7 +6034,9 @@ export class AgentSession {
       this.setSessionPath("");
       this.lastPersistedIndex = this.messages.length;
     } else {
+      const from = this.sessionPath;
       await this.createNewSession();
+      if (preserveConversation) this.notifyCheckpointMove(from);
       if (continuationReview) {
         await this.persistRequiredAppMarker("user_hint", { kenSent: true, continuationReview });
       }
@@ -5926,6 +6058,7 @@ export class AgentSession {
     try {
       await this.loadExistingSession(sessionPath);
       this.cacheDiagnostics.reset();
+      this.cacheWatch.newChat();
       this.verificationEvidenceLedger.clear();
       // A loaded transcript carries no in-memory corpus record.
       this.researchSources.clear();
@@ -5952,6 +6085,7 @@ export class AgentSession {
     try {
       await this.loadExistingSession(sessionPath, false, expectedConversationId);
       this.cacheDiagnostics.reset();
+      this.cacheWatch.newChat();
       this.verificationEvidenceLedger.clear();
       // A loaded transcript carries no in-memory corpus record.
       this.researchSources.clear();
@@ -5989,7 +6123,7 @@ export class AgentSession {
   ): Promise<{ branchedFrom: number; messagesKept: number }> {
     // Load the full session to access the DAG
     const loaded = await this.sessionManager.load(this.sessionPath);
-    this.setSessionPath(loaded.path);
+    this.setSessionPath(loaded.path, loaded.header);
     const branch = this.sessionManager.getBranch(loaded.entries, this.currentLeafId);
 
     // Walk back stepsBack message entries
@@ -6012,6 +6146,7 @@ export class AgentSession {
     const systemMsg = this.messages[0];
     this.messages = [systemMsg, ...branchMessages];
     this.cacheDiagnostics.reset();
+    this.cacheWatch.reset();
     this.lastPersistedIndex = this.messages.length;
     this.verificationEvidenceLedger.clear();
     // Reads made in the dropped messages are no longer in the model's context.
@@ -6033,7 +6168,7 @@ export class AgentSession {
    */
   async listBranches(): Promise<BranchInfo[]> {
     const loaded = await this.sessionManager.load(this.sessionPath);
-    this.setSessionPath(loaded.path);
+    this.setSessionPath(loaded.path, loaded.header);
     return this.sessionManager.listBranches(loaded.entries);
   }
 
@@ -6072,6 +6207,43 @@ export class AgentSession {
   }
 
   /** Skills the safety scan kept out of this session, for the app/CLI to show. */
+  /**
+   * The app reuses a window's session for each new chat, so skills added or
+   * removed since it started would otherwise stay invisible until a restart.
+   */
+  private async refreshSkills(): Promise<void> {
+    if (!this.reloadSkills) return;
+    let discovery: SkillDiscovery;
+    try {
+      discovery = await this.reloadSkills();
+    } catch (error) {
+      // A failed reread keeps the skills this session already had.
+      log("WARN", "skills", "Skill reload failed", {
+        message: error instanceof Error ? error.message : String(error),
+      });
+      return;
+    }
+    this.skills = discovery.skills;
+    this.blockedSkills = discovery.blocked;
+    if (this.opts.allowedTools && !this.isToolAllowed("skill")) return;
+    if (this.opts.withoutTools?.includes("skill")) return;
+    const fresh = createSkillTool(this.skills, this.contextLimits, this.blockedSkills);
+    const tool = this.opts.wrapTool ? this.opts.wrapTool(fresh) : fresh;
+    // Replaced in place: a new conversation, so the tool order stays as it was.
+    if (this.tools.some((t) => t.name === "skill")) {
+      this.tools = this.tools.map((t) => (t.name === "skill" ? tool : t));
+    } else if (this.skills.length > 0) {
+      this.tools = [...this.tools, tool];
+    }
+  }
+
+  /** Skills the user can ask for by name: everything but hidden ones. */
+  getSkills(): { name: string; description: string }[] {
+    return this.skills
+      .filter((s) => !s.hidden)
+      .map((s) => ({ name: s.name, description: s.description }));
+  }
+
   getBlockedSkills(): readonly BlockedSkill[] {
     return this.blockedSkills;
   }
@@ -6196,6 +6368,7 @@ export class AgentSession {
       sessionPath: this.sessionPath,
       messageCount: this.messages.length,
       planMode: this.planModeRef.current,
+      supportsVideo: this.currentMedia().supportsVideo,
       accountId: this.lastAccountId,
       openAICodexContextProfile: this.openAICodexContextProfile,
       openAICodexContextProfileEligibility: this.getOpenAICodexContextProfileEligibility(),
@@ -6290,10 +6463,18 @@ export class AgentSession {
     text: string,
     attachments: SessionAttachment[] = [],
     meta?: PromptMeta,
-    opts: { answeredAsk?: boolean } = {},
+    opts: { answeredAsk?: boolean; fromPhone?: boolean; next?: boolean } = {},
   ): number {
     this.assertQueueable(text, attachments);
-    return this.enqueue(text, attachments, meta, undefined, false, opts.answeredAsk === true);
+    return this.enqueue(
+      text,
+      attachments,
+      meta,
+      undefined,
+      opts.next === true,
+      opts.answeredAsk === true,
+      opts.fromPhone === true,
+    );
   }
 
   /**
@@ -6318,7 +6499,12 @@ export class AgentSession {
     text: string,
     attachments: SessionAttachment[] = [],
     meta?: PromptMeta,
-    options: { deferred?: boolean; answeredAsk?: boolean } = {},
+    options: {
+      deferred?: boolean;
+      answeredAsk?: boolean;
+      fromPhone?: boolean;
+      scheduled?: boolean;
+    } = {},
   ): Promise<{ count: number; id: string }> {
     // Policy errors reject this call immediately (as a rejection, not a
     // synchronous throw) and never hold up the chain.
@@ -6345,6 +6531,8 @@ export class AgentSession {
         modelText,
         options.deferred === true,
         options.answeredAsk === true,
+        options.fromPhone === true,
+        options.scheduled === true,
       );
       return { count, id: `q${this.queueSeq}` };
     });
@@ -6368,6 +6556,8 @@ export class AgentSession {
     modelText?: string,
     deferred = false,
     answeredAsk = false,
+    fromPhone = false,
+    scheduled = false,
   ): number {
     if (text.trim() || attachments.length > 0) this.contextProfileLocked = true;
     this.queueSeq += 1;
@@ -6380,11 +6570,56 @@ export class AgentSession {
       ...(modelText !== undefined ? { modelText } : {}),
       ...(deferred ? { deferred } : {}),
       ...(answeredAsk ? { answeredAsk: true } : {}),
+      ...(fromPhone ? { fromPhone: true } : {}),
+      ...(scheduled ? { scheduled: true } : {}),
     });
     // Instant interrupt: preempt running tools so the steer lands right away.
     // A deferred entry waits for the run to end, so it must not cut tools short.
     if (!deferred) for (const listener of [...this.steeringListeners]) listener();
     return this.userQueue.length;
+  }
+
+  /**
+   * Switch a pending message between steering the running turn and waiting
+   * for the next one; `front` also moves it to the head of the queue. False
+   * once it is delivering or gone.
+   */
+  setQueuedMessageMode(
+    id: string,
+    mode: "steer" | "next",
+    opts: { front?: boolean } = {},
+  ): boolean {
+    const index = this.userQueue.findIndex((m) => m.id === id);
+    if (index === -1) return false;
+    const entry = this.userQueue[index]!;
+    if (opts.front && index > 0) {
+      this.userQueue.splice(index, 1);
+      this.userQueue.unshift(entry);
+    }
+    if (mode === "next") {
+      // The later send expands any command itself (see QueuedPrompt.modelText).
+      entry.deferred = true;
+      delete entry.modelText;
+      return true;
+    }
+    if (!entry.deferred) return true;
+    if (entry.attachments.length > 0 || !entry.text.trimStart().startsWith("/")) {
+      delete entry.deferred;
+      for (const listener of [...this.steeringListeners]) listener();
+      return true;
+    }
+    // Local Fork: a queued command steers as its expanded body, like queuePrompt.
+    this.queuePromptChain = this.queuePromptChain.then(async () => {
+      if (!this.userQueue.includes(entry) || !entry.deferred) return;
+      const resolved = await this.resolveSlashInput(entry.text, false).catch(() => null);
+      if (!this.userQueue.includes(entry)) return;
+      if (resolved?.kind === "template" && !resolved.setupInspection) {
+        entry.modelText = resolved.fullPrompt;
+      }
+      delete entry.deferred;
+      for (const listener of [...this.steeringListeners]) listener();
+    });
+    return true;
   }
 
   /**
@@ -6419,12 +6654,27 @@ export class AgentSession {
     await this.persistMessage(message);
   }
 
-  /** Pending queued messages (id + text), oldest first, for client display.
-   *  `delivering` ones are already with the agent and can no longer be cancelled. */
-  listQueuedMessages(): Array<{ id: string; text: string; delivering?: true }> {
+  listQueuedMessages(includeMedia = false): QueuedMessage[] {
+    const bubble = ({
+      id,
+      text,
+      attachments,
+    }: Pick<(typeof this.userQueue)[number], "id" | "text" | "attachments">): QueuedMessage => {
+      const row: QueuedMessage = { id, text };
+      if (includeMedia) {
+        for (const a of attachments) {
+          if (a.kind === "image") (row.images ??= []).push(`data:${a.mediaType};base64,${a.data}`);
+          else (row.attachments ??= []).push({ kind: a.kind, name: a.name });
+        }
+      }
+      return row;
+    };
     return [
-      ...this.deliveringQueue.map((m) => ({ id: m.id, text: m.text, delivering: true as const })),
-      ...this.userQueue.map((m) => ({ id: m.id, text: m.text })),
+      ...this.deliveringQueue.map((m) => ({ ...bubble(m), delivering: true as const })),
+      ...this.userQueue.map((m) => ({
+        ...bubble(m),
+        ...(m.deferred ? { next: true as const } : {}),
+      })),
     ];
   }
 
@@ -6463,10 +6713,12 @@ export class AgentSession {
 
   /** Clear the queue, returning the combined text (to restore to the composer).
    *  Queued attachments are dropped on cancel — the composer only restores text. */
-  drainQueue(): string {
-    return this.userQueue
-      .splice(0)
+  drainQueue(collect?: (id: string, attachments: SessionAttachment[]) => void): string {
+    const pending = this.userQueue.splice(0);
+    for (const entry of pending) collect?.(entry.id, entry.attachments);
+    return pending
       .map((m) => m.text)
+      .filter(Boolean)
       .join("\n\n");
   }
 
@@ -6793,6 +7045,11 @@ export class AgentSession {
    * quit never reaches them: this is the only thing that does. Callers on a
    * shutdown deadline run it before awaiting anything that can hang.
    */
+  /** The `browser` tool's Chromium (local sessions only), for the app's live view. */
+  getBrowserManager(): BrowserManager | undefined {
+    return this.browserManager;
+  }
+
   stopBackgroundProcesses(): void {
     this.processManager?.shutdownAll();
     // Synchronous, so app quit stops Claude Code even when later teardown hangs.
@@ -7087,8 +7344,20 @@ export class AgentSession {
    */
   private recordRenderedEnvironment(): SystemPromptEnvironment {
     const environment = this.promptEnvironment();
-    this.renderedEnvironment = environment;
+    // The prompt never states whether the user is away, so a rebuild hasn't told the model.
+    // Same for TLDR mode: only the env-delta note carries it.
+    this.renderedEnvironment = { ...environment, userAway: undefined, tldr: undefined };
     return environment;
+  }
+
+  // Unattended runs use an env-delta note, independent of individual phone messages.
+  setUserAway(reason: UserAwayReason | null): void {
+    this.userAway = reason ?? undefined;
+  }
+
+  /** TLDR mode (app Tools popover); heard as an env-delta note at the next turn, like `setUserAway`. */
+  setTldr(on: boolean): void {
+    this.tldr = on;
   }
 
   /** Environment facts that vary per session rather than per host. */
@@ -7097,7 +7366,14 @@ export class AgentSession {
       this.settingsManager.get("networkMode") === "allowlist"
         ? this.settingsManager.get("networkAllow")
         : [];
-    return { additionalRoots: this.additionalRoots, networkAllow, projectFiles: this.projectFiles };
+    return {
+      additionalRoots: this.additionalRoots,
+      networkAllow,
+      projectFiles: this.projectFiles,
+      knowledgeIndex: this.knowledgeIndex ?? null,
+      ...(this.userAway ? { userAway: this.userAway } : {}),
+      ...(this.tldr ? { tldr: true } : {}),
+    };
   }
 
   /**
@@ -7115,6 +7391,10 @@ export class AgentSession {
       const pending = this.projectFilesPending;
       this.projectFilesPending = undefined;
       this.projectFiles = await (pending ?? listProjectFiles(this.cwd));
+    }
+    // Read once and kept, so rebuilds stay byte-stable; changes arrive as an update note.
+    if (this.knowledgeIndex === undefined) {
+      this.knowledgeIndex = this.knowledgeApplies() ? await readKnowledgeIndex(this.cwd) : null;
     }
     const toolNames = this.tools.map((tool) => tool.name);
     const deferredToolNames = this.deferredToolNamesForPrompt(toolNames);
@@ -7187,6 +7467,7 @@ export class AgentSession {
    * update is saved in order with the rest of the conversation.
    */
   private async announceNewLanguages(): Promise<void> {
+    await this.syncMcpConfigIfChanged();
     const mcpNotice = this.takeMcpNotice();
     if (mcpNotice) {
       this.messages.push(mcpNotice);
@@ -7207,6 +7488,7 @@ export class AgentSession {
       this.lastPersistedIndex = this.messages.length;
       log("INFO", "session", "Appended plan state update instead of rebuilding the prompt");
     }
+    await this.announceKnowledgeChange();
     if (!this.hasReply()) return; // the next request rebuilds the prompt instead
     this.refreshActiveLanguages();
     const fresh = new Set(
@@ -7222,6 +7504,27 @@ export class AgentSession {
     log("INFO", "language", "Appended verify commands for new languages", {
       added: [...fresh].join(","),
     });
+  }
+
+  /** Append the knowledge index when it changed since the model was last told. */
+  private async announceKnowledgeChange(): Promise<void> {
+    if (this.knowledgeIndex === undefined || !this.knowledgeApplies()) return;
+    const current = await readKnowledgeIndex(this.cwd);
+    if (current === this.knowledgeIndex) return;
+    this.knowledgeIndex = current;
+    const update = buildKnowledgeUpdateMessage(current);
+    this.messages.push(update);
+    await this.persistMessage(update);
+    this.lastPersistedIndex = this.messages.length;
+    log("INFO", "session", "Appended project knowledge update instead of rebuilding the prompt", {
+      present: current !== null,
+    });
+  }
+
+  /** Project knowledge rides with project context: never in a verbatim prompt or a no-context agent. */
+  private knowledgeApplies(): boolean {
+    if (this.customSystemPrompt) return false;
+    return this.agentPrompt === undefined || (this.opts.agentContext ?? "project") === "project";
   }
 
   /**
@@ -7333,6 +7636,11 @@ export class AgentSession {
     } else {
       this.messages.unshift({ role: "system", content });
     }
+  }
+
+  // Never put the expanded display transcript back into the model's context.
+  getDisplayHistory(): Promise<TranscriptSource> {
+    return restoreDisplayHistory(this.sessionManager, this.sessionPath, this.sessionHeader, this);
   }
 
   getMessages(): Message[] {
@@ -7448,6 +7756,29 @@ export class AgentSession {
     }));
   }
 
+  /** Warn the chat (once per model) when the prompt cache keeps missing for no known reason. */
+  private watchCache(event: AgentTurnEndEvent, report: CacheUsageReport | undefined): void {
+    const warning = this.cacheWatch.observe({
+      provider: this.provider,
+      model: this.model,
+      modelName: getModel(this.model)?.name,
+      at: Date.now(),
+      usage: event.usage,
+      route: this.claudeCodeRunActive ? "claude_code" : "api",
+      ...(report ? { report } : {}),
+    });
+    if (!warning) return;
+    log("WARN", "cache", "Prompt cache keeps missing", {
+      sessionId: this.sessionId || this.transportSessionId,
+      provider: warning.provider,
+      model: warning.model,
+      reusePercent: warning.reusePercent,
+      turns: warning.turns,
+      promptTokens: warning.promptTokens,
+    });
+    this.eventBus.emit("cache_warning", warning);
+  }
+
   private async persistTurnMetric(event: AgentTurnEndEvent): Promise<void> {
     if (event.stopReason === "error") this.cacheDiagnostics.discardAttempt();
     const cache = this.cacheDiagnostics.complete(event.usage, event.timing);
@@ -7459,6 +7790,7 @@ export class AgentSession {
         data: JSON.stringify(cache),
       });
     }
+    if (event.stopReason !== "error") this.watchCache(event, cache);
     const payload: TurnMetricPayload = {
       version: 1,
       turn: event.turn,
@@ -7780,8 +8112,7 @@ export class AgentSession {
     // Keep credentials and settings on the model selected at click time, even
     // if the user switches models while credential resolution is pending.
     const { provider, model, thinkingLevel, maxTokens: requestedMaxTokens, baseUrl } = this;
-    const threshold = this.settingsManager.get("compactThreshold");
-    const compactAtTokens = this.settingsManager.get("compactAtTokens");
+    const settings = this.compactionSettings();
     const claudeCode = await this.claudeCodeProcess();
     const creds: { accessToken: string; accountId?: string; baseUrl?: string } = claudeCode
       ? { accessToken: "" }
@@ -7792,8 +8123,8 @@ export class AgentSession {
       provider,
       model,
       maxTokens: requestedMaxTokens,
-      threshold,
-      compactAtTokens,
+      ...settings,
+      claudeCode: Boolean(claudeCode),
       accountId: creds.accountId,
     });
     // Cheap, best-effort stack detection from the project root so terminology is
@@ -7833,7 +8164,8 @@ export class AgentSession {
   /** A commit message for `diff`, on the active model (the Git panel's ship button). */
   async writeCommitMessage(diff: string): Promise<CommitMessage> {
     const { provider, model, thinkingLevel, baseUrl } = this;
-    const threshold = this.settingsManager.get("compactThreshold");
+    const settings = this.compactionSettings();
+    const requestedTokens = this.maxTokens;
     const claudeCode = await this.claudeCodeProcess();
     const creds: { accessToken: string; accountId?: string; baseUrl?: string } = claudeCode
       ? { accessToken: "" }
@@ -7843,8 +8175,9 @@ export class AgentSession {
     const maxTokens = outputCapForRequest({
       provider,
       model,
-      maxTokens: this.maxTokens,
-      threshold,
+      maxTokens: requestedTokens,
+      ...settings,
+      claudeCode: Boolean(claudeCode),
       accountId: creds.accountId,
     });
     return writeCommitMessage({
@@ -8023,19 +8356,8 @@ export class AgentSession {
     if (!this.settingsManager.get("autoCompact")) return "ready";
     // A post-turn compaction is about to replace this history.
     if (this.postTurnCompaction) return "compaction_due";
-    const contextWindow = getContextWindow(this.model, {
-      provider: this.provider,
-      accountId: this.lastAccountId,
-    });
-    const policy = resolveCompactionPolicy({
-      provider: this.provider,
-      model: this.model,
-      contextWindow,
-      threshold: this.settingsManager.get("compactThreshold"),
-      compactAtTokens: this.settingsManager.get("compactAtTokens"),
-      accountId: this.lastAccountId,
-      approvedPlanPath: this.approvedPlanPath,
-    });
+    const policy = this.compactionPolicy(this.lastAccountId);
+    const { contextWindow } = policy;
     const activeTokens = this.idleActiveContextTokens();
     if (
       Date.now() >= this.compactionRetryAfter &&
@@ -8146,7 +8468,8 @@ export class AgentSession {
         cacheRetention,
         promptCacheKey: this.getPromptCacheKey(),
         supportsImages: modelInfo?.supportsImages,
-        supportsVideo: modelInfo?.supportsVideo,
+        supportsVideo: getModelMedia(this.model, creds.accountId, this.baseUrl ?? creds.baseUrl)
+          .supportsVideo,
         prewarm: true,
         signal: controller.signal,
       });
@@ -8377,7 +8700,8 @@ export class AgentSession {
 
   // ── Private ────────────────────────────────────────────
 
-  private setSessionPath(nextPath: string): void {
+  private setSessionPath(nextPath: string, header?: SessionHeader): void {
+    this.sessionHeader = header;
     if (this.sessionPath === nextPath) return;
     if (this.sessionPath) this.sessionManager.unregisterActivePath(this.sessionPath);
     this.sessionPath = nextPath;
@@ -8390,13 +8714,14 @@ export class AgentSession {
       conversationId: this.conversationId || undefined,
       generation: continuingConversation ? this.checkpointGeneration + 1 : 0,
       parentSessionId: continuingConversation ? this.sessionId : undefined,
+      retainedMessageCount: continuingConversation ? 0 : undefined,
       preview: this.sessionPreview || undefined,
       openAICodexContextProfile: this.openAICodexContextProfile,
     });
     this.sessionId = session.id;
     this.checkpointGeneration = session.header.generation ?? 0;
     this.conversationId = session.header.conversationId ?? session.id;
-    this.setSessionPath(session.path);
+    this.setSessionPath(session.path, session.header);
     this.lastPersistedIndex = this.messages.length;
   }
 
@@ -8537,36 +8862,27 @@ export class AgentSession {
       log("INFO", "session", `Resized ${normalizedImageCount} restored session image(s)`);
     }
     // Auto-compact on load if the restored session exceeds the context window.
-    // Without this, huge sessions (1M+ tokens) get loaded into memory and OOM.
-    const creds = await this.resolveRunCredentials(this.provider, {
-      storageKeys: this.currentAuthStorageKeys(),
-    });
+    // Don't start Claude Code on resume unless a summary is actually needed.
+    const claudeCode =
+      this.provider === "anthropic" && (await this.authStorage.hasClaudeCodeLogin());
+    const creds = claudeCode
+      ? undefined
+      : await this.resolveRunCredentials(this.provider, {
+          storageKeys: this.currentAuthStorageKeys(),
+        });
     // Cache for sync callers (see field doc) so the app-sidecar's footer shows
-    // the right context window immediately on resume, before any prompt runs
-    // runLoop() and would otherwise be the first to set this.
-    this.lastAccountId = creds.accountId;
-    const contextWindow = getContextWindow(this.model, {
-      provider: this.provider,
-      accountId: creds.accountId,
-      openAICodexContextProfile: this.openAICodexContextProfile,
-    });
+    // the right context window immediately on resume.
+    this.lastAccountId = creds?.accountId;
+    const loadPolicy = this.compactionPolicy(creds?.accountId, claudeCode);
+    const { contextWindow } = loadPolicy;
     this.sessionId = loaded.header.id;
-    this.setSessionPath(loaded.path);
+    this.setSessionPath(loaded.path, loaded.header);
     this.lastPersistedIndex = this.messages.length;
 
-    const loadPolicy = resolveCompactionPolicy({
-      provider: this.provider,
-      model: this.model,
-      contextWindow,
-      threshold: this.settingsManager.get("compactThreshold"),
-      compactAtTokens: this.settingsManager.get("compactAtTokens"),
-      accountId: creds.accountId,
-      approvedPlanPath: this.approvedPlanPath,
-    });
     log("INFO", "compaction", "Restore compaction decision", {
       provider: this.provider,
       model: this.model,
-      transport: this.provider === "openai" && creds.accountId ? "codex_oauth" : "public_api",
+      transport: this.compactionTransport(creds),
       contextWindow: String(contextWindow),
       activeTokens: "estimated",
       triggerLimit: String(loadPolicy.targetTokens),
@@ -8580,7 +8896,10 @@ export class AgentSession {
         undefined,
         loadPolicy.targetTokens,
       );
-    if (needsLoadCompaction && this.opts.deferLoadCompaction) {
+    const defer =
+      this.opts.deferLoadCompaction ||
+      usesOpenAICodexTransport({ provider: this.provider, accountId: creds?.accountId });
+    if (needsLoadCompaction && defer) {
       // Canonicalize again immediately before the first prompt is persisted:
       // another process may create the shared checkpoint after this load.
       this.deferredCompactionPending = true;
@@ -8606,7 +8925,7 @@ export class AgentSession {
     // session was merely reopened (e.g. app/window restart) with zero new
     // messages in between — the duplicate entries seen in the session list.
     this.sessionId = loaded.header.id;
-    this.setSessionPath(loaded.path);
+    this.setSessionPath(loaded.path, loaded.header);
     this.lastPersistedIndex = this.messages.length;
     await this.recordInterruptedRuns(interruptedRuns);
     await this.migrateLegacyOpenAICodexFast(loaded.header, loaded.path);
@@ -8649,7 +8968,11 @@ export class AgentSession {
     return this.messages;
   }
 
-  private async persistMessage(message: Message, required = false): Promise<void> {
+  private async persistMessage(
+    message: Message,
+    required = false,
+    options?: { strict: boolean },
+  ): Promise<void> {
     if (
       !this.sessionPreview &&
       message.role === "user" &&
@@ -8673,7 +8996,7 @@ export class AgentSession {
     if (required) {
       await this.sessionManager.appendRequiredMessage(this.sessionPath, entry);
     } else {
-      await this.sessionManager.appendEntry(this.sessionPath, entry);
+      await this.sessionManager.appendEntry(this.sessionPath, entry, options);
       await this.sessionManager.updateLeaf(this.sessionPath, entryId);
     }
     this.currentLeafId = entryId;

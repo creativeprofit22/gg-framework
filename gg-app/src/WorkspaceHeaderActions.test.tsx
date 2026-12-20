@@ -1,10 +1,12 @@
 // @vitest-environment jsdom
 import { afterEach, describe, expect, it, vi } from "vitest";
 import { cleanup, fireEvent, render, screen } from "@testing-library/react";
-import { DeckMenu, TitleBarActions } from "./WorkspaceHeaderActions";
+import { DeckMenu, DeckSwitches, TitleBarActions } from "./WorkspaceHeaderActions";
+import { dotLookFor, lookKey } from "./CritterMark";
 import { EMPTY_TALLY, tallyGoal, type GoalTally } from "./goal-progress";
 import type { WorkspaceMode } from "./agent";
 
+vi.mock("./agent", () => ({ getGitShipState: vi.fn() }));
 vi.mock("./WindowLayoutButton", () => ({ WindowLayoutButton: () => <button>Arrange</button> }));
 
 function renderTitleBar(
@@ -15,6 +17,7 @@ function renderTitleBar(
     goalTally?: GoalTally | null;
     goalState?: "running" | "paused" | "stopped";
     onPause?: (paused: boolean) => void;
+    shipKey?: React.ReactElement;
     liveKey?: React.ComponentProps<typeof TitleBarActions>["liveKey"];
     mapKey?: React.ComponentProps<typeof TitleBarActions>["mapKey"];
   } = {},
@@ -32,11 +35,10 @@ function renderTitleBar(
       goalTally={opts.goalTally ?? null}
       goalState={opts.goalState}
       onGoalPauseChange={opts.onPause}
-      xpChips={[]}
       running={opts.running ?? false}
       needsGitInit={opts.needsGitInit ?? false}
       onInitGit={vi.fn()}
-      shipKey={<button type="button">Commit &amp; push to main</button>}
+      shipKey={opts.shipKey ?? <button type="button">Commit &amp; push to main</button>}
     />,
   );
 }
@@ -47,7 +49,6 @@ function renderMenu(
   extra: {
     onAddFolder?: () => void;
     onRemoveFolder?: () => void;
-    hasHealth?: boolean;
     onOpenLivePreview?: () => void;
     livePreviewRunning?: boolean;
     onOpenFeatureMap?: () => void;
@@ -71,8 +72,6 @@ function renderMenu(
       onOpenGoalSettings={isGoal ? vi.fn() : undefined}
       onAddFolder={extra.onAddFolder ?? vi.fn()}
       onRemoveFolder={extra.onRemoveFolder}
-      hasHealth={extra.hasHealth}
-      onOpenHealth={vi.fn()}
       onBack={vi.fn()}
       backLabel="Back"
     />,
@@ -212,15 +211,16 @@ describe("DeckMenu", () => {
     expect(screen.queryByRole("button", { name: "New chat" })).toBeNull();
     expect(screen.queryByRole("button", { name: "Checklist" })).toBeNull();
     expect(screen.queryByRole("switch", { name: "Autopilot" })).toBeNull();
+    expect(screen.queryByRole("button", { name: "All sessions" })).toBeNull();
   });
 
-  it("offers Add folder after Project Health in a code window, and runs it from the button", () => {
+  it("offers Add folder after Checklist in a code window, and runs it from the button", () => {
     const onAddFolder = vi.fn();
-    renderMenu("code", false, { onAddFolder, hasHealth: true });
+    renderMenu("code", false, { onAddFolder });
     // Every key in on-screen order (Autopilot is a switch, not a button).
     // Local Fork: New session, Notes and Tasks are pinned in the title bar instead.
     const keys = [...document.querySelectorAll("button")].map((b) => b.textContent);
-    expect(keys.slice(0, 4)).toEqual(["Autopilot", "Checklist", "Project Health", "Add folder"]);
+    expect(keys.slice(0, 3)).toEqual(["Autopilot", "Checklist", "Add folder"]);
     fireEvent.click(screen.getByRole("button", { name: "Add folder" }));
     expect(onAddFolder).toHaveBeenCalledOnce();
   });
@@ -264,7 +264,6 @@ describe("TitleBarActions pinned Local Fork actions", () => {
       <TitleBarActions
         workspaceMode={workspaceMode}
         isGoal={isGoal}
-        xpChips={[]}
         running={false}
         dirtyCount={0}
         needsGitInit={false}
@@ -347,7 +346,6 @@ describe("Pane header rail (CLOCK-16)", () => {
     render(
       <TitleBarActions
         workspaceMode="code"
-        xpChips={[]}
         running={false}
         dirtyCount={0}
         needsGitInit={false}
@@ -390,5 +388,75 @@ describe("Feature map keys", () => {
     cleanup();
     renderMenu("chat", false, { onOpenFeatureMap });
     expect(screen.queryByRole("button", { name: "Feature map" })).toBeNull();
+  });
+});
+
+describe("DeckSwitches", () => {
+  function renderSwitches(extra: Partial<React.ComponentProps<typeof DeckSwitches>> = {}): void {
+    render(
+      <DeckSwitches
+        running={false}
+        autopilot={false}
+        autopilotReviewing={false}
+        onAutopilotChange={vi.fn()}
+        tldr={false}
+        onTldrChange={vi.fn()}
+        doubleCheck={false}
+        onDoubleCheckChange={vi.fn()}
+        {...extra}
+      />,
+    );
+  }
+
+  it("holds Autopilot, TLDR and Double-check, in that order, each saying what it does", () => {
+    renderSwitches({ tldr: true });
+    const keys = screen.getAllByRole("switch");
+    expect(keys.map((k) => k.querySelector(".pop-item-main")?.textContent)).toEqual([
+      "Autopilot",
+      "TLDR",
+      "Double-check",
+    ]);
+    expect(keys.map((k) => k.getAttribute("aria-checked"))).toEqual(["false", "true", "false"]);
+    const tldr = screen.getByRole("switch", { name: "TLDR" });
+    expect(tldr.getAttribute("aria-describedby")).toBe(
+      tldr.querySelector(".pop-item-meta")?.getAttribute("id"),
+    );
+    expect(tldr.querySelector(".pop-item-meta")?.textContent).toBe(
+      "Replies say only what you need to know",
+    );
+  });
+
+  it("gives each tool its own critter: up and about while on, resting while off", () => {
+    renderSwitches({ doubleCheck: true });
+    const poses = screen
+      .getAllByRole("switch")
+      .map((k) => k.querySelector(".pop-critter")?.getAttribute("data-pose"));
+    expect(poses).toEqual(["waiting", "waiting", "busy"]);
+    const looks = ["robot", "fox", "owl"].map((id) => lookKey(dotLookFor(id)));
+    expect(new Set(looks).size).toBe(3);
+  });
+
+  it("toggles each switch", () => {
+    const onAutopilotChange = vi.fn();
+    const onTldrChange = vi.fn();
+    const onDoubleCheckChange = vi.fn();
+    renderSwitches({ tldr: true, onAutopilotChange, onTldrChange, onDoubleCheckChange });
+    fireEvent.click(screen.getByRole("switch", { name: "Autopilot" }));
+    expect(onAutopilotChange).toHaveBeenCalledWith(true);
+    fireEvent.click(screen.getByRole("switch", { name: "TLDR" }));
+    expect(onTldrChange).toHaveBeenCalledWith(false);
+    fireEvent.click(screen.getByRole("switch", { name: "Double-check" }));
+    expect(onDoubleCheckChange).toHaveBeenCalledWith(true);
+  });
+
+  it("locks Autopilot and TLDR during a run, but not Double-check", () => {
+    renderSwitches({ running: true });
+    expect(screen.getByRole<HTMLButtonElement>("switch", { name: "Autopilot" }).disabled).toBe(
+      true,
+    );
+    expect(screen.getByRole<HTMLButtonElement>("switch", { name: "TLDR" }).disabled).toBe(true);
+    expect(screen.getByRole<HTMLButtonElement>("switch", { name: "Double-check" }).disabled).toBe(
+      false,
+    );
   });
 });

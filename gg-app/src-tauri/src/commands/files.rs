@@ -87,6 +87,9 @@ pub(crate) fn resolve_project_path(cwd: &Path, path: &str) -> Result<PathBuf, St
     let candidate = PathBuf::from(path);
     let resolved = if candidate.is_absolute() {
         candidate
+    } else if let Some(relative) = path.strip_prefix("~/") {
+        // Upstream 0.159: `~/` is the user's home, not a folder named `~`.
+        paths::home_dir().join(relative)
     } else {
         cwd.join(candidate)
     };
@@ -411,6 +414,10 @@ mod tests {
         // URL syntax is removed by the webview before the call, never here.
         assert!(resolve_project_path(&dir, "https://example.com/a.png").is_err());
         assert!(resolve_project_path(&dir, "missing.png").is_err());
+        assert_eq!(
+            resolve_project_path(&dir, "~/").unwrap(),
+            strip_extended_prefix(paths::home_dir().canonicalize().unwrap())
+        );
         std::fs::remove_dir_all(&dir).unwrap();
     }
 

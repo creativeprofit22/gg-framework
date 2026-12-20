@@ -311,6 +311,24 @@ describe("parallel tool-call steering", () => {
   });
 });
 
+describe("visual proof steering", () => {
+  it.each([false, true])("checks UI without requiring video (device: %s)", (device) => {
+    const steering = buildToolSteering(["browser", "proof", ...(device ? ["device"] : [])]);
+    expect(steering).toContain("Check visible changes");
+    expect(steering).toContain("`browser`");
+    expect(steering).toContain("before saying done");
+    expect(steering).toContain("Use `proof` or record video only on explicit request");
+    expect(steering).toContain("environment note says the message came from the user's phone");
+    expect(steering).not.toMatch(/record a flow|user is away|before a PR/i);
+    if (!device) expect(steering).not.toContain("`device`");
+  });
+
+  it("names device when the app gives it, and stays silent without proof", () => {
+    expect(buildToolSteering(["browser", "proof", "device"])).toContain("`device` for phone");
+    expect(buildToolSteering(["bash", "browser"])).not.toContain("proof");
+  });
+});
+
 describe("one-command change steering", () => {
   let previousGgBash: string | undefined;
   beforeEach(() => {

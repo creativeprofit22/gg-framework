@@ -32,13 +32,16 @@ describe("heat", () => {
     expect(frames).not.toMatch(/filter|transform|translate|spacing|font|padding|margin/);
   });
 
-  it("keeps the heat on the needs-you mark", () => {
-    expect(css).toMatch(/\.g\[data-status="ask"\] > \.g-mark \{[^}]*color: var\(--heat\)/);
+  it("keeps the heat on the needs-you marks: a question and a plan to review", () => {
+    expect(css).toMatch(
+      /\.g:is\(\[data-status="ask"\], \[data-status="plan"\]\) > \.g-mark \{[^}]*color: var\(--heat\)/,
+    );
   });
 
   it("turns send coral only when there's something to send", () => {
+    // Local Fork: the selector may also exclude the clockwork world's lever key.
     expect(css).toMatch(
-      /\.deck \.icon-circle-primary:not\(:disabled\):not\(\.icon-circle-stop\),[^{]*\{[^}]*background: var\(--heat\);[^}]*color: var\(--on-heat\)/,
+      /\.deck\s+\.icon-circle-primary:not\(:disabled\):not\(\.icon-circle-stop\)(?::where\(\s*:not\(\.world-clockwork \.clk-lever\)\s*\))?,[^{]*\{[^}]*background: var\(--heat\);[^}]*color: var\(--on-heat\)/,
     );
   });
 });

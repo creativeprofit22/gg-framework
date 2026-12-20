@@ -1,4 +1,4 @@
-import { useCallback, useEffect, useState } from "react";
+import { useCallback, useEffect, useState, useRef } from "react";
 import {
   controlFixAll,
   getFixAll,
@@ -55,10 +55,22 @@ export function useFixAll({
       .catch((e: unknown) => setError(reasonOf(e)));
   }, [paneId]);
 
+  // Mid-switch the project reads as none: keep the badge until a different project arrives.
+  const shownFor = useRef("");
   useEffect(() => {
-    setState(null);
-    setError(null);
-    if (enabled && project) reload();
+    if (!enabled) {
+      shownFor.current = "";
+      setState(null);
+      setError(null);
+      return;
+    }
+    if (!project) return;
+    if (project !== shownFor.current) {
+      shownFor.current = project;
+      setState(null);
+      setError(null);
+    }
+    reload();
   }, [enabled, project, reload]);
 
   useEffect(() => {

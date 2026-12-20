@@ -1,5 +1,6 @@
 import { useCallback, useEffect, useRef, useState } from "react";
 import type { CSSProperties } from "react";
+import { Icon } from "./Icon";
 import { getCurrentWebviewWindow } from "@tauri-apps/api/webviewWindow";
 import { error as logError } from "@tauri-apps/plugin-log";
 import { createSafeTauriUnlisten, type SafeTauriUnlisten } from "./tauri-listener";
@@ -17,7 +18,7 @@ import { availableWhatsNewFeeds, type WhatsNewEntry } from "./whats-new";
 import { shortDate, type WhatsNewMode } from "./whatsnew-content";
 import { LoungeStories, WhatsNewLounge } from "./WhatsNewLounge";
 import { releaseText } from "./WhatsNewParts";
-import { StudioIcon } from "./studio-icons";
+import { useDust } from "./useDust";
 import "./WhatsNew.css";
 
 export { releaseText } from "./WhatsNewParts";
@@ -217,6 +218,8 @@ export function WhatsNewWindow({
 }: WhatsNewWindowProps = {}): React.ReactElement | null {
   const [phase, setPhase] = useState<Phase>("hidden");
   const closing = useRef(false);
+  // Its own window, so the dust the app shell installs isn't here.
+  useDust();
   const [status] = useState(() => initialStatus(localPatched, storage));
   const [decisions, setDecisions] = useState<DecisionsState>({ status: "loading" });
   const [decisionsAttempt, setDecisionsAttempt] = useState(0);
@@ -411,9 +414,15 @@ export function WhatsNewWindow({
         tabs={tablist}
         panels={panels}
       />
-      <button className="wn-close" type="button" aria-label="Close" title="Close" onClick={close}>
-        {/* A 5×5 pixel x, drawn rather than typed so it sits dead centre. */}
-        <StudioIcon name="x" />
+      <button
+        className="wn-close"
+        type="button"
+        data-dust=""
+        aria-label="Close"
+        title="Close"
+        onClick={close}
+      >
+        <Icon name="close" />
       </button>
     </div>
   );

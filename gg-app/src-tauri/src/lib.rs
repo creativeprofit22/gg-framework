@@ -9,6 +9,7 @@ use qwen_cloud_connection::{
     qwen_cloud_connection_test,
 };
 mod auth;
+mod close_guard;
 mod commands;
 mod daemon;
 mod daemon_job;
@@ -22,8 +23,10 @@ mod notifications;
 mod paths;
 mod process;
 mod settings;
+mod sidecar_runtime;
 mod state;
 mod tray;
+mod update_cleanup;
 mod window_drag;
 mod window_sessions;
 mod window_theme;
@@ -165,6 +168,10 @@ pub fn run() {
     } else {
         builder
     };
+    #[cfg(target_os = "macos")]
+    let builder = builder
+        .menu(close_guard::build_app_menu)
+        .on_menu_event(close_guard::on_app_menu_event);
     builder
         .plugin(tauri_plugin_opener::init())
         .plugin(tauri_plugin_dialog::init())
@@ -188,6 +195,9 @@ pub fn run() {
         .manage(TrayIntents::default())
         .manage(AzureConnectionMutations::default())
         .manage(LocalPatchedUpdate::default())
+        .manage(close_guard::ClosedWindows::default())
+        .manage(close_guard::CloseGuard::default())
+        .manage(windows::PendingReveals::default())
         .manage(http_client)
         .manage(event_stream_client)
         .invoke_handler(tauri::generate_handler![
@@ -237,8 +247,6 @@ pub fn run() {
             commands::agent::agent_delete_memory,
             commands::agent::agent_jiwa,
             commands::agent::agent_delete_jiwa,
-            commands::agent::agent_progress,
-            commands::agent::agent_trophies,
             commands::agent::agent_background_sessions,
             commands::agent::agent_pr_status,
             commands::agent::agent_keep_awake_get,
@@ -263,6 +271,7 @@ pub fn run() {
             commands::agent::agent_ken_prompt,
             commands::agent::agent_ken_cancel,
             commands::agent::agent_autopilot_set,
+            commands::agent::agent_tldr_set,
             commands::agent::agent_shell_run,
             commands::agent::agent_add_dir,
             commands::agent::agent_remove_dir,
@@ -273,6 +282,7 @@ pub fn run() {
             commands::agent::agent_revise_plan,
             commands::agent::agent_new_session,
             commands::agent::agent_history,
+            commands::agent::agent_history_preview,
             commands::agent::agent_export_transcript,
             commands::agent::agent_auth_oauth_start,
             commands::agent::agent_auth_oauth_code,
@@ -282,6 +292,8 @@ pub fn run() {
             commands::agent::agent_kill_task,
             commands::agent::agent_import_transcript,
             commands::agent::agent_cancel_queued,
+            commands::agent::agent_queued_mode,
+            commands::agent::agent_queued_send_now,
             commands::agent::agent_radio_state,
             commands::agent::agent_radio_set,
             commands::agent::agent_radio_volume,
@@ -295,6 +307,7 @@ pub fn run() {
             commands::agent::agent_fix_all_start,
             commands::agent::agent_fix_all_control,
             commands::agent::agent_git_overview,
+            commands::agent::agent_git_github_page,
             commands::agent::agent_git_branches,
             commands::agent::agent_git_switch_branch,
             commands::agent::agent_git_create_branch,
@@ -305,6 +318,7 @@ pub fn run() {
             commands::agent::agent_run_tasks,
             commands::agent::agent_delete_task,
             commands::agent::agent_cycle_thinking,
+            commands::agent::agent_set_knowledge_off,
             commands::agent::agent_set_thinking,
             commands::agent::agent_prewarm,
             commands::agent::agent_models,
@@ -313,11 +327,14 @@ pub fn run() {
             commands::agent::agent_switch_ken_model,
             commands::agent::agent_enhance_prompt,
             commands::agent::agent_commands,
+            commands::agent::agent_skills,
             windows::setup_windows,
             windows::new_window,
             windows::open_session_window,
             windows::open_whatsnew_window,
             windows::reveal_whatsnew_window,
+            windows::reveal_window,
+            windows::finish_onboarding,
             windows::select_project,
             commands::agent_admin::agent_projects,
             commands::agent_admin::agent_goals,
@@ -328,6 +345,17 @@ pub fn run() {
             commands::agent_admin::agent_goal_resume,
             commands::agent_admin::agent_delete_goal,
             commands::agent_admin::agent_set_critter_model,
+            commands::agent_admin::agent_play_state,
+            commands::agent_admin::agent_play_channel_create,
+            commands::agent_admin::agent_play_channel_update,
+            commands::agent_admin::agent_play_channel_remove,
+            commands::agent_admin::agent_play_folder_add,
+            commands::agent_admin::agent_play_folder_remove,
+            commands::agent_admin::agent_play_about_set,
+            commands::agent_admin::agent_play_about_refresh,
+            commands::agent_admin::agent_play_answer,
+            commands::agent_admin::agent_play_memory,
+            commands::agent_admin::agent_play_memory_delete,
             commands::agent_admin::agent_sessions,
             commands::agent_admin::agent_rename_session,
             commands::agent_admin::agent_files,
@@ -351,6 +379,10 @@ pub fn run() {
             qwen_cloud_connection_test,
             commands::agent_admin::agent_telegram_get,
             commands::agent_admin::agent_telegram_save,
+            commands::agent_admin::agent_phone_status,
+            commands::agent_admin::agent_phone_relay,
+            commands::agent_admin::agent_phone_pair,
+            commands::agent_admin::agent_phone_unpair,
             commands::agent_admin::agent_local,
             commands::agent_admin::agent_local_scan,
             commands::agent_admin::agent_openrouter_catalog,
@@ -363,6 +395,13 @@ pub fn run() {
             commands::agent_admin::agent_serve_status,
             commands::agent_admin::agent_serve_start,
             commands::agent_admin::agent_serve_stop,
+            commands::proof::agent_proofs,
+            commands::proof::agent_proof,
+            commands::proof::agent_proof_media,
+            commands::proof::agent_stream_status,
+            commands::proof::agent_stream_watch,
+            commands::proof::agent_stream_input,
+            commands::proof::agent_git_ship_proof,
             commands::live_preview::live_preview_start,
             commands::live_preview::live_preview_stop,
             commands::live_preview::live_preview_status,
@@ -371,6 +410,8 @@ pub fn run() {
             commands::agent_admin::agent_steroids_install,
             commands::agent_admin::agent_mcp_list,
             commands::agent_admin::agent_mcp_add,
+            commands::agent_admin::agent_mcp_import_sources,
+            commands::agent_admin::agent_mcp_import,
             commands::agent_admin::agent_mcp_remove,
             commands::agent_admin::agent_mcp_login,
             commands::agent_admin::agent_mcp_set_builtin,
@@ -384,8 +425,11 @@ pub fn run() {
             window_drag::begin_window_drag,
             settings::window_restore_target,
             tray::window_tray_intent,
+            close_guard::close_guard_ack,
+            close_guard::close_guard_answer,
+            close_guard::quit_app,
+            close_guard::running_agent_count,
             tray::set_update_available,
-            tray::set_remote_active,
             tray::set_tray_background
         ])
         .setup(|app| {
@@ -407,7 +451,7 @@ pub fn run() {
             // The isolated Phase 25 dev fixture must never inspect or terminate
             // a pre-existing host sidecar.
             if !phase25_dev_fixture_enabled() {
-                sweep_orphan_sidecars(&identifier);
+                sweep_orphan_sidecars(&identifier, None);
             }
             let bootstrapped = bootstrap_identity_data(&home_dir(), &identifier)?;
             let sessions_bootstrapped =
@@ -422,7 +466,11 @@ pub fn run() {
             // window can restore its siblings (macOS does this natively).
             #[cfg(target_os = "windows")]
             app.manage(MinimizeState::default());
-            // macOS menu-bar / Windows notification-area presence.
+            // Installers the updater downloaded and never deleted (Windows).
+            update_cleanup::spawn_updater_cleanup(app.package_info().name.clone());
+            // macOS menu-bar / Windows notification-area presence. Built before
+            // the windows so the status item is there even if window restore is
+            // slow. Non-fatal: a tray failure must never stop the app launching.
             #[cfg(any(target_os = "macos", windows))]
             if let Err(e) = init_tray(&app.handle().clone()) {
                 log::warn!("tray init failed: {e}");
@@ -439,10 +487,13 @@ pub fn run() {
             Ok(())
         })
         .on_window_event(|window, event| match event {
+            tauri::WindowEvent::CloseRequested { api, .. } => {
+                close_guard::on_close_requested(window, api);
+            }
             tauri::WindowEvent::Destroyed => {
                 let app = window.app_handle();
                 // A target can remain pending when a webview closes before mount.
-                remove_restore_target(
+                let target = remove_restore_target(
                     &mut app.state::<RestoreTargets>().map.lock_or_recover(),
                     window.label(),
                 );
@@ -460,6 +511,28 @@ pub fn run() {
                 let exiting = app.state::<AppExiting>().0.load(Ordering::SeqCst);
                 if !exiting && !rolling_back {
                     remove_window_from_workspace(app, window.label());
+                    // Remembered (before its state goes) so ⌘⇧T can reopen it.
+                    let daemon_window = window
+                        .state::<Windows>()
+                        .map
+                        .lock_or_recover()
+                        .get(window.label())
+                        .and_then(|panes| panes.get(PRIMARY_PANE_ID))
+                        .cloned();
+                    let reported = app
+                        .state::<window_sessions::WindowSessions>()
+                        .0
+                        .lock_or_recover()
+                        .get(&window_sessions::entry_key(window.label(), PRIMARY_PANE_ID))
+                        .cloned();
+                    let entry = close_guard::closed_entry(
+                        target,
+                        daemon_window.as_ref(),
+                        reported.as_ref(),
+                    );
+                    if let Some(entry) = entry {
+                        app.state::<close_guard::ClosedWindows>().push(entry);
+                    }
                 }
                 let stale_source_copies = {
                     let copies: State<PaneCopies> = app.state();
@@ -604,6 +677,14 @@ pub fn run() {
                         ),
                     )
                 );
+            }
+            #[cfg(target_os = "macos")]
+            if let RunEvent::Reopen {
+                has_visible_windows: false,
+                ..
+            } = event
+            {
+                close_guard::show_hidden_windows(app);
             }
             // macOS Cmd+Q ends the loop with `Exit` alone (no `ExitRequested`),
             // so the quit work runs on whichever arrives first.

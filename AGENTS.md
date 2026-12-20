@@ -1,3 +1,23 @@
+# AGENTS.md
+
+## CI
+
+CI lives in `.github/workflows/` and **must stay green**. `ci.yml` runs
+build + typecheck + test + sidecar smoke on Linux/macOS/Windows for pushes to
+main (pull requests run the Linux legs only) — the Windows leg is a blocking
+gate; never make it pass with `continue-on-error` or skipped tests. Its
+`changes` job skips jobs a change can't affect: docs-only changes (`docs/`,
+`.changeset/`, `.gg/`, root `*.md`) run nothing, and gg-app-only changes skip
+the framework `test` job. The required "Release CI gate" job accepts a skipped
+job only when `changes` succeeded and said it was unaffected. Release
+automation (`release.yml`) triggers on `v*` tags and builds into a draft; its
+`publish` job makes the release public only after `ci.yml` passes on the
+tagged commit. Tag runs can't restore other tags' caches, so
+`release-cache.yml` keeps the release Rust cache warm on main; keep its matrix
+and build command in step with `release.yml`'s `release` job.
+
+Never commit with `--no-verify`.
+
 <!-- gg:init:start -->
 
 # GG Framework

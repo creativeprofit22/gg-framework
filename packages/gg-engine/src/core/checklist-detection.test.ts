@@ -5,9 +5,12 @@ import path from "node:path";
 import { execFileSync } from "node:child_process";
 import { detectChecklist } from "./checklist-detection.js";
 import { readChecklistSnapshot } from "./checklist-snapshot.js";
+import { setKnowledgeOff } from "./knowledge-switch.js";
+import { configureAppDataDir } from "@kenkaiiii/gg-core";
 
 let root: string;
 let agentDir: string;
+let dataDir: string;
 beforeEach(async () => {
   root = await fs.mkdtemp(path.join(os.tmpdir(), "gg-checklist-detect-"));
   // Isolate from the developer's real global commands (~/.gg/commands).
@@ -16,11 +19,15 @@ beforeEach(async () => {
   // An empty home makes os.homedir() throw on Windows; point it at a temp dir.
   vi.stubEnv("HOME", agentDir);
   vi.stubEnv("USERPROFILE", agentDir);
+  dataDir = await fs.mkdtemp(path.join(os.tmpdir(), "gg-checklist-data-"));
+  configureAppDataDir(dataDir);
 });
 afterEach(async () => {
   vi.unstubAllEnvs();
+  configureAppDataDir(undefined);
   await fs.rm(root, { recursive: true, force: true });
   await fs.rm(agentDir, { recursive: true, force: true });
+  await fs.rm(dataDir, { recursive: true, force: true });
 });
 async function put(relative: string, content = ""): Promise<void> {
   const file = path.join(root, relative);
@@ -29,13 +36,21 @@ async function put(relative: string, content = ""): Promise<void> {
 }
 
 describe("checklist setup detection", () => {
+  it("reports whether project knowledge is switched off for this project", async () => {
+    const before = await readChecklistSnapshot(root, new Date());
+    expect(before.ok && before.value.knowledgeOff).toBe(false);
+    await setKnowledgeOff(root, true);
+    const after = await readChecklistSnapshot(root, new Date());
+    expect(after.ok && after.value.knowledgeOff).toBe(true);
+  });
+
   it("recognizes an initialized Git repository before its first commit, without recording a pass", async () => {
     execFileSync("git", ["init", "--quiet"], { cwd: root });
     await put(".gitignore", "node_modules\n");
     const result = await readChecklistSnapshot(root, new Date());
     expect(result.ok).toBe(true);
     if (!result.ok) return;
-    expect(result.value.items).toHaveLength(24);
+    expect(result.value.items).toHaveLength(25);
     expect(result.value.items.find((item) => item.id === "git-github")).toMatchObject({
       status: "not-run",
       checkedAt: null,
@@ -56,6 +71,7 @@ describe("checklist setup detection", () => {
     await put("pnpm-lock.yaml");
     await put(".github/workflows/ci.yml", "unparsed workflow");
     await put(".gg/commands/commit.md");
+    await put(".gg/knowledge/index.md", "- [Forms](forms.md)");
     await put("eslint.config.js", "throw new Error('must not be imported');");
     await put(
       "packages/web/package.json",
@@ -66,6 +82,10 @@ describe("checklist setup detection", () => {
     );
     const result = await detectChecklist(root);
     expect(result.items["agent-setup"]?.summary).toBe("Agent instructions found");
+    expect(result.items.knowledge).toEqual({
+      summary: "Project knowledge found",
+      facts: ["Knowledge index found"],
+    });
     expect(result.items.docs?.facts).toEqual(["Licence file found", "README found"]);
     expect(result.items["quality-tools"]?.facts).toContain("Lint configuration found");
     expect(result.items.tests?.facts).toContain("Test script found");
@@ -79,8 +99,9 @@ describe("checklist setup detection", () => {
 
   it("counts a global /commit command, which replaces the built-in in every project", async () => {
     expect((await detectChecklist(root)).items["commit-gate"]).toBeUndefined();
-    await fs.mkdir(path.join(agentDir, "commands"), { recursive: true });
-    await fs.writeFile(path.join(agentDir, "commands", "commit.md"), "");
+    // configureAppDataDir(dataDir) makes dataDir the app's ~/.gg, global commands included.
+    await fs.mkdir(path.join(dataDir, "commands"), { recursive: true });
+    await fs.writeFile(path.join(dataDir, "commands", "commit.md"), "");
     expect((await detectChecklist(root)).items["commit-gate"]?.facts).toEqual([
       "Global /commit command found",
     ]);

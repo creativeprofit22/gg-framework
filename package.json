@@ -7,7 +7,8 @@
   "scripts": {
     "build": "pnpm -r build",
     "check": "pnpm -r check",
-    "lint": "eslint \"packages/*/src/**/*.{ts,tsx}\" && pnpm --filter matey lint && pnpm --filter gg-app lint",
+    "cache:check": "pnpm --filter @kenkaiiii/gg-engine cache:check",
+    "lint": "eslint --cache \"packages/*/src/**/*.{ts,tsx}\" && pnpm --filter matey lint && pnpm --filter gg-app lint",
     "lint:command-discovery": "eslint packages/gg-engine/src/core/command-discovery.ts packages/gg-engine/src/tools/command-information.ts packages/gg-core/src/referenced-files.ts gg-app/src/ReferencedFiles.tsx gg-app/src/AgentPane.tsx gg-app/src/agent.ts gg-app/src/useAgentEvents.ts",
     "lint:fix": "eslint \"packages/*/src/**/*.{ts,tsx}\" --fix && pnpm --filter matey lint:fix && pnpm --filter gg-app lint:fix",
     "format": "prettier --write \"packages/*/src/**/*.{ts,tsx}\" \"Matey/**/*.{ts,tsx,css,html,json,md,yml}\" && pnpm --filter gg-app format",
@@ -56,10 +57,10 @@
   "devDependencies": {
     "@changesets/cli": "^2.31.1",
     "@eslint/js": "^10.0.1",
-    "eslint": "^10.15.0",
-    "eslint-config-prettier": "^10.1.8",
-    "prettier": "^3.10.1",
+    "eslint": "^10.16.0",
+    "eslint-config-prettier": "^10.1.9",
+    "prettier": "^3.10.2",
     "tsup": "^9.0.0",
-    "typescript-eslint": "^8.73.0"
+    "typescript-eslint": "^8.74.0"
   }
 }

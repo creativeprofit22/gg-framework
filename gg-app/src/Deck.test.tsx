@@ -74,7 +74,9 @@ describe("Deck TasksPanel", () => {
     ];
     render(<TasksPanel tasks={tasks} onEmpty={vi.fn()} onClose={vi.fn()} />);
 
-    expect(screen.getByText("1 running \u00b7 4 finished")).toBeTruthy();
+    expect(
+      screen.getByText("1 running \u00b7 1 finished \u00b7 2 stopped \u00b7 1 failed"),
+    ).toBeTruthy();
     expect(screen.getByText("Finished")).toBeTruthy();
     expect(screen.getByText("signal SIGTERM")).toBeTruthy();
     expect(screen.getByText("stopped: no output")).toBeTruthy();
@@ -136,7 +138,6 @@ function deckProps(over: Partial<DeckProps>): DeckProps {
     showGit: false,
     panel: "more",
     onPanelChange: vi.fn(),
-    status: null,
     composer: null,
     menu: null,
     running: false,
@@ -148,10 +149,7 @@ function deckProps(over: Partial<DeckProps>): DeckProps {
     tasks: [],
     schedules: [],
     onStopSchedule: vi.fn(),
-    projectHealth: null,
     usageExtras: null,
-    progress: null,
-    trophies: null,
     tools: {},
     ...over,
   };
@@ -195,7 +193,11 @@ describe("deck focus return from the dispatch plate", () => {
     };
   }
 
-  afterEach(() => document.body.replaceChildren());
+  // Unmount first: the Deck portals into <body>, and clearing it under React breaks unmount.
+  afterEach(() => {
+    cleanup();
+    document.body.replaceChildren();
+  });
 
   it("ignores a plate opener left over when another panel opens", () => {
     const { plate, input, show } = setup();

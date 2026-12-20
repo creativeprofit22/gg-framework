@@ -20,12 +20,18 @@ use crate::LockExt;
 pub(crate) enum SessionStatus {
     /// Working.
     Run,
-    /// Needs the user (a question, a plan to review).
+    /// Needs the user's answer to a question.
     Ask,
+    /// A plan waits for the user's review.
+    Plan,
+    /// The last run hit a usage or rate limit.
+    Limited,
     /// The last run failed.
     Bad,
     /// The last run finished.
     Ok,
+    /// The last run was stopped (the user cancelled it, or it was cut off).
+    Stop,
     /// Nothing has run yet.
     Idle,
 }
@@ -78,7 +84,8 @@ pub(crate) struct WindowSession {
 #[derive(Default)]
 pub(crate) struct WindowSessions(pub(crate) Mutex<HashMap<String, WindowSession>>);
 
-const MODES: [&str; 4] = ["code", "chat", "goal", "motion"];
+// "play": a Play session; every mode's list skips it, so it shows only in Play.
+const MODES: [&str; 5] = ["code", "chat", "goal", "motion", "play"];
 const MAX_TITLE: usize = 200;
 const MAX_PATH: usize = 4096;
 
@@ -126,7 +133,7 @@ pub(crate) fn fill_from_window(mut entry: WindowSession, cwd: Option<String>) ->
 }
 
 /// One entry per pane: window label and pane id.
-fn entry_key(label: &str, pane_id: &str) -> String {
+pub(crate) fn entry_key(label: &str, pane_id: &str) -> String {
     format!("{label}\u{0}{pane_id}")
 }
 
@@ -433,5 +440,12 @@ mod tests {
         );
         let parsed: SessionStatus = serde_json::from_str("\"ask\"").unwrap();
         assert_eq!(parsed, SessionStatus::Ask);
+        let stopped: SessionStatus = serde_json::from_str("\"stop\"").unwrap();
+        assert_eq!(stopped, SessionStatus::Stop);
+        let plan: SessionStatus = serde_json::from_str("\"plan\"").unwrap();
+        assert_eq!(plan, SessionStatus::Plan);
+        let limited: SessionStatus = serde_json::from_str("\"limited\"").unwrap();
+        assert_eq!(limited, SessionStatus::Limited);
+        assert!(serde_json::from_str::<SessionStatus>("\"sleeping\"").is_err());
     }
 }

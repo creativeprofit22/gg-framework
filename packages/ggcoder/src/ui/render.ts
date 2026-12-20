@@ -3,7 +3,7 @@ import wrapAnsi from "wrap-ansi";
 import { log } from "@kenkaiiii/gg-core";
 import { render, type Instance as InkInstance } from "ink";
 import type { Message, Provider, ThinkingLevel } from "@kenkaiiii/gg-ai";
-import type { AgentTool } from "@kenkaiiii/gg-agent";
+import type { AgentOptions, AgentTool } from "@kenkaiiii/gg-agent";
 import type { OpenAICodexContextProfile } from "@kenkaiiii/gg-core/models";
 import type { ProcessManager } from "@kenkaiiii/gg-engine/internal/core/process-manager.js";
 import type { SubAgentManager } from "@kenkaiiii/gg-engine/internal/core/subagent-manager.js";
@@ -44,7 +44,7 @@ export interface RenderAppConfig {
   model: string;
   openAICodexContextProfile?: OpenAICodexContextProfile;
   tools: AgentTool[];
-  webSearch?: boolean;
+  webSearch?: AgentOptions["webSearch"];
   messages: Message[];
   maxTokens?: number;
   maxTurns?: number;
@@ -104,8 +104,7 @@ export interface RuntimeState {
 /**
  * Session state that needs to survive unmount/remount for paths that
  * KEEP the conversation (overlay close, plan reject) — and which we
- * deliberately wipe for paths that start a fresh session (`/clear`,
- * plan accept).
+ * deliberately wipe for paths that start a fresh session (`/clear`).
  *
  * App.tsx mirrors its in-React state into this object via useEffects,
  * so when `resetUI` rebuilds the Ink instance, the new App can re-seed
@@ -634,13 +633,9 @@ export async function renderApp(config: RenderAppConfig): Promise<void> {
       fullscreen: String(fullscreen),
     });
 
+    // Plan approval replaces the model context, not the terminal scrollback.
+    if (options?.wipeSession || options?.messages) config.clearReadTracker?.();
     if (options?.wipeSession) {
-      // Wipe everything session-scoped FIRST. Other options below can then
-      // re-seed specific fields (e.g. plan accept wipes the chat then sets
-      // approvedPlanPath + planSteps for the implementation phase).
-      // Every wipe replaces the conversation (/clear, /rewind, new task, plan
-      // accept), so the reads it recorded are gone from the model's context.
-      config.clearReadTracker?.();
       terminalHistoryPrinter.clear();
       sessionStore.history = [{ kind: "banner", id: "banner" }];
       sessionStore.turnMetrics = [];

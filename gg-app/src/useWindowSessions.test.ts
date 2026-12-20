@@ -11,15 +11,28 @@ vi.mock("@tauri-apps/api/webviewWindow", () => ({
 }));
 
 import { NO_MARKS, sessionKey } from "./session-marks";
-import type { DiscoveredProject, RecentSession, WindowSession } from "./agent";
+import type { DiscoveredProject, GoalSummary, RecentSession, WindowSession } from "./agent";
 import {
+  pendingOpenLanded,
+  withParkedNew,
+  withoutParked,
+  withPendingOpen,
+  withPendingOpenRows,
+  type PendingOpen,
+  type SidebarProject,
+  type SidebarSession,
+  SIDEBAR_PROJECTS,
   SIDEBAR_SESSIONS,
   continuedSidebar,
+  sidebarProjectList,
   prefetchLimit,
   withPage,
   mergeGoals,
+  goalStatus,
+  savedStatus,
   mergeModeSessions,
   mergeSidebar,
+  outcomeStatus,
   handedOff,
   reopened,
   shouldReread,
@@ -29,7 +42,7 @@ import {
 const project = (name: string): DiscoveredProject => ({
   name,
   path: `/Users/me/${name}`,
-  lastActiveMs: 0,
+  lastActiveMs: Date.now(),
   lastActiveDisplay: "1h",
   sources: ["ggcoder"],
 });
@@ -59,6 +72,20 @@ describe("mergeSidebar", () => {
     ],
     ["/Users/me/rusty-parser", [session("r", "1", "Nested comment tokenizer\nmore")]],
   ]);
+
+  // Regression: opening a 5h-old session relabelled its row "now".
+  it("keeps an opened session's listed time until it does something", () => {
+    const opened = session("a", "3");
+    const rowOf = (status: WindowSession["status"]) =>
+      mergeSidebar(
+        projects,
+        sessions,
+        [win("main", { cwd: "/Users/me/aurora-store", sessionPath: opened.path, status })],
+        "main",
+      )[0]!.sessions.find((s) => s.path === opened.path);
+    expect(rowOf("idle")).toMatchObject({ here: true, when: "2h" });
+    expect(rowOf("run")).toMatchObject({ here: true, when: "now" });
+  });
 
   // Regression: a Fix all session runs in a GG-made worktree that its project
   // lists. Opening one left its row a plain ✓, never highlighted, because the
@@ -92,6 +119,21 @@ describe("mergeSidebar", () => {
         "main",
       );
       expect(only(out)[0]).toMatchObject({ path: next, here: true, status: "run" });
+    });
+
+    it("keeps the open session listed when archived, flagged so it can be unarchived", () => {
+      const marks = { ...NO_MARKS, archived: new Set([sessionKey(step.path)]) };
+      const out = mergeSidebar(
+        [project("aurora-store")],
+        listed,
+        [win("main", { cwd: tree, sessionPath: step.path })],
+        "main",
+        marks,
+      );
+      expect(only(out).find((s) => s.path === step.path)).toMatchObject({
+        here: true,
+        archived: true,
+      });
     });
 
     it("places a run's first session by the project it names, before any is listed", () => {
@@ -277,6 +319,25 @@ describe("mergeSidebar", () => {
     expect(row).toMatchObject({ status: "run", windowLabel: null, here: false });
     expect(out[0]?.busy).toBe(true);
     expect(out[1]?.busy).toBe(false);
+  });
+
+  it("shows a background session waiting on a plan review as plan", () => {
+    const path = session("a", "2").path;
+    const out = mergeSidebar(projects, sessions, [], "main", undefined, [
+      {
+        sessionId: "s1",
+        sessionPath: path,
+        cwd: "/Users/me/aurora-store",
+        mode: "code",
+        chatAgent: "general",
+        title: null,
+        status: "plan",
+      },
+    ]);
+    expect(out[0]?.sessions.find((s) => s.path === path)?.status).toBe("plan");
+    expect(
+      handedOff([win("main", { cwd: "/p", sessionPath: path, status: "plan" })], [])[0]?.status,
+    ).toBe("plan");
   });
 
   it("lists recent sessions as done when no window has them open", () => {
@@ -468,7 +529,47 @@ describe("mode lists", () => {
       windowLabel: "project-3",
     });
     expect(rows[0]?.project.path).toBe("/Users/me/.gg/goals/a");
-    expect(rows[1]?.session.status).toBe("ask");
+    // Cut off mid-work: × like a stopped run, not a question.
+    expect(rows[1]?.session.status).toBe("stop");
+  });
+});
+
+// Regression: a stopped session showed ✓, and a goal's ✓ vanished on switching away.
+describe("saved session marks", () => {
+  const recent = (lastRun?: RecentSession["lastRun"]): RecentSession => ({
+    id: "s",
+    path: "/s/s.jsonl",
+    preview: "Hi",
+    lastActiveDisplay: "1h",
+    messageCount: 2,
+    ...(lastRun ? { lastRun } : {}),
+  });
+  it("marks a session by how its last run ended", () => {
+    expect(savedStatus(recent("completed"))).toBe("ok");
+    expect(savedStatus(recent("unverified"))).toBe("ok");
+    expect(savedStatus(recent())).toBe("ok");
+    expect(savedStatus(recent("failed"))).toBe("bad");
+    expect(savedStatus(recent("aborted"))).toBe("stop");
+    expect(savedStatus(recent("unfinished"))).toBe("stop");
+  });
+  it("keeps a briefing goal's ✓ once it has replied, and × once stopped", () => {
+    const goal = (over: Partial<GoalSummary>): GoalSummary => ({
+      id: "g",
+      name: "G",
+      goal: "g",
+      context: [],
+      path: "/g",
+      createdAt: "",
+      lastActiveMs: 0,
+      lastActiveDisplay: "",
+      latestSessionPath: null,
+      status: "briefing",
+      ...over,
+    });
+    expect(goalStatus(goal({}))).toBe("idle");
+    expect(goalStatus(goal({ latestSessionPath: "/g/s.jsonl" }))).toBe("ok");
+    expect(goalStatus(goal({ latestSessionPath: "/g/s.jsonl", stopped: true }))).toBe("stop");
+    expect(goalStatus(goal({ status: "running", stopped: true }))).toBe("run");
   });
 });
 
@@ -536,9 +637,8 @@ describe("useBackgroundSessions handoff", () => {
 
 describe("pinned rows", () => {
   const marksWith = (pinned: string[], pinnedProjects: string[] = []) => ({
+    ...NO_MARKS,
     pinned: new Set(pinned),
-    archived: new Set<string>(),
-    showArchived: false,
     pinnedProjects,
   });
 
@@ -599,6 +699,40 @@ describe("pinned rows", () => {
 });
 
 describe("useBackgroundSessions tray feed", () => {
+  it("does not put a finished run back in the tray after a newer broadcast", async () => {
+    const { renderHook, act } = await import("@testing-library/react");
+    const agent = await import("./agent");
+    const { useBackgroundSessions } = await import("./useWindowSessions");
+    const running = {
+      sessionId: "a",
+      sessionPath: "/s/a.jsonl",
+      cwd: "/a",
+      title: null,
+      mode: "code",
+      chatAgent: "general",
+    } as const;
+    let resolve!: (sessions: [typeof running]) => void;
+    const pending = new Promise<[typeof running]>((r) => (resolve = r));
+    const read = vi.spyOn(agent, "listBackgroundSessions").mockReturnValue(pending);
+    const events = vi.spyOn(agent, "subscribe").mockReturnValue(() => {});
+    const tray = vi.spyOn(agent, "setTrayBackground").mockResolvedValue(undefined);
+    const windows: WindowSession[] = [];
+    const { result, unmount } = renderHook(() => useBackgroundSessions(windows));
+    try {
+      const emit = events.mock.calls[0]![0];
+      act(() => emit({ type: "background_sessions", data: { sessions: [running] } }));
+      act(() => emit({ type: "background_sessions", data: { sessions: [] } }));
+      await act(async () => resolve([running]));
+      expect(result.current).toEqual([]);
+      expect(tray.mock.calls).toEqual([[[running]], [[]]]);
+    } finally {
+      unmount();
+      tray.mockRestore();
+      events.mockRestore();
+      read.mockRestore();
+    }
+  });
+
   it("tells the tray the daemon's list once it has read it", async () => {
     const { renderHook, waitFor } = await import("@testing-library/react");
     const { invoke } = await import("@tauri-apps/api/core");
@@ -704,6 +838,20 @@ describe("sessions waiting on you in the background", () => {
     expect(proj!.busy).toBe(false);
   });
 
+  // Regression: Play's captain showed in Code's projects by its folder, with its chat under it.
+  it("never lists a Play window, or hands one off", () => {
+    const lead = win("main", {
+      mode: "play",
+      cwd: "/Users/me/.gg/play/channels/web",
+      sessionPath: "/Users/me/.gg/sessions/web/hi.jsonl",
+      title: "hi",
+      status: "run",
+    });
+    const merged = mergeSidebar([p], new Map([[p.path, [s1]]]), [lead], "main");
+    expect(merged.map((x) => x.path)).toEqual([p.path]);
+    expect(handedOff([lead], [win("main", {})])).toEqual([]);
+  });
+
   it("hands a window's waiting session off as waiting", () => {
     const gone = handedOff(
       [win("main", { cwd: p.path, sessionPath: s1.path, status: "ask" })],
@@ -803,5 +951,323 @@ describe("reading ahead for Show more", () => {
     expect(next.sessions.get("/b")).toBe(b);
     expect(next.known.has(sessionKey(fresh[1]!.path))).toBe(true);
     expect(next.more.has("/a")).toBe(false);
+  });
+});
+
+describe("withPendingOpen (a clicked session lights up before it has opened)", () => {
+  const row = (path: string, here = false): SidebarSession => ({
+    key: path,
+    title: path,
+    path,
+    status: "ok",
+    windowLabel: null,
+    here,
+    mode: "code",
+    when: "now",
+  });
+  const project = (path: string, sessions: SidebarSession[]): SidebarProject => ({
+    name: path,
+    path,
+    sessions,
+    busy: false,
+  });
+  const pending = (session: SidebarSession, projectPath = "/p"): PendingOpen => ({
+    session,
+    projectPath,
+  });
+
+  it("makes the clicked row this window's own, and opening; no other row is", () => {
+    const projects = [project("/p", [row("/s/a", true), row("/s/b")])];
+    const out = withPendingOpen(projects, pending(row("/s/b")));
+    expect(out[0]!.sessions.map((s) => [s.path, s.here, s.opening ?? false])).toEqual([
+      ["/s/a", false, false],
+      ["/s/b", true, true],
+    ]);
+    // The lists it was given are left as they were.
+    expect(projects[0]!.sessions[0]!.here).toBe(true);
+  });
+
+  it("keeps a clicked working session working while it attaches here", () => {
+    const clicked = { ...row("/s/b"), status: "run" as const };
+    // Gone from the background list, not yet reported by this window: its saved ✓.
+    const between = withPendingOpen([project("/p", [row("/s/b")])], pending(clicked));
+    expect(between[0]!.sessions[0]!.status).toBe("run");
+    // Once the window reports it, the window's word wins.
+    const reported = { ...row("/s/b"), windowLabel: "main", status: "ok" as const };
+    const landed = withPendingOpen([project("/p", [reported])], pending(clicked));
+    expect(landed[0]!.sessions[0]!.status).toBe("ok");
+  });
+
+  it("lists a session this window left unsent at the top of its project, until a list or window has it", () => {
+    const left = { cwd: "/p/", sessionPath: "/s/new" };
+    const parked = withParkedNew([project("/p", [row("/s/a", true)])], [left]);
+    expect(parked[0]!.sessions.map((s) => [s.path, s.title, s.parked ?? false])).toEqual([
+      ["/s/new", "New session", true],
+      ["/s/a", "/s/a", false],
+    ]);
+    // Clicked, it reopens that same session (its draft is keyed by it).
+    const pend = pending(parked[0]!.sessions[0]!);
+    const back = { ...row("/s/new", true), windowLabel: "main" };
+    expect(withParkedNew([project("/p", [back])], [left])[0]!.sessions).toEqual([back]);
+    expect(pendingOpenLanded([project("/p", [back])], [], pend)).toBe(true);
+    // Its folder no longer listed: it gets a group of its own.
+    expect(withParkedNew([], [{ cwd: "/q", sessionPath: "/s/q" }])[0]!.path).toBe("/q");
+  });
+
+  it("hides an archived parked row unless archived rows are shown, and flags its marks", () => {
+    const left = [{ cwd: "/p", sessionPath: "/s/new" }];
+    const archived = { ...NO_MARKS, archived: new Set([sessionKey("/s/new")]) };
+    expect(withParkedNew([project("/p", [])], left, archived)[0]!.sessions).toEqual([]);
+    const shown = withParkedNew([project("/p", [])], left, { ...archived, showArchived: true });
+    expect(shown[0]!.sessions[0]).toMatchObject({ path: "/s/new", archived: true });
+    const pinned = { ...NO_MARKS, pinned: new Set([sessionKey("/s/new")]) };
+    expect(withParkedNew([project("/p", [])], left, pinned)[0]!.sessions[0]).toMatchObject({
+      pinned: true,
+    });
+  });
+
+  it("drops a deleted session's parked row, keeping the others", () => {
+    const parked = [
+      { cwd: "/p", sessionPath: "/s/gone" },
+      { cwd: "/p", sessionPath: "/s/kept" },
+    ];
+    expect(withoutParked(parked, "/s/gone")).toEqual([{ cwd: "/p", sessionPath: "/s/kept" }]);
+    expect(
+      withParkedNew([project("/p", [])], withoutParked(parked, "/s/gone"))[0]!.sessions.map(
+        (s) => s.path,
+      ),
+    ).toEqual(["/s/kept"]);
+    expect(withoutParked(parked, "/s/other")).toBe(parked);
+  });
+
+  it("lists a clicked session its project doesn't show yet at the top", () => {
+    const out = withPendingOpen([project("/p", [row("/s/a", true)])], pending(row("/s/old")));
+    expect(out[0]!.sessions.map((s) => [s.path, s.here])).toEqual([
+      ["/s/old", true],
+      ["/s/a", false],
+    ]);
+  });
+
+  it("marks Chat, Motion and Goal rows too", () => {
+    const p = project("/chats", []);
+    const rows = [
+      { session: { ...row("/c/1", true), mode: "chat" as const }, project: p },
+      { session: { ...row("/c/2"), mode: "chat" as const }, project: p },
+    ];
+    const out = withPendingOpenRows(rows, pending(rows[1]!.session, "/chats"));
+    expect(out.map((r) => [r.session.path, r.session.here, r.session.opening ?? false])).toEqual([
+      ["/c/1", false, false],
+      ["/c/2", true, true],
+    ]);
+  });
+
+  it("clears this window from the row it is leaving, so it never reads as open in another window", () => {
+    const leaving = { ...row("/c/new", true), windowLabel: "main", mode: "chat" as const };
+    const p = project("/chats", []);
+    const rows = [
+      { session: leaving, project: p },
+      { session: { ...row("/c/2"), mode: "chat" as const }, project: p },
+    ];
+    const out = withPendingOpenRows(rows, pending(rows[1]!.session, "/chats"));
+    expect(out[0]!.session).toMatchObject({ here: false, windowLabel: null });
+    const code = withPendingOpen([project("/p", [leaving, row("/s/b")])], pending(row("/s/b")));
+    expect(code[0]!.sessions[0]).toMatchObject({ here: false, windowLabel: null });
+  });
+
+  it("is done once the window reports the clicked session as its own", () => {
+    const clicked = pending(row("/s/b"));
+    expect(pendingOpenLanded([project("/p", [row("/s/a", true), row("/s/b")])], [], clicked)).toBe(
+      false,
+    );
+    expect(pendingOpenLanded([project("/p", [row("/s/a"), row("/s/b", true)])], [], clicked)).toBe(
+      true,
+    );
+  });
+});
+
+describe("a background run that just ended", () => {
+  // Regression: a new session left mid-run vanished from the sidebar when its
+  // run ended before the lists had read it, and a listed one flashed ✗ (its
+  // listing still said unfinished) until the lists were read again.
+  const p = project("aurora-store");
+  const ended = (path: string, status: "ok" | "bad" | "stop") => ({
+    session: {
+      sessionId: "s1",
+      sessionPath: path,
+      cwd: p.path,
+      mode: "code" as const,
+      chatAgent: "general" as const,
+      title: "yo",
+      status: "run" as const,
+    },
+    status,
+  });
+
+  it("keeps an unlisted session's row, marked with how it ended", () => {
+    const [proj] = mergeSidebar(
+      [p],
+      new Map([[p.path, []]]),
+      [],
+      "main",
+      undefined,
+      [],
+      undefined,
+      [ended("/s/new.jsonl", "ok")],
+    );
+    expect(proj!.sessions.map((s) => [s.title, s.status])).toEqual([["yo", "ok"]]);
+  });
+
+  it("marks a listed row with how it ended, not its stale unfinished listing", () => {
+    const listed: RecentSession = {
+      ...session("old", "x"),
+      path: "/s/old.jsonl",
+      lastRun: "unfinished",
+    };
+    const [proj] = mergeSidebar(
+      [p],
+      new Map([[p.path, [listed]]]),
+      [],
+      "main",
+      undefined,
+      [],
+      undefined,
+      [ended("/s/old.jsonl", "ok")],
+    );
+    expect(proj!.sessions[0]!.status).toBe("ok");
+  });
+
+  it("maps each ending to its mark", () => {
+    expect(outcomeStatus("completed")).toBe("ok");
+    expect(outcomeStatus("unverified")).toBe("ok");
+    expect(outcomeStatus("failed")).toBe("bad");
+    expect(outcomeStatus("aborted")).toBe("stop");
+  });
+});
+
+describe("sidebarProjectList", () => {
+  const at = (name: string, daysAgo: number): DiscoveredProject => ({
+    ...project(name),
+    lastActiveMs: NOW - daysAgo * 86_400_000,
+  });
+  const NOW = Date.UTC(2026, 11, 6);
+
+  it("lists projects worked in this past month, and a pinned one however old", () => {
+    const listed = sidebarProjectList(
+      [at("fresh", 1), at("stale", 45), at("pinned-old", 90)],
+      ["/Users/me/pinned-old"],
+      NOW,
+    );
+    expect(listed.map((p) => p.name)).toEqual(["fresh", "pinned-old"]);
+  });
+
+  it("fills the recent few from the month's projects only", () => {
+    const month = Array.from({ length: 10 }, (_, i) => at(`p${i}`, i));
+    const listed = sidebarProjectList([at("stale", 40), ...month], [], NOW);
+    expect(listed).toHaveLength(SIDEBAR_PROJECTS);
+    expect(listed[0]?.name).toBe("p0");
+  });
+});
+
+describe("useModeList", () => {
+  const NO_WINDOWS: WindowSession[] = [];
+  it("shows a mode's rows at once when switching to it, never its skeleton again", async () => {
+    const { renderHook, waitFor } = await import("@testing-library/react");
+    const { invoke } = await import("@tauri-apps/api/core");
+    const { useModeList } = await import("./useWindowSessions");
+    vi.mocked(invoke).mockClear();
+    vi.mocked(invoke).mockImplementation(async (cmd: string, args?: unknown) => {
+      if (cmd === "sidecar_port") return 1234;
+      // Local Fork: waitForReady() waits on the primary pane, not the sidecar port.
+      if (cmd === "agent_pane_status")
+        return { ready: true, error: null, generation: 1, sessionId: "primary-session" };
+      if (cmd === "app_settings_get") return { projectsRoot: "/projects" };
+      if (cmd === "agent_goals") return { goals: [] };
+      if (cmd === "agent_background_sessions") return { sessions: [] };
+      if (cmd === "agent_sessions") {
+        const cwd = JSON.stringify(args);
+        return {
+          sessions: [
+            { ...session("one", "One"), path: `${cwd.includes("Motion") ? "/m" : "/c"}/one.jsonl` },
+          ],
+        };
+      }
+      return null;
+    });
+    const { result, rerender } = renderHook(
+      ({ view }: { view: "chat" | "motion" | "goal" }) =>
+        useModeList(view, { windows: NO_WINDOWS, background: [], settled: [] }),
+      { initialProps: { view: "chat" } },
+    );
+    await waitFor(() => expect(result.current.loading).toBe(false));
+    // The other modes loaded in the background: the first switch to one shows its rows.
+    await waitFor(() =>
+      expect(vi.mocked(invoke).mock.calls.filter(([c]) => c === "agent_goals")).toHaveLength(1),
+    );
+    await waitFor(() =>
+      expect(vi.mocked(invoke).mock.calls.filter(([c]) => c === "agent_sessions")).toHaveLength(2),
+    );
+    const reads = () => vi.mocked(invoke).mock.calls.filter(([c]) => c === "agent_sessions");
+    expect(reads()[0]?.[1]).not.toEqual(reads()[1]?.[1]);
+    rerender({ view: "motion" });
+    expect(result.current.loading).toBe(false);
+    expect(result.current.rows).toHaveLength(1);
+    await waitFor(() => expect(reads()).toHaveLength(3));
+    expect(reads()[2]?.[1]).toEqual(reads()[1]?.[1]);
+    // And back again: the kept rows, still no skeleton.
+    rerender({ view: "chat" });
+    expect(result.current.loading).toBe(false);
+    expect(result.current.rows).toHaveLength(1);
+    await waitFor(() => expect(reads()).toHaveLength(4));
+    expect(reads()[3]?.[1]).toEqual(reads()[0]?.[1]);
+  });
+});
+
+describe("sectioned rows", () => {
+  const inSection = (keys: string[]) => ({
+    ...NO_MARKS,
+    sections: [{ id: "sec-1", name: "Release", keys }],
+  });
+
+  it("keeps a sectioned session past the cut, flagged with its section and created time", () => {
+    const p = project("app");
+    const own = Array.from({ length: SIDEBAR_SESSIONS + 2 }, (_, i) => ({
+      ...session("app", `s${i}`),
+      createdMs: 1_000 + i,
+      lastActiveMs: 5_000 + i,
+    }));
+    const old = own[own.length - 1]!;
+    const merged = mergeSidebar([p], new Map([[p.path, own]]), [], "main", inSection([old.path]));
+    const rows = merged[0]?.sessions ?? [];
+    expect(rows).toHaveLength(SIDEBAR_SESSIONS + 1);
+    expect(rows.find((s) => s.path === old.path)).toMatchObject({
+      section: "sec-1",
+      createdMs: old.createdMs,
+      activeMs: old.lastActiveMs,
+    });
+    expect(rows[0]?.section).toBeUndefined();
+  });
+
+  it("flags sectioned chats and goals too", () => {
+    const chat = { ...session("chat", "c1"), createdMs: 42 };
+    const chats = mergeModeSessions("chat", "/r", [chat], [], "main", inSection([chat.path]));
+    expect(chats[0]?.session).toMatchObject({ section: "sec-1", createdMs: 42 });
+    const goal = {
+      id: "g",
+      name: "g",
+      goal: "",
+      context: [],
+      path: "/g/g",
+      createdAt: "2026-01-02T00:00:00.000Z",
+      lastActiveMs: 9,
+      lastActiveDisplay: "1h",
+      latestSessionPath: null,
+      status: "idle" as const,
+    };
+    const goals = mergeGoals([goal], [], "main", inSection(["goal:g"]));
+    expect(goals[0]?.session).toMatchObject({
+      section: "sec-1",
+      activeMs: 9,
+      createdMs: Date.parse(goal.createdAt),
+    });
   });
 });

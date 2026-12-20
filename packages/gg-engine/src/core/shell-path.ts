@@ -19,6 +19,7 @@ import { log } from "@kenkaiiii/gg-core";
  *   1. The user's real login-shell PATH (captures nvm/asdf/pyenv/custom dirs).
  *   2. The current process PATH (whatever we were launched with).
  *   3. Well-known install dirs that exist on disk (fallback when 1 fails).
+ *   Windows: current PATH, then saved registry PATH, then well-known dirs.
  *
  * On Windows there's no login shell, and a GUI app keeps whatever PATH its
  * launcher had (often stale), so we add the user's saved PATH from the registry.
@@ -203,7 +204,9 @@ let cached: string | undefined;
 
 /**
  * Compute the enriched PATH (login shell ∪ current ∪ existing well-known dirs).
- * Cached after first call. Order is preserved and duplicates removed.
+ * On Windows: current ∪ saved registry PATH ∪ existing well-known dirs.
+ * Cached after first call. Order is preserved and duplicates removed
+ * (case-insensitively on Windows).
  */
 export async function resolveEnrichedPath(
   currentPath: string = process.env.PATH ?? "",

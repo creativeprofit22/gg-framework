@@ -871,7 +871,9 @@ async function main(): Promise<void> {
 
   // The packaged desktop app launches from Finder/Dock with a minimal PATH that
   // omits Homebrew/Cargo/version-manager dirs, so the agent can't find node,
-  // git, python, rg, etc. Enrich process.env.PATH from the login shell once,
+  // git, python, rg, etc. Enrich process.env.PATH from the login shell once
+  // (on Windows, from the user's saved PATH in Windows settings, since the
+  // launch PATH can be stale),
   // before anything spawns (bash tool, background tasks, LSP, git helpers all
   // inherit it). Best-effort, capped internally. Not awaited here: it overlaps
   // the rest of boot (nothing below spawns), and the HTTP handler holds every

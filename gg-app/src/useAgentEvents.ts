@@ -1439,6 +1439,9 @@ export function useAgentEvents(deps: AgentEventsDeps): AgentEvents {
             runToolsRef.current.entries = runToolsRef.current.entries.filter(
               (entry) => entry.toolCallId !== id,
             );
+            // Local Fork: the count means "calls shown on the tape", so the fold matches its lines.
+            runToolsRef.current.count = Math.max(0, runToolsRef.current.count - 1);
+            setToolCount?.(runToolsRef.current.count);
             pushItem({
               kind: "mcp_tool_failure",
               id: nextId(),

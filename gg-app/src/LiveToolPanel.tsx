@@ -192,7 +192,7 @@ function TickerTape({
     );
   }
 
-  if (!finishedRun) return null;
+  if (!finishedRun || finishedRun.entries.length === 0) return null;
   const expanded = openRun === finishedRun;
   const toggle = (): void => setOpenRun(expanded ? null : finishedRun);
   const label = finishedRun.count === 1 ? "1 action" : `${finishedRun.count} actions`;

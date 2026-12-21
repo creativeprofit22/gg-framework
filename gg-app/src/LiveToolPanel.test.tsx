@@ -192,6 +192,13 @@ describe("LiveToolPanel ticker tape (CLOCK-9)", () => {
     );
   });
 
+  it("renders no fold for a finished run with no lines", () => {
+    const { container } = render(
+      <LiveToolPanel form="tape" entries={[]} finishedRun={{ entries: [], count: 1 }} />,
+    );
+    expect(container.firstChild).toBeNull();
+  });
+
   it("renders nothing with no run to show", () => {
     const { container } = render(<LiveToolPanel form="tape" entries={[]} finishedRun={null} />);
     expect(container.firstChild).toBeNull();

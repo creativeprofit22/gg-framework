@@ -4013,6 +4013,38 @@ describe("ticker tape run data", () => {
     expect(getFinishedRun()).toBeNull();
   });
 
+  it("keeps nothing for a run whose only call was a failed MCP call", () => {
+    const { hook, getToolCount, getFinishedRun } = setup();
+    act(() => hook.result.current.handleEvent(ev("run_start")));
+    act(() => hook.result.current.handleEvent(start("m", "mcp__srv__tool")));
+    act(() =>
+      hook.result.current.handleEvent(
+        ev("tool_call_end", { toolCallId: "m", result: "boom", isError: true }),
+      ),
+    );
+    expect(getToolCount()).toBe(0);
+    act(() => hook.result.current.handleEvent(ev("run_end", { outcome: "completed" })));
+    expect(getFinishedRun()).toBeNull();
+  });
+
+  it("counts only the lines kept when a mixed run has a failed MCP call", () => {
+    const { hook, getFinishedRun } = setup();
+    act(() => hook.result.current.handleEvent(ev("run_start")));
+    act(() => hook.result.current.handleEvent(start("a", "read")));
+    act(() => hook.result.current.handleEvent(end("a")));
+    act(() => hook.result.current.handleEvent(start("m", "mcp__srv__tool")));
+    act(() =>
+      hook.result.current.handleEvent(
+        ev("tool_call_end", { toolCallId: "m", result: "boom", isError: true }),
+      ),
+    );
+    act(() => hook.result.current.handleEvent(start("b", "bash")));
+    act(() => hook.result.current.handleEvent(ev("run_end", { outcome: "completed" })));
+    const finished = getFinishedRun();
+    expect(finished?.entries.map((e) => e.toolCallId)).toEqual(["a", "b"]);
+    expect(finished?.count).toBe(finished?.entries.length);
+  });
+
   it("drops the kept run on a context reset", () => {
     const { hook, getFinishedRun } = setup();
     act(() => hook.result.current.handleEvent(ev("run_start")));

@@ -10,7 +10,16 @@ export const TICKER_KIND_CLASS: Record<TickerKind, string> = {
   search: "clk-ticker-kind-search",
 };
 
-const SEARCH = new Set(["grep", "find", "glob", "ls", "websearch", "toolsearch", "searchcode"]);
+const SEARCH = new Set([
+  "grep",
+  "find",
+  "glob",
+  "ls",
+  "websearch",
+  "toolsearch",
+  "steroids",
+  "researchcorpus",
+]);
 
 /** The stamp a tool call prints behind on the ticker tape; null prints no stamp. */
 export function tickerKind(name: string): TickerKind | null {

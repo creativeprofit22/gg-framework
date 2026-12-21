@@ -15,13 +15,15 @@ describe("tickerKind", () => {
     ["ls", "search"],
     ["WebSearch", "search"],
     ["tool_search", "search"],
-    ["search_code", "search"],
+    ["steroids", "search"],
+    ["research_corpus", "search"],
   ])("%s prints as %s", (name, kind) => {
     expect(tickerKind(name)).toBe(kind);
   });
 
   it("reads MCP tools by the name after their server prefix", () => {
     expect(tickerKind("mcp__gg__grep")).toBe("search");
+    expect(tickerKind("mcp__gg__steroids")).toBe("search");
     expect(tickerKind("mcp__gg__edit")).toBe("edit");
     expect(tickerKind("mcp__my_server__bash")).toBe("run");
   });

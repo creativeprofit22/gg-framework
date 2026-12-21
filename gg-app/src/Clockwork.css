@@ -2645,6 +2645,62 @@
   cursor: pointer;
 }
 
+/* Sheet 08's seats on a wide rail (CLOCKREFINE-3): status and back stand on the
+   left end cap so the title plate sits at the sheet's 40px and 210px; New follows
+   with its lever over the plate's right end, then the stops, knob and pane keys
+   (on the right end cap). The sheet draws no status, back or pane keys, so the
+   stops sit 20-48px left of their seats. Narrower panes keep the rules above. */
+@container conversation-pane (min-width: 896px) {
+  :root[data-theme="dark"] .chat-head-strip.clk-rail-header {
+    gap: 0;
+    padding-inline: 0;
+  }
+  :root[data-theme="dark"] .chat-head-strip.clk-rail-header > .chat-head-lead {
+    gap: 0;
+    margin-inline-start: -22px;
+  }
+  :root[data-theme="dark"] .chat-head-strip.clk-rail-header .chat-head-status {
+    width: 14px;
+  }
+  :root[data-theme="dark"] .chat-head-strip > .chat-head-title.clk-title-plate {
+    flex: 0 0 210px;
+    margin-inline-start: 0;
+  }
+  :root[data-theme="dark"] .chat-head-strip.clk-rail-header > .chat-head-trail {
+    gap: 3px;
+    margin-inline-start: 14px;
+  }
+  :root[data-theme="dark"] .chat-head-strip.clk-rail-header .title-pins {
+    gap: 3px;
+  }
+  :root[data-theme="dark"] .chat-head .title-pin-primary {
+    --cw-key-end-room: 16px;
+    margin-inline-end: 24px;
+  }
+  :root[data-theme="dark"] .chat-head-strip.clk-rail-header .winlayout-knob {
+    margin-inline-start: auto;
+  }
+  /* The pane keys stand on the right end cap, where sheet 08 draws its bracket. */
+  :root[data-theme="dark"]
+    .chat-head-strip.clk-rail-header
+    > .chat-head-trail
+    > .chat-head-pane-chrome {
+    margin-inline-end: -20px;
+  }
+  /* Back narrows to 24px to fit the cap; touch keeps its 28px key (below). */
+  :root[data-theme="dark"] .chat-head-strip.clk-rail-header .chat-head-lead > .btn {
+    inline-size: 24px;
+    min-inline-size: 24px;
+    padding: 0;
+  }
+}
+@media (pointer: coarse) {
+  :root[data-theme="dark"] .chat-head-strip.clk-rail-header .chat-head-lead > .btn {
+    inline-size: 28px;
+    min-inline-size: 28px;
+  }
+}
+
 /* Focus, press and disabled (style pack §10.2). */
 :root[data-theme="dark"]
   .chat-head

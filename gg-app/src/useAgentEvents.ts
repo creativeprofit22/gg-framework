@@ -56,7 +56,7 @@ import {
 import { formatElapsed, formatTokenCount } from "./activity-format";
 import { parseRunProgress } from "./task-activity";
 import { filledReply } from "./live-text";
-import type { LiveToolEntry, ToolRow } from "./transcript-item";
+import type { FinishedToolRun, LiveToolEntry, ToolRow } from "./transcript-item";
 import { addModelSwitch } from "./model-switch";
 
 /** Pure: an approved plan's progress, from a `plan_progress` event or a state frame. */
@@ -99,9 +99,10 @@ export function parseQueued(value: unknown): { count: number; messages: QueuedMe
   return { count, messages };
 }
 
-/** Recent tool calls kept for the live views (the floating current-tool line
- *  and a goal's tally of GG Goals' own hands-on work). */
-const LIVE_TOOL_PANEL_ROWS = 3;
+/** Recent tool calls kept for the live views (the floating current-tool line,
+ *  the ticker tape and a goal's tally of GG Goals' own hands-on work). */
+// Local Fork: 12 so the ticker tape can print a run's recent lines; the pill reads only the newest.
+const LIVE_TOOL_FEED_CAP = 12;
 import { type SubAgentLine } from "./SubAgentFeed";
 import { playSound } from "./sounds";
 import { takeNewSecurityNotices, withSecurityRow } from "./security-notices";
@@ -283,6 +284,10 @@ export interface AgentEventsDeps {
   setStatus: Dispatch<SetStateAction<string>>;
   setRunning: Dispatch<SetStateAction<boolean>>;
   setLiveToolFeed: Dispatch<SetStateAction<LiveToolEntry[]>>;
+  /** Local Fork: tool calls started this run (the ticker tape's "N actions"). */
+  setToolCount?: Dispatch<SetStateAction<number>>;
+  /** Local Fork: the last run's tool lines, kept after the run ends so the tape can fold. */
+  setFinishedRun?: Dispatch<SetStateAction<FinishedToolRun | null>>;
   setTokens: Dispatch<SetStateAction<number>>;
   setContextTokens: Dispatch<SetStateAction<number>>;
   setDoneStatus: Dispatch<SetStateAction<string | null>>;
@@ -361,6 +366,8 @@ export function useAgentEvents(deps: AgentEventsDeps): AgentEvents {
     setStatus,
     setRunning,
     setLiveToolFeed,
+    setToolCount,
+    setFinishedRun,
     setTokens,
     setContextTokens,
     setDoneStatus,
@@ -422,6 +429,11 @@ export function useAgentEvents(deps: AgentEventsDeps): AgentEvents {
   const subagentGroupIdRef = useRef<number | null>(null);
   const subagentGroupByAgentRef = useRef<Map<string, number>>(new Map());
   const liveToolByIdRef = useRef<Map<string, LiveToolEntry>>(new Map());
+  // Local Fork: this run's tool lines and count, mirrored here so run end can keep them.
+  const runToolsRef = useRef<{ entries: LiveToolEntry[]; count: number }>({
+    entries: [],
+    count: 0,
+  });
   // subagent_state snapshots arrive per tool/turn event PER AGENT — with
   // several parallel agents that's a steady burst of full-transcript setItems,
   // which saturates the main thread and makes scrolling janky mid-run. Buffer
@@ -1132,6 +1144,9 @@ export function useAgentEvents(deps: AgentEventsDeps): AgentEvents {
           liveToolByIdRef.current.clear();
           liveToolByIdRef.current.clear();
           setLiveToolFeed([]);
+          runToolsRef.current = { entries: [], count: 0 };
+          setToolCount?.(0);
+          setFinishedRun?.(null);
           setTokens(0);
           setDoneStatus(null);
           setIsThinking(false);
@@ -1258,7 +1273,13 @@ export function useAgentEvents(deps: AgentEventsDeps): AgentEvents {
           liveToolByIdRef.current.set(toolCallId, liveEntry);
           // Tools live in the pinned panel while running. Successful completions
           // stay there; explicit MCP failures move to one durable transcript row.
-          setLiveToolFeed((prev) => [...prev, liveEntry].slice(-(LIVE_TOOL_PANEL_ROWS * 2)));
+          setLiveToolFeed((prev) => [...prev, liveEntry].slice(-LIVE_TOOL_FEED_CAP));
+          {
+            const run = runToolsRef.current;
+            run.entries = [...run.entries, liveEntry].slice(-LIVE_TOOL_FEED_CAP);
+            run.count += 1;
+            setToolCount?.(run.count);
+          }
           // Sub-agents also get a persistent, live feed in the transcript so the
           // user can watch parallel delegations by name + what each is doing.
           if (name === "subagent") {
@@ -1415,6 +1436,9 @@ export function useAgentEvents(deps: AgentEventsDeps): AgentEvents {
             // Replace the temporary panel row instead of duplicating it. The
             // persisted tool result reconstructs the same transcript item.
             setLiveToolFeed((prev) => prev.filter((entry) => entry.toolCallId !== id));
+            runToolsRef.current.entries = runToolsRef.current.entries.filter(
+              (entry) => entry.toolCallId !== id,
+            );
             pushItem({
               kind: "mcp_tool_failure",
               id: nextId(),
@@ -1424,13 +1448,12 @@ export function useAgentEvents(deps: AgentEventsDeps): AgentEvents {
             });
           } else {
             // Successful tool rendering remains in the pinned panel unchanged.
-            setLiveToolFeed((prev) =>
-              prev.map((entry) =>
-                entry.toolCallId === id
-                  ? { ...entry, status: "done" as const, isError, result, details }
-                  : entry,
-              ),
-            );
+            const finish = (entry: LiveToolEntry): LiveToolEntry =>
+              entry.toolCallId === id
+                ? { ...entry, status: "done" as const, isError, result, details }
+                : entry;
+            setLiveToolFeed((prev) => prev.map(finish));
+            runToolsRef.current.entries = runToolsRef.current.entries.map(finish);
           }
           // Remove this call's generating_image placeholder — the tool has
           // finished (success or failure). If it produced images, they're pushed
@@ -1663,6 +1686,13 @@ export function useAgentEvents(deps: AgentEventsDeps): AgentEvents {
           );
           // Exit the tool panel (mirrors ggcoder).
           setLiveToolFeed([]);
+          // Local Fork: keep the run's lines so the ticker tape folds into "N actions".
+          {
+            const run = runToolsRef.current;
+            setFinishedRun?.(run.count > 0 ? { entries: run.entries, count: run.count } : null);
+            runToolsRef.current = { entries: [], count: 0 };
+            setToolCount?.(0);
+          }
           {
             const endedAt = Date.now();
             const turnMs = runStartRef.current ? endedAt - runStartRef.current : 0;
@@ -2197,6 +2227,9 @@ export function useAgentEvents(deps: AgentEventsDeps): AgentEvents {
           // Do not carry the previous run’s status into the new context.
           setStatus("ready");
           setLiveToolFeed([]);
+          runToolsRef.current = { entries: [], count: 0 };
+          setToolCount?.(0);
+          setFinishedRun?.(null);
           setTokens(0);
           setDoneStatus(null);
           setContextTokens(0);
@@ -2371,6 +2404,8 @@ export function useAgentEvents(deps: AgentEventsDeps): AgentEvents {
       setStatus,
       setRunning,
       setLiveToolFeed,
+      setToolCount,
+      setFinishedRun,
       setTokens,
       setContextTokens,
       setDoneStatus,

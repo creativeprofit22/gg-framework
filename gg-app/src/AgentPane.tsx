@@ -150,7 +150,13 @@ import {
   tallyGoal,
   type GoalTally,
 } from "./goal-progress";
-import { lastIssuedId, nextId, type Item, type LiveToolEntry } from "./transcript-item";
+import {
+  lastIssuedId,
+  nextId,
+  type FinishedToolRun,
+  type Item,
+  type LiveToolEntry,
+} from "./transcript-item";
 import { GoalSettingsModal } from "./GoalSettingsModal";
 import type { ModelSelect } from "./ModelSelect";
 import { TranscriptRows } from "./TranscriptRows";
@@ -999,6 +1005,9 @@ export function AgentPane(props: AgentPaneProps): React.ReactElement {
     },
     [chatLayout],
   );
+  // Local Fork (CLOCK-9): the ticker tape's run count and the last run it folds into "N actions".
+  const [toolCount, setToolCount] = useState(0);
+  const [finishedRun, setFinishedRun] = useState<FinishedToolRun | null>(null);
   const [tokens, setTokens] = useState(0);
   const [doneStatus, setDoneStatus] = useState<string | null>(null);
   // Pending plan awaiting an explicit workflow-gate decision in the review dock.
@@ -2181,6 +2190,8 @@ export function AgentPane(props: AgentPaneProps): React.ReactElement {
       setStatus,
       setRunning,
       setLiveToolFeed,
+      setToolCount,
+      setFinishedRun,
       setTokens,
       setContextTokens,
       setDoneStatus,
@@ -5207,6 +5218,8 @@ export function AgentPane(props: AgentPaneProps): React.ReactElement {
     stickToBottomRef.current = true;
     setItems([]);
     setLiveToolFeed([]);
+    setToolCount(0);
+    setFinishedRun(null);
     setState(null);
     setTasks([]);
     setContextTokens(0);
@@ -5922,7 +5935,11 @@ export function AgentPane(props: AgentPaneProps): React.ReactElement {
           screen. Anchoring to this non-scrolling sibling keeps it pinned to
           what the user is actually looking at, at any scroll position. */}
       <div className="conversation-stack">
-        <div ref={transcriptFrameRef} className="transcript-frame">
+        <div
+          ref={transcriptFrameRef}
+          className="transcript-frame"
+          data-ticker-rail={toolsHidden ? undefined : ""}
+        >
           {workspaceMode === "code" && kenPowerBanner ? (
             <KenPowerBanner mode={kenPowerBanner} onDone={() => setKenPowerBanner(null)} />
           ) : workspaceMode === "code" && tldrBanner ? (
@@ -6032,6 +6049,16 @@ export function AgentPane(props: AgentPaneProps): React.ReactElement {
               </>
             )}
           </div>
+          {/* Dark theme's ticker tape, a rail beside the transcript in a wide
+              pane; CSS shows it or the pill below, never both. */}
+          {!toolsHidden && (
+            <LiveToolPanel
+              form="tape"
+              entries={liveToolFeed}
+              count={toolCount}
+              finishedRun={finishedRun}
+            />
+          )}
         </div>
       </div>
 

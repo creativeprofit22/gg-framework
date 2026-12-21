@@ -77,7 +77,7 @@ describe("clockwork world pack", () => {
     ]);
   });
 
-  it("puts the regulator, switch, theme selector stop, brass plate and ticker tape on the Settings manual only (CLOCK-10)", () => {
+  it("puts the regulator, switch, theme selector stop and brass plate on the Settings manual, and the ticker tape there and on the live tool panel (CLOCK-10, CLOCK-9)", () => {
     const tokens = read("world/clockwork/tokens.css");
     const sources = projectFiles().map((file) => [file, readFileSync(file, "utf8")] as const);
     const owners: Record<string, string[]> = {
@@ -85,7 +85,7 @@ describe("clockwork world pack", () => {
       "clk-switch": ["Clockwork.css", "Studio.css", "settings-ui.tsx"],
       "clk-theme-selector-stop": ["Clockwork.css", "settings-ui.tsx"],
       "clk-brass-plate": ["MotionRegulator.tsx"],
-      "clk-ticker-tape": ["Clockwork.css", "MotionRegulator.tsx"],
+      "clk-ticker-tape": ["Clockwork.css", "LiveToolPanel.tsx", "MotionRegulator.tsx"],
     };
     for (const [recipe, owner] of Object.entries(owners)) {
       expect(tokens).toContain(`.world-clockwork .${recipe} {`);
@@ -117,7 +117,21 @@ describe("clockwork world pack", () => {
     }
   });
 
-  it("leaves the mahogany tile, the other sheet-10 parts, the ticker kind stamps, the sheet-08 ribbon bookmark, and the focus plate unused until a component adopts them", () => {
+  it("names the four ticker kind stamps in one place, for the tape's lines (CLOCK-9)", () => {
+    const tokens = read("world/clockwork/tokens.css");
+    const sources = projectFiles().map((file) => [file, readFileSync(file, "utf8")] as const);
+    for (const kind of ["read", "edit", "run", "search"]) {
+      const recipe = `clk-ticker-kind-${kind}`;
+      expect(tokens).toContain(`.world-clockwork .${recipe} {`);
+      const used = new RegExp(`${recipe}(?![\\w-])`);
+      const users = sources.filter(([, text]) => used.test(text));
+      expect(users.map(([file]) => relative(SRC, file).replace(/\\/g, "/")).sort()).toEqual([
+        "ticker-kind.ts",
+      ]);
+    }
+  });
+
+  it("leaves the mahogany tile, the other sheet-10 parts, the sheet-08 ribbon bookmark, and the focus plate unused until a component adopts them", () => {
     const tokens = read("world/clockwork/tokens.css");
     // Read each project file once: re-reading per recipe ran past the 5 s test limit.
     const sources = projectFiles().map((file) => [relative(SRC, file), readFileSync(file, "utf8")]);
@@ -129,10 +143,6 @@ describe("clockwork world pack", () => {
       "clk-clock-hub",
       "clk-medal-tray",
       "clk-mahogany",
-      "clk-ticker-kind-read",
-      "clk-ticker-kind-edit",
-      "clk-ticker-kind-run",
-      "clk-ticker-kind-search",
       "clk-ribbon-bookmark",
       "clk-focus-plate",
     ]) {

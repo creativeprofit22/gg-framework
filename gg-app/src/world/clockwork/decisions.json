@@ -600,6 +600,22 @@
         ],
         "sheet": ".gg/references/world/clockwork/clockwork-pane-header-parts.png"
       }
+    },
+    {
+      "id": "clock-9-accept-ticker-gate",
+      "date": "2026-12-20",
+      "phase": "CLOCK-9",
+      "quote": "whatever, looks fine, edit so we can mark done",
+      "question": "CLOCK-9 world-gate: the five ticker regions pass except ticker-stamp-search past the ΔE floor (0.0574 of 0.04), and world-assembly:conversation-pane fails (coarse MS-SSIM 0.4317 of 0.79; light profile RMS x 0.197, y 0.171; flat texture; .clk-code-tab cut-out edge 0.175). Accept and mark the phase done, or rework?",
+      "source": "owner message 2026-12-20 in the CLOCK-9 session, replying to the failed-gate report; entry written by the agent at the owner's explicit instruction; .gg/evidence/clock-9/results.md, .gg/evidence/clock-9/gate/gate.json",
+      "approves": {
+        "kind": "regions",
+        "parts": [
+          "ticker-stamp-search",
+          "conversation-pane"
+        ],
+        "sheet": ".gg/references/world/clockwork/workspace-v2.png"
+      }
     }
   ]
 }

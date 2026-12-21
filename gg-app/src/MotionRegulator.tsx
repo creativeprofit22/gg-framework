@@ -1,6 +1,7 @@
 import { useEffect, useState, useSyncExternalStore } from "react";
 import { appearance, type Appearance } from "./appearance";
 import { Escapement } from "./Escapement";
+import { TickerLine } from "./LiveToolPanel";
 import { STAGE_WORDS, type EscapementStage } from "./escapement-stage";
 import { Choice, SetRow, SetWide } from "./settings-ui";
 import { useMotionLevel } from "./window-motion";
@@ -82,10 +83,9 @@ function PreviewRun({
       <Escapement stage={stage} word={word} running={at > 0 && at < FINAL} />
       <div className="motion-regulator-tape clk-ticker-tape">
         {LINES.slice(0, Math.min(at, LINES.length)).map(({ kind, text }) => (
-          <p key={kind} className="motion-regulator-line">
-            <span className={`clk-ticker-kind-${kind}`} />
+          <TickerLine key={kind} as="p" kind={kind} className="motion-regulator-line">
             {text}
-          </p>
+          </TickerLine>
         ))}
       </div>
     </figure>

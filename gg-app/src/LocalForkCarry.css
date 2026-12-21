@@ -4057,3 +4057,9 @@
   outline-offset: 2px;
   border-radius: var(--radius-sm);
 }
+
+/* CLOCK-9: the ticker tape is dark theme's wide-pane form of the live tool
+   panel (Clockwork.css shows it); everywhere else the pill stands alone. */
+.livetoolpanel-tape {
+  display: none;
+}

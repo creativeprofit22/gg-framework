@@ -43,7 +43,7 @@ import { createLiveTextStore } from "./live-text";
 import * as planSteps from "./plan-steps";
 import type { Item } from "./App";
 import type { AgentState, PendingPlanReview, SidecarEvent } from "./agent";
-import type { LiveToolEntry } from "./transcript-item";
+import type { FinishedToolRun, LiveToolEntry } from "./transcript-item";
 import { collectFloorAgents, type CritterGroup } from "./floor-agents";
 import { EMPTY_TALLY, floorPhase, tallyGoal } from "./goal-progress";
 
@@ -242,6 +242,16 @@ function setup(
       liveToolFeed = typeof u === "function" ? u(liveToolFeed) : u;
     },
   ) as unknown as AgentEventsDeps["setLiveToolFeed"];
+  let toolCount = 0;
+  const setToolCount = ((u: number | ((p: number) => number)) => {
+    toolCount = typeof u === "function" ? u(toolCount) : u;
+  }) as AgentEventsDeps["setToolCount"];
+  let finishedRun: FinishedToolRun | null = null;
+  const setFinishedRun = ((
+    u: FinishedToolRun | null | ((p: FinishedToolRun | null) => FinishedToolRun | null),
+  ) => {
+    finishedRun = typeof u === "function" ? u(finishedRun) : u;
+  }) as AgentEventsDeps["setFinishedRun"];
   const setRunning = vi.fn() as unknown as AgentEventsDeps["setRunning"];
   const setTokens = vi.fn() as unknown as AgentEventsDeps["setTokens"];
   let contextTokens = initialState.contextTokens ?? 0;
@@ -284,6 +294,8 @@ function setup(
     setStatus: vi.fn<AgentEventsDeps["setStatus"]>(),
     setRunning,
     setLiveToolFeed,
+    setToolCount,
+    setFinishedRun,
     setTokens,
     setContextTokens,
     setDoneStatus: vi.fn<AgentEventsDeps["setDoneStatus"]>(),
@@ -326,6 +338,8 @@ function setup(
       setItems((prev) => [...prev, { kind: "user", id: nextId(), text, queued, queueId }]);
     },
     getLiveToolFeed: () => liveToolFeed,
+    getToolCount: () => toolCount,
+    getFinishedRun: () => finishedRun,
     getPlanReview: () => planReview,
     getState: () => agentState,
     getModels: () => models,
@@ -3955,5 +3969,57 @@ describe("model switch line", () => {
       { kind: "model_switch", id: expect.any(Number), from: "claude-opus-5-5", to: "gpt-5.5" },
     ]);
     expect(getState()?.model).toBe("gpt-5.5");
+  });
+});
+
+describe("ticker tape run data", () => {
+  const start = (id: string, name: string): SidecarEvent =>
+    ev("tool_call_start", { toolCallId: id, name, args: {} });
+  const end = (id: string): SidecarEvent =>
+    ev("tool_call_end", { toolCallId: id, result: "ok", isError: false });
+
+  it("keeps up to 12 live lines and counts every call in the run", () => {
+    const { hook, getLiveToolFeed, getToolCount } = setup();
+    act(() => hook.result.current.handleEvent(ev("run_start")));
+    for (let i = 0; i < 15; i++) act(() => hook.result.current.handleEvent(start(`t${i}`, "read")));
+    expect(getLiveToolFeed()).toHaveLength(12);
+    expect(getLiveToolFeed()[0]?.toolCallId).toBe("t3");
+    expect(getToolCount()).toBe(15);
+  });
+
+  it("keeps the finished run's lines and count at run end, then clears them at the next run", () => {
+    const { hook, getLiveToolFeed, getToolCount, getFinishedRun } = setup();
+    act(() => hook.result.current.handleEvent(ev("run_start")));
+    act(() => hook.result.current.handleEvent(start("a", "read")));
+    act(() => hook.result.current.handleEvent(end("a")));
+    act(() => hook.result.current.handleEvent(start("b", "bash")));
+    act(() => hook.result.current.handleEvent(ev("run_end", { outcome: "completed" })));
+    expect(getLiveToolFeed()).toEqual([]);
+    expect(getToolCount()).toBe(0);
+    const finished = getFinishedRun();
+    expect(finished?.count).toBe(2);
+    expect(finished?.entries.map((e) => [e.toolCallId, e.status])).toEqual([
+      ["a", "done"],
+      ["b", "running"],
+    ]);
+    act(() => hook.result.current.handleEvent(ev("run_start")));
+    expect(getFinishedRun()).toBeNull();
+  });
+
+  it("keeps nothing for a run with no tool calls", () => {
+    const { hook, getFinishedRun } = setup();
+    act(() => hook.result.current.handleEvent(ev("run_start")));
+    act(() => hook.result.current.handleEvent(ev("run_end", { outcome: "completed" })));
+    expect(getFinishedRun()).toBeNull();
+  });
+
+  it("drops the kept run on a context reset", () => {
+    const { hook, getFinishedRun } = setup();
+    act(() => hook.result.current.handleEvent(ev("run_start")));
+    act(() => hook.result.current.handleEvent(start("a", "grep")));
+    act(() => hook.result.current.handleEvent(ev("run_end", { outcome: "completed" })));
+    expect(getFinishedRun()?.count).toBe(1);
+    act(() => hook.result.current.handleEvent(ev("session_reset")));
+    expect(getFinishedRun()).toBeNull();
   });
 });

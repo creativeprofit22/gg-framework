@@ -31,6 +31,12 @@ export interface LiveToolEntry {
   displayName?: string;
 }
 
+/** Local Fork: a finished run's tool lines, kept so the ticker tape can fold into "N actions". */
+export interface FinishedToolRun {
+  entries: readonly LiveToolEntry[];
+  count: number;
+}
+
 /** One tool call in a chat tool block. */
 export interface ToolRow {
   toolCallId: string;

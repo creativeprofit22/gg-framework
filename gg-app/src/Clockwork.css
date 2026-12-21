@@ -1637,20 +1637,6 @@
   flex: none;
   block-size: 185px;
 }
-:root[data-theme="dark"] .motion-regulator-line {
-  display: flex;
-  align-items: center;
-  gap: 4px;
-  margin: 0;
-  block-size: 24px;
-  font-family: var(--mono);
-  font-size: var(--fs-sm);
-  line-height: 24px;
-  animation: cw-ticker-print var(--ticker-print-duration) var(--ticker-print-ease) both;
-}
-:root[data-theme="dark"] .motion-regulator-line > span {
-  flex: none;
-}
 :root[data-theme="dark"] .settings-manual .motion-regulator-panel .cs-choice {
   display: flex;
   inline-size: 100%;
@@ -1677,20 +1663,112 @@
   }
 }
 
+/* ── Ticker tape (CLOCK-9) ──
+   Sheet 08's tape: in a pane at least 720px wide the live tool panel is the
+   pack's ruled cream tape (clk-ticker-tape, 116px) as a rail on the right of
+   the conversation, one mono line per tool call behind its baked kind stamp
+   (clk-ticker-kind-*). After the run it folds into an "N actions" button.
+   Narrower panes keep the pill; exactly one of the two is ever displayed
+   (display: none takes the other out of the accessibility tree). Layout and
+   live ink only; the parts paint themselves. The settings preview prints the
+   same lines. */
+:root[data-theme="dark"] .ticker-line {
+  display: grid;
+  grid-template-columns: 26px minmax(0, 1fr);
+  align-items: center;
+  column-gap: 4px;
+  margin: 0;
+  block-size: 24px;
+  font-family: var(--mono);
+  font-size: var(--fs-sm);
+  line-height: 24px;
+  animation: cw-ticker-print var(--ticker-print-duration) var(--ticker-print-ease) both;
+}
+/* Kept lines shown again by the fold appear in place; only new lines print. */
+:root[data-theme="dark"] .ticker-line[data-still] {
+  animation: none;
+}
+:root[data-theme="dark"] .ticker-line-stamp {
+  justify-self: center;
+}
+:root[data-theme="dark"] .ticker-line-text {
+  min-inline-size: 0;
+  overflow: hidden;
+  text-overflow: ellipsis;
+  white-space: nowrap;
+}
+@container conversation-pane (min-width: 720px) {
+  :root[data-theme="dark"] .transcript-frame > .livetoolpanel-tape {
+    display: flex;
+    position: absolute;
+    z-index: 2;
+    inset-block: 0;
+    inset-inline-end: 0;
+    flex-direction: column;
+  }
+  /* Folded, the tape rolls up to its "N actions" label. */
+  :root[data-theme="dark"] .transcript-frame > .livetoolpanel-tape[data-state="folded"] {
+    inset-block-end: auto;
+  }
+  :root[data-theme="dark"] .liveregion > .livetoolpanel {
+    display: none;
+  }
+  /* The rail is kept while the pane is wide, so the transcript never reflows
+     when a run starts; its scrollbar stays clear of the tape. */
+  :root[data-theme="dark"] .transcript-frame[data-ticker-rail] > .transcript {
+    margin-inline-end: 116px;
+  }
+}
+:root[data-theme="dark"] .livetoolpanel-tape > .ticker-lines {
+  flex: 0 1 auto;
+  min-block-size: 0;
+  margin: 0;
+  padding: 0;
+  overflow: hidden;
+  list-style: none;
+}
+:root[data-theme="dark"] .livetoolpanel-tape > .ticker-fold {
+  display: block;
+  flex: none;
+  inline-size: 100%;
+  min-block-size: 32px;
+  margin: 0;
+  padding: 0 4px;
+  border: 0;
+  border-radius: 2px;
+  background: none;
+  color: inherit;
+  font-family: var(--mono);
+  font-size: var(--fs-sm);
+  font-weight: 600;
+  line-height: 24px;
+  text-align: start;
+  text-decoration: underline;
+  text-underline-offset: 3px;
+  cursor: pointer;
+}
+:root[data-theme="dark"] .livetoolpanel-tape > .ticker-fold:hover {
+  text-decoration-thickness: 2px;
+}
+:root[data-theme="dark"] .livetoolpanel-tape > .ticker-fold:focus-visible {
+  outline: 2px solid currentColor;
+  outline-offset: 2px;
+}
+
 /* Reduced motion and the window's Still/Off levels win over the regulator:
    the knob jumps and tape lines appear in place. */
 @media (prefers-reduced-motion: reduce) {
   :root[data-theme="dark"] .motion-regulator-knob {
     transition: none;
   }
-  :root[data-theme="dark"] .motion-regulator-line {
+  :root[data-theme="dark"] .ticker-line {
     animation: none;
   }
 }
 :root[data-theme="dark"]:is([data-motion="still"], [data-motion="off"]) .motion-regulator-knob {
   transition: none;
 }
-:root[data-theme="dark"]:is([data-motion="still"], [data-motion="off"]) .motion-regulator-line {
+:root[data-theme="dark"]:is([data-motion="still"], [data-motion="off"]) .ticker-line {
   animation: none;
 }
 

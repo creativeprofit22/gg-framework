@@ -1,5 +1,5 @@
 // @vitest-environment jsdom
-import { cleanup, render, screen } from "@testing-library/react";
+import { cleanup, fireEvent, render, screen } from "@testing-library/react";
 import { afterEach, describe, expect, it } from "vitest";
 import { LiveToolPanel, type LiveToolEntry } from "./LiveToolPanel";
 
@@ -100,5 +100,107 @@ describe("LiveToolPanel completion status", () => {
     expect(screen.getByText("fixture / reported")).toBeTruthy();
     expect(screen.queryByText("fixture / success")).toBeNull();
     expect(screen.getByText("Failed:")).toBeTruthy();
+  });
+});
+
+describe("LiveToolPanel ticker tape (CLOCK-9)", () => {
+  const run: LiveToolEntry[] = [
+    { toolCallId: "r", name: "read", args: { path: "a.ts" }, status: "done", result: "x" },
+    { toolCallId: "e", name: "edit", args: { path: "a.ts" }, status: "done", result: "ok" },
+    { toolCallId: "g", name: "mcp__gg__grep", args: { pattern: "x" }, status: "done" },
+    { toolCallId: "b", name: "bash", args: { command: "tsc" }, status: "running" },
+    { toolCallId: "p", name: "enter_plan", args: {}, status: "done" },
+  ];
+
+  it("prints one line per call behind its kind's stamp, with an empty gutter for no kind", () => {
+    const { container } = render(<LiveToolPanel form="tape" entries={run} count={5} />);
+    const tape = container.querySelector(".livetoolpanel-tape.clk-ticker-tape");
+    expect(tape).not.toBeNull();
+    const lines = [...container.querySelectorAll("ol .ticker-line")];
+    expect(lines).toHaveLength(5);
+    const stamps = lines.map((line) => line.querySelector(".ticker-line-stamp")!.className);
+    expect(stamps).toEqual([
+      "ticker-line-stamp clk-ticker-kind-read",
+      "ticker-line-stamp clk-ticker-kind-edit",
+      "ticker-line-stamp clk-ticker-kind-search",
+      "ticker-line-stamp clk-ticker-kind-run",
+      "ticker-line-stamp",
+    ]);
+    for (const line of lines) {
+      expect(line.querySelector(".ticker-line-stamp")!.getAttribute("aria-hidden")).toBe("true");
+      expect(line.getAttribute("title")).toBeTruthy();
+      expect(line.hasAttribute("data-still")).toBe(false);
+    }
+    // Printed in the tape's own ink, never the theme's inline colours.
+    expect(container.querySelector("ol [style*='color']")).toBeNull();
+  });
+
+  it("exposes exactly one status per form, announcing the current step", () => {
+    const tape = render(<LiveToolPanel form="tape" entries={run} />);
+    expect(screen.getAllByRole("status")).toHaveLength(1);
+    expect(screen.getByRole("status").textContent).toMatch(/^Running: /);
+    tape.unmount();
+    render(<LiveToolPanel entries={run} />);
+    expect(screen.getAllByRole("status")).toHaveLength(1);
+  });
+
+  it("says a failed call in words", () => {
+    render(
+      <LiveToolPanel
+        form="tape"
+        entries={[{ toolCallId: "x", name: "bash", args: {}, status: "done", isError: true }]}
+      />,
+    );
+    expect(screen.getByRole("list").textContent).toMatch(/^Failed: /);
+  });
+
+  it("names the run's total when it printed more lines than it keeps", () => {
+    render(<LiveToolPanel form="tape" entries={run} count={14} />);
+    expect(screen.getByRole("list", { name: "Tool actions, newest of 14" })).toBeTruthy();
+  });
+
+  it("folds a finished run into an N actions button that click and Enter open and close", () => {
+    const finishedRun = { entries: run.slice(0, 3), count: 3 };
+    const { container, rerender } = render(
+      <LiveToolPanel form="tape" entries={[]} finishedRun={finishedRun} />,
+    );
+    const button = screen.getByRole("button", { name: "3 actions" });
+    expect(button.getAttribute("aria-expanded")).toBe("false");
+    const list = container.querySelector(`#${CSS.escape(button.getAttribute("aria-controls")!)}`);
+    expect(list).not.toBeNull();
+    expect(list!.hasAttribute("hidden")).toBe(true);
+
+    fireEvent.click(button);
+    expect(button.getAttribute("aria-expanded")).toBe("true");
+    const kept = [...list!.querySelectorAll(".ticker-line")];
+    expect(kept).toHaveLength(3);
+    // Kept lines appear in place; only new lines print.
+    for (const line of kept) expect(line.hasAttribute("data-still")).toBe(true);
+
+    fireEvent.keyDown(button, { key: "Enter" });
+    expect(button.getAttribute("aria-expanded")).toBe("false");
+    fireEvent.keyDown(button, { key: "Enter" });
+    expect(button.getAttribute("aria-expanded")).toBe("true");
+
+    // The next run's lines replace the fold; when it ends, its fold starts closed.
+    rerender(<LiveToolPanel form="tape" entries={[run[3]!]} finishedRun={null} />);
+    expect(screen.queryByRole("button")).toBeNull();
+    const next = { entries: [run[3]!], count: 1 };
+    rerender(<LiveToolPanel form="tape" entries={[]} finishedRun={next} />);
+    expect(screen.getByRole("button", { name: "1 action" }).getAttribute("aria-expanded")).toBe(
+      "false",
+    );
+  });
+
+  it("renders nothing with no run to show", () => {
+    const { container } = render(<LiveToolPanel form="tape" entries={[]} finishedRun={null} />);
+    expect(container.firstChild).toBeNull();
+  });
+
+  it("keeps the pill form unchanged: one line for the newest call, no tape", () => {
+    const { container } = render(<LiveToolPanel entries={run} />);
+    expect(container.querySelector(".livetoolpanel-tape, .ticker-line")).toBeNull();
+    expect(container.querySelectorAll(".tool-pill")).toHaveLength(1);
+    expect(container.querySelector(".tool-pill")!.getAttribute("data-state")).toBe("running");
   });
 });

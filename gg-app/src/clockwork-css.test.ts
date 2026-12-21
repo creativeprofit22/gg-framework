@@ -100,7 +100,7 @@ describe("Clockwork.css", () => {
     const reduced = top
       .map(([prelude, rules], index) => ({ prelude, rules, index }))
       .filter(({ prelude }) => prelude === "@media (prefers-reduced-motion: reduce)");
-    for (const part of [".escapement-hand", ".motion-regulator", ".motion-regulator-line"]) {
+    for (const part of [".escapement-hand", ".motion-regulator", ".ticker-line"]) {
       const media = reduced.find(({ rules }) => rules.includes(part));
       expect(media?.index, part).toBeGreaterThan(tokens);
       const focus = top.findIndex(
@@ -340,5 +340,21 @@ describe("Clockwork.css conversation face (CLOCK-12)", () => {
     );
     expect(frost.length).toBeGreaterThan(0);
     for (const s of frost) expect(s).toMatch(/:where\(:not\(\.world-clockwork \.dock\)\)/);
+  });
+});
+
+describe("ticker tape layout (CLOCK-9)", () => {
+  const carry = readFileSync(new URL("./LocalForkCarry.css", import.meta.url), "utf8");
+
+  it("hides the tape by default and, in a wide dark pane, shows it and hides the pill", () => {
+    expect(carry).toMatch(/\n\.livetoolpanel-tape \{\s*display: none;\s*\}/);
+    const wide = css.indexOf(
+      '@container conversation-pane (min-width: 720px) {\n  :root[data-theme="dark"] .transcript-frame > .livetoolpanel-tape {',
+    );
+    expect(wide).toBeGreaterThan(-1);
+    const block = css.slice(wide, css.indexOf("\n}\n", wide));
+    expect(block).toMatch(/\.transcript-frame > \.livetoolpanel-tape \{\s*display: flex;/);
+    expect(block).toMatch(/\.liveregion > \.livetoolpanel \{\s*display: none;\s*\}/);
+    expect(block).toMatch(/\[data-ticker-rail\] > \.transcript \{\s*margin-inline-end: 116px;/);
   });
 });

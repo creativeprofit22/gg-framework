@@ -68,10 +68,15 @@ const FAMILY_OF = new Map<string, ToolFamily>(
   ),
 );
 
+/** A tool name without its MCP server prefix, lowercased with "_", "-" and spaces removed. */
+export function normalizeToolName(name: string): string {
+  const bare = name.replace(/^mcp__[^_]+(?:_[^_]+)*?__/i, "");
+  return bare.toLowerCase().replace(/[\s_-]+/g, "");
+}
+
 /** A tool's family from its name; MCP tools are matched by the name after their server prefix. */
 export function toolFamily(name: string): ToolFamily | null {
-  const bare = name.replace(/^mcp__[^_]+(?:_[^_]+)*?__/i, "");
-  return FAMILY_OF.get(bare.toLowerCase().replace(/[\s_-]+/g, "")) ?? null;
+  return FAMILY_OF.get(normalizeToolName(name)) ?? null;
 }
 
 export interface StageTool {

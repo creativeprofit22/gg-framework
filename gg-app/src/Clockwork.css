@@ -1500,21 +1500,55 @@
 }
 
 /* Fields are written on the page: no box, an ink line to write on. */
-:root[data-theme="dark"] .settings-manual .cs-field {
+:root[data-theme="dark"] .settings-manual :is(.cs-field, .modal-input) {
+  border: 0;
+  border-bottom: 1px solid var(--border-strong);
   border-radius: 0;
   background: transparent;
-  box-shadow: inset 0 -1px 0 var(--border-strong);
+  box-shadow: none;
   padding-inline: var(--space-2);
 }
-:root[data-theme="dark"] .settings-manual .cs-field:hover {
-  box-shadow: inset 0 -1px 0 var(--text-secondary);
+:root[data-theme="dark"] .settings-manual :is(.cs-field, .modal-input):hover {
+  border-bottom-color: var(--text-secondary);
 }
-:root[data-theme="dark"] .settings-manual .cs-field:focus-visible {
-  box-shadow: inset 0 -2px 0 var(--text);
+:root[data-theme="dark"] .settings-manual :is(.cs-field, .modal-input):focus-visible {
+  border-bottom-color: var(--text);
+  box-shadow: none;
   outline: 2px solid var(--text);
   outline-offset: 2px;
 }
-:root[data-theme="dark"] .settings-manual .cs-field::placeholder {
+:root[data-theme="dark"] .settings-manual :is(.cs-field, .modal-input)::placeholder {
+  color: var(--text-secondary);
+}
+:root[data-theme="dark"] .settings-manual :is(.cs-field, .modal-input)[aria-invalid="true"],
+:root[data-theme="dark"]
+  .settings-manual
+  :is(.cs-field, .modal-input)[aria-invalid="true"]:is(:hover, :focus-visible) {
+  border-bottom-color: var(--error);
+}
+
+/* Buttons and badges are inked on the page, not filled: an ink outline, a heavier one for the main action. */
+:root[data-theme="dark"] .settings-manual :is(.cs-pill, .badge),
+:root[data-theme="dark"] .settings-manual .cs-pill:hover:not(:disabled, [aria-disabled="true"]) {
+  border: 1px solid var(--border-strong);
+  background: transparent;
+  box-shadow: none;
+  color: var(--text);
+}
+:root[data-theme="dark"] .settings-manual .cs-pill:hover:not(:disabled, [aria-disabled="true"]) {
+  border-color: var(--text);
+}
+:root[data-theme="dark"] .settings-manual .cs-pill[data-primary="true"],
+:root[data-theme="dark"]
+  .settings-manual
+  .cs-pill[data-primary="true"]:hover:not(:disabled, [aria-disabled="true"]) {
+  border: 2px solid var(--text);
+  background: transparent;
+  color: var(--text);
+  font-weight: 650;
+}
+:root[data-theme="dark"] .settings-manual .cs-pill:disabled {
+  background: transparent;
   color: var(--text-secondary);
 }
 

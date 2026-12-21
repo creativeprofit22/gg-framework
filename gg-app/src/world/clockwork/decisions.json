@@ -616,6 +616,52 @@
         ],
         "sheet": ".gg/references/world/clockwork/workspace-v2.png"
       }
+    },
+    {
+      "id": "clock-17-rotary-diverge",
+      "date": "2026-12-20",
+      "phase": "CLOCK-17",
+      "quote": "Accept sheet 29 as is and exempt the rotary region in the ledger",
+      "question": "What should happen to the rotary mode switch in this phase? (rotary-lit from sheet 29 scores SSIM 0.226 of 0.25 against sheet 08's rotary region, ΔE 0.022. Options: \"Accept sheet 29 as is and exempt the rotary region in the ledger\", \"Approve a new rotary bake in a separate phase\", \"Keep the six round keys this phase, no rotary\".)",
+      "source": "ask_user answer 2026-12-20 (CLOCK-17 baseline gate); entry written by the agent at the owner's explicit direction (ask_user answer \"Yes, record them with my words and today's date\"); gg-framework-fork .gg/evidence/clock-17/baseline-findings.md; diverge text in .gg/references/world/clockwork/workspace-v2.regions.json",
+      "approves": {
+        "kind": "regions",
+        "parts": [
+          "rotary-lit",
+          "rotary-unlit"
+        ],
+        "sheet": ".gg/references/world/clockwork/workspace-v2.png"
+      }
+    },
+    {
+      "id": "clock-17-sidebar-paper-diverge",
+      "date": "2026-12-20",
+      "phase": "CLOCK-17",
+      "quote": "Keep sheet 25 and exempt the sidebar region in the ledger",
+      "question": "The sidebar paper (sheet 25) also fails the gate. What should happen to it? (sidebar-paper scores SSIM 0.263, ΔE 0.064; fine/coarse texture log2 -3.07/-2.87 beyond ±1, lightness spread too low, reference light varies along y. Options: \"Keep sheet 25 and exempt the sidebar region in the ledger\", \"Re-bake the sidebar paper as a full-height strip in a separate phase\".)",
+      "source": "ask_user answer 2026-12-20 (CLOCK-17 baseline gate); entry written by the agent at the owner's explicit direction (ask_user answer \"Yes, record them with my words and today's date\"); gg-framework-fork .gg/evidence/clock-17/baseline-findings.md; diverge text in .gg/references/world/clockwork/workspace-v2.regions.json",
+      "approves": {
+        "kind": "regions",
+        "parts": [
+          "sidebar-paper"
+        ],
+        "sheet": ".gg/references/world/clockwork/workspace-v2.png"
+      }
+    },
+    {
+      "id": "clock-17-cabinet-label-bake",
+      "date": "2026-12-20",
+      "phase": "CLOCK-17",
+      "quote": "Approve a cabinet-label bake in a separate phase",
+      "question": "How should the project name appear at the top of the sidebar? (The pack has no cabinet-label part. Options: \"Plain live text for now, no label\", \"Approve a cabinet-label bake in a separate phase\", \"Reuse the existing name plate (clk-name-plate) as the label\".) Approves the bake direction only; the image spend still needs its own budget answer.",
+      "source": "ask_user answer 2026-12-20 (CLOCK-17 baseline gate); entry written by the agent at the owner's explicit direction (ask_user answer \"Yes, record them with my words and today's date\"); gg-framework-fork .gg/evidence/clock-17/baseline-findings.md",
+      "approves": {
+        "kind": "redraw",
+        "parts": [
+          "cabinet-label"
+        ],
+        "sheet": ".gg/references/world/clockwork/workspace-v2.png"
+      }
     }
   ]
 }

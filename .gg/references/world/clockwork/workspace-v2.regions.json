@@ -147,6 +147,7 @@
       "target": {
         "selector": ".clk-rotary"
       },
+      "diverge": "Owner 2026-12-20 (CLOCK-17, ledger clock-17-rotary-diverge): \"Accept sheet 29 as is and exempt the rotary region in the ledger\". Sheet 29 steel-ring rotary: SSIM 0.226 of 0.25, \u0394E 0.022. Scored, not judged.",
       "source": "rotary-lit"
     },
     {
@@ -161,6 +162,7 @@
       "target": {
         "selector": ".side"
       },
+      "diverge": "Owner 2026-12-20 (CLOCK-17, ledger clock-17-sidebar-paper-diverge): \"Keep sheet 25 and exempt the sidebar region in the ledger\". Sheet 25 paper strip is smoother than sheet 08 (fine/coarse texture log2 -3.07/-2.87, low lightness spread): SSIM 0.263, \u0394E 0.064. Scored, not judged.",
       "source": "sidebar-paper"
     },
     {

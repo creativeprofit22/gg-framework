@@ -1,4 +1,4 @@
-import { memo, type ReactNode } from "react";
+import { memo, useRef, useState, type ReactNode } from "react";
 import { BrandMark } from "./AppBrand";
 import { DotCritter } from "./DotCritter";
 import { Icon } from "./Icon";
@@ -15,6 +15,8 @@ const MODES: readonly (readonly [StartMode, IconName, string])[] = [
   ["goal", "goal", "Goal"],
   ["motion", "frame", "Motion"],
 ];
+
+const SESSION_MODES = MODES.filter(([mode]) => mode !== "play");
 
 /** The rail's + key, named for the mode it starts. */
 export const NEW_LABEL: Readonly<Record<StartMode, string>> = {
@@ -51,6 +53,9 @@ export interface IconRailProps {
   readonly showPlay?: boolean;
   /** Under the modes: the hidden sidebar's projects (ProjectStrip). */
   readonly strip?: ReactNode;
+  /** The plain Search key under the mode switch (clockwork theme only); absent hides it. */
+  readonly onSearch?: () => void;
+  readonly searchLabel?: string;
 }
 
 function RailButton({
@@ -62,6 +67,7 @@ function RailButton({
   disabled,
   unread,
   unreadNote = "something finished",
+  className,
 }: {
   readonly icon?: IconName;
   /** Drawn instead of the icon (Play shows the Lead's face). */
@@ -73,11 +79,12 @@ function RailButton({
   readonly unread?: boolean;
   /** What the dot means, read after the name. */
   readonly unreadNote?: string;
+  readonly className?: string;
 }): React.ReactElement {
   return (
     <button
       type="button"
-      className="rbtn"
+      className={className ? `rbtn ${className}` : "rbtn"}
       aria-label={label}
       aria-description={
         unread
@@ -98,11 +105,111 @@ function RailButton({
   );
 }
 
+const unreadTip = (label: string): string => `${label} · something finished`;
+
+/**
+ * The mode switch: one radio group whose stops are the session modes. In the
+ * clockwork theme it is sheet 08's rotary (clk-rotary) over a column of lamp
+ * stops (clk-lamp lights the current one); elsewhere each stop keeps its icon key.
+ * Arrow keys, Home and End move between stops and switch to the mode.
+ */
+function ModeSwitch({
+  modes,
+  current,
+  unread,
+  onMode,
+}: {
+  readonly modes: readonly (readonly [StartMode, IconName, string])[];
+  readonly current: RailPlace;
+  readonly unread?: ReadonlySet<StartMode>;
+  readonly onMode: (mode: StartMode) => void;
+}): React.ReactElement {
+  const stops = useRef<(HTMLButtonElement | null)[]>([]);
+  const [spoken, setSpoken] = useState("");
+  const at = modes.findIndex(([mode]) => mode === current);
+  const go = (index: number): void => {
+    const [mode, , name] = modes[index];
+    stops.current[index]?.focus();
+    setSpoken(`${name} mode`);
+    onMode(mode);
+  };
+  const onKeyDown = (event: React.KeyboardEvent<HTMLDivElement>): void => {
+    const from = stops.current.findIndex((b) => b === event.target);
+    if (from < 0) return;
+    const last = modes.length - 1;
+    const to =
+      event.key === "ArrowDown" || event.key === "ArrowRight"
+        ? from === last
+          ? 0
+          : from + 1
+        : event.key === "ArrowUp" || event.key === "ArrowLeft"
+          ? from === 0
+            ? last
+            : from - 1
+          : event.key === "Home"
+            ? 0
+            : event.key === "End"
+              ? last
+              : null;
+    if (to === null) return;
+    event.preventDefault();
+    go(to);
+  };
+  return (
+    <div className="rail-modes" role="radiogroup" aria-label="Mode" onKeyDown={onKeyDown}>
+      <span
+        className={`rail-rotary clk-rotary${at >= 0 ? " clk-rotary-lit" : ""}`}
+        aria-hidden="true"
+      />
+      {modes.map(([mode, icon, name], i) => {
+        const checked = i === at;
+        const dot = unread?.has(mode) ?? false;
+        return (
+          <button
+            key={mode}
+            ref={(el) => {
+              stops.current[i] = el;
+            }}
+            type="button"
+            role="radio"
+            className="rbtn rail-stop"
+            aria-checked={checked}
+            aria-label={name}
+            aria-description={dot ? "Something finished here since you last looked" : undefined}
+            title={dot ? unreadTip(name) : name}
+            // One tab stop: the current mode, or the first when none is current.
+            tabIndex={checked || (at < 0 && i === 0) ? 0 : -1}
+            data-unread={dot || undefined}
+            onClick={() => onMode(mode)}
+          >
+            {mode === "play" ? (
+              <DotCritter critter={LEAD_CRITTER} size={20} />
+            ) : (
+              <Icon name={icon} size={18} />
+            )}
+            <span className="rail-stop-seat" aria-hidden="true">
+              {checked && <span className="rail-stop-lamp clk-lamp" />}
+            </span>
+            <span className="rail-stop-name" aria-hidden="true">
+              {name}
+            </span>
+            {dot && <i className="rbtn-dot" aria-hidden="true" />}
+          </button>
+        );
+      })}
+      <span className="sr-only" aria-live="polite">
+        {spoken}
+      </span>
+    </div>
+  );
+}
+
 /**
  * The 52px rail on the left: its 36px buttons sit centred under the traffic
  * lights. Home, New (named for the mode; the session list's New row takes its place
- * when the list is beside it), Play, the four kinds of session, and the phone
- * app, What's new and Settings at the foot. Search lives in the sidebar's header.
+ * when the list is beside it), the mode switch (Play and the four kinds of
+ * session), and the phone app, What's new and Settings at the foot. Search
+ * lives in the sidebar's header; the clockwork theme also shows it as a key here.
  */
 /** Memoized, like the sidebar: it changes far less often than the app re-renders. */
 export const IconRail = memo(function IconRail({
@@ -119,10 +226,13 @@ export const IconRail = memo(function IconRail({
   showNew = true,
   showPlay = true,
   strip,
+  onSearch,
+  searchLabel = "Search sessions",
 }: IconRailProps): React.ReactElement {
   return (
-    <nav className="rail" aria-label="Sections">
+    <nav className="rail clk-gunmetal-plate" aria-label="Sections">
       <RailButton
+        className="rail-home"
         label="GG Home"
         face={<BrandMark />}
         current={current === "home"}
@@ -139,22 +249,20 @@ export const IconRail = memo(function IconRail({
           <i className="rsep" aria-hidden="true" />
         </>
       )}
-      {MODES.filter(([mode]) => showPlay || mode !== "play").map(([mode, icon, name]) => (
-        <RailButton
-          key={mode}
-          icon={icon}
-          face={mode === "play" ? <DotCritter critter={LEAD_CRITTER} size={20} /> : undefined}
-          label={name}
-          current={current === mode}
-          unread={unread?.has(mode)}
-          onClick={() => onMode(mode)}
-        />
-      ))}
+      <ModeSwitch
+        modes={showPlay ? MODES : SESSION_MODES}
+        current={current}
+        unread={unread}
+        onMode={onMode}
+      />
       {strip && (
         <>
           <i className="rsep" aria-hidden="true" />
           {strip}
         </>
+      )}
+      {onSearch && (
+        <RailButton className="rail-search" icon="find" label={searchLabel} onClick={onSearch} />
       )}
       <span className="rgrow" />
       {onPhoneApp && (

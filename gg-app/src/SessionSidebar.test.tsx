@@ -13,6 +13,7 @@ vi.mock("@tauri-apps/api/webviewWindow", () => ({
 
 import { SessionSidebar, shortWhen } from "./SessionSidebar";
 import type { SidebarProject, SidebarSession } from "./useWindowSessions";
+import { dayMark } from "./sidebar-days";
 
 const row = (key: string, over: Partial<SidebarSession> = {}): SidebarSession => ({
   key,
@@ -640,5 +641,71 @@ describe("SessionSidebar section order", () => {
     expect(chat.hasAttribute("aria-keyshortcuts")).toBe(false);
     fireEvent.keyDown(chat, { key: "ArrowDown", altKey: true });
     expect(headings()).toEqual(["Chat", "Play"]);
+  });
+});
+
+describe("SessionSidebar ledger days", () => {
+  const p: SidebarProject = { name: "alpha", path: "/p/alpha", busy: false, sessions: [] };
+  const at = (daysAgo: number, hour: number): number => {
+    const d = new Date();
+    d.setDate(d.getDate() - daysAgo);
+    d.setHours(hour, 0, 0, 0);
+    return d.getTime();
+  };
+
+  it("heads each day's rows with a dated rule and marks the current entry", () => {
+    const old = new Date(at(5, 12));
+    const chats = [
+      row("now", { mode: "chat", activeMs: undefined, here: true }),
+      row("morning", { mode: "chat", activeMs: Math.min(at(0, 0) + 60_000, Date.now()) }),
+      row("last night", { mode: "chat", activeMs: at(1, 22) }),
+      row("yesterday noon", { mode: "chat", activeMs: at(1, 12) }),
+      row("last week", { mode: "chat", activeMs: old.getTime() }),
+    ];
+    render(
+      <SessionSidebar
+        view="chat"
+        projects={[]}
+        modeList={{
+          rows: chats.map((session) => ({ session, project: p })),
+          loading: false,
+          error: null,
+        }}
+        loading={false}
+        onSession={vi.fn()}
+        onProject={vi.fn()}
+        onAddProject={vi.fn()}
+        query=""
+        onQuery={vi.fn()}
+      />,
+    );
+    const list = document.querySelector<HTMLElement>(".mode-rows")!;
+    const days = within(list).getAllByRole("heading", { level: 3 });
+    // dayMark's wording is tested in sidebar-days.test.ts.
+    const label = dayMark(old.getTime(), Date.now()).label;
+    expect(days.map((d) => d.textContent)).toEqual(["Today", "Yesterday", label]);
+    // Each rule sits directly over its day's first row; the rows keep their order.
+    const order = [...list.children].map((el) =>
+      el.classList.contains("side-day")
+        ? `[${el.textContent}]`
+        : el.getAttribute("title")?.split("\n")[0],
+    );
+    expect(order).toEqual([
+      "[Today]",
+      "now",
+      "morning",
+      "[Yesterday]",
+      "last night",
+      "yesterday noon",
+      `[${label}]`,
+      "last week",
+    ]);
+    // Arrow-key glide still walks the rows only, never a day rule.
+    expect(list.querySelectorAll('.srow[data-glide^="s:"]')).toHaveLength(5);
+    // The current entry wears the ribbon and the lamp; no other row does.
+    const here = list.querySelector<HTMLElement>('.srow[aria-current="true"]')!;
+    expect(here.querySelector(".clk-ribbon-bookmark")?.getAttribute("aria-hidden")).toBe("true");
+    expect(here.querySelector(".clk-lamp")?.getAttribute("aria-hidden")).toBe("true");
+    expect(list.querySelectorAll(".clk-ribbon-bookmark, .clk-lamp")).toHaveLength(2);
   });
 });

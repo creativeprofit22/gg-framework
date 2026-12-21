@@ -977,7 +977,7 @@ html.pin-grabbing * {
   border-bottom-left-radius: var(--tree-bend);
 }
 /* The first bend reaches up to the tile. */
-.proj-tree > .srow:first-child::before {
+.proj-tree > :is(.srow:first-child, .side-day:first-child + .srow)::before {
   top: calc(-1 * var(--space-2));
   height: calc(50% + var(--space-2) + 0.5px);
 }

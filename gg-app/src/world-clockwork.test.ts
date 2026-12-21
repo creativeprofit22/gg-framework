@@ -131,7 +131,7 @@ describe("clockwork world pack", () => {
     }
   });
 
-  it("leaves the mahogany tile, the other sheet-10 parts, the sheet-08 ribbon bookmark, and the focus plate unused until a component adopts them", () => {
+  it("leaves the mahogany tile, the other sheet-10 parts and the focus plate unused until a component adopts them", () => {
     const tokens = read("world/clockwork/tokens.css");
     // Read each project file once: re-reading per recipe ran past the 5 s test limit.
     const sources = projectFiles().map((file) => [relative(SRC, file), readFileSync(file, "utf8")]);
@@ -143,7 +143,6 @@ describe("clockwork world pack", () => {
       "clk-clock-hub",
       "clk-medal-tray",
       "clk-mahogany",
-      "clk-ribbon-bookmark",
       "clk-focus-plate",
     ]) {
       expect(tokens).toContain(`.world-clockwork .${recipe} {`);
@@ -177,6 +176,29 @@ describe("clockwork world pack", () => {
     for (const [recipe, owner] of Object.entries(owners)) {
       expect(tokens).toContain(`.world-clockwork .${recipe} {`);
       // Whole class names only: "clk-selector" must not match "clk-selector-plate".
+      const used = new RegExp(`${recipe}(?![\\w-])`);
+      expect(
+        sources
+          .filter(([, text]) => used.test(text))
+          .map(([file]) => file)
+          .sort(),
+      ).toEqual(owner);
+    }
+  });
+
+  it("puts the rotary, lamps, ribbon and rail plate on the mode switch and ledger index only (CLOCK-17)", () => {
+    const tokens = read("world/clockwork/tokens.css");
+    const sources = projectFiles().map(
+      (file) => [relative(SRC, file).replace(/\\/g, "/"), readFileSync(file, "utf8")] as const,
+    );
+    const owners: Record<string, string[]> = {
+      "clk-rotary": ["Clockwork.css", "IconRail.tsx"],
+      "clk-gunmetal-plate": ["Clockwork.css", "IconRail.tsx"],
+      "clk-lamp": ["Clockwork.css", "IconRail.tsx", "SessionSidebar.tsx"],
+      "clk-ribbon-bookmark": ["Clockwork.css", "SessionSidebar.tsx"],
+    };
+    for (const [recipe, owner] of Object.entries(owners)) {
+      expect(tokens).toContain(`.world-clockwork .${recipe} {`);
       const used = new RegExp(`${recipe}(?![\\w-])`);
       expect(
         sources

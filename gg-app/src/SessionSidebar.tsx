@@ -34,6 +34,7 @@ import type { PlayChannelState, PlayCritter } from "./agent";
 import { HOME_MODE_KEYS, type HomeGroup } from "./home-recents";
 import { arrangeList, moveInList, useListOrder } from "./list-order";
 import { RowsSkeleton } from "./Skeleton";
+import { dayBreaks, type DayMark } from "./sidebar-days";
 import { usePinDrag, type PinHandleProps, type PinItemProps } from "./usePinDrag";
 import { useSidebarGlide } from "./sidebar-glide";
 import { useJumpKeys } from "./sidebar-jump";
@@ -49,6 +50,7 @@ import {
   type Finishing,
   type Held,
   type ProjectSlice,
+  type SortBy,
 } from "./sidebar-now";
 import {
   SIDEBAR_SESSIONS,
@@ -197,6 +199,12 @@ function SessionRow({
         if (!event.defaultPrevented) pin?.handle.onKeyDown(event);
       }}
     >
+      {session.here && (
+        <>
+          <span className="srow-ribbon clk-ribbon-bookmark" aria-hidden="true" />
+          <span className="srow-lamp clk-lamp" aria-hidden="true" />
+        </>
+      )}
       {(face || lead) && (
         <span className="srow-lead" aria-hidden="true">
           <DotCritter critter={face ?? dotLookFor(lead!.path)} size={14} seed={lead?.path} />
@@ -244,6 +252,31 @@ function SessionRow({
       {spoken.length > 0 && <span className="sr-only">{`. ${spoken.join(". ")}.`}</span>}
     </button>
   );
+}
+
+/** The ledger's dated hairline over a day's rows (shown in the clockwork theme). */
+function DayRule({ mark }: { readonly mark: DayMark }): React.ReactElement {
+  return (
+    <div className="side-day" data-day={mark.key} role="heading" aria-level={3}>
+      <span className="side-day-name">{mark.label}</span>
+      <span className="side-day-rule" aria-hidden="true" />
+    </div>
+  );
+}
+
+/** Rows in time order with a day heading above each new day. */
+function withDays<T>(
+  rows: readonly T[],
+  sessionOf: (row: T) => SidebarSession,
+  sort: SortBy,
+  render: (row: T) => React.ReactElement,
+): ReactNode[] {
+  const marks = dayBreaks(rows.map(sessionOf), sort, Date.now());
+  return rows.flatMap((row, i) => {
+    const mark = marks[i];
+    const el = render(row);
+    return mark ? [<DayRule key={`day:${mark.key}:${el.key ?? i}`} mark={mark} />, el] : [el];
+  });
 }
 
 /** How long a session that just finished waits in Recents for its unread mark (or its file's new time). */
@@ -1137,8 +1170,11 @@ export const SessionSidebar = memo(function SessionSidebar({
           </span>
         </div>
         <FoldGroup open={open && listed} id={listId} className="proj-tree">
-          {inProjectOrder(p, olderOpen ? [...recent, ...older] : recent, sort).map((s) =>
-            renderRow({ session: s, project: p }),
+          {withDays(
+            inProjectOrder(p, olderOpen ? [...recent, ...older] : recent, sort),
+            (s) => s,
+            sort,
+            (s) => renderRow({ session: s, project: p }),
           )}
           {!olderOpen && (
             <button
@@ -1541,7 +1577,12 @@ export const SessionSidebar = memo(function SessionSidebar({
                       role="group"
                       aria-label={MODE_LIST[view][0]}
                     >
-                      {modeRows.map((r) => renderRow(r))}
+                      {withDays(
+                        modeRows,
+                        (r) => r.session,
+                        sort,
+                        (r) => renderRow(r),
+                      )}
                     </div>
                   )}
                 </FoldGroup>
@@ -1586,9 +1627,12 @@ export const SessionSidebar = memo(function SessionSidebar({
                       </p>
                     ) : (
                       <>
-                        {oneRows
-                          .filter((r, i) => i < oneShown || r.session.here)
-                          .map((r) => renderRow(r, r.project))}
+                        {withDays(
+                          oneRows.filter((r, i) => i < oneShown || r.session.here),
+                          (r) => r.session,
+                          sort,
+                          (r) => renderRow(r, r.project),
+                        )}
                         {oneRows.length > oneShown && (
                           <button
                             type="button"

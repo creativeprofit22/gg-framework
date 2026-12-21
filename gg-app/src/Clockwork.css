@@ -1407,6 +1407,177 @@
   color: var(--text);
 }
 
+/* ── Ledger index (CLOCK-17) ──
+   Redesign-map line 12: the session list reads as a ledger index. Rows group
+   by day under a dated hairline (live text and a border on the paper); the
+   current entry carries the pack's ribbon bookmark (clk-ribbon-bookmark) in the
+   page margin and its amber lamp (clk-lamp) at the line's end, in place of the
+   upstream selected plate. Light keeps its list: the day rules, ribbon and lamp
+   show only in the clockwork theme. */
+.side-day,
+.srow-ribbon,
+.srow-lamp {
+  display: none;
+}
+.world-clockwork .side-day {
+  display: flex;
+  align-items: center;
+  gap: var(--space-4);
+  height: 22px;
+  margin: var(--space-6) var(--space-5) var(--space-2);
+  font-size: var(--fs-sm);
+  font-weight: 500;
+  color: var(--text-muted);
+}
+.world-clockwork .side-day-rule {
+  flex: 1 1 auto;
+  border-block-start: 1px solid rgb(42 25 18 / 0.32);
+}
+/* The ledger has no file-tree lines: its rows sit on the paper's rules. */
+.world-clockwork .proj-tree > .srow::before,
+.world-clockwork .proj-tree > .srow::after {
+  display: none;
+}
+.world-clockwork .slist .srow[aria-current="true"] {
+  position: relative;
+  padding-right: calc(var(--space-5) + 18px);
+  background: none;
+  color: var(--text);
+  font-weight: 600;
+}
+/* Sheet 08 hangs the ribbon from the line's top, in the page's left margin. */
+.world-clockwork .slist .srow-ribbon {
+  display: block;
+  position: absolute;
+  top: -4px;
+  left: 0;
+  width: 26px;
+  height: 46px;
+  pointer-events: none;
+  z-index: 1;
+}
+.world-clockwork .slist .srow-lamp {
+  display: block;
+  position: absolute;
+  top: calc(50% - 6px);
+  right: var(--space-4);
+  width: 12px;
+  height: 12px;
+  pointer-events: none;
+}
+/* Entries start past the margin the ribbon hangs in, as on the sheet. */
+.world-clockwork
+  .slist
+  :is(.proj-tree, #side-now, #side-pinned, #side-sessions, .side-sec, .mode-rows, .home-rows)
+  > .srow {
+  padding-left: 34px;
+}
+
+/* ── Mode selector (CLOCK-17) ──
+   Redesign-map line 13: the rail's mode keys become one switch, sheet 08's
+   rotary (clk-rotary, lit with clk-rotary-lit while a mode is current) over a
+   column of stops, each a lamp seat and its engraved word; the current stop's
+   seat holds the pack's lamp (clk-lamp). Search and Settings stay plain keys on
+   the rail's gunmetal (clk-gunmetal-plate). Nothing here paints over a part:
+   layout, live words and their ink only. Light keeps its icon keys. */
+.rail-modes {
+  flex: none;
+  display: flex;
+  flex-direction: column;
+  align-items: center;
+  gap: var(--space-4);
+}
+.rail-rotary,
+.rail-stop-seat,
+.rail-stop-name,
+.rail-search {
+  display: none;
+}
+.rbtn.rail-stop[aria-checked="true"] {
+  background: rgb(var(--ink-rgb) / 0.06);
+  color: var(--bright);
+}
+:root.world-clockwork {
+  /* Sheet 08's rail holds the rotary and the stops' words: wider than the icon rail. */
+  --icon-rail: 80px;
+}
+.world-clockwork .rail {
+  gap: var(--space-6);
+  color: rgb(233 220 196);
+}
+/* GG Home has no key on sheet 08's rail; the sidebar's New row and the title
+   row's New key go to the same page. */
+.world-clockwork .workspace-studio .rail-home {
+  display: none;
+}
+.world-clockwork .rail-modes {
+  align-self: stretch;
+  align-items: stretch;
+  gap: var(--space-2);
+  margin-top: var(--space-4);
+  padding: 0 var(--space-2);
+}
+.world-clockwork .rail-rotary {
+  display: block;
+  flex: none;
+  align-self: center;
+  width: 56px;
+  height: 72px;
+  margin-bottom: var(--space-4);
+}
+.world-clockwork .rail .rbtn {
+  background: none;
+  color: rgb(233 220 196 / 0.72);
+}
+.world-clockwork .rail .rbtn:hover,
+.world-clockwork .rail .rbtn[aria-current="true"] {
+  color: rgb(233 220 196);
+}
+.world-clockwork .rail .rbtn.rail-stop {
+  display: flex;
+  align-items: center;
+  justify-content: flex-start;
+  gap: var(--space-3);
+  width: auto;
+  height: 26px;
+  padding: 0 var(--space-2);
+  border-radius: 4px;
+  font-size: var(--fs-base);
+}
+.world-clockwork .rail .rbtn.rail-stop[aria-checked="true"] {
+  color: rgb(233 220 196);
+  font-weight: 600;
+}
+/* The stop's word replaces its icon. */
+.world-clockwork .rail-stop > :not(.rail-stop-seat, .rail-stop-name, .rbtn-dot) {
+  display: none;
+}
+.world-clockwork .rail-stop-seat {
+  display: block;
+  flex: none;
+  width: 12px;
+  height: 12px;
+}
+.world-clockwork .rail-stop-lamp {
+  display: block;
+  width: 12px;
+  height: 12px;
+}
+.world-clockwork .rail-stop-name {
+  display: block;
+  min-width: 0;
+  overflow: hidden;
+  text-overflow: ellipsis;
+  white-space: nowrap;
+}
+.world-clockwork .rail-search {
+  display: grid;
+}
+.world-clockwork .rail .rbtn:focus-visible {
+  outline: 2px solid rgb(233 220 196);
+  outline-offset: -2px;
+}
+
 /* ── Settings manual (CLOCK-10) ──
    Settings, page and dialog, reads as sheet 07's workshop manual: each page is
    written on the pack's ledger paper (clk-paper) in dark ink, groups are ruled

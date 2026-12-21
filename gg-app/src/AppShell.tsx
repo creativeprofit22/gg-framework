@@ -224,6 +224,10 @@ export function AppShell({
 
   const sessionList = <SessionSidebar {...sidebar} />;
   const open = layout === "open";
+  // The rail's Search key (clockwork theme) focuses the sidebar's search box.
+  const railSearch = !side
+    ? { onSearch: () => focusSidebarSearch(!open && !peek, onToggleSidebar), searchLabel }
+    : {};
   const newLabel = rail.newLabel ?? NEW_LABEL.code;
   const sidebarKeys = !side && (
     <>
@@ -263,7 +267,7 @@ export function AppShell({
       </div>
       <div className="lbody">
         {/* The rail stays in every screen, so there's always a way back. */}
-        <IconRail {...rail} showNew={false} />
+        <IconRail {...rail} {...railSearch} showNew={false} />
         {side ?? list ?? sessionList}
       </div>
       <SidebarDivider />
@@ -333,7 +337,9 @@ export function AppShell({
         </div>
       ) : null}
       <div className="wbody" ref={bodyRef}>
-        {layout === "rail" ? <IconRail {...rail} showNew={false} strip={strip} /> : null}
+        {layout === "rail" ? (
+          <IconRail {...rail} {...railSearch} showNew={false} strip={strip} />
+        ) : null}
         <section className="studio-main" aria-label={mainLabel} hidden={expanded}>
           {open && !bareHead ? head : null}
           <ShellHeadContext.Provider value={slots}>{children}</ShellHeadContext.Provider>
@@ -374,7 +380,7 @@ export function AppShell({
               inert={!peek}
               aria-hidden={!peek || undefined}
             >
-              {layout === "rail" ? null : <IconRail {...rail} showNew={false} />}
+              {layout === "rail" ? null : <IconRail {...rail} {...railSearch} showNew={false} />}
               {side ?? list ?? sessionList}
             </div>
           </div>

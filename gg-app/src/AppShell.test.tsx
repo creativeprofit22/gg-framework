@@ -173,12 +173,14 @@ describe("AppShell", () => {
     render(<AppShell {...p} />);
     fireEvent.click(screen.getByRole("button", { name: /Pricing table/ }));
     expect(p.sidebar.onSession).toHaveBeenCalledWith(project.sessions[1], project);
-    const chat = screen.getByRole("button", { name: "Chat" });
+    // The modes are the rail's mode switch: stops of one radio group.
+    const chat = screen.getByRole("radio", { name: "Chat" });
     expect(chat.closest(".rail")).not.toBeNull();
     fireEvent.click(chat);
     expect(p.rail.onMode).toHaveBeenCalledWith("chat");
     // The modes live in the rail only, not under New session.
-    expect(screen.getAllByRole("button", { name: "Chat" })).toHaveLength(1);
+    expect(screen.getAllByRole("radio", { name: "Chat" })).toHaveLength(1);
+    expect(screen.queryByRole("button", { name: "Chat" })).toBeNull();
   });
 
   it("folds a project's sessions when its row is clicked, and remembers it", () => {
@@ -317,7 +319,13 @@ describe("AppShell", () => {
       <AppShell {...p} sidebar={{ ...p.sidebar, query: "pri", onQuery }} />,
     );
     const box = screen.getByRole("searchbox", { name: "Search sessions" });
-    fireEvent.click(screen.getByRole("button", { name: "Search sessions" }));
+    const head = within(document.querySelector<HTMLElement>(".head-keys")!);
+    fireEvent.click(head.getByRole("button", { name: "Search sessions" }));
+    expect(document.activeElement).toBe(box);
+    // The rail's Search key (the clockwork theme shows it) reaches the same box.
+    box.blur();
+    const rail = within(screen.getByRole("navigation", { name: "Sections" }));
+    fireEvent.click(rail.getByRole("button", { name: "Search sessions" }));
     expect(document.activeElement).toBe(box);
     fireEvent.change(box, { target: { value: "pricing" } });
     expect(onQuery).toHaveBeenCalledWith("pricing");
@@ -791,9 +799,9 @@ describe("the new key", () => {
     const base = props();
     const { rerender } = render(<AppShell {...base} />);
     const modes = () =>
-      within(screen.getByRole("navigation", { name: "Sections" }))
-        .getAllByRole("button")
-        .map((b) => b.getAttribute("aria-label"));
+      [...screen.getByRole("navigation", { name: "Sections" }).querySelectorAll("button")].map(
+        (b) => b.getAttribute("aria-label"),
+      );
     const shown = modes();
     rerender(<AppShell {...base} layout="rail" />);
     expect(modes().slice(0, 6)).toEqual(shown.slice(0, 6));

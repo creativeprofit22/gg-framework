@@ -45,7 +45,7 @@
   --clk-paper-ink: #2a1912;
   --clk-leather: #411a0e;
   --clk-leather-text: #e9dcc4;
-  --clk-sidebar-paper: #e7c39a;
+  --clk-sidebar-paper: #e0bb91;
   --clk-mahogany: #601d0a;
   --clk-mahogany-text: #e9dcc4;
   --clk-brass-plate: #6c4821;
@@ -210,7 +210,14 @@
     .clk-dispatch-field,
     .clk-dispatch-bar-plate,
     .clk-rail-header,
-    .clk-title-plate
+    .clk-title-plate,
+    .clk-cabinet-label,
+    .clk-stop-plate,
+    .clk-day-tick,
+    .clk-rotary-face,
+    .clk-rotary-knob,
+    .clk-steel-key,
+    .clk-stop-lamp
   ) {
   --world-bake-azimuth: 0;
 }
@@ -968,10 +975,116 @@
     .clk-close-pull,
     .clk-cancel-key,
     .clk-new-session-plate,
-    .clk-theme-selector-stop
+    .clk-theme-selector-stop,
+    .clk-steel-key
   ):focus-visible {
   outline: 2px solid #e8a13c;
   outline-offset: 2px;
+}
+
+/* Ledger index and mode-selector parts (0.41.0), baked from part sheets
+   34 and 36 in sheet 08's look. */
+
+/* Cabinet label, 36 px tall and as wide as its name: a blank brass label
+   with a domed screw in each end, 9-slice (border-image fill) with an 18 px
+   border top and bottom and 22 px at each end; the middle repeats along the
+   name. The project name sits on it as live text in dark ink; the solid
+   fallback is the content box behind it, inside the label. */
+.world-clockwork .clk-cabinet-label {
+  box-sizing: border-box;
+  block-size: 36px;
+  padding-block: 2px;
+  padding-inline: 22px;
+  border-style: solid;
+  border-width: 0;
+  border-image-source: url('cabinet-label.webp');
+  border-image-slice: 54 66 54 66 fill;
+  border-image-width: 18px 22px 18px 22px;
+  border-image-repeat: round;
+  background-color: #c4882c;
+  background-clip: content-box;
+  color: #140d0a;
+  line-height: 32px;
+}
+
+/* Stop plate, about 79 x 104 and any size: a dark inset gunmetal plate with
+   rounded corners, 9-slice with a 10 px border, the middle repeating. The
+   mode stops sit on it as live rows inside the border; the solid fallback is
+   the plate colour in the content box. */
+.world-clockwork .clk-stop-plate {
+  box-sizing: border-box;
+  padding: 10px;
+  border-style: solid;
+  border-width: 0;
+  border-image-source: url('stop-plate.webp');
+  border-image-slice: 24 fill;
+  border-image-width: 10px;
+  border-image-repeat: round;
+  background-color: #3a2c1f;
+  background-clip: content-box;
+  color: #e9dcc4;
+}
+
+/* Day-rule tick, 22 x 8: a short hand-inked tick with a thin rim of paper
+   round it, for the sidebar's day rules. The fallback is a bar in the ink's
+   colour. */
+.world-clockwork .clk-day-tick {
+  aspect-ratio: 88 / 30;
+  background:
+    url('day-tick.webp') center / 100% 100% no-repeat,
+    linear-gradient(#54311a, #54311a) 50% 55% / 84% 30% no-repeat;
+}
+
+/* Rotary face, 56 x 65: the mode rotary's gunmetal panel and lit lamp with
+   an empty steel well and no knob, its bottom edge straight. The knob
+   (clk-rotary-knob) sits on it: --clk-rotary-knob-x and -y place the well's
+   centre in the box and --clk-rotary-knob-size is the knob's width as a
+   share of the face's; centre the knob there (translate by minus half its
+   size). The host gives the face its size. The fallback is the panel in the
+   face's mean, its top corners rounded as the baked panel's. */
+.world-clockwork .clk-rotary-face {
+  --clk-rotary-knob-x: 50.36%;
+  --clk-rotary-knob-y: 60.77%;
+  --clk-rotary-knob-size: 69.64%;
+  --clk-rotary-face-fallback: linear-gradient(#462e1d, #462e1d);
+  aspect-ratio: 56 / 65;
+  border-radius: 19% 19% 0 0 / 16.4% 16.4% 0 0;
+  background:
+    url('rotary-face-bare.webp') center / 100% 100% no-repeat,
+    var(--clk-rotary-face-fallback);
+}
+
+/* Rotary knob, 39 x 39: the domed brass knob alone with its bar pointing
+   up, its box centred on the dome, so `rotate` turns it about its middle.
+   The fallback is the dome's circle in the knob's mean. */
+.world-clockwork .clk-rotary-knob {
+  aspect-ratio: 1;
+  transform-origin: 50% 50%;
+  background:
+    url('rotary-knob.webp') center / 100% 100% no-repeat,
+    radial-gradient(closest-side, #7d4e22 76%, transparent 77%);
+}
+
+/* Steel key, 48 x 48: a round raised steel key with a blank face. The host
+   draws its glyph (search, settings) on top as live content. The fallback
+   is the key's circle in its mean. */
+.world-clockwork .clk-steel-key {
+  aspect-ratio: 1;
+  border-radius: 50%;
+  background:
+    url('steel-key.webp') center / 100% 100% no-repeat,
+    radial-gradient(closest-side, #382e24 95%, transparent 96%);
+  color: #e9dcc4;
+}
+
+/* Stop lamp, 14 x 14: dark smoky glass in a brass bezel, unlit, for the
+   mode stops on the stop plate. The fallback is its circle in its mean. */
+.world-clockwork .clk-stop-lamp {
+  aspect-ratio: 1;
+  border-radius: 50%;
+  background:
+    url('stop-lamp-unlit.webp') center / 100% 100% no-repeat,
+    radial-gradient(closest-side, #321d11 95%, transparent 96%);
 }
 
 /* Logbook spine (0.11.0), 16 px wide and any height: creased oxblood leather
@@ -1707,7 +1820,8 @@
   background-repeat: repeat-y;
 }
 
-/* Sidebar paper (0.34.0), sheet 25's blank ruled page as a full-height
+/* Sidebar paper (0.34.0; re-cut from sheet 35 in 0.41.0), the blank
+   ruled page with its red margin rule as a full-height
    strip: lit across the middle, darker toward the top and foot, so it
    stretches to the panel's height and repeats sideways only. The session
    list; dark ink. The solid colour under it is the strip's mean. */
@@ -2081,6 +2195,19 @@
     outline: 1px solid ButtonText;
   }
 
+  /* Keys and the knob keep a round ring; the focus outline still wins. */
+  .world-clockwork :is(.clk-steel-key, .clk-rotary-knob) {
+    background: ButtonFace;
+    border-radius: 50%;
+    outline: 1px solid ButtonText;
+  }
+
+  .world-clockwork .clk-rotary-face {
+    background: Canvas;
+    border-radius: 19% 19% 0 0 / 16.4% 16.4% 0 0;
+    outline: 1px solid CanvasText;
+  }
+
   .world-clockwork .clk-switch {
     background: ButtonFace;
     border-radius: 999px;
@@ -2112,7 +2239,7 @@
     content: none;
   }
 
-  .world-clockwork :is(.clk-lamp, .clk-gem) {
+  .world-clockwork :is(.clk-lamp, .clk-gem, .clk-stop-lamp, .clk-day-tick) {
     background: CanvasText;
     box-shadow: none;
   }
@@ -2125,7 +2252,9 @@
       .clk-index-card,
       .clk-order-slip,
       .clk-medal-tray,
-      .clk-focus-plate
+      .clk-focus-plate,
+      .clk-cabinet-label,
+      .clk-stop-plate
     ) {
     border-image: none;
     border-width: 1px;
@@ -2345,7 +2474,12 @@
       .clk-escapement-face,
       .clk-escapement-hand,
       .clk-gauge-face,
-      .clk-gauge-needle
+      .clk-gauge-needle,
+      .clk-day-tick,
+      .clk-rotary-face,
+      .clk-rotary-knob,
+      .clk-steel-key,
+      .clk-stop-lamp
     ) {
     background: none;
     box-shadow: none;
@@ -2380,7 +2514,9 @@
       .clk-index-card,
       .clk-order-slip,
       .clk-medal-tray,
-      .clk-focus-plate
+      .clk-focus-plate,
+      .clk-cabinet-label,
+      .clk-stop-plate
     ) {
     border-image: none;
     border-width: 1px;
@@ -2707,7 +2843,9 @@
       .clk-new-session-plate.clk-new-session-plate-pressed,
       .clk-theme-selector-stop,
       .clk-theme-selector-stop[aria-checked='true'],
-      .clk-theme-selector-stop.clk-theme-selector-stop-lowered
+      .clk-theme-selector-stop.clk-theme-selector-stop-lowered,
+      .clk-cabinet-label,
+      .clk-stop-plate
     ) {
     border-image: none;
     background-clip: border-box;
@@ -2715,6 +2853,26 @@
 
   .world-clockwork .clk-close-pull {
     background-image: none, var(--clk-close-pull-fallback);
+  }
+
+  .world-clockwork .clk-day-tick {
+    background-image: none, linear-gradient(#54311a, #54311a);
+  }
+
+  .world-clockwork .clk-rotary-face {
+    background-image: none, var(--clk-rotary-face-fallback);
+  }
+
+  .world-clockwork .clk-rotary-knob {
+    background-image: none, radial-gradient(closest-side, #7d4e22 76%, transparent 77%);
+  }
+
+  .world-clockwork .clk-steel-key {
+    background-image: none, radial-gradient(closest-side, #382e24 95%, transparent 96%);
+  }
+
+  .world-clockwork .clk-stop-lamp {
+    background-image: none, radial-gradient(closest-side, #321d11 95%, transparent 96%);
   }
 
   .world-clockwork .clk-close-pull:is(:active:not(:disabled), .clk-close-pull-pressed) {
@@ -2760,6 +2918,13 @@
       .clk-notes-close-ring,
       .clk-logbook-spine-wide,
       .clk-notes-progress,
+      .clk-cabinet-label,
+      .clk-stop-plate,
+      .clk-day-tick,
+      .clk-rotary-face,
+      .clk-rotary-knob,
+      .clk-steel-key,
+      .clk-stop-lamp,
       .clk-paper,
       .clk-leather,
       .clk-mahogany,

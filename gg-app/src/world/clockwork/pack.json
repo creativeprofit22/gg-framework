@@ -1,7 +1,7 @@
 {
   "id": "clockwork",
   "title": "Clockwork: a Victorian horologist's study",
-  "version": "0.40.0",
+  "version": "0.41.0",
   "materials": [
     {
       "id": "gunmetal",
@@ -511,6 +511,48 @@
       "roles": ["surface"]
     },
     {
+      "id": "clk-cabinet-label",
+      "description": "Cabinet label (sheet 34): baked blank brass label, a domed screw in each end; 9-slice fill, 18/22 px border, round; 36 px tall, live project name in dark ink. Brass fallback.",
+      "depth": "raised",
+      "roles": ["surface"]
+    },
+    {
+      "id": "clk-stop-plate",
+      "description": "Stop plate (sheet 34): baked dark inset gunmetal plate, rounded corners; 9-slice fill, 10 px border, round; the mode stops sit on it as live rows. Plate colour fallback.",
+      "depth": "raised",
+      "roles": ["surface"]
+    },
+    {
+      "id": "clk-day-tick",
+      "description": "Day-rule tick (sheet 34): baked hand-inked tick with a thin paper rim for the sidebar's day rules, 22 x 8 px. Ink bar fallback.",
+      "depth": "raised",
+      "roles": ["status-mark"]
+    },
+    {
+      "id": "clk-rotary-face",
+      "description": "Rotary face (sheet 36): baked gunmetal panel, lit lamp and empty steel well, no knob, 56 x 65 px; --clk-rotary-knob-x/-y/-size place clk-rotary-knob. Panel fallback.",
+      "depth": "raised",
+      "roles": ["control"]
+    },
+    {
+      "id": "clk-rotary-knob",
+      "description": "Rotary knob (sheet 36): baked domed brass knob, bar up, 39 x 39 px, box centred on the dome so CSS rotate turns it about its middle. Round fallback.",
+      "depth": "raised",
+      "roles": ["control"]
+    },
+    {
+      "id": "clk-steel-key",
+      "description": "Steel key (sheet 36): baked round raised steel key with a blank face, 48 x 48 px; the host draws its glyph on top; amber focus ring. Round fallback.",
+      "depth": "raised",
+      "roles": ["control"]
+    },
+    {
+      "id": "clk-stop-lamp",
+      "description": "Stop lamp (sheet 36): baked unlit lamp, dark smoky glass in a brass bezel, 14 x 14 px, for the mode stops. Round fallback.",
+      "depth": "raised",
+      "roles": ["status-mark"]
+    },
+    {
       "id": "clk-paper",
       "description": "Ledger paper: baked seamless cream paper tile cut from the logbook sheet, ruled every 24px (48px tile) under the pack light; dark ink. Solid paper colour fallback.",
       "depth": "flat",
@@ -607,7 +649,7 @@
   },
   "controls": "native",
   "bake": {
-    "budgetBytes": 540672,
+    "budgetBytes": 598016,
     "rasters": [
       {
         "id": "case-frame",
@@ -20361,6 +20403,1056 @@
         }
       },
       {
+        "id": "cabinet-label",
+        "material": "brass",
+        "kind": "frame",
+        "file": "cabinet-label.webp",
+        "width": 454,
+        "height": 109,
+        "slice": {
+          "top": 54,
+          "right": 66,
+          "bottom": 54,
+          "left": 66,
+          "repeat": "round"
+        },
+        "display": {
+          "border": {
+            "top": 18,
+            "right": 22,
+            "bottom": 18,
+            "left": 22
+          }
+        },
+        "provenance": {
+          "source": ".gg/references/world/clockwork/clockwork-ledger-rail-parts.png",
+          "sourceSha256": "22c120fd686acc6bb4b9b752bbdf8003f4f6451472feb906fd379a8c7f1e0dfc",
+          "estimator": "dacpp",
+          "blender": "5.2.2",
+          "scene": "tools/world/bake/scenes/clockwork.py",
+          "sceneSha256": "dd17d527a35ced91851f0f9c3e74ab579616e76dae2f3a38939cc1f532ec66df",
+          "seed": 0,
+          "samples": 16,
+          "light": {
+            "azimuth": 0,
+            "elevation": 62,
+            "intensity": 0.5,
+            "temperature": 3000
+          },
+          "maps": {
+            "rect": {
+              "x": 44,
+              "y": 126,
+              "width": 1031,
+              "height": 248
+            },
+            "recolour": [
+              {
+                "hue": [20, 140],
+                "to": "#b9954e",
+                "strength": 1,
+                "minChroma": 0.03,
+                "feather": 10
+              }
+            ],
+            "scale": 0.44,
+            "params": {
+              "flatten": {
+                "radius": 0,
+                "trend": false
+              },
+              "detail": {
+                "weight": 0.35,
+                "radius": 0.02
+              }
+            },
+            "relight": {
+              "normalStrength": 1,
+              "bumpStrength": 0.5,
+              "bumpDistance": 2,
+              "aoMix": 0.5,
+              "sunStrength": 4.686,
+              "fill": {
+                "strength": 0.9569999999999999,
+                "rgb": [255, 255, 255]
+              },
+              "roughness": 0.6,
+              "metallic": 0,
+              "specular": 0,
+              "wrap": false,
+              "interpolation": "Linear",
+              "alpha": {
+                "threshold": -1,
+                "soft": 0.01
+              },
+              "slab": null
+            },
+            "mask": [
+              [6.5, 63.5],
+              [6.5, 116.5],
+              [4.5, 120.5],
+              [6.5, 122.5],
+              [6.5, 178.5],
+              [8.5, 184.5],
+              [18.5, 194.5],
+              [29.5, 198.5],
+              [37.5, 206.5],
+              [45.5, 206.5],
+              [48.5, 209.5],
+              [53.5, 223.5],
+              [57.5, 229.5],
+              [65.5, 234.5],
+              [72.5, 235.5],
+              [83.5, 234.5],
+              [90.5, 237.5],
+              [94.5, 235.5],
+              [98.5, 237.5],
+              [104.5, 235.5],
+              [110.5, 238.5],
+              [115.5, 236.5],
+              [129.5, 236.5],
+              [135.5, 239.5],
+              [140.5, 236.5],
+              [173.5, 237.5],
+              [178.5, 234.5],
+              [260.5, 234.5],
+              [277.5, 236.5],
+              [281.5, 234.5],
+              [306.5, 234.5],
+              [311.5, 237.5],
+              [316.5, 234.5],
+              [361.5, 234.5],
+              [365.5, 236.5],
+              [369.5, 234.5],
+              [384.5, 234.5],
+              [389.5, 236.5],
+              [394.5, 234.5],
+              [400.5, 234.5],
+              [407.5, 237.5],
+              [411.5, 235.5],
+              [419.5, 237.5],
+              [424.5, 234.5],
+              [433.5, 234.5],
+              [441.5, 238.5],
+              [444.5, 238.5],
+              [449.5, 235.5],
+              [469.5, 235.5],
+              [474.5, 238.5],
+              [479.5, 235.5],
+              [489.5, 238.5],
+              [493.5, 236.5],
+              [499.5, 237.5],
+              [503.5, 235.5],
+              [507.5, 237.5],
+              [513.5, 236.5],
+              [517.5, 238.5],
+              [522.5, 235.5],
+              [527.5, 237.5],
+              [538.5, 237.5],
+              [542.5, 235.5],
+              [549.5, 240.5],
+              [549.5, 243.5],
+              [549.5, 241.5],
+              [555.5, 237.5],
+              [577.5, 237.5],
+              [580.5, 238.5],
+              [583.5, 242.5],
+              [583.5, 240.5],
+              [586.5, 237.5],
+              [592.5, 237.5],
+              [601.5, 234.5],
+              [605.5, 236.5],
+              [609.5, 234.5],
+              [633.5, 235.5],
+              [637.5, 237.5],
+              [642.5, 235.5],
+              [657.5, 235.5],
+              [661.5, 237.5],
+              [672.5, 235.5],
+              [677.5, 237.5],
+              [686.5, 234.5],
+              [690.5, 236.5],
+              [696.5, 235.5],
+              [701.5, 238.5],
+              [704.5, 237.5],
+              [708.5, 239.5],
+              [710.5, 237.5],
+              [716.5, 237.5],
+              [722.5, 234.5],
+              [731.5, 236.5],
+              [739.5, 234.5],
+              [754.5, 234.5],
+              [763.5, 237.5],
+              [769.5, 234.5],
+              [786.5, 236.5],
+              [795.5, 235.5],
+              [799.5, 237.5],
+              [803.5, 235.5],
+              [809.5, 236.5],
+              [813.5, 234.5],
+              [824.5, 236.5],
+              [827.5, 240.5],
+              [834.5, 236.5],
+              [840.5, 240.5],
+              [853.5, 240.5],
+              [857.5, 238.5],
+              [859.5, 239.5],
+              [867.5, 234.5],
+              [875.5, 235.5],
+              [878.5, 238.5],
+              [878.5, 240.5],
+              [895.5, 239.5],
+              [900.5, 242.5],
+              [903.5, 238.5],
+              [906.5, 237.5],
+              [930.5, 237.5],
+              [935.5, 234.5],
+              [938.5, 235.5],
+              [941.5, 238.5],
+              [941.5, 240.5],
+              [952.5, 234.5],
+              [966.5, 234.5],
+              [975.5, 229.5],
+              [979.5, 224.5],
+              [982.5, 212.5],
+              [985.5, 209.5],
+              [991.5, 209.5],
+              [991.5, 206.5],
+              [994.5, 203.5],
+              [997.5, 202.5],
+              [1001.5, 204.5],
+              [1001.5, 202.5],
+              [1004.5, 199.5],
+              [1015.5, 194.5],
+              [1024.5, 184.5],
+              [1026.5, 177.5],
+              [1026.5, 162.5],
+              [1024.5, 160.5],
+              [1024.5, 152.5],
+              [1026.5, 150.5],
+              [1026.5, 67.5],
+              [1023.5, 58.5],
+              [1018.5, 51.5],
+              [996.5, 44.5],
+              [988.5, 37.5],
+              [981.5, 28.5],
+              [977.5, 11.5],
+              [964.5, 4.5],
+              [114.5, 4.5],
+              [110.5, 6.5],
+              [68.5, 4.5],
+              [60.5, 8.5],
+              [53.5, 15.5],
+              [53.5, 21.5],
+              [49.5, 30.5],
+              [38.5, 43.5],
+              [14.5, 50.5],
+              [9.5, 56.5]
+            ],
+            "fill": true
+          },
+          "encode": {
+            "format": "webp",
+            "quality": 80
+          }
+        }
+      },
+      {
+        "id": "stop-plate",
+        "material": "gunmetal",
+        "kind": "frame",
+        "file": "stop-plate.webp",
+        "width": 191,
+        "height": 286,
+        "slice": {
+          "top": 24,
+          "right": 24,
+          "bottom": 24,
+          "left": 24,
+          "repeat": "round"
+        },
+        "display": {
+          "border": {
+            "top": 10,
+            "right": 10,
+            "bottom": 10,
+            "left": 10
+          }
+        },
+        "provenance": {
+          "source": ".gg/references/world/clockwork/clockwork-ledger-rail-parts.png",
+          "sourceSha256": "22c120fd686acc6bb4b9b752bbdf8003f4f6451472feb906fd379a8c7f1e0dfc",
+          "estimator": "dacpp",
+          "blender": "5.2.2",
+          "scene": "tools/world/bake/scenes/clockwork.py",
+          "sceneSha256": "dd17d527a35ced91851f0f9c3e74ab579616e76dae2f3a38939cc1f532ec66df",
+          "seed": 0,
+          "samples": 16,
+          "light": {
+            "azimuth": 0,
+            "elevation": 62,
+            "intensity": 0.5,
+            "temperature": 3000
+          },
+          "maps": {
+            "rect": {
+              "x": 68,
+              "y": 485,
+              "width": 381,
+              "height": 571
+            },
+            "recolour": [
+              {
+                "hue": [20, 120],
+                "to": "#70604c",
+                "strength": 1,
+                "minChroma": 0.01,
+                "feather": 10
+              }
+            ],
+            "scale": 0.5,
+            "params": {
+              "flatten": {
+                "radius": 0,
+                "trend": false
+              },
+              "detail": {
+                "weight": 0.35,
+                "radius": 0.02
+              }
+            },
+            "relight": {
+              "normalStrength": 1,
+              "bumpStrength": 0.5,
+              "bumpDistance": 2,
+              "aoMix": 0.5,
+              "sunStrength": 3.7488,
+              "fill": {
+                "strength": 0.7656,
+                "rgb": [255, 255, 255]
+              },
+              "roughness": 0.6,
+              "metallic": 0,
+              "specular": 0,
+              "wrap": false,
+              "interpolation": "Linear",
+              "alpha": {
+                "threshold": -1,
+                "soft": 0.01
+              },
+              "slab": null
+            },
+            "mask": [
+              [26.5, 8.5],
+              [13.5, 20.5],
+              [5.5, 33.5],
+              [6.5, 53.5],
+              [4.5, 55.5],
+              [4.5, 62.5],
+              [6.5, 64.5],
+              [5.5, 98.5],
+              [7.5, 100.5],
+              [6.5, 169.5],
+              [8.5, 268.5],
+              [6.5, 358.5],
+              [6.5, 521.5],
+              [7.5, 529.5],
+              [11.5, 530.5],
+              [18.5, 540.5],
+              [18.5, 544.5],
+              [15.5, 547.5],
+              [13.5, 547.5],
+              [29.5, 560.5],
+              [31.5, 559.5],
+              [46.5, 563.5],
+              [54.5, 561.5],
+              [65.5, 564.5],
+              [72.5, 562.5],
+              [79.5, 564.5],
+              [90.5, 562.5],
+              [95.5, 565.5],
+              [118.5, 565.5],
+              [130.5, 562.5],
+              [134.5, 564.5],
+              [139.5, 562.5],
+              [143.5, 564.5],
+              [157.5, 563.5],
+              [161.5, 565.5],
+              [165.5, 563.5],
+              [172.5, 565.5],
+              [180.5, 565.5],
+              [186.5, 563.5],
+              [201.5, 563.5],
+              [205.5, 565.5],
+              [214.5, 564.5],
+              [218.5, 566.5],
+              [230.5, 563.5],
+              [235.5, 565.5],
+              [239.5, 563.5],
+              [244.5, 564.5],
+              [248.5, 562.5],
+              [261.5, 562.5],
+              [266.5, 564.5],
+              [270.5, 563.5],
+              [274.5, 565.5],
+              [284.5, 565.5],
+              [286.5, 563.5],
+              [291.5, 562.5],
+              [299.5, 565.5],
+              [304.5, 563.5],
+              [317.5, 564.5],
+              [321.5, 562.5],
+              [346.5, 563.5],
+              [357.5, 556.5],
+              [363.5, 554.5],
+              [363.5, 552.5],
+              [369.5, 545.5],
+              [368.5, 540.5],
+              [371.5, 537.5],
+              [374.5, 529.5],
+              [374.5, 130.5],
+              [376.5, 128.5],
+              [374.5, 124.5],
+              [374.5, 111.5],
+              [376.5, 109.5],
+              [376.5, 105.5],
+              [374.5, 103.5],
+              [374.5, 88.5],
+              [376.5, 86.5],
+              [376.5, 78.5],
+              [374.5, 76.5],
+              [374.5, 62.5],
+              [376.5, 60.5],
+              [376.5, 57.5],
+              [374.5, 55.5],
+              [374.5, 42.5],
+              [376.5, 35.5],
+              [375.5, 31.5],
+              [361.5, 12.5],
+              [355.5, 8.5],
+              [341.5, 4.5],
+              [38.5, 4.5]
+            ],
+            "fill": true
+          },
+          "encode": {
+            "format": "webp",
+            "quality": 90
+          }
+        }
+      },
+      {
+        "id": "day-tick",
+        "material": "paper",
+        "kind": "plate",
+        "file": "day-tick.webp",
+        "width": 88,
+        "height": 30,
+        "display": {
+          "width": 22,
+          "height": 8
+        },
+        "provenance": {
+          "source": ".gg/references/world/clockwork/clockwork-ledger-rail-parts.png",
+          "sourceSha256": "22c120fd686acc6bb4b9b752bbdf8003f4f6451472feb906fd379a8c7f1e0dfc",
+          "estimator": "dacpp",
+          "blender": "5.2.2",
+          "scene": "tools/world/bake/scenes/clockwork.py",
+          "sceneSha256": "dd17d527a35ced91851f0f9c3e74ab579616e76dae2f3a38939cc1f532ec66df",
+          "seed": 0,
+          "samples": 16,
+          "light": {
+            "azimuth": 0,
+            "elevation": 62,
+            "intensity": 0.5,
+            "temperature": 3000
+          },
+          "maps": {
+            "rect": {
+              "x": 1228,
+              "y": 210,
+              "width": 195,
+              "height": 67
+            },
+            "scale": 0.4513,
+            "params": {
+              "flatten": {
+                "radius": 0,
+                "trend": false
+              },
+              "detail": {
+                "weight": 0.35,
+                "radius": 0.02
+              }
+            },
+            "relight": {
+              "normalStrength": 1,
+              "bumpStrength": 0.5,
+              "bumpDistance": 2,
+              "aoMix": 0.5,
+              "sunStrength": 2.84,
+              "fill": {
+                "strength": 0.58,
+                "rgb": [255, 255, 255]
+              },
+              "roughness": 0.6,
+              "metallic": 0,
+              "specular": 0,
+              "wrap": false,
+              "interpolation": "Linear",
+              "alpha": {
+                "threshold": -1,
+                "soft": 0.01
+              },
+              "slab": null
+            },
+            "mask": [
+              [191.5, 12.5],
+              [186.5, 5.5],
+              [180.5, 3.5],
+              [170.5, 7.5],
+              [148.5, 25.5],
+              [141.5, 23.5],
+              [133.5, 26.5],
+              [128.5, 31.5],
+              [125.5, 37.5],
+              [88.5, 37.5],
+              [87.5, 36.5],
+              [85.5, 37.5],
+              [54.5, 37.5],
+              [53.5, 36.5],
+              [50.5, 37.5],
+              [30.5, 37.5],
+              [29.5, 36.5],
+              [30.5, 35.5],
+              [33.5, 35.5],
+              [36.5, 33.5],
+              [38.5, 29.5],
+              [38.5, 25.5],
+              [35.5, 20.5],
+              [29.5, 18.5],
+              [23.5, 20.5],
+              [20.5, 25.5],
+              [20.5, 29.5],
+              [22.5, 33.5],
+              [29.5, 36.5],
+              [28.5, 37.5],
+              [15.5, 37.5],
+              [9.5, 39.5],
+              [3.5, 49.5],
+              [3.5, 53.5],
+              [9.5, 61.5],
+              [15.5, 63.5],
+              [20.5, 61.5],
+              [35.5, 61.5],
+              [36.5, 62.5],
+              [37.5, 61.5],
+              [43.5, 61.5],
+              [44.5, 62.5],
+              [50.5, 62.5],
+              [51.5, 61.5],
+              [53.5, 62.5],
+              [61.5, 62.5],
+              [62.5, 61.5],
+              [63.5, 62.5],
+              [64.5, 61.5],
+              [67.5, 62.5],
+              [133.5, 61.5],
+              [140.5, 63.5],
+              [148.5, 60.5],
+              [152.5, 52.5],
+              [155.5, 49.5],
+              [164.5, 43.5],
+              [177.5, 31.5],
+              [185.5, 26.5],
+              [191.5, 18.5]
+            ]
+          },
+          "encode": {
+            "format": "webp",
+            "quality": 90
+          }
+        }
+      },
+      {
+        "id": "rotary-face-bare",
+        "material": "gunmetal",
+        "kind": "plate",
+        "file": "rotary-face-bare.webp",
+        "width": 168,
+        "height": 195,
+        "display": {
+          "width": 56,
+          "height": 65
+        },
+        "provenance": {
+          "source": ".gg/references/world/clockwork/clockwork-rail-parts-redraw.png",
+          "sourceSha256": "a43f16a2929cccf5e052280d147963918a69fbbfe6ae1e7bea279504e6c7fa71",
+          "estimator": "dacpp",
+          "blender": "5.2.2",
+          "scene": "tools/world/bake/scenes/clockwork.py",
+          "sceneSha256": "dd17d527a35ced91851f0f9c3e74ab579616e76dae2f3a38939cc1f532ec66df",
+          "seed": 0,
+          "samples": 16,
+          "light": {
+            "azimuth": 0,
+            "elevation": 62,
+            "intensity": 0.5,
+            "temperature": 3000
+          },
+          "maps": {
+            "rect": {
+              "x": 148,
+              "y": 91,
+              "width": 369,
+              "height": 428
+            },
+            "scale": 0.4553,
+            "params": {
+              "flatten": {
+                "radius": 0,
+                "trend": false
+              },
+              "detail": {
+                "weight": 0.35,
+                "radius": 0.02
+              }
+            },
+            "relight": {
+              "normalStrength": 1,
+              "bumpStrength": 0.5,
+              "bumpDistance": 2,
+              "aoMix": 0.5,
+              "sunStrength": 2.84,
+              "fill": {
+                "strength": 0.58,
+                "rgb": [255, 255, 255]
+              },
+              "roughness": 0.6,
+              "metallic": 0,
+              "specular": 0,
+              "wrap": false,
+              "interpolation": "Linear",
+              "alpha": {
+                "threshold": -1,
+                "soft": 0.01
+              },
+              "slab": null
+            },
+            "mask": [
+              [19.5, 10.5],
+              [9.5, 21.5],
+              [4.5, 33.5],
+              [5.5, 427.5],
+              [364.5, 427.5],
+              [364.5, 89.5],
+              [361.5, 87.5],
+              [357.5, 87.5],
+              [354.5, 84.5],
+              [354.5, 78.5],
+              [356.5, 76.5],
+              [354.5, 73.5],
+              [354.5, 69.5],
+              [360.5, 65.5],
+              [364.5, 67.5],
+              [364.5, 30.5],
+              [358.5, 18.5],
+              [349.5, 9.5],
+              [339.5, 4.5],
+              [32.5, 4.5]
+            ]
+          },
+          "encode": {
+            "format": "webp",
+            "quality": 90
+          }
+        }
+      },
+      {
+        "id": "rotary-knob",
+        "material": "brass",
+        "kind": "plate",
+        "file": "rotary-knob.webp",
+        "width": 117,
+        "height": 117,
+        "display": {
+          "width": 39,
+          "height": 39
+        },
+        "provenance": {
+          "source": ".gg/references/world/clockwork/clockwork-rail-parts-redraw.png",
+          "sourceSha256": "a43f16a2929cccf5e052280d147963918a69fbbfe6ae1e7bea279504e6c7fa71",
+          "estimator": "dacpp",
+          "blender": "5.2.2",
+          "scene": "tools/world/bake/scenes/clockwork.py",
+          "sceneSha256": "dd17d527a35ced91851f0f9c3e74ab579616e76dae2f3a38939cc1f532ec66df",
+          "seed": 0,
+          "samples": 16,
+          "light": {
+            "azimuth": 0,
+            "elevation": 62,
+            "intensity": 0.5,
+            "temperature": 3000
+          },
+          "maps": {
+            "rect": {
+              "x": 626,
+              "y": 300,
+              "width": 420,
+              "height": 420
+            },
+            "scale": 0.2786,
+            "params": {
+              "flatten": {
+                "radius": 0,
+                "trend": false
+              },
+              "detail": {
+                "weight": 0.35,
+                "radius": 0.02
+              }
+            },
+            "relight": {
+              "normalStrength": 1,
+              "bumpStrength": 0.5,
+              "bumpDistance": 2,
+              "aoMix": 0.5,
+              "sunStrength": 2.84,
+              "fill": {
+                "strength": 0.58,
+                "rgb": [255, 255, 255]
+              },
+              "roughness": 0.6,
+              "metallic": 0,
+              "specular": 0,
+              "wrap": false,
+              "interpolation": "Linear",
+              "alpha": {
+                "threshold": -1,
+                "soft": 0.01
+              },
+              "slab": null
+            },
+            "mask": [
+              [219.5, 4.5],
+              [201.5, 4.5],
+              [189.5, 9.5],
+              [184.5, 17.5],
+              [184.5, 46.5],
+              [181.5, 49.5],
+              [163.5, 53.5],
+              [133.5, 66.5],
+              [109.5, 82.5],
+              [86.5, 105.5],
+              [76.5, 118.5],
+              [59.5, 150.5],
+              [52.5, 172.5],
+              [48.5, 202.5],
+              [49.5, 230.5],
+              [54.5, 255.5],
+              [61.5, 275.5],
+              [77.5, 304.5],
+              [88.5, 318.5],
+              [104.5, 334.5],
+              [126.5, 350.5],
+              [150.5, 362.5],
+              [181.5, 371.5],
+              [184.5, 374.5],
+              [185.5, 402.5],
+              [191.5, 409.5],
+              [198.5, 412.5],
+              [206.5, 413.5],
+              [225.5, 411.5],
+              [230.5, 409.5],
+              [234.5, 405.5],
+              [237.5, 399.5],
+              [237.5, 373.5],
+              [240.5, 370.5],
+              [267.5, 363.5],
+              [290.5, 352.5],
+              [317.5, 333.5],
+              [331.5, 319.5],
+              [350.5, 293.5],
+              [362.5, 268.5],
+              [368.5, 249.5],
+              [372.5, 226.5],
+              [372.5, 196.5],
+              [366.5, 166.5],
+              [358.5, 144.5],
+              [349.5, 126.5],
+              [341.5, 114.5],
+              [326.5, 96.5],
+              [308.5, 80.5],
+              [295.5, 71.5],
+              [268.5, 57.5],
+              [240.5, 49.5],
+              [237.5, 46.5],
+              [238.5, 28.5],
+              [236.5, 15.5],
+              [228.5, 7.5]
+            ]
+          },
+          "encode": {
+            "format": "webp",
+            "quality": 90
+          }
+        }
+      },
+      {
+        "id": "steel-key",
+        "material": "gunmetal",
+        "kind": "plate",
+        "file": "steel-key.webp",
+        "width": 144,
+        "height": 144,
+        "display": {
+          "width": 48,
+          "height": 48
+        },
+        "provenance": {
+          "source": ".gg/references/world/clockwork/clockwork-rail-parts-redraw.png",
+          "sourceSha256": "a43f16a2929cccf5e052280d147963918a69fbbfe6ae1e7bea279504e6c7fa71",
+          "estimator": "dacpp",
+          "blender": "5.2.2",
+          "scene": "tools/world/bake/scenes/clockwork.py",
+          "sceneSha256": "dd17d527a35ced91851f0f9c3e74ab579616e76dae2f3a38939cc1f532ec66df",
+          "seed": 0,
+          "samples": 16,
+          "light": {
+            "azimuth": 0,
+            "elevation": 62,
+            "intensity": 0.5,
+            "temperature": 3000
+          },
+          "maps": {
+            "rect": {
+              "x": 1173,
+              "y": 364,
+              "width": 321,
+              "height": 321
+            },
+            "recolour": [
+              {
+                "hue": [20, 120],
+                "to": "#b9954e",
+                "strength": 1,
+                "minChroma": 0.01,
+                "feather": 10,
+                "chroma": 0.72
+              }
+            ],
+            "scale": 0.4486,
+            "params": {
+              "flatten": {
+                "radius": 0,
+                "trend": false
+              },
+              "detail": {
+                "weight": 0.35,
+                "radius": 0.02
+              }
+            },
+            "relight": {
+              "normalStrength": 1,
+              "bumpStrength": 0.5,
+              "bumpDistance": 2,
+              "aoMix": 0.5,
+              "sunStrength": 2.84,
+              "fill": {
+                "strength": 0.58,
+                "rgb": [255, 255, 255]
+              },
+              "roughness": 0.6,
+              "metallic": 0,
+              "specular": 0,
+              "wrap": false,
+              "interpolation": "Linear",
+              "alpha": {
+                "threshold": -1,
+                "soft": 0.01
+              },
+              "slab": null
+            },
+            "mask": [
+              [137.5, 5.5],
+              [110.5, 12.5],
+              [88.5, 22.5],
+              [63.5, 39.5],
+              [47.5, 54.5],
+              [39.5, 64.5],
+              [21.5, 95.5],
+              [13.5, 117.5],
+              [8.5, 145.5],
+              [9.5, 181.5],
+              [11.5, 190.5],
+              [19.5, 199.5],
+              [22.5, 213.5],
+              [30.5, 231.5],
+              [33.5, 234.5],
+              [33.5, 237.5],
+              [49.5, 258.5],
+              [60.5, 268.5],
+              [60.5, 270.5],
+              [64.5, 271.5],
+              [73.5, 279.5],
+              [90.5, 290.5],
+              [104.5, 297.5],
+              [109.5, 298.5],
+              [112.5, 301.5],
+              [112.5, 306.5],
+              [149.5, 316.5],
+              [155.5, 316.5],
+              [160.5, 314.5],
+              [185.5, 315.5],
+              [206.5, 310.5],
+              [211.5, 306.5],
+              [220.5, 304.5],
+              [223.5, 300.5],
+              [229.5, 300.5],
+              [232.5, 297.5],
+              [240.5, 294.5],
+              [241.5, 286.5],
+              [251.5, 279.5],
+              [273.5, 258.5],
+              [277.5, 251.5],
+              [281.5, 248.5],
+              [293.5, 229.5],
+              [294.5, 225.5],
+              [298.5, 222.5],
+              [301.5, 217.5],
+              [303.5, 207.5],
+              [308.5, 197.5],
+              [310.5, 183.5],
+              [313.5, 176.5],
+              [313.5, 137.5],
+              [310.5, 132.5],
+              [310.5, 123.5],
+              [306.5, 109.5],
+              [292.5, 79.5],
+              [286.5, 69.5],
+              [273.5, 53.5],
+              [252.5, 34.5],
+              [225.5, 18.5],
+              [212.5, 12.5],
+              [198.5, 8.5],
+              [171.5, 4.5]
+            ]
+          },
+          "encode": {
+            "format": "webp",
+            "quality": 90
+          }
+        }
+      },
+      {
+        "id": "stop-lamp-unlit",
+        "material": "enamel",
+        "kind": "plate",
+        "file": "stop-lamp-unlit.webp",
+        "width": 56,
+        "height": 56,
+        "display": {
+          "width": 14,
+          "height": 14
+        },
+        "provenance": {
+          "source": ".gg/references/world/clockwork/clockwork-rail-parts-redraw.png",
+          "sourceSha256": "a43f16a2929cccf5e052280d147963918a69fbbfe6ae1e7bea279504e6c7fa71",
+          "estimator": "dacpp",
+          "blender": "5.2.2",
+          "scene": "tools/world/bake/scenes/clockwork.py",
+          "sceneSha256": "dd17d527a35ced91851f0f9c3e74ab579616e76dae2f3a38939cc1f532ec66df",
+          "seed": 0,
+          "samples": 16,
+          "light": {
+            "azimuth": 0,
+            "elevation": 62,
+            "intensity": 0.5,
+            "temperature": 3000
+          },
+          "maps": {
+            "rect": {
+              "x": 1678,
+              "y": 423,
+              "width": 225,
+              "height": 225
+            },
+            "scale": 0.2489,
+            "params": {
+              "flatten": {
+                "radius": 0,
+                "trend": false
+              },
+              "detail": {
+                "weight": 0.35,
+                "radius": 0.02
+              }
+            },
+            "relight": {
+              "normalStrength": 1,
+              "bumpStrength": 0.5,
+              "bumpDistance": 2,
+              "aoMix": 0.5,
+              "sunStrength": 2.84,
+              "fill": {
+                "strength": 0.58,
+                "rgb": [255, 255, 255]
+              },
+              "roughness": 0.6,
+              "metallic": 0,
+              "specular": 0,
+              "wrap": false,
+              "interpolation": "Linear",
+              "alpha": {
+                "threshold": -1,
+                "soft": 0.01
+              },
+              "slab": null
+            },
+            "mask": [
+              [100.5, 4.5],
+              [78.5, 9.5],
+              [60.5, 17.5],
+              [45.5, 27.5],
+              [29.5, 43.5],
+              [16.5, 63.5],
+              [9.5, 80.5],
+              [5.5, 98.5],
+              [5.5, 127.5],
+              [9.5, 146.5],
+              [19.5, 168.5],
+              [34.5, 188.5],
+              [45.5, 198.5],
+              [58.5, 207.5],
+              [70.5, 213.5],
+              [84.5, 218.5],
+              [100.5, 221.5],
+              [125.5, 221.5],
+              [152.5, 214.5],
+              [166.5, 207.5],
+              [186.5, 192.5],
+              [199.5, 177.5],
+              [212.5, 153.5],
+              [217.5, 136.5],
+              [218.5, 122.5],
+              [219.5, 121.5],
+              [218.5, 95.5],
+              [212.5, 73.5],
+              [201.5, 51.5],
+              [195.5, 43.5],
+              [179.5, 27.5],
+              [166.5, 18.5],
+              [147.5, 9.5],
+              [124.5, 4.5]
+            ]
+          },
+          "encode": {
+            "format": "webp",
+            "quality": 90
+          }
+        }
+      },
+      {
         "id": "ledger-paper",
         "material": "paper",
         "kind": "tile",
@@ -20454,16 +21546,16 @@
         "material": "paper",
         "kind": "tile",
         "file": "sidebar-paper.avif",
-        "width": 245,
+        "width": 339,
         "height": 1024,
         "repeat": "x",
         "display": {
-          "width": 123,
+          "width": 170,
           "height": 512
         },
         "provenance": {
-          "source": ".gg/references/world/clockwork/clockwork-sidebar-paper.png",
-          "sourceSha256": "67cad557f264bea0d5148c7254543a2beaf1de695d6d644e67e1a3fd200c5bbc",
+          "source": ".gg/references/world/clockwork/clockwork-sidebar-ledger-paper.png",
+          "sourceSha256": "9466c0d22284ed0f852e253b05723e4336ebadf0946073a0eb524a0b5b05d6ce",
           "estimator": "dacpp",
           "blender": "5.2.2",
           "scene": "tools/world/bake/scenes/clockwork-tiles.py",
@@ -20478,20 +21570,21 @@
           },
           "maps": {
             "rect": {
-              "x": 150,
-              "y": 30,
-              "width": 720,
-              "height": 3010
+              "x": 4,
+              "y": 12,
+              "width": 1010,
+              "height": 3048
             },
-            "scale": 0.3402,
+            "scale": 0.336,
             "params": {
               "seamless": {
                 "size": {
-                  "width": 720,
-                  "height": 3010
+                  "width": 1010,
+                  "height": 3048
                 },
                 "axis": "x",
-                "keepGrain": 0.2
+                "keepGrain": 0.2,
+                "feather": 0.03
               },
               "flatten": {
                 "radius": 0,
@@ -20506,12 +21599,12 @@
               "rect": {
                 "x": 0,
                 "y": 0,
-                "width": 720,
-                "height": 3010
+                "width": 1010,
+                "height": 3048
               },
               "size": {
-                "width": 720,
-                "height": 3010
+                "width": 1010,
+                "height": 3048
               }
             },
             "relight": {

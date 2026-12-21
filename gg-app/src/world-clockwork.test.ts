@@ -154,6 +154,26 @@ describe("clockwork world pack", () => {
     }
   });
 
+  it("installs the 0.41.0 ledger index and mode-selector parts and leaves them unused until a component adopts them (CLOCKBAKE-37)", () => {
+    const tokens = read("world/clockwork/tokens.css");
+    const sources = projectFiles().map((file) => [relative(SRC, file), readFileSync(file, "utf8")]);
+    for (const recipe of [
+      "clk-cabinet-label",
+      "clk-stop-plate",
+      "clk-day-tick",
+      "clk-rotary-face",
+      "clk-rotary-knob",
+      "clk-steel-key",
+      "clk-stop-lamp",
+    ]) {
+      expect(tokens).toContain(`.world-clockwork .${recipe} {`);
+      const used = new RegExp(`${recipe}(?![\\w-])`);
+      for (const [name, text] of sources) {
+        expect(used.test(text), `${name}: ${recipe}`).toBe(false);
+      }
+    }
+  });
+
   it("puts the brass rail parts on the pane header only (CLOCK-16)", () => {
     const tokens = read("world/clockwork/tokens.css");
     const sources = projectFiles().map(

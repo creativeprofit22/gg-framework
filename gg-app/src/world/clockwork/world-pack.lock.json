@@ -2,10 +2,10 @@
   "version": 1,
   "pack": {
     "id": "clockwork",
-    "version": "0.40.0"
+    "version": "0.41.0"
   },
   "source": {
-    "commit": "495736ecdd12671ba4320bda10af18f960c608a5",
+    "commit": "ac1e6626118346d0a18c0b346539340527ff0f62",
     "dirty": false
   },
   "light": {
@@ -18,14 +18,20 @@
   "files": [
     {
       "path": "README.md",
-      "sha256": "4c8e3e0272e195de82924328244a1c545a7dd73138b8e9c711b42a186766abb6",
-      "bytes": 205818,
+      "sha256": "c0ed4e99e4c1f50cb64be5480bea7cf647b17ab15083baa9ceb1a671c27152ea",
+      "bytes": 216984,
       "from": "pack"
     },
     {
       "path": "brass-plate.avif",
       "sha256": "0669044506f2df8dbc626c49dd478e631d695e8ad6798a82e3820c2111006d70",
       "bytes": 3066,
+      "from": "pack"
+    },
+    {
+      "path": "cabinet-label.webp",
+      "sha256": "3fca5416f867f03c14b38ad53b60f1ed66da212277936228bfadfcd2fc8256e4",
+      "bytes": 10056,
       "from": "pack"
     },
     {
@@ -149,9 +155,15 @@
       "from": "pack"
     },
     {
+      "path": "day-tick.webp",
+      "sha256": "8f98d07c8d36ef9ab9e25adad659885ad0b682870bdd5bd54ed3509fc8ad6ca1",
+      "bytes": 992,
+      "from": "pack"
+    },
+    {
       "path": "decisions.json",
-      "sha256": "f5d18e7bbc633e718cc6413dac0f46af3d6085bac94aeed8bab6e3c5391cf270",
-      "bytes": 35458,
+      "sha256": "892fa452b55dfa0b224554eb982e42749c56e7823b349f432feb2021ce26fa77",
+      "bytes": 43227,
       "from": "pack"
     },
     {
@@ -450,8 +462,8 @@
     },
     {
       "path": "pack.json",
-      "sha256": "77327af89e794015737aa669dc775fc04fbf5f66822480234c587bfee5035f0d",
-      "bytes": 599414,
+      "sha256": "a30b2c90deda6a3212af3d526e8fd0474ffee40bb37cacae82d461bb59199cbc",
+      "bytes": 631181,
       "from": "pack"
     },
     {
@@ -476,6 +488,18 @@
       "path": "ribbon-bookmark.webp",
       "sha256": "3ef51f3179eba7da2f14a616c6ff5ec12de2ec30db65abdde393891f6004ae5a",
       "bytes": 2090,
+      "from": "pack"
+    },
+    {
+      "path": "rotary-face-bare.webp",
+      "sha256": "6757d5c7dd8dd37c8fd59ff39d48a288ba523d44e3031f65689b3ab393a6f610",
+      "bytes": 10228,
+      "from": "pack"
+    },
+    {
+      "path": "rotary-knob.webp",
+      "sha256": "14ff5cf8e5d577217ac7ab21b12d8168d61f90389bf33b11a13d682ddb4b8020",
+      "bytes": 3560,
       "from": "pack"
     },
     {
@@ -528,14 +552,32 @@
     },
     {
       "path": "sidebar-paper.avif",
-      "sha256": "7218ae90b4fdab0f664a5fc4b1a94fa1597da1cfad69baa33f167206f48628be",
-      "bytes": 16815,
+      "sha256": "345d34a9a4e66900a3e29876055356ffbfa925b05208c4bcdd51b99d5d8c82e4",
+      "bytes": 31005,
       "from": "pack"
     },
     {
       "path": "smoky-enamel.avif",
       "sha256": "fc480acfafa0460a91ecabb1d5487af09ff6b929913c44e7ac6c76e0faa61825",
       "bytes": 1221,
+      "from": "pack"
+    },
+    {
+      "path": "steel-key.webp",
+      "sha256": "ca4f99e99319610209e24996f4ea91c96b3f452fffb32cda1722ca6ccbef26d2",
+      "bytes": 4472,
+      "from": "pack"
+    },
+    {
+      "path": "stop-lamp-unlit.webp",
+      "sha256": "bcfc4458e08597cbee3a56c1b87cc8d7f9fc8a01486c2d452d7e94da850c5b35",
+      "bytes": 1576,
+      "from": "pack"
+    },
+    {
+      "path": "stop-plate.webp",
+      "sha256": "311be8d40d599f771b3ca3e80208411ca95fa2c48e6b22ee8f0cef686b6cda20",
+      "bytes": 12234,
       "from": "pack"
     },
     {
@@ -654,8 +696,8 @@
     },
     {
       "path": "tokens.css",
-      "sha256": "28e48f13e6c62904c1d0028ccbd200642c9a208a59be0557931f89d333faae19",
-      "bytes": 89888,
+      "sha256": "b0f07ec481294dc87872beacda5a8741ea9ca3864c14ada4b9f5067e6e3fe644",
+      "bytes": 95548,
       "from": "pack"
     }
   ]

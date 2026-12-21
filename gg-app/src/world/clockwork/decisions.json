@@ -618,6 +618,41 @@
       }
     },
     {
+      "id": "clockrefine-3-budget-sheet-34",
+      "date": "2026-12-20",
+      "phase": "CLOCKREFINE-3",
+      "quote": "Yes, spend about 9–11 credits on one image",
+      "question": "Spend about 9–11 kie.ai credits on one whole-rail part sheet? (GPT Image 2.6 Sunburst image-to-image on kie.ai, 1 image, 16:9 2K, redrawing the rail face and rim with sheet 08's grime and right-end bracket as one whole piece. Options: \"Yes, spend about 9–11 credits on one image\", \"No, leave the header failing at 0.32\".)",
+      "source": "ask_user answers 2026-12-20 (CLOCKREFINE-3, after the phase was blocked at 0.3218); entry written by the agent at the owner's explicit direction (ask_user answer \"Yes, write both entries and go ahead\"); gg-framework-fork .gg/evidence/clockrefine-3/results.md",
+      "approves": {
+        "kind": "budget",
+        "parts": [
+          "rail-header",
+          "rail-face"
+        ],
+        "sheet": [
+          ".gg/references/world/clockwork/clockwork-pane-header-rail-whole.png"
+        ]
+      }
+    },
+    {
+      "id": "clockrefine-3-keys-strip",
+      "date": "2026-12-20",
+      "phase": "CLOCKREFINE-3",
+      "quote": "Status light inside the title plate, back and pane keys in a slim strip just under the rail",
+      "question": "Where should the status light, back key and pane keys go once they're off the dark rail? (Dark panes 896px or wider only; light header and narrow panes unchanged. Options: \"Status light inside the title plate, back and pane keys in a slim strip just under the rail\", \"Status light inside the title plate, back and pane keys shown when you hover or focus the header\", \"Keep the keys on the rail and only narrow the Commit stop\".)",
+      "source": "ask_user answers 2026-12-20 (CLOCKREFINE-3, after the phase was blocked at 0.3218); entry written by the agent at the owner's explicit direction (ask_user answer \"Yes, write both entries and go ahead\"); gg-framework-fork .gg/evidence/clockrefine-3/results.md",
+      "approves": {
+        "kind": "design",
+        "parts": [
+          "rail-header",
+          "rail-face",
+          "title-plate"
+        ],
+        "sheet": ".gg/references/world/clockwork/workspace-v2.png"
+      }
+    },
+    {
       "id": "clock-17-rotary-diverge",
       "date": "2026-12-20",
       "phase": "CLOCK-17",
@@ -661,6 +696,31 @@
           "cabinet-label"
         ],
         "sheet": ".gg/references/world/clockwork/workspace-v2.png"
+      }
+    },
+    {
+      "id": "clockbake-36-sheets-34-35",
+      "date": "2026-12-21",
+      "phase": "CLOCKBAKE-36",
+      "quote": "Draw both sheets (about 16–19 credits)",
+      "question": "Draw sheets 34 and 35 now (about 16–19 kie.ai credits)? (Sheet 34, about 9–11 credits: cabinet label, stop plate, unlit lamp, steel key, day-rule tick, a rotary face with no knob, and a separate knob. Sheet 35, about 6–8 credits: a new sidebar ledger paper strip. Each drawn once in sheet 08's look; any redraw needs approval again. Options: \"Draw both sheets (about 16–19 credits)\", \"Draw only the parts sheet, 34\", \"Draw only the sidebar paper, 35\", \"Draw nothing for now\".)",
+      "source": "ask_user answer 2026-12-21 (CLOCKBAKE-36 step 1); entry written by the agent at the owner's explicit direction (ask_user answer \"Yes, record it in the ledger\"); gg-framework-fork .gg/evidence/clockbake-36/",
+      "approves": {
+        "kind": "budget",
+        "parts": [
+          "cabinet-label",
+          "stop-plate",
+          "stop-lamp-unlit",
+          "steel-key",
+          "day-tick",
+          "rotary-face-bare",
+          "rotary-knob",
+          "sidebar-paper"
+        ],
+        "sheet": [
+          ".gg/references/world/clockwork/clockwork-ledger-rail-parts.png",
+          ".gg/references/world/clockwork/clockwork-sidebar-ledger-paper.png"
+        ]
       }
     }
   ]

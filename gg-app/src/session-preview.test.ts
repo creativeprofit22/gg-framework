@@ -2,7 +2,14 @@ import { afterEach, describe, expect, it, vi } from "vitest";
 
 vi.mock("./agent", () => ({ previewHistory: vi.fn() }));
 
-import { clearPreviews, prefetchPreview, PREVIEW_FRESH_MS, readyPreview } from "./session-preview";
+import {
+  clearPreviews,
+  forgetPreview,
+  prefetchPreview,
+  PREVIEW_FRESH_MS,
+  previewWork,
+  readyPreview,
+} from "./session-preview";
 import type { HistoryPreview } from "./agent";
 
 const rows: HistoryPreview = { history: [{ role: "user", text: "hi" }] };
@@ -46,5 +53,32 @@ describe("session previews", () => {
       throw new Error("down");
     });
     expect(readyPreview("/s/a.jsonl", false, 1)).toBeUndefined();
+  });
+});
+
+describe("pane-scoped previews", () => {
+  it("keeps each pane's copy apart and forgets every pane's copy of a session", async () => {
+    const fetch = vi.fn(async () => rows);
+    await prefetchPreview("/s/a.jsonl", "/p", false, 0, fetch, "left");
+    expect(readyPreview("/s/a.jsonl", false, 1, "left")).toBe(rows);
+    expect(readyPreview("/s/a.jsonl", false, 1, "right")).toBeUndefined();
+    await prefetchPreview("/s/a.jsonl", "/p", false, 0, fetch, "right");
+    expect(fetch).toHaveBeenCalledTimes(2);
+    forgetPreview("/s/a.jsonl");
+    expect(readyPreview("/s/a.jsonl", false, 2, "left")).toBeUndefined();
+    expect(readyPreview("/s/a.jsonl", false, 2, "right")).toBeUndefined();
+  });
+
+  it("turns a preview's run into the working status and plan", () => {
+    const work = previewWork(
+      {
+        runProgress: { startedAt: 1000, outputTokens: 7, step: { kind: "thinking" } },
+        planProgress: { total: 2, completed: [1], steps: ["a", "b"] },
+      },
+      5000,
+    );
+    expect(work?.activity).toMatchObject({ phase: "working", startedAt: 1000, runTokens: 7 });
+    expect(work?.plan).toEqual({ total: 2, done: 1, steps: ["a", "b"] });
+    expect(previewWork(undefined)).toBeNull();
   });
 });

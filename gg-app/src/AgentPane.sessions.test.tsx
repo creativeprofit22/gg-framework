@@ -9,6 +9,7 @@ import { Toaster } from "./Toaster";
 import { MOTION_STARTERS } from "./motion-starters";
 import { withRealSidecar } from "../../packages/ggcoder/src/test-support/real-sidecar";
 import { AgentPane } from "./AgentPane";
+import { clearPreviews } from "./session-preview";
 import {
   preferredRoadmapPhaseSession,
   resolveRoadmapPhaseResume,
@@ -1772,5 +1773,64 @@ describe("command palette (Ctrl/Cmd+K)", () => {
     } finally {
       other.remove();
     }
+  });
+});
+
+describe("session preview while a pane opens", () => {
+  const runningPreview = () => ({
+    history: [{ role: "user", text: "Ship the preview fix" }],
+    readout: {
+      provider: "azure",
+      model: "azure:preview-model",
+      modelName: "Preview Model",
+      thinkingLevel: null,
+      supportedThinkingLevels: [],
+      planMode: false,
+      contextTokens: 10,
+      contextWindow: 200_000,
+      running: true,
+    },
+    progress: {
+      runProgress: { startedAt: Date.now() - 60_000, outputTokens: 1200, step: null },
+      planProgress: { total: 3, completed: [1], steps: ["One", "Two", "Three"] },
+    },
+  });
+  const phase = () => document.querySelector(".task-activity")?.getAttribute("data-phase");
+
+  it("shows a running session's transcript, readout and progress before /state resolves", async () => {
+    clearPreviews();
+    const pane = client("preview-running", 1);
+    const state = deferred<AgentModule.AgentState>();
+    vi.mocked(pane.getState).mockReturnValue(state.promise);
+    nativeMocks.invoke.mockImplementation(async (command) =>
+      command === "agent_history_preview" ? runningPreview() : undefined,
+    );
+    render(<AgentPane client={pane} target={{ ...target, sessionPath: "/preview-run.jsonl" }} />);
+
+    expect(await screen.findByText("Ship the preview fix")).toBeTruthy();
+    await waitFor(() => expect(phase()).toBe("working"));
+    expect(screen.getAllByText(/Preview Model/).length).toBeGreaterThan(0);
+    expect(pane.getState).toHaveBeenCalled();
+
+    // The live session finished meanwhile: its /state wins over the preview.
+    await act(async () => state.resolve(agentState("azure:gpt-test")));
+    await waitFor(() => expect(phase()).not.toBe("working"));
+    expect(screen.queryByText(/Preview Model/)).toBeNull();
+  });
+
+  it("never lets a late preview replace the loaded readout or progress", async () => {
+    clearPreviews();
+    const pane = client("preview-late", 1);
+    const late = deferred<unknown>();
+    vi.mocked(pane.getState).mockResolvedValue(agentState("azure:gpt-test"));
+    nativeMocks.invoke.mockImplementation(async (command) =>
+      command === "agent_history_preview" ? late.promise : undefined,
+    );
+    render(<AgentPane client={pane} target={{ ...target, sessionPath: "/preview-late.jsonl" }} />);
+    await waitFor(() => expect(pane.listHistory).toHaveBeenCalled());
+
+    await act(async () => late.resolve(runningPreview()));
+    expect(phase()).not.toBe("working");
+    expect(screen.queryByText(/Preview Model/)).toBeNull();
   });
 });

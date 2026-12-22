@@ -238,6 +238,30 @@ function mergeUpdates(live: WorkUpdate[], incoming: WorkUpdate[] = []): WorkUpda
   return added.length ? [...live, ...added].sort((a, b) => a.at - b.at).slice(-100) : live;
 }
 
+/** Pure: an approved plan's progress, from a `plan_progress` event or a state frame. */
+export function parsePlanProgress(value: unknown): {
+  total: number;
+  completed: Set<number>;
+  /** Step titles in order; may be shorter than `total` (an older sidecar sends none). */
+  steps: string[];
+} {
+  const d = (value ?? {}) as { total?: unknown; completed?: unknown; steps?: unknown };
+  const total =
+    typeof d.total === "number" && Number.isFinite(d.total) ? Math.max(0, Math.floor(d.total)) : 0;
+  const completed = new Set(
+    Array.isArray(d.completed)
+      ? d.completed.filter(
+          (step): step is number =>
+            typeof step === "number" && Number.isInteger(step) && step >= 1 && step <= total,
+        )
+      : [],
+  );
+  const steps = Array.isArray(d.steps)
+    ? d.steps.slice(0, total).map((step) => (typeof step === "string" ? step : ""))
+    : [];
+  return { total, completed, steps };
+}
+
 /** The sidecar's run in progress (`runProgress` on state and `ready`), checked; null when absent. */
 export function parseRunProgress(v: unknown): RunProgress | null {
   if (typeof v !== "object" || v === null) return null;
@@ -285,6 +309,11 @@ function resumedRun(s: TaskActivity, progress: RunProgress | null, now: number):
     tokens: progress.outputTokens,
     runTokens: progress.outputTokens,
   };
+}
+
+/** A session's run in progress, read before the session opened (its history preview). */
+export function resumedActivity(progress: RunProgress, now: number): TaskActivity {
+  return resumedRun(INITIAL_ACTIVITY, progress, now);
 }
 
 const PROGRESS_EVENTS = new Set([

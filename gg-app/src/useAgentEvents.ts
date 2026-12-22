@@ -54,34 +54,12 @@ import {
   resolveRunEndOutcome,
 } from "@kenkaiiii/gg-core/desktop-session-ux";
 import { formatElapsed, formatTokenCount } from "./activity-format";
-import { parseRunProgress } from "./task-activity";
+import { parsePlanProgress, parseRunProgress } from "./task-activity";
+
+export { parsePlanProgress };
 import { filledReply } from "./live-text";
 import type { FinishedToolRun, LiveToolEntry, ToolRow } from "./transcript-item";
 import { addModelSwitch } from "./model-switch";
-
-/** Pure: an approved plan's progress, from a `plan_progress` event or a state frame. */
-export function parsePlanProgress(value: unknown): {
-  total: number;
-  completed: Set<number>;
-  /** Step titles in order; may be shorter than `total` (an older sidecar sends none). */
-  steps: string[];
-} {
-  const d = (value ?? {}) as { total?: unknown; completed?: unknown; steps?: unknown };
-  const total =
-    typeof d.total === "number" && Number.isFinite(d.total) ? Math.max(0, Math.floor(d.total)) : 0;
-  const completed = new Set(
-    Array.isArray(d.completed)
-      ? d.completed.filter(
-          (step): step is number =>
-            typeof step === "number" && Number.isInteger(step) && step >= 1 && step <= total,
-        )
-      : [],
-  );
-  const steps = Array.isArray(d.steps)
-    ? d.steps.slice(0, total).map((step) => (typeof step === "string" ? step : ""))
-    : [];
-  return { total, completed, steps };
-}
 
 /** Pure: the message queue from a state frame; null when the sidecar didn't send one. */
 export function parseQueued(value: unknown): { count: number; messages: QueuedMessage[] } | null {

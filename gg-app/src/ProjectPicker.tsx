@@ -27,6 +27,7 @@ import { NewProjectModal } from "./NewProjectModal";
 import { describeActionFailure, describeOpenFailure, type FailureCopy } from "./open-failure";
 import { PickerError } from "./PickerError";
 import { PickerMoreMenu } from "./PickerMoreMenu";
+import { forgetPreview } from "./session-preview";
 
 /**
  * Does this row point at another tool's transcript rather than a GG Coder
@@ -310,6 +311,7 @@ export function ProjectPicker({
     setRenaming({ ...renaming, saving: true, error: null });
     void renameSession(cwd, session.path, title)
       .then((saved) => {
+        forgetPreview(session.path);
         sessionList.setItems((items) =>
           items.map((item) => (item.id === session.id ? { ...item, preview: saved } : item)),
         );

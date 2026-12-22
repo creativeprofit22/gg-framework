@@ -117,8 +117,11 @@ import {
   type PrAnswer,
   type PrRef,
   type PreviewStack,
+  type HistoryEntry,
+  type HistoryPreview,
   openUrl,
 } from "./agent";
+import { prefetchPreview, previewWork, readyPreview, type PreviewWork } from "./session-preview";
 import { ShipButton, shippedToast, useMergedBranch } from "./GitShipModal";
 import { FeatureMapPanel } from "./FeatureMapPanel";
 import { useFeatureMap } from "./useFeatureMap";
@@ -694,6 +697,139 @@ function PaneHome({
   );
 }
 
+/** Saved transcript rows as the pane shows them: on hydration, and from a session's preview before it. */
+function itemsFromHistory(
+  history: readonly HistoryEntry[],
+  pendingShellRuns: readonly string[],
+): Item[] {
+  return latestPrCards(
+    trimOlderToolImages(
+      collapseSecurityRows(
+        history.flatMap((h): Item | Item[] => {
+          if (h.mcpToolFailure)
+            return {
+              kind: "mcp_tool_failure",
+              id: nextId(),
+              name: h.mcpToolFailure.name,
+              result: h.mcpToolFailure.result,
+            };
+          // Tool-produced images (screenshots, generate_image) — reconstructed
+          // from persisted ImageContent blocks, downsampled by the sidecar.
+          if (h.toolImages && h.toolImages.length > 0)
+            return [
+              ...(h.text ? [{ kind: "info" as const, id: nextId(), text: h.text }] : []),
+              {
+                kind: "images",
+                id: nextId(),
+                images: h.toolImages.map((img) => ({ src: img.src, path: img.path })),
+                ...(h.kieJob ? { kieJob: h.kieJob } : {}),
+              },
+              ...(h.kieJob && h.kieJob.outcome !== "done"
+                ? [jobOutcomeItem(h.kieJob, nextId())]
+                : []),
+            ];
+          if (h.kieJob) return jobOutcomeItem(h.kieJob, nextId());
+          // Sub-agent delegation group — reconstructed from persisted tool_call
+          // + tool_result pairing. toolUseCount/activities aren't persisted, so
+          // the resumed feed shows agent name + status only.
+          if (h.subagentGroup && h.subagentGroup.length > 0)
+            return {
+              kind: "subagent_group",
+              id: nextId(),
+              agents: h.subagentGroup.map((a, i) => ({
+                toolCallId: `history-${i}`,
+                agentName: a.agentName,
+                status: a.status,
+                activities: [],
+                toolUseCount: a.toolUseCount,
+                tokenUsage: { input: 0, output: 0 },
+              })),
+            };
+          if (h.hook) return { kind: "hook", id: nextId(), hook: h.hook };
+          // A resumed compacted session shows the quiet compaction notice in
+          // place of the raw summary body (counts aren't persisted).
+          if (h.compacted)
+            return {
+              kind: "compaction",
+              id: nextId(),
+              status: "done",
+              originalCount: h.compactionCounts?.originalCount,
+              newCount: h.compactionCounts?.newCount,
+            };
+          // Persisted display-only markers: plan-mode banner, task header,
+          // error rows, and the video-capability info row — all rendered
+          // identically to their live counterparts.
+          if (h.plan) return { kind: "plan", id: nextId(), reason: h.plan.reason };
+          if (h.task) return { kind: "task", id: nextId(), title: h.task.title };
+          if (h.error) {
+            return {
+              kind: "error",
+              id: nextId(),
+              ...readChatError({ ...h.error }, h.error.scope, true),
+            };
+          }
+          if (h.security)
+            return {
+              kind: "security",
+              id: nextId(),
+              rule: h.security.rule,
+              target: h.security.target,
+            };
+          if (h.infoKind === "video_warning")
+            return { kind: "info", id: nextId(), text: VIDEO_CAPABILITY_WARNING };
+          if (h.shell) return shellItemFromHistory(h.shell, nextId(), pendingShellRuns);
+          // Ken "Send to GG Coder" prompts: restore the shimmer label, not the
+          // full prompt body (matches live).
+          if (h.kenSent && h.role === "user")
+            return { kind: "user", id: nextId(), text: h.text, at: h.at, kenSent: true };
+          // Persisted Ken (mentor) turns: his reply restores as a Ken bubble,
+          // the `@Ken` question as a Ken-tinted user bubble (matches live).
+          if (h.ken && h.role === "assistant") return { kind: "ken", id: nextId(), text: h.text };
+          if (h.ken && h.role === "user")
+            return { kind: "user", id: nextId(), text: h.text, ken: true };
+          // Persisted autopilot verdict marker: render identically to the
+          // live item so a resumed session never shows the raw verdict text
+          // (e.g. "ALL_CLEAR") the model actually replied with.
+          if (h.autopilot)
+            return {
+              kind: "autopilot",
+              id: nextId(),
+              phase: h.autopilot.phase,
+              reason: h.autopilot.reason,
+              body: h.autopilot.body,
+              copySeed: h.autopilot.copySeed,
+            };
+          if (h.prCard) return prCardItem(h.prCard, nextId());
+          if (h.role !== "user") return { kind: h.role, id: nextId(), text: h.text, at: h.at };
+          // App-button prompts (e.g. "Initialize Git") were shown live as a
+          // friendly shimmer label, not the expanded body. The label is
+          // webview-only, so recover it from the restored prompt text. Slash
+          // commands are already collapsed to `/name` by the sidecar (h.command).
+          const label = !h.command ? recoverPromptLabel(h.text) : null;
+          // Recover @-referenced files appended to the prompt so resumed
+          // sessions show the same file chips (and clean text) as when sent.
+          const parsed = !h.command && label === null ? parseReferencedFiles(h.text) : null;
+          return {
+            kind: "user",
+            id: nextId(),
+            text: parsed ? parsed.text : h.text,
+            ...(h.at !== undefined ? { at: h.at } : {}),
+            command: h.command || label !== null,
+            ...(label !== null ? { label } : {}),
+            images: h.images && h.images.length > 0 ? h.images : undefined,
+            ...(h.attachments && h.attachments.length > 0 ? { attachments: h.attachments } : {}),
+            ...(parsed && parsed.files.length > 0 ? { files: parsed.files } : {}),
+            ...(h.enhancements && h.enhancements.length > 0
+              ? { enhancements: h.enhancements }
+              : {}),
+            ...(h.prAnswer ? { prAnswer: h.prAnswer } : {}),
+          };
+        }),
+      ),
+    ),
+  );
+}
+
 export function AgentPane(props: AgentPaneProps): React.ReactElement {
   const paneId = props.paneId ?? props.client?.paneId ?? "primary";
   const kind = props.kind ?? (paneId === "primary" ? "primary" : "auxiliary");
@@ -775,6 +911,23 @@ export function AgentPane(props: AgentPaneProps): React.ReactElement {
     };
   }, []);
 
+  // The session this pane is switching to: its saved transcript, readout and run
+  // progress paint from the daemon's preview until its own state loads.
+  const previewSessionRef = useRef<{ sessionPath: string; cwd: string } | null>(null);
+  const [previewReadout, setPreviewReadout] = useState<HistoryPreview["readout"] | null>(null);
+  const [previewRun, setPreviewRun] = useState<PreviewWork | null>(null);
+  const beginPreview = useCallback(
+    (sessionPath: string | null | undefined, cwd: string): void => {
+      if (!sessionPath) {
+        previewSessionRef.current = null;
+        return;
+      }
+      previewSessionRef.current = { sessionPath, cwd };
+      void prefetchPreview(sessionPath, cwd, true, Date.now(), undefined, paneId);
+    },
+    [paneId],
+  );
+
   const target = props.target ?? props.initialTarget ?? null;
   useEffect(() => {
     const epoch = ++lifecycleEpochRef.current;
@@ -782,6 +935,7 @@ export function AgentPane(props: AgentPaneProps): React.ReactElement {
     setPaletteProblems([]);
     if (!target) return;
     setWorkspaceMode(target.mode ?? "code");
+    beginPreview(target.sessionPath, target.cwd);
     let ownedGeneration: number | null = null;
     const existingGeneration = generationRef.current;
     const shouldRestore =
@@ -813,6 +967,7 @@ export function AgentPane(props: AgentPaneProps): React.ReactElement {
     };
   }, [
     adoptGeneration,
+    beginPreview,
     client,
     props.reclaimNativeSession,
     props.workspaceOwnsSessionLifecycle,
@@ -2292,6 +2447,29 @@ export function AgentPane(props: AgentPaneProps): React.ReactElement {
     readyRef.current = false;
     setHydrated(false);
     setLiveFromId(Number.POSITIVE_INFINITY);
+    setPreviewReadout(null);
+    setPreviewRun(null);
+    // Set once /state (and then the history) land: a late preview never overrides them.
+    let stateLanded = false;
+    let historyLanded = false;
+    const opening = previewSessionRef.current;
+    previewSessionRef.current = null;
+    if (opening) {
+      const show = (preview: HistoryPreview | null): void => {
+        if (!preview || !isCurrent() || hydrationEventsRef.current !== pending) return;
+        if (preview.readout && !stateLanded) setPreviewReadout(preview.readout);
+        setPreviewRun(previewWork(preview.progress));
+        if (preview.history.length > 0 && !historyLanded) {
+          stickToBottomRef.current = true;
+          const rows = itemsFromHistory(preview.history, []);
+          setItems((previous) => (previous.length === 0 ? rows : previous));
+        }
+      };
+      const { sessionPath, cwd } = opening;
+      const ready = readyPreview(sessionPath, true, Date.now(), paneId);
+      if (ready) show(ready);
+      else void prefetchPreview(sessionPath, cwd, true, Date.now(), undefined, paneId).then(show);
+    }
     setStatus("connecting to agent\u2026");
     setConnectError(null);
     setModelsFailed(false);
@@ -2304,6 +2482,9 @@ export function AgentPane(props: AgentPaneProps): React.ReactElement {
       const applyKenHydration = captureKenHydration();
       const st = await getState().catch(() => null);
       if (!isCurrent()) return;
+      stateLanded = true;
+      setPreviewReadout(null);
+      if (st && !st.running) setPreviewRun(null);
       if (st) applyKenHydration(st.kenState);
       if (st) {
         setState(st);
@@ -2346,6 +2527,7 @@ export function AgentPane(props: AgentPaneProps): React.ReactElement {
         unresolvedSessionResetRef.current !== unresolved
       )
         return;
+      historyLanded = true;
       if (history.length > 0 || unresolved) {
         clearKenStream();
         // A freshly hydrated session lands at the bottom (newest message).
@@ -2363,138 +2545,7 @@ export function AgentPane(props: AgentPaneProps): React.ReactElement {
           .filter((t, i, a) => t.length > 0 && a[i - 1] !== t);
         // Reloaded rows get new keys; the goal tally starts again from them.
         setTranscriptEpoch((epoch) => epoch + 1);
-        setItems(
-          trimOlderToolImages(
-            collapseSecurityRows(
-              history.flatMap((h): Item | Item[] => {
-                if (h.mcpToolFailure)
-                  return {
-                    kind: "mcp_tool_failure",
-                    id: nextId(),
-                    name: h.mcpToolFailure.name,
-                    result: h.mcpToolFailure.result,
-                  };
-                // Tool-produced images (screenshots, generate_image) — reconstructed
-                // from persisted ImageContent blocks, downsampled by the sidecar.
-                if (h.toolImages && h.toolImages.length > 0)
-                  return [
-                    ...(h.text ? [{ kind: "info" as const, id: nextId(), text: h.text }] : []),
-                    {
-                      kind: "images",
-                      id: nextId(),
-                      images: h.toolImages.map((img) => ({ src: img.src, path: img.path })),
-                      ...(h.kieJob ? { kieJob: h.kieJob } : {}),
-                    },
-                    ...(h.kieJob && h.kieJob.outcome !== "done"
-                      ? [jobOutcomeItem(h.kieJob, nextId())]
-                      : []),
-                  ];
-                if (h.kieJob) return jobOutcomeItem(h.kieJob, nextId());
-                // Sub-agent delegation group — reconstructed from persisted tool_call
-                // + tool_result pairing. toolUseCount/activities aren't persisted, so
-                // the resumed feed shows agent name + status only.
-                if (h.subagentGroup && h.subagentGroup.length > 0)
-                  return {
-                    kind: "subagent_group",
-                    id: nextId(),
-                    agents: h.subagentGroup.map((a, i) => ({
-                      toolCallId: `history-${i}`,
-                      agentName: a.agentName,
-                      status: a.status,
-                      activities: [],
-                      toolUseCount: a.toolUseCount,
-                      tokenUsage: { input: 0, output: 0 },
-                    })),
-                  };
-                if (h.hook) return { kind: "hook", id: nextId(), hook: h.hook };
-                // A resumed compacted session shows the quiet compaction notice in
-                // place of the raw summary body (counts aren't persisted).
-                if (h.compacted)
-                  return {
-                    kind: "compaction",
-                    id: nextId(),
-                    status: "done",
-                    originalCount: h.compactionCounts?.originalCount,
-                    newCount: h.compactionCounts?.newCount,
-                  };
-                // Persisted display-only markers: plan-mode banner, task header,
-                // error rows, and the video-capability info row — all rendered
-                // identically to their live counterparts.
-                if (h.plan) return { kind: "plan", id: nextId(), reason: h.plan.reason };
-                if (h.task) return { kind: "task", id: nextId(), title: h.task.title };
-                if (h.error) {
-                  return {
-                    kind: "error",
-                    id: nextId(),
-                    ...readChatError({ ...h.error }, h.error.scope, true),
-                  };
-                }
-                if (h.security)
-                  return {
-                    kind: "security",
-                    id: nextId(),
-                    rule: h.security.rule,
-                    target: h.security.target,
-                  };
-                if (h.infoKind === "video_warning")
-                  return { kind: "info", id: nextId(), text: VIDEO_CAPABILITY_WARNING };
-                if (h.shell) return shellItemFromHistory(h.shell, nextId(), pendingShellRuns);
-                // Ken "Send to GG Coder" prompts: restore the shimmer label, not the
-                // full prompt body (matches live).
-                if (h.kenSent && h.role === "user")
-                  return { kind: "user", id: nextId(), text: h.text, at: h.at, kenSent: true };
-                // Persisted Ken (mentor) turns: his reply restores as a Ken bubble,
-                // the `@Ken` question as a Ken-tinted user bubble (matches live).
-                if (h.ken && h.role === "assistant")
-                  return { kind: "ken", id: nextId(), text: h.text };
-                if (h.ken && h.role === "user")
-                  return { kind: "user", id: nextId(), text: h.text, ken: true };
-                // Persisted autopilot verdict marker: render identically to the
-                // live item so a resumed session never shows the raw verdict text
-                // (e.g. "ALL_CLEAR") the model actually replied with.
-                if (h.autopilot)
-                  return {
-                    kind: "autopilot",
-                    id: nextId(),
-                    phase: h.autopilot.phase,
-                    reason: h.autopilot.reason,
-                    body: h.autopilot.body,
-                    copySeed: h.autopilot.copySeed,
-                  };
-                if (h.prCard) return prCardItem(h.prCard, nextId());
-                if (h.role !== "user")
-                  return { kind: h.role, id: nextId(), text: h.text, at: h.at };
-                // App-button prompts (e.g. "Initialize Git") were shown live as a
-                // friendly shimmer label, not the expanded body. The label is
-                // webview-only, so recover it from the restored prompt text. Slash
-                // commands are already collapsed to `/name` by the sidecar (h.command).
-                const label = !h.command ? recoverPromptLabel(h.text) : null;
-                // Recover @-referenced files appended to the prompt so resumed
-                // sessions show the same file chips (and clean text) as when sent.
-                const parsed = !h.command && label === null ? parseReferencedFiles(h.text) : null;
-                return {
-                  kind: "user",
-                  id: nextId(),
-                  text: parsed ? parsed.text : h.text,
-                  ...(h.at !== undefined ? { at: h.at } : {}),
-                  command: h.command || label !== null,
-                  ...(label !== null ? { label } : {}),
-                  images: h.images && h.images.length > 0 ? h.images : undefined,
-                  ...(h.attachments && h.attachments.length > 0
-                    ? { attachments: h.attachments }
-                    : {}),
-                  ...(parsed && parsed.files.length > 0 ? { files: parsed.files } : {}),
-                  ...(h.enhancements && h.enhancements.length > 0
-                    ? { enhancements: h.enhancements }
-                    : {}),
-                  ...(h.prAnswer ? { prAnswer: h.prAnswer } : {}),
-                };
-              }),
-            ),
-          ),
-        );
-        // The same PR opened again in a later run keeps only its newest card.
-        setItems(latestPrCards);
+        setItems(itemsFromHistory(history, pendingShellRuns));
       }
       if (st?.conversationId && st.sessionId && unresolvedSessionResetRef.current === unresolved) {
         if (unresolved?.operationId)
@@ -2528,10 +2579,13 @@ export function AgentPane(props: AgentPaneProps): React.ReactElement {
         );
       }
       replayEvents();
+      setPreviewRun(null);
       readyRef.current = true;
       setHydrated(true);
     } catch (err) {
       if (!isCurrent()) return;
+      setPreviewReadout(null);
+      setPreviewRun(null);
       replayEvents();
       const message = err instanceof Error ? err.message : String(err);
       setStatus(`agent failed to start: ${message}`);
@@ -4093,6 +4147,10 @@ export function AgentPane(props: AgentPaneProps): React.ReactElement {
   useEffect(() => {
     setRunStartedAt((prev) => (running ? (prev ?? Date.now()) : null));
   }, [running]);
+  // Until hydration ends, a session opened mid-run shows the preview's progress; display only, never actions.
+  const previewing = !hydrated && (state ? state.running : true) ? previewRun : null;
+  const shownActivity = previewing?.activity ?? activity;
+  const shownRunning = running || previewing !== null;
   // Page Up / Page Down page the focused pane's transcript, even from the
   // composer (rules in transcript-page-keys.ts).
   useEffect(() => {
@@ -5253,6 +5311,7 @@ export function AgentPane(props: AgentPaneProps): React.ReactElement {
 
   const bindPickerProject = useCallback(
     async (cwd: string, sessionPath?: string): Promise<number> => {
+      beginPreview(sessionPath, cwd);
       const nextGeneration = await client.selectWorkspace(
         { mode: "code", cwd, sessionPath: sessionPath ?? null },
         generationRef.current ?? 0,
@@ -5260,7 +5319,7 @@ export function AgentPane(props: AgentPaneProps): React.ReactElement {
       adoptGeneration(nextGeneration);
       return nextGeneration;
     },
-    [adoptGeneration, client],
+    [adoptGeneration, beginPreview, client],
   );
   const bindPickerChat = useCallback(
     async (
@@ -5268,6 +5327,7 @@ export function AgentPane(props: AgentPaneProps): React.ReactElement {
       sessionPath: string | undefined,
       chatAgent: ChatAgentId,
     ): Promise<number> => {
+      beginPreview(sessionPath, cwd);
       const nextGeneration = await client.selectWorkspace(
         { mode: "chat", cwd, sessionPath: sessionPath ?? null, chatAgent },
         generationRef.current ?? 0,
@@ -5275,10 +5335,11 @@ export function AgentPane(props: AgentPaneProps): React.ReactElement {
       adoptGeneration(nextGeneration);
       return nextGeneration;
     },
-    [adoptGeneration, client],
+    [adoptGeneration, beginPreview, client],
   );
   const bindPickerMotion = useCallback(
     async (cwd: string, sessionPath: string | undefined): Promise<number> => {
+      beginPreview(sessionPath, cwd);
       const nextGeneration = await client.selectWorkspace(
         { mode: "motion", cwd, sessionPath: sessionPath ?? null },
         generationRef.current ?? 0,
@@ -5286,7 +5347,7 @@ export function AgentPane(props: AgentPaneProps): React.ReactElement {
       adoptGeneration(nextGeneration);
       return nextGeneration;
     },
-    [adoptGeneration, client],
+    [adoptGeneration, beginPreview, client],
   );
   const handlePickerChosen = useCallback((): void => {
     onUserTargetChange?.();
@@ -5404,6 +5465,7 @@ export function AgentPane(props: AgentPaneProps): React.ReactElement {
   };
   const openSessionTarget = async (next: PaneSessionTarget): Promise<void> => {
     const selected = { ...next, sessionPath: next.sessionPath ?? null };
+    beginPreview(selected.sessionPath, selected.cwd);
     let nextGeneration: number;
     if (generationRef.current === undefined) {
       // A split pane on Home has no native session, so readiness would never arrive: start one.
@@ -6126,6 +6188,7 @@ export function AgentPane(props: AgentPaneProps): React.ReactElement {
           focused={props.focused !== false}
           paneId={paneId}
           state={state}
+          preview={state ? undefined : (previewReadout ?? undefined)}
           hydrated={hydrated}
           top={
             merged && !running && mergeKey !== dismissedMerge && deckPanel !== "git" ? (
@@ -6161,7 +6224,7 @@ export function AgentPane(props: AgentPaneProps): React.ReactElement {
                   )
               : undefined
           }
-          running={running}
+          running={shownRunning}
           contextPct={contextPct}
           models={models}
           modelsFailed={modelsFailed}
@@ -6399,18 +6462,22 @@ export function AgentPane(props: AgentPaneProps): React.ReactElement {
               )}
               {workspaceMode === "code" && !state?.play && (
                 <PaneWorkProgress
-                  working={running && !cancelling && activity.phase === "working"}
-                  startedAt={activity.startedAt}
-                  activity={activity.label}
-                  updates={activity.updates}
+                  working={shownRunning && !cancelling && shownActivity.phase === "working"}
+                  startedAt={shownActivity.startedAt}
+                  activity={shownActivity.label}
+                  updates={shownActivity.updates}
                   plan={
-                    planTotal > 0
-                      ? {
-                          done: Math.min(planDone.size, planTotal),
-                          total: planTotal,
-                          steps: planSteps,
-                        }
-                      : null
+                    previewing
+                      ? previewing.plan.total > 0
+                        ? previewing.plan
+                        : null
+                      : planTotal > 0
+                        ? {
+                            done: Math.min(planDone.size, planTotal),
+                            total: planTotal,
+                            steps: planSteps,
+                          }
+                        : null
                   }
                 />
               )}
@@ -6424,17 +6491,21 @@ export function AgentPane(props: AgentPaneProps): React.ReactElement {
                 />
               ) : (
                 <ActivityBar
-                  runStartedAt={runStartedAt}
-                  running={running}
-                  activity={activity}
+                  runStartedAt={previewing?.activity.startedAt ?? runStartedAt}
+                  running={shownRunning}
+                  activity={shownActivity}
                   cancelling={cancelling}
-                  tokens={tokens}
+                  tokens={previewing?.activity.runTokens ?? tokens}
                   doneStatus={doneStatus}
                   isThinking={isThinking}
                   thinkingStartTs={thinkingStartTs}
                   thinkingAccumMs={thinkingAccumMs}
-                  planTotal={workspaceMode !== "code" ? 0 : planTotal}
-                  planDone={workspaceMode !== "code" ? 0 : Math.min(planDone.size, planTotal)}
+                  planTotal={workspaceMode !== "code" ? 0 : (previewing?.plan.total ?? planTotal)}
+                  planDone={
+                    workspaceMode !== "code"
+                      ? 0
+                      : (previewing?.plan.done ?? Math.min(planDone.size, planTotal))
+                  }
                   fixes={fixesBadge}
                   fixesOpen={fixesOpen}
                   onOpenFixes={() => setFixesOpen(true)}

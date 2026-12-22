@@ -1,7 +1,7 @@
 import { useEffect, useState } from "react";
 import { MENTOR_DISPLAY_NAME } from "./brand";
 import { theme } from "./theme";
-import { ActivityMeta, ToolsToggle } from "./ActivityBar";
+import { ActivityMeta } from "./ActivityBar";
 import { StatusGlyph } from "./StatusGlyph";
 import { ShimmerText } from "./ShimmerText";
 import { useMotionLevel } from "./window-motion";
@@ -11,9 +11,6 @@ interface Props {
   runStartTs: number | null;
   /** Accumulated output tokens for Ken's current run. */
   tokens: number;
-  /** Local Fork: the tool panel's show/hide chevron, as on the main bar. */
-  toolsHidden?: boolean;
-  onToggleTools?: () => void;
 }
 
 /**
@@ -21,12 +18,7 @@ interface Props {
  * status ring, label and elapsed/token wells), with the label in
  * Ken's colour and reading "<mentor> is thinking…".
  */
-export function KenActivityBar({
-  runStartTs,
-  tokens,
-  toolsHidden = false,
-  onToggleTools,
-}: Props): React.ReactElement {
+export function KenActivityBar({ runStartTs, tokens }: Props): React.ReactElement {
   const [now, setNow] = useState(() => Date.now());
   const motion = useMotionLevel();
 
@@ -67,9 +59,6 @@ export function KenActivityBar({
           </span>
           <ActivityMeta elapsedMs={elapsed} tokens={tokens} />
         </div>
-        <span className="statusrow-right">
-          {onToggleTools && <ToolsToggle hidden={toolsHidden} onToggle={onToggleTools} />}
-        </span>
       </div>
     </div>
   );

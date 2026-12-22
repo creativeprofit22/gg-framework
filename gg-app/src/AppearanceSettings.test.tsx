@@ -195,7 +195,7 @@ describe("Motion regulator", () => {
     expect(preview().getAttribute("aria-hidden")).toBe("true");
     expect(preview().dataset.at).toBe("0");
     act(() => vi.advanceTimersByTime(480 * 6));
-    expect(preview().dataset.at).toBe("5");
+    expect(preview().dataset.at).toBe("3");
     expect(preview().querySelectorAll(".motion-regulator-line")).toHaveLength(3);
     expect(panel().dataset.replay).toBe("0");
 
@@ -216,7 +216,7 @@ describe("Motion regulator", () => {
     expect(appearance.getSnapshot().preferences.speed).toBe("slow");
     expect(document.documentElement.dataset.appearanceSpeed).toBe("slow");
     expect(panel().dataset.replay).toBe("2");
-    // Slow steps 1.6 times apart: one normal step in, the hand hasn't moved yet.
+    // Slow steps 1.6 times apart: one normal step in, nothing has printed yet.
     act(() => vi.advanceTimersByTime(480));
     expect(preview().dataset.at).toBe("0");
     act(() => vi.advanceTimersByTime(480 * 0.6));
@@ -237,16 +237,16 @@ describe("Motion regulator", () => {
     vi.useFakeTimers();
     act(() => appearance.update({ motion: "still" }));
     render(<AppearanceSettings />);
-    expect(preview().dataset.at).toBe("5");
+    expect(preview().dataset.at).toBe("3");
     expect(vi.getTimerCount()).toBe(0);
-    expect(panel().textContent).toContain("Still: the dial jumps");
+    expect(panel().textContent).toContain("Still: tool lines appear");
   });
 
   it("lets system reduced motion win: still preview, the reason, controls still usable", () => {
     mockReduced(true);
     vi.useFakeTimers();
     render(<AppearanceSettings />);
-    expect(preview().dataset.at).toBe("5");
+    expect(preview().dataset.at).toBe("3");
     expect(vi.getTimerCount()).toBe(0);
     expect(panel().textContent).toContain(
       "Your system asks for reduced motion, so the app stays still.",
@@ -255,7 +255,7 @@ describe("Motion regulator", () => {
     fireEvent.click(within(amount).getByRole("radio", { name: "Gentle" }));
     expect(appearance.getSnapshot().preferences.motion).toBe("gentle");
     expect(panel().dataset.replay).toBe("1");
-    expect(preview().dataset.at).toBe("5");
+    expect(preview().dataset.at).toBe("3");
     expect(vi.getTimerCount()).toBe(0);
   });
 

@@ -12,9 +12,9 @@ export interface WorkingPlan {
   steps?: readonly string[];
 }
 
-type Phase = "Done" | "Now" | "Next";
+export type Phase = "Done" | "Now" | "Next";
 
-function Mark({ phase }: { phase: Phase }): React.ReactElement {
+export function Mark({ phase }: { phase: Phase }): React.ReactElement {
   return (
     <span className="work-mark" aria-hidden="true">
       {phase === "Now" ? (
@@ -24,6 +24,37 @@ function Mark({ phase }: { phase: Phase }): React.ReactElement {
       )}
     </span>
   );
+}
+
+/** The Done / Now / Next lines, shared by this card and the status bar's strip. */
+export function workRows(
+  activity: string,
+  updates: readonly WorkUpdate[],
+  plan: WorkingPlan | null,
+): {
+  done: string | undefined;
+  now: string;
+  next: string | undefined;
+  rows: [Phase, string][];
+} {
+  const latest = updates[updates.length - 1];
+  let lastResult: WorkUpdate | undefined;
+  for (let i = updates.length - 1; i >= 0 && !lastResult; i--) {
+    if (updates[i]?.done) lastResult = updates[i];
+  }
+  // A plan marker can arrive before the agent updates its description.
+  const current =
+    latest?.planDone === undefined || latest.planDone === (plan?.done ?? 0) ? latest : undefined;
+  const index = plan?.done ?? 0;
+  const steps = plan?.steps ?? [];
+  const done = plan && lastResult?.planDone !== index ? steps[index - 1] : lastResult?.done;
+  const now = current?.now ?? (steps[index] || activity);
+  const next = current?.next ?? steps[index + 1];
+  const rows: [Phase, string][] = [];
+  if (done?.trim()) rows.push(["Done", done]);
+  rows.push(["Now", now]);
+  if (next?.trim()) rows.push(["Next", next]);
+  return { done, now, next, rows };
 }
 
 export function WorkProgress({
@@ -42,23 +73,9 @@ export function WorkProgress({
   const [open, setOpen] = useState(false);
   const root = useRef<HTMLDivElement>(null);
   const details = useId();
-  const latest = updates[updates.length - 1];
-  let lastResult: WorkUpdate | undefined;
-  for (let i = updates.length - 1; i >= 0 && !lastResult; i--) {
-    if (updates[i]?.done) lastResult = updates[i];
-  }
-  // A plan marker can arrive before the agent updates its description.
-  const current =
-    latest?.planDone === undefined || latest.planDone === (plan?.done ?? 0) ? latest : undefined;
   const index = plan?.done ?? 0;
   const steps = plan?.steps ?? [];
-  const done = plan && lastResult?.planDone !== index ? steps[index - 1] : lastResult?.done;
-  const now = current?.now ?? (steps[index] || activity);
-  const next = current?.next ?? steps[index + 1];
-  const rows: [Phase, string][] = [];
-  if (done?.trim()) rows.push(["Done", done]);
-  rows.push(["Now", now]);
-  if (next?.trim()) rows.push(["Next", next]);
+  const { done, now, next, rows } = workRows(activity, updates, plan);
   const captureHeight = useAnimatedHeight(root, open, `${done ?? ""}\n${now}\n${next ?? ""}`);
   const elapsed = <span className="working-time">{formatElapsed(clock - startedAt)}</span>;
   const expandable = steps.length > 0 || updates.length > 0;

@@ -106,7 +106,7 @@ describe("clockwork world pack", () => {
     const sources = projectFiles().map((file) => [file, readFileSync(file, "utf8")] as const);
     const owners: Record<string, string[]> = {
       "clk-logbook-ribbon": ["Clockwork.css", "NotesRoadmap.tsx"],
-      "clk-gem": ["Clockwork.css", "Escapement.tsx", "NotesStatusBadge.tsx"],
+      "clk-gem": ["Clockwork.css", "Escapement.tsx", "NotesStatusBadge.tsx", "StatusSlip.tsx"],
       "clk-escapement-face": ["Clockwork.css", "Escapement.tsx"],
       "clk-escapement-hand": ["Clockwork.css", "Escapement.tsx"],
     };
@@ -164,7 +164,6 @@ describe("clockwork world pack", () => {
       "clk-rotary-face",
       "clk-rotary-knob",
       "clk-steel-key",
-      "clk-stop-lamp",
     ]) {
       expect(tokens).toContain(`.world-clockwork .${recipe} {`);
       const used = new RegExp(`${recipe}(?![\\w-])`);
@@ -172,6 +171,15 @@ describe("clockwork world pack", () => {
         expect(used.test(text), `${name}: ${recipe}`).toBe(false);
       }
     }
+  });
+
+  it("lights a pending plan step with the unlit stop lamp in the status strip only", () => {
+    const users = projectFiles().filter((file) =>
+      /clk-stop-lamp(?![\w-])/.test(readFileSync(file, "utf8")),
+    );
+    expect(users.map((file) => relative(SRC, file).replace(/\\/g, "/"))).toEqual([
+      "StatusSlip.tsx",
+    ]);
   });
 
   it("puts the brass rail parts on the pane header only (CLOCK-16)", () => {
@@ -306,7 +314,15 @@ describe("clockwork world pack", () => {
       "clk-enamel-face": ["AgentPane.tsx", "Clockwork.css"],
       "clk-enamel": ["AgentPane.tsx"],
       // Rows are drawn by the shared TranscriptRow (upstream 0.159.0); the pane owns the face.
-      "clk-order-slip": ["App.css", "Clockwork.css", "LocalForkCarry.css", "TranscriptRow.tsx"],
+      // StatusSlip uses the slip for the status bar's strip and its details; WorkspaceShell sizes it.
+      "clk-order-slip": [
+        "App.css",
+        "Clockwork.css",
+        "LocalForkCarry.css",
+        "StatusSlip.tsx",
+        "TranscriptRow.tsx",
+        "WorkspaceShell.css",
+      ],
       "clk-order-slip-pin": ["TranscriptRow.tsx"],
       "clk-ticker-stamp": ["TranscriptRow.tsx"],
     };

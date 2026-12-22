@@ -1,8 +1,6 @@
 import { useEffect, useState, useSyncExternalStore } from "react";
 import { appearance, type Appearance } from "./appearance";
-import { Escapement } from "./Escapement";
 import { TickerLine } from "./LiveToolPanel";
-import { STAGE_WORDS, type EscapementStage } from "./escapement-stage";
 import { Choice, SetRow, SetWide } from "./settings-ui";
 import { useMotionLevel } from "./window-motion";
 
@@ -39,23 +37,14 @@ const SPEEDS = [
 const SPEED_FACTOR: Record<Appearance["speed"], number> = { slow: 1.6, normal: 1, fast: 0.6 };
 const STEP_MS = 480;
 
-const STAGES: readonly EscapementStage[] = [
-  "idle",
-  "reading",
-  "planning",
-  "editing",
-  "checking",
-  "done",
-];
-const FINAL = STAGES.length - 1;
-
 const LINES = [
   { kind: "read", text: "Read" },
   { kind: "search", text: "Search" },
   { kind: "edit", text: "Edit" },
 ] as const;
+const FINAL = LINES.length;
 
-/** One run of the preview: the hand steps across the dial while three tool lines print. */
+/** One run of the preview: three tool lines print. */
 function PreviewRun({
   animate,
   stepMs,
@@ -68,21 +57,16 @@ function PreviewRun({
   const [at, setAt] = useState(animate ? 0 : FINAL);
   useEffect(() => {
     if (!animate) return;
-    const timers = STAGES.slice(1).map((_, i) =>
-      window.setTimeout(() => setAt(i + 1), stepMs * (i + 1)),
-    );
+    const timers = LINES.map((_, i) => window.setTimeout(() => setAt(i + 1), stepMs * (i + 1)));
     return () => timers.forEach((timer) => window.clearTimeout(timer));
   }, [animate, stepMs]);
-  const stage = STAGES[at] ?? "done";
-  const word = stage === "idle" || stage === "error" ? "Ready" : STAGE_WORDS[stage];
   return (
     <figure className="motion-regulator-preview" aria-hidden="true" data-at={at}>
       <span className="motion-regulator clk-brass-plate">
         <span className="motion-regulator-knob clk-regulator" data-amount={amount} />
       </span>
-      <Escapement stage={stage} word={word} running={at > 0 && at < FINAL} />
       <div className="motion-regulator-tape clk-ticker-tape">
-        {LINES.slice(0, Math.min(at, LINES.length)).map(({ kind, text }) => (
+        {LINES.slice(0, at).map(({ kind, text }) => (
           <TickerLine key={kind} as="p" kind={kind} className="motion-regulator-line">
             {text}
           </TickerLine>
@@ -110,11 +94,11 @@ export function MotionRegulator({
   const caption = reduced
     ? "Your system asks for reduced motion, so the app stays still."
     : motion === "still"
-      ? "Still: the dial jumps and tool lines appear without moving."
-      : "The status dial steps and tool lines print at this setting.";
+      ? "Still: tool lines appear without moving."
+      : "Tool lines print at this setting.";
   return (
     <div className="motion-regulator-panel" data-replay={replay}>
-      <SetRow name="Motion" desc="How much the status dial and tool lines move." stack />
+      <SetRow name="Motion" desc="How much the controls and tool lines move." stack />
       <SetWide>
         <Choice
           label="Motion"

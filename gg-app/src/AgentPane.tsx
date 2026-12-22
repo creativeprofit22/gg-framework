@@ -133,7 +133,6 @@ import { useSessionAttachments } from "./session-attachments";
 import { changesReply, latestPrCards, prCardItem, shipReply } from "./pr-card";
 import { createSafeTauriUnlisten, type SafeTauriUnlisten } from "./tauri-listener";
 import { ActivityBar } from "./ActivityBar";
-import { PaneWorkProgress } from "./PaneWorkProgress";
 import { KenActivityBar } from "./KenActivityBar";
 import { useTaskActivity } from "./useTaskActivity";
 import { useKenMentor } from "./useKenMentor";
@@ -141,7 +140,6 @@ import { useAutopilot } from "./useAutopilot";
 import { useAgentEvents } from "./useAgentEvents";
 import { type PlanDecision } from "./PlanDecisionNotice";
 import { createLiveTextStore, LiveTextContext } from "./live-text";
-import { LiveToolPanel } from "./LiveToolPanel";
 import { collectFloorAgents, type CritterGroup } from "./floor-agents";
 import { AsciiLane } from "./AsciiLane";
 import { openImage } from "./ImageViewer";
@@ -1399,32 +1397,6 @@ export function AgentPane(props: AgentPaneProps): React.ReactElement {
   const [confirmNewSession, setConfirmNewSession] = useState(false);
   const [showLocalUpdateConfirm, setShowLocalUpdateConfirm] = useState(false);
   const [summarizeDecisions, setSummarizeDecisions] = useState(false);
-  // Hide/show the live tool panel (the rolling feed above the activity bar).
-  // Mirrors navHidden: persisted across reloads, and auto-enabled when windows
-  // are tiled (tight space) so freshly opened windows boot with it collapsed.
-  const [toolsHidden, setToolsHidden] = useState(() => {
-    try {
-      return localStorage.getItem("gg-tools-hidden") === "1";
-    } catch {
-      return false;
-    }
-  });
-  const setToolsHiddenPersisted = useCallback(
-    (hidden: boolean) => {
-      try {
-        localStorage.setItem("gg-tools-hidden", hidden ? "1" : "0");
-      } catch {
-        /* ignore */
-      }
-      chatLayout.capture();
-      setToolsHidden(hidden);
-    },
-    [chatLayout],
-  );
-  const toggleTools = useCallback(
-    () => setToolsHiddenPersisted(!toolsHidden),
-    [toolsHidden, setToolsHiddenPersisted],
-  );
   const [newSessionBusy, setNewSessionBusy] = useState(false);
   const sessionMutationLockRef = useRef(false);
   const kenPromptActionLockRef = useRef(false);
@@ -6010,11 +5982,7 @@ export function AgentPane(props: AgentPaneProps): React.ReactElement {
           screen. Anchoring to this non-scrolling sibling keeps it pinned to
           what the user is actually looking at, at any scroll position. */}
       <div className="conversation-stack">
-        <div
-          ref={transcriptFrameRef}
-          className="transcript-frame"
-          data-ticker-rail={toolsHidden ? undefined : ""}
-        >
+        <div ref={transcriptFrameRef} className="transcript-frame">
           {workspaceMode === "code" && kenPowerBanner ? (
             <KenPowerBanner mode={kenPowerBanner} onDone={() => setKenPowerBanner(null)} />
           ) : workspaceMode === "code" && tldrBanner ? (
@@ -6124,16 +6092,6 @@ export function AgentPane(props: AgentPaneProps): React.ReactElement {
               </>
             )}
           </div>
-          {/* Dark theme's ticker tape, a rail beside the transcript in a wide
-              pane; CSS shows it or the pill below, never both. */}
-          {!toolsHidden && (
-            <LiveToolPanel
-              form="tape"
-              entries={liveToolFeed}
-              count={toolCount}
-              finishedRun={finishedRun}
-            />
-          )}
         </div>
       </div>
 
@@ -6181,7 +6139,6 @@ export function AgentPane(props: AgentPaneProps): React.ReactElement {
               onPick={fillComposer}
             />
           )}
-          {!toolsHidden && <LiveToolPanel entries={liveToolFeed} />}
         </div>
 
         <Deck
@@ -6460,35 +6417,9 @@ export function AgentPane(props: AgentPaneProps): React.ReactElement {
                   </ShimmerText>
                 </span>
               )}
-              {workspaceMode === "code" && !state?.play && (
-                <PaneWorkProgress
-                  working={shownRunning && !cancelling && shownActivity.phase === "working"}
-                  startedAt={shownActivity.startedAt}
-                  activity={shownActivity.label}
-                  updates={shownActivity.updates}
-                  plan={
-                    previewing
-                      ? previewing.plan.total > 0
-                        ? previewing.plan
-                        : null
-                      : planTotal > 0
-                        ? {
-                            done: Math.min(planDone.size, planTotal),
-                            total: planTotal,
-                            steps: planSteps,
-                          }
-                        : null
-                  }
-                />
-              )}
               {/* Automatic review stays in this pane's task row; manual @Ken keeps its own bar. */}
               {workspaceMode === "code" && kenRunning && !running && !autopilotReviewing ? (
-                <KenActivityBar
-                  runStartTs={kenRunStartTs}
-                  tokens={kenTokens}
-                  toolsHidden={toolsHidden}
-                  onToggleTools={toggleTools}
-                />
+                <KenActivityBar runStartTs={kenRunStartTs} tokens={kenTokens} />
               ) : (
                 <ActivityBar
                   runStartedAt={previewing?.activity.startedAt ?? runStartedAt}
@@ -6509,10 +6440,10 @@ export function AgentPane(props: AgentPaneProps): React.ReactElement {
                   fixes={fixesBadge}
                   fixesOpen={fixesOpen}
                   onOpenFixes={() => setFixesOpen(true)}
-                  toolsHidden={toolsHidden}
-                  hasToolFeed={liveToolFeed.length > 0}
-                  toolFeed={liveToolFeed}
-                  onToggleTools={toggleTools}
+                  planSteps={workspaceMode !== "code" ? [] : (previewing?.plan.steps ?? planSteps)}
+                  toolEntries={liveToolFeed}
+                  finishedRun={finishedRun}
+                  toolCount={toolCount}
                 />
               )}
             </>

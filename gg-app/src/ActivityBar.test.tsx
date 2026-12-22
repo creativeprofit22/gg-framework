@@ -56,15 +56,13 @@ const baseProps = {
 describe("ActivityBar plan progress", () => {
   it("shows approved-plan progress only while a run is active", () => {
     const { rerender } = render(<ActivityBar {...baseProps} planTotal={3} planDone={2} />);
-    expect(screen.getByText("Plan")).toBeTruthy();
-    expect(screen.getByText("2/3")).toBeTruthy();
+    expect(screen.getByText("step 3 of 3")).toBeTruthy();
 
     rerender(<ActivityBar {...baseProps} planTotal={3} planDone={3} />);
-    expect(screen.queryByText("Plan")).toBeNull();
-    expect(screen.queryByText("3/3")).toBeNull();
+    expect(screen.queryByText(/^step /)).toBeNull();
 
     rerender(<ActivityBar {...baseProps} running={false} planTotal={3} planDone={2} />);
-    expect(screen.queryByText("Plan")).toBeNull();
+    expect(screen.queryByText(/^step /)).toBeNull();
   });
 });
 
@@ -77,7 +75,7 @@ describe("ActivityBar glyph", () => {
     expect(glyphOf(container)?.dataset.status).toBe("run");
     expect(glyphOf(container)?.querySelector("canvas.ring") !== null).toBe(true);
     expect(glyphOf(container)?.firstElementChild?.getAttribute("aria-hidden")).toBe("true");
-    expect(screen.getByText("Working…").classList.contains("shimmer-text")).toBe(true);
+    expect(screen.getByText("Now: Working…").classList.contains("shimmer-text")).toBe(true);
 
     // Idle has no mark: its words start at the bar's edge, under the footer.
     // Local Fork: the plain state word leads those words.
@@ -215,7 +213,7 @@ describe("ActivityBar task outcomes", () => {
     );
     const writing = container.querySelector(".activity-label-reveal");
     expect(writing).not.toBe(thinking);
-    expect(writing?.textContent).toBe("Writing…");
+    expect(writing?.textContent).toBe("Now: Writing…");
     expect(glyphOf(container)).toBe(well);
     expect(well?.dataset.status).toBe("run");
     expect(screen.getByRole("status")).toBe(region);
@@ -622,7 +620,7 @@ describe("ActivityBar plain state", () => {
       />,
     );
     expect(announced()).toBe("Working · Running verification…");
-    expect(screen.getByText("Verifying…")).toBeTruthy();
+    expect(screen.getByText("Now: Verifying…")).toBeTruthy();
   });
 });
 
@@ -633,7 +631,7 @@ describe("ActivityBar Fixes badge", () => {
     return b;
   };
 
-  it("shows the count, the bar and the phase, beside the Plan badge", () => {
+  it("shows the count, the bar and the phase, beside the plan steps", () => {
     const onOpen = vi.fn();
     const { container } = render(
       <ActivityBar
@@ -650,13 +648,10 @@ describe("ActivityBar Fixes badge", () => {
     expect(key.querySelector(".plan-steps-bar")?.getAttribute("style")).toContain("--p: 34");
     // The status line's own ring already says it's working; the badge carries none.
     expect(key.querySelector("canvas.ring")).toBeNull();
-    // The Plan badge first, the Fixes key after it in the same row.
+    // The strip with the plan's step first, the Fixes key after it in the same row.
     const row = container.querySelector(".statusrow");
-    const badges = [...(row?.querySelectorAll(".plan-steps-running") ?? [])];
-    expect(badges.map((b) => b.textContent)).toEqual([
-      "Plan1/3",
-      expect.stringMatching(/^Fixes14\/41/),
-    ]);
+    expect(row?.firstElementChild?.textContent).toContain("step 2 of 3");
+    expect(row?.lastElementChild).toBe(key);
     key.click();
     expect(onOpen).toHaveBeenCalledTimes(1);
   });
@@ -704,41 +699,16 @@ describe("ActivityBar Fixes badge", () => {
   });
 });
 
-describe("ActivityBar escapement", () => {
-  const feed = [
-    { name: "read", status: "done" as const },
-    { name: "edit", status: "running" as const },
-  ];
-
-  it("renders the escapement inside the status region only when given the tool feed", () => {
-    const { container, rerender } = render(<ActivityBar {...baseProps} />);
-    expect(container.querySelector(".escapement")).toBeNull();
-    rerender(<ActivityBar {...baseProps} toolFeed={feed} />);
-    const status = screen.getByRole("status");
-    const escapement = status.querySelector(".statusrow-left > .escapement");
-    expect(escapement?.getAttribute("data-stage")).toBe("editing");
-    expect(escapement?.querySelector(".escapement-word")?.textContent).toBe("Editing");
-    // The plain state word stays as the status tools read; CSS shows one per theme.
-    expect(status.querySelector(".statusrow-state")?.textContent?.split("·")[0]?.trim()).toBe(
-      "Working",
-    );
-  });
-
-  it("lights the gem only while the run is active and says Done after it", () => {
-    const { container, rerender } = render(<ActivityBar {...baseProps} toolFeed={feed} />);
-    expect(container.querySelector(".escapement .clk-gem")).toBeTruthy();
-    rerender(
-      <ActivityBar {...baseProps} running={false} doneStatus="Response ready" toolFeed={feed} />,
-    );
-    expect(container.querySelector(".escapement .clk-gem")).toBeNull();
-    expect(container.querySelector(".escapement")?.getAttribute("data-stage")).toBe("done");
-    expect(container.querySelector(".escapement-word")?.textContent).toBe("Done");
-  });
-
-  it("plans before any tool while an approved plan is running", () => {
+describe("ActivityBar status words", () => {
+  it("has no dial: the ring and the state word say how the run is going", () => {
     const { container } = render(
-      <ActivityBar {...baseProps} planTotal={3} planDone={0} toolFeed={[]} />,
+      <ActivityBar
+        {...baseProps}
+        toolEntries={[{ toolCallId: "t", name: "edit", args: {}, status: "running" }]}
+      />,
     );
-    expect(container.querySelector(".escapement")?.getAttribute("data-stage")).toBe("planning");
+    expect(container.querySelector(".escapement")).toBeNull();
+    expect(glyphOf(container)?.dataset.status).toBe("run");
+    expect(container.querySelector(".statusrow-state-word")?.textContent).toBe("Working");
   });
 });

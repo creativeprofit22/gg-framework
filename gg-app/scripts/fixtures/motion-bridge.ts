@@ -37,12 +37,6 @@ export const bridge = {
   unknown: [] as string[],
   prompts: [] as unknown[],
   checklist: "loaded",
-  toggleTools: (): void =>
-    flushSync(() => {
-      const button = document.querySelector<HTMLButtonElement>(".tools-toggle");
-      if (!button) throw new Error("Fixture tool toggle is missing");
-      button.click();
-    }),
   // Mock IPC delivers listeners synchronously. Commit those updates before
   // returning so the runner can inspect WAAPI before its first frame.
   emit: (event: SidecarEvent): Promise<void> =>

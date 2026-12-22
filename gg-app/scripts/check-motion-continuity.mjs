@@ -488,8 +488,7 @@ async function toolTransaction(page, events, traces, moves = true) {
     const transcript = document.querySelector(".transcript");
     const row = transcript.lastElementChild;
     const before = row.getBoundingClientRect().top;
-    if (events === "toggle") window.motionBridge.toggleTools();
-    else for (const event of events) await window.motionBridge.emit(event);
+    for (const event of events) await window.motionBridge.emit(event);
     const animations = document
       .getAnimations()
       .filter((a) => a.effect?.getKeyframes().some((frame) => frame.translate !== undefined));
@@ -648,8 +647,6 @@ try {
             traces,
             false,
           );
-          await toolTransaction(page, "toggle", traces);
-          await toolTransaction(page, "toggle", traces);
           // A message sent mid-run: its glide is under way when the sidecar's
           // answer marks the bubble queued.
           const queuedPrompt = { id: "queued-1", text: "Fictional queued prompt" };

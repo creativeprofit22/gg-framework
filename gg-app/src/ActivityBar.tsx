@@ -6,8 +6,10 @@ import { ShimmerText } from "./ShimmerText";
 import { outcomePhrase } from "./activity-copy";
 import { useMotionLevel } from "./window-motion";
 import type { FixAllBadge } from "./fix-all";
-import { Escapement } from "./Escapement";
-import { escapementStage, escapementWord, type StageTool } from "./escapement-stage";
+import { currentEntry, toolLineText } from "./LiveToolPanel";
+import { StatusSlip } from "./StatusSlip";
+import type { FinishedToolRun, LiveToolEntry } from "./transcript-item";
+import { workRows } from "./WorkProgress";
 
 /**
  * Idle-line variations for the ready state — rotated so the quiet line under
@@ -186,55 +188,19 @@ interface Props {
   planTotal?: number;
   /** Completed plan steps so far. */
   planDone?: number;
-  /** Local Fork: whether the live tool panel is currently collapsed. */
-  toolsHidden?: boolean;
-  /** True when there are tool entries to show (gates the toggle's visibility). */
-  hasToolFeed?: boolean;
-  /** Toggle the live tool panel's collapsed state. */
-  onToggleTools?: () => void;
-  /** This run's tool calls; when given, the dark theme's escapement shows their stage. */
-  toolFeed?: readonly StageTool[];
+  /** The approved plan's step descriptions. */
+  planSteps?: readonly string[];
+  /** This run's tool calls, newest last. */
+  toolEntries?: readonly LiveToolEntry[];
+  /** The last run's calls, for reviewing it after it ends. */
+  finishedRun?: FinishedToolRun | null;
+  /** Tool calls started this run. */
+  toolCount?: number;
   /** A Fix all run's badge: shown whether or not the agent is working, until dismissed. */
   fixes?: FixAllBadge | null;
   /** The Fixes panel is open. */
   fixesOpen?: boolean;
   onOpenFixes?: () => void;
-}
-
-/**
- * Local Fork: the live tool panel's show/hide chevron. Down = panel shown
- * (click to hide), up = hidden (click to show).
- */
-export function ToolsToggle({
-  hidden,
-  onToggle,
-}: {
-  hidden: boolean;
-  onToggle: () => void;
-}): React.ReactElement {
-  return (
-    <button
-      className="nav-toggle tools-toggle dissolve-in"
-      title={hidden ? "Show tool panel" : "Hide tool panel"}
-      aria-label={hidden ? "Show tool panel" : "Hide tool panel"}
-      onClick={onToggle}
-    >
-      <svg
-        width="14"
-        height="14"
-        viewBox="0 0 24 24"
-        fill="none"
-        stroke="currentColor"
-        strokeWidth="2"
-        strokeLinecap="round"
-        strokeLinejoin="round"
-        aria-hidden="true"
-        style={{ display: "block" }}
-      >
-        <polyline points={hidden ? "6 15 12 9 18 15" : "6 9 12 15 18 9"} />
-      </svg>
-    </button>
-  );
 }
 
 // Keep the visible rail terse without discarding the event model's richer context.
@@ -326,10 +292,10 @@ export function ActivityBar({
   doneStatus,
   planTotal = 0,
   planDone = 0,
-  toolsHidden = false,
-  hasToolFeed = false,
-  onToggleTools,
-  toolFeed,
+  planSteps = [],
+  toolEntries = [],
+  finishedRun = null,
+  toolCount = 0,
   fixes = null,
   fixesOpen = false,
   onOpenFixes,
@@ -408,102 +374,110 @@ export function ActivityBar({
     fullLabel;
   const state = plainState({ activity, running, cancelling, doneStatus });
   const planActive = active && planTotal > 0 && planDone < planTotal;
-  const stage = toolFeed ? escapementStage({ state, feed: toolFeed, planActive }) : null;
+  // A question, an error or a lost connection says more than the current step.
+  const stepping =
+    active &&
+    !cancelling &&
+    !starting &&
+    state === "Working" &&
+    activity?.phase !== "reviewing" &&
+    !activity?.connectionLost &&
+    fullLabel !== "Retrying…";
+  const entry = currentEntry(toolEntries);
+  const toolText = entry ? toolLineText(entry) : null;
+  const updates = activity?.updates ?? [];
+  const work = stepping
+    ? workRows(
+        toolText ?? label,
+        updates,
+        planTotal > 0 ? { done: planDone, total: planTotal, steps: planSteps } : null,
+      )
+    : null;
+  const shownLabel = work ? `Now: ${work.now}` : label;
   // Idle phrases are pure decoration, so idle announces only the state word.
   // Otherwise announce the plain event label, hiding a playful visible label.
-  const announcedDetail = bareIdle ? null : withoutStatePrefix(fullLabel, state);
-  const labelDecorative = label !== announcedDetail;
-  // Local Fork: the tool panel stays, so its chevron stays reachable here.
-  const showToolsToggle =
-    Boolean(onToggleTools) && (hasToolFeed || toolsHidden || hasActivity || Boolean(doneStatus));
+  // Tool lines change on every call, so they are shown but not announced.
+  const announcedDetail = bareIdle
+    ? null
+    : work
+      ? // With no update or step yet, the event label stands as it is, in full.
+        work.now === (toolText ?? label)
+        ? fullLabel
+        : `Now: ${work.now}`
+      : withoutStatePrefix(fullLabel, state);
+  const labelDecorative = shownLabel !== announcedDetail;
+  const runEntries = active || toolEntries.length > 0 ? toolEntries : (finishedRun?.entries ?? []);
+
+  const summary = (
+    <div className="activity-summary">
+      <span
+        className="statusrow-left"
+        role="status"
+        aria-live="polite"
+        aria-atomic="true"
+        title={activity?.detail || undefined}
+      >
+        {/* The status column: the working ring, or ✓ once a reply is in. */}
+        {/* Idle has no mark, so its words start at the bar's edge. */}
+        {leadStatus !== "idle" && <StatusGlyph status={leadStatus} />}
+        {/* Local Fork: the plain state word leads; the playful label follows. */}
+        <span className="statusrow-state" style={{ color: bareIdle ? theme.textMuted : tone }}>
+          <span className="statusrow-state-word">{state}</span>
+          <span className="statusrow-sep" aria-hidden={announcedDetail ? undefined : "true"}>
+            {" · "}
+          </span>
+        </span>
+        {labelDecorative && announcedDetail && <span className="sr-only">{announcedDetail}</span>}
+        {/* Remount only the label when its meaning changes. Timer/token
+            updates must not restart the reveal or the running glyph. */}
+        <span
+          key={`${active}:${shownLabel}`}
+          className="activity-label-reveal"
+          title={shownLabel}
+          aria-hidden={labelDecorative ? "true" : undefined}
+        >
+          {active ? (
+            <ShimmerText base={tone} bright={theme.text}>
+              {shownLabel}
+            </ShimmerText>
+          ) : (
+            <span style={{ color: bareIdle ? theme.textMuted : tone }}>{shownLabel}</span>
+          )}
+        </span>
+        {!active && activity?.workspaceWarning && (
+          <span className="activity-workspace-warning" style={{ color: theme.text }}>
+            {activity.workspaceWarning}
+          </span>
+        )}
+      </span>
+      {(active || hasActivity) && !starting && (
+        <ActivityMeta elapsedMs={elapsed} tokens={totalTokens} />
+      )}
+    </div>
+  );
 
   return (
     <div className="task-activity" data-phase={activity?.phase ?? (running ? "working" : "idle")}>
       <div className={`statusrow${active ? " running" : ""}`}>
-        <div className="activity-summary">
-          <span
-            className="statusrow-left"
-            role="status"
-            aria-live="polite"
-            aria-atomic="true"
-            title={activity?.detail || undefined}
+        {bareIdle ? (
+          summary
+        ) : (
+          <StatusSlip
+            runKey={startedAt ?? runStartedAt}
+            rows={work?.rows ?? []}
+            steps={planTotal > 0 ? planSteps : []}
+            stepsDone={planDone}
+            stepTotal={planTotal}
+            planRunning={planActive}
+            updates={updates}
+            startedAt={startedAt ?? runStartedAt}
+            entries={runEntries}
+            count={toolEntries.length > 0 ? toolCount : (finishedRun?.count ?? 0)}
           >
-            {/* The status column: the working ring, or ✓ once a reply is in. */}
-            {/* Idle has no mark, so its words start at the bar's edge. */}
-            {leadStatus !== "idle" && <StatusGlyph status={leadStatus} />}
-            {/* Dark theme: the escapement and its stage word stand in for the
-                ring and the state word, which stays in the DOM as the plain
-                status that tools read; light keeps the ring and the word. */}
-            {stage && (
-              <Escapement
-                stage={stage}
-                word={escapementWord(stage, state)}
-                running={active}
-                color={bareIdle ? theme.textMuted : tone}
-              />
-            )}
-            {/* Local Fork: the plain state word leads; the playful label follows. */}
-            <span className="statusrow-state" style={{ color: bareIdle ? theme.textMuted : tone }}>
-              <span className="statusrow-state-word">{state}</span>
-              <span className="statusrow-sep" aria-hidden={announcedDetail ? undefined : "true"}>
-                {" · "}
-              </span>
-            </span>
-            {labelDecorative && announcedDetail && (
-              <span className="sr-only">{announcedDetail}</span>
-            )}
-            {/* Remount only the label when its meaning changes. Timer/token
-                updates must not restart the reveal or the running glyph. */}
-            <span
-              key={`${active}:${label}`}
-              className="activity-label-reveal"
-              title={label}
-              aria-hidden={labelDecorative ? "true" : undefined}
-            >
-              {active ? (
-                <ShimmerText base={tone} bright={theme.text}>
-                  {label}
-                </ShimmerText>
-              ) : (
-                <span style={{ color: bareIdle ? theme.textMuted : tone }}>{label}</span>
-              )}
-            </span>
-            {!active && activity?.workspaceWarning && (
-              <span className="activity-workspace-warning" style={{ color: theme.text }}>
-                {activity.workspaceWarning}
-              </span>
-            )}
-          </span>
-          {(active || hasActivity) && !starting && (
-            <ActivityMeta elapsedMs={elapsed} tokens={totalTokens} />
-          )}
-        </div>
-        {active && planTotal > 0 && planDone < planTotal && (
-          // One bar and a count, whatever the plan's length: twenty steps
-          // must not mean twenty blocks.
-          <span
-            className="plan-steps-running dissolve-in"
-            title={`Plan: step ${planDone + 1} of ${planTotal}`}
-          >
-            <span className="plan-steps-badge">
-              <span className="plan-steps-word">Plan</span>
-              <span
-                className="plan-steps-bar"
-                aria-hidden="true"
-                style={{ "--p": Math.round((planDone / planTotal) * 100) } as React.CSSProperties}
-              />
-              <span className="plan-steps-count">
-                {planDone}/{planTotal}
-              </span>
-            </span>
-          </span>
+            {summary}
+          </StatusSlip>
         )}
         {fixes && <FixesBadge badge={fixes} open={fixesOpen} onOpen={onOpenFixes} />}
-        <span className="statusrow-right">
-          {showToolsToggle && onToggleTools && (
-            <ToolsToggle hidden={toolsHidden} onToggle={onToggleTools} />
-          )}
-        </span>
       </div>
     </div>
   );

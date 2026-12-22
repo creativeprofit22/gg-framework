@@ -161,15 +161,21 @@ await capturePreview({
   height: 800,
   state: "activity",
   verify: async (page) => {
-    await page.locator(".livetoolpanel .tool-line").waitFor();
-    const samples = await page.locator(".livetoolpanel .tool-line > span").evaluateAll((elements) =>
-      elements.map((el) => ({
-        color: getComputedStyle(el).color,
-        bg: getComputedStyle(el.closest(".livetoolpanel")).backgroundColor,
-      })),
+    await page.getByRole("button", { name: "Show run details" }).click();
+    await page.locator(".status-log .ticker-line-text").first().waitFor();
+    const samples = await page.locator(".status-log .ticker-line-text").evaluateAll((elements) =>
+      elements.map((el) => {
+        let surface = el;
+        while (getComputedStyle(surface).backgroundColor === "rgba(0, 0, 0, 0)")
+          surface = surface.parentElement;
+        return {
+          color: getComputedStyle(el).color,
+          bg: getComputedStyle(surface).backgroundColor,
+        };
+      }),
     );
     for (const sample of samples)
-      assert(contrast(sample.color, sample.bg) >= 4.5, "Live tool text contrast");
+      assert(contrast(sample.color, sample.bg) >= 4.5, "Run detail text contrast");
     for (const isError of [false, true]) {
       await page.evaluate(
         (isError) =>
@@ -180,14 +186,11 @@ await capturePreview({
           }),
         isError,
       );
-      const dot = page.locator(`.tool-dot[title="${isError ? "Failed" : "Completed"}"]`);
-      await dot.waitFor();
-      assert.equal(
-        await dot.evaluate((el) => getComputedStyle(el).color),
-        isError ? "rgb(165, 42, 38)" : "rgb(36, 100, 59)",
-      );
+      await page.locator(".status-log .ticker-line.is-error").waitFor({
+        state: isError ? "visible" : "detached",
+      });
     }
-    return { toolTextContrast: "passed", successErrorColors: "preserved with light equivalents" };
+    return { toolTextContrast: "passed", errorLine: "marked" };
   },
 });
 const output = new URL(

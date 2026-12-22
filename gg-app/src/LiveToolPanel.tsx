@@ -18,7 +18,7 @@ interface Props {
 }
 
 /** The newest running call, else the newest one to finish. */
-function currentEntry(entries: readonly LiveToolEntry[]): LiveToolEntry | undefined {
+export function currentEntry(entries: readonly LiveToolEntry[]): LiveToolEntry | undefined {
   return [...entries].reverse().find((e) => e.status === "running") ?? entries[entries.length - 1];
 }
 
@@ -30,6 +30,13 @@ function lineParts(entry: LiveToolEntry): ReturnType<typeof buildToolLineParts> 
     details: entry.details,
     displayName: entry.displayName,
   });
+}
+
+/** One call as plain words, for places that show it as text. */
+export function toolLineText(entry: LiveToolEntry): string {
+  return lineParts(entry)
+    .map((p) => p.text)
+    .join("");
 }
 
 // Colour alone doesn't reach screen readers; name the step's state in words.
@@ -130,7 +137,7 @@ export function TickerLine({
   );
 }
 
-function ToolTickerLine({
+export function ToolTickerLine({
   entry,
   still,
 }: {

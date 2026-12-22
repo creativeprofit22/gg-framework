@@ -1810,18 +1810,6 @@
 .ctx-key-word {
   display: none;
 }
-/* The live tool panel's chevron, pinned to the row's right edge. */
-.statusrow-right {
-  margin-left: auto;
-  display: flex;
-  align-items: center;
-  gap: var(--space-4);
-  flex: 0 0 auto;
-}
-.tools-toggle {
-  flex: 0 0 auto;
-}
-
 /* Tasks: Studio rows, plus the fork's inspectable titles, detail view and
    inline delete confirmation. */
 .tasks-empty-title {
@@ -2152,7 +2140,230 @@
   background: var(--panel);
 }
 
-/* Local Fork: upstream's live progress card above a pane's activity bar. */
-.pane-work-progress {
-  padding: 0 var(--space-6);
+/* Local Fork: the one progress strip in a pane's status bar, and the run
+   details that unfold above it. The strip and panel are baked order slips in
+   the dark world: only size, spacing and ink are set on them here. */
+.status-slip-host {
+  container-type: inline-size;
+  display: flex;
+  flex: 1 1 auto;
+  flex-direction: column;
+  gap: var(--space-4);
+  min-width: 0;
+}
+.status-slip,
+.status-panel {
+  position: relative;
+  padding: var(--space-2) var(--space-5);
+}
+.statusrow .status-slip.clk-order-slip,
+.statusrow .status-panel.clk-order-slip {
+  padding: var(--space-2) var(--space-5);
+}
+.status-slip {
+  display: flex;
+  align-items: center;
+  gap: var(--space-5);
+  min-width: 0;
+}
+.statusrow:has(> .status-slip-host) {
+  display: flex;
+  align-items: center;
+  gap: var(--space-4);
+}
+.status-slip > .activity-summary {
+  display: flex;
+  flex: 1 1 auto;
+  align-items: center;
+  gap: var(--space-5);
+  min-width: 0;
+}
+.status-slip .statusrow-left {
+  display: flex;
+  flex: 1 1 auto;
+  align-items: center;
+  gap: var(--space-3);
+  min-width: 0;
+  white-space: nowrap;
+}
+/* The label gives way first; its whole text stays in the title. */
+.status-slip .activity-label-reveal,
+.status-slip .activity-label-reveal > span,
+.status-slip .activity-workspace-warning {
+  overflow: hidden;
+  min-width: 0;
+  text-overflow: ellipsis;
+}
+.status-slip .activity-label-reveal > span {
+  display: block;
+}
+.status-slip .activity-meta {
+  display: flex;
+  flex: 0 0 auto;
+  gap: var(--space-3);
+  white-space: nowrap;
+}
+@container (max-width: 340px) {
+  .status-slip .activity-token-count {
+    display: none;
+  }
+}
+.status-steps,
+.status-lamps {
+  display: flex;
+  flex: 0 0 auto;
+  align-items: center;
+  gap: var(--space-3);
+  white-space: nowrap;
+}
+.status-lamp {
+  display: block;
+  inline-size: 20px;
+  block-size: 20px;
+  border-radius: 50%;
+}
+.status-steps .status-lamps {
+  gap: var(--space-4);
+}
+/* The owner's mockup: a green gem for done, a bright cyan one for now. The tint
+   sits on a copy of the gem clipped to its stone, so the brass rim keeps its colour. */
+:root[data-theme="dark"] .status-lamp:is([data-lamp="done"], [data-lamp="now"]) {
+  position: relative;
+}
+:root[data-theme="dark"] .status-lamp:is([data-lamp="done"], [data-lamp="now"])::after {
+  position: absolute;
+  inset: 0;
+  background: inherit;
+  clip-path: circle(39%);
+  content: "";
+  filter: saturate(1.7) brightness(1.15);
+}
+:root[data-theme="dark"] .status-lamp[data-lamp="done"] {
+  box-shadow: 0 0 6px 1px rgb(110 200 60 / 0.45);
+}
+:root[data-theme="dark"] .status-lamp[data-lamp="done"]::after {
+  filter: hue-rotate(-80deg) saturate(1.6) brightness(1.1);
+}
+.status-toggle {
+  display: inline-flex;
+  flex: 0 0 auto;
+  align-items: center;
+  justify-content: center;
+  inline-size: 28px;
+  block-size: 28px;
+  padding: 0;
+  border: 0;
+  border-radius: 50%;
+  background: transparent;
+  color: inherit;
+  cursor: pointer;
+}
+.status-toggle:hover {
+  background: rgb(127 127 127 / 0.2);
+}
+.status-toggle:active {
+  background: rgb(127 127 127 / 0.35);
+}
+.status-toggle:focus-visible,
+.status-panel-scroll:focus-visible {
+  outline: 2px solid currentColor;
+  outline-offset: 1px;
+}
+.status-chevron {
+  rotate: 90deg;
+}
+.status-chevron.is-open {
+  rotate: -90deg;
+}
+@media (pointer: coarse) {
+  .status-toggle {
+    inline-size: 44px;
+    block-size: 44px;
+  }
+}
+/* Narrow panes: the lamps go, and "Now" takes a line of its own so it stays readable. */
+@container (max-width: 460px) {
+  .status-lamps {
+    display: none;
+  }
+  .status-slip {
+    flex-wrap: wrap;
+  }
+  .status-slip > .activity-summary {
+    flex-basis: 100%;
+  }
+  .status-slip > .status-toggle {
+    margin-left: auto;
+  }
+}
+.status-panel-scroll {
+  max-height: min(40vh, 320px);
+  overflow: auto;
+  overscroll-behavior: contain;
+  overflow-wrap: anywhere;
+}
+.status-panel-scroll > * {
+  margin: 0;
+  padding: 0;
+  list-style: none;
+}
+.status-panel-scroll > * + * {
+  margin-top: var(--space-5);
+}
+.status-panel-scroll > :not(.status-log) > li {
+  display: flex;
+  gap: var(--space-4);
+  padding-block: 1px;
+}
+.status-row-label {
+  min-width: 2.8em;
+  font-weight: 600;
+}
+.status-stamp {
+  min-width: 4em;
+  font-variant-numeric: tabular-nums;
+}
+.status-panel .work-mark {
+  display: inline-flex;
+  flex: 0 0 14px;
+  justify-content: center;
+}
+.statusrow:has(.status-panel) > .fixes-badge {
+  align-self: flex-end;
+}
+/* Light theme: the same layout, plainly drawn. */
+:root:not([data-theme="dark"]) .status-slip-host > div {
+  border: 1px solid var(--border-strong);
+  border-radius: var(--radius-input);
+}
+:root:not([data-theme="dark"]) .status-lamps > span {
+  border: 1px solid currentColor;
+}
+:root:not([data-theme="dark"]) .status-lamps > span[data-lamp="done"] {
+  background: currentColor;
+}
+:root:not([data-theme="dark"]) .status-lamps > span[data-lamp="now"] {
+  border-width: 4px;
+}
+/* Dark theme: the slip is cream paper, so everything on it takes its dark ink. */
+:root[data-theme="dark"]
+  .status-slip
+  :is(
+    .statusrow-state,
+    .statusrow-sep,
+    .activity-workspace-warning,
+    .activity-label-reveal > span:not(.shimmer-text),
+    .activity-meta > span
+  ) {
+  color: inherit !important;
+}
+:root[data-theme="dark"] .status-slip .shimmer-text {
+  --shimmer-base: #140d0a !important;
+  --shimmer-bright: #8a5524 !important;
+}
+:root[data-theme="dark"] :is(.status-slip, .status-panel) .g {
+  color: inherit;
+}
+:root[data-theme="dark"] :is(.status-slip, .status-panel) .g canvas {
+  filter: brightness(0) opacity(0.8);
 }

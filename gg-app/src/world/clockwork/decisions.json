@@ -722,6 +722,22 @@
           ".gg/references/world/clockwork/clockwork-sidebar-ledger-paper.png"
         ]
       }
+    },
+    {
+      "id": "clockbake-39-rotary-look",
+      "date": "2026-12-21",
+      "phase": "CLOCKBAKE-39",
+      "quote": "Accept the differences and copy it into the app",
+      "question": "Is the new rotary good enough to copy into the app? (The new rotary panel and knob match your design's ring, well, lamp, foot and colour. The remaining differences are plain strokes instead of small characters on the ring, a handle that reaches a little lower, and smoother metal. Options: \"Accept the differences and copy it into the app\", \"Not good enough: stop here and keep the app as it is\".)",
+      "source": "ask_user answer 2026-12-21 (CLOCKBAKE-39); entry written by the agent at the owner's explicit direction (ask_user answer \"Yes, add it to the decisions log\"); gg-framework-fork .gg/evidence/clockbake-39/",
+      "approves": {
+        "kind": "design",
+        "parts": [
+          "rotary-face-bare",
+          "rotary-knob"
+        ],
+        "sheet": ".gg/references/world/clockwork/clockwork-rotary-redraw.png"
+      }
     }
   ]
 }

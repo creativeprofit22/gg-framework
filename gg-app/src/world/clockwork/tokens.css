@@ -1035,34 +1035,36 @@
     linear-gradient(#54311a, #54311a) 50% 55% / 84% 30% no-repeat;
 }
 
-/* Rotary face, 56 x 65: the mode rotary's gunmetal panel and lit lamp with
-   an empty steel well and no knob, its bottom edge straight. The knob
-   (clk-rotary-knob) sits on it: --clk-rotary-knob-x and -y place the well's
-   centre in the box and --clk-rotary-knob-size is the knob's width as a
-   share of the face's; centre the knob there (translate by minus half its
-   size). The host gives the face its size. The fallback is the panel in the
-   face's mean, its top corners rounded as the baked panel's. */
+/* Rotary face, 56 x 73: the mode rotary's gunmetal panel and lit lamp with
+   its wide steel ring and empty well, no knob, on a short rounded foot. The
+   knob (clk-rotary-knob) sits on it: --clk-rotary-knob-x and -y place the
+   well's centre in the box and --clk-rotary-knob-size is the knob's width as
+   a share of the face's; put the knob's dome centre there (translate by
+   -50% and minus its --clk-rotary-knob-pivot-y). The host gives the face its
+   size. The fallback is the panel's outline, drawn just inside the baked
+   one, in the face's mean. */
 .world-clockwork .clk-rotary-face {
-  --clk-rotary-knob-x: 50.36%;
-  --clk-rotary-knob-y: 60.77%;
-  --clk-rotary-knob-size: 69.64%;
-  --clk-rotary-face-fallback: linear-gradient(#462e1d, #462e1d);
-  aspect-ratio: 56 / 65;
-  border-radius: 19% 19% 0 0 / 16.4% 16.4% 0 0;
+  --clk-rotary-knob-x: 50.35%;
+  --clk-rotary-knob-y: 60.81%;
+  --clk-rotary-knob-size: 57.14%;
+  --clk-rotary-face-fallback: url("data:image/svg+xml,%3Csvg xmlns='http://www.w3.org/2000/svg' viewBox='0 0 718 939' preserveAspectRatio='none'%3E%3Cpath fill='%23412e22' d='M18 170Q30 60 150 40Q359 -6 568 40Q688 60 700 170V770Q700 920 540 920H178Q18 920 18 770Z'/%3E%3C/svg%3E");
+  aspect-ratio: 56 / 73;
   background:
     url('rotary-face-bare.webp') center / 100% 100% no-repeat,
     var(--clk-rotary-face-fallback);
 }
 
-/* Rotary knob, 39 x 39: the domed brass knob alone with its bar pointing
-   up, its box centred on the dome, so `rotate` turns it about its middle.
-   The fallback is the dome's circle in the knob's mean. */
+/* Rotary knob, 32 x 46: the domed brass knob alone with its long bar
+   pointing up. The dome's centre is at 50% / --clk-rotary-knob-pivot-y of the
+   box, so `rotate` turns it about that point. The fallback is the dome's
+   circle in the knob's mean. */
 .world-clockwork .clk-rotary-knob {
-  aspect-ratio: 1;
-  transform-origin: 50% 50%;
+  --clk-rotary-knob-pivot-y: 56.45%;
+  aspect-ratio: 32 / 46;
+  transform-origin: 50% var(--clk-rotary-knob-pivot-y);
   background:
     url('rotary-knob.webp') center / 100% 100% no-repeat,
-    radial-gradient(closest-side, #7d4e22 76%, transparent 77%);
+    radial-gradient(48.9% 33.8% at 50% 56.45%, #885f28 98%, transparent);
 }
 
 /* Steel key, 48 x 48: a round raised steel key with a blank face. The host
@@ -2204,7 +2206,7 @@
 
   .world-clockwork .clk-rotary-face {
     background: Canvas;
-    border-radius: 19% 19% 0 0 / 16.4% 16.4% 0 0;
+    border-radius: 20% 20% 22% 22% / 15% 15% 17% 17%;
     outline: 1px solid CanvasText;
   }
 
@@ -2864,7 +2866,7 @@
   }
 
   .world-clockwork .clk-rotary-knob {
-    background-image: none, radial-gradient(closest-side, #7d4e22 76%, transparent 77%);
+    background-image: none, radial-gradient(48.9% 33.8% at 50% 56.45%, #885f28 98%, transparent);
   }
 
   .world-clockwork .clk-steel-key {

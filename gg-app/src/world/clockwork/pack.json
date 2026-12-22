@@ -518,7 +518,7 @@
     },
     {
       "id": "clk-stop-plate",
-      "description": "Stop plate (sheet 34): baked dark inset gunmetal plate, rounded corners; 9-slice fill, 10 px border, round; the mode stops sit on it as live rows. Plate colour fallback.",
+      "description": "Stop plate (sheet 38): baked grey gunmetal plate, thin grey rim, a screw in each top corner; 9-slice fill, 10 px border, round; the mode stops sit on it as live rows. Plate colour fallback.",
       "depth": "raised",
       "roles": ["surface"]
     },
@@ -530,19 +530,19 @@
     },
     {
       "id": "clk-rotary-face",
-      "description": "Rotary face (sheet 36): baked gunmetal panel, lit lamp and empty steel well, no knob, 56 x 65 px; --clk-rotary-knob-x/-y/-size place clk-rotary-knob. Panel fallback.",
+      "description": "Rotary face (sheet 37): baked gunmetal panel, lit lamp and empty steel well, no knob, 56 x 73 px; --clk-rotary-knob-x/-y/-size place clk-rotary-knob. Panel fallback.",
       "depth": "raised",
       "roles": ["control"]
     },
     {
       "id": "clk-rotary-knob",
-      "description": "Rotary knob (sheet 36): baked domed brass knob, bar up, 39 x 39 px, box centred on the dome so CSS rotate turns it about its middle. Round fallback.",
+      "description": "Rotary knob (sheet 37): baked domed brass knob, bar up, 32 x 46 px; CSS rotate turns it about the dome centre at 50% / 56.45% (--clk-rotary-knob-pivot-y). Round fallback.",
       "depth": "raised",
       "roles": ["control"]
     },
     {
       "id": "clk-steel-key",
-      "description": "Steel key (sheet 36): baked round raised steel key with a blank face, 48 x 48 px; the host draws its glyph on top; amber focus ring. Round fallback.",
+      "description": "Steel key (sheet 38): baked round raised steel key with a blank face, 48 x 48 px; the host draws its glyph on top; amber focus ring. Round fallback.",
       "depth": "raised",
       "roles": ["control"]
     },

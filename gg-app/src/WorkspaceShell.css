@@ -2151,3 +2151,8 @@
   border-radius: 12px;
   background: var(--panel);
 }
+
+/* Local Fork: upstream's live progress card above a pane's activity bar. */
+.pane-work-progress {
+  padding: 0 var(--space-6);
+}

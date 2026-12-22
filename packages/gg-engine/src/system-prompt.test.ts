@@ -317,6 +317,8 @@ describe("buildSystemPrompt", () => {
         .filter((line) => line !== forkAdhdLine && line !== forkInterjectionLine)
         .join("\n");
       for (const obsolete of [
+        // Local Fork: upstream 0.163 dropped the "Tests pass (7/7)" example; the fork keeps
+        // it (pinned by the hashes above), so it is not listed as obsolete here.
         "Final reply starts with a bold status",
         "DONE",
         "NOT FIXED",
@@ -451,6 +453,20 @@ describe("buildSystemPrompt", () => {
     );
   });
 
+  it("requires milestone updates only when the host supplies live progress", async () => {
+    const cwd = await makeProject();
+    const live = await buildSystemPrompt(cwd, undefined, true, undefined, [
+      "read",
+      "update_progress",
+    ]);
+    expect(live).toContain("call `update_progress` alongside your first tools");
+    expect(live).toContain("at each milestone");
+    expect(live).toContain("emit approved-plan markers separately");
+    expect(live).not.toContain("speak only when the plan changes");
+    const bare = await buildSystemPrompt(cwd, undefined, false, undefined, ["read"]);
+    expect(bare).not.toContain("update_progress");
+  });
+
   it("renders normal mode as direct coding mode", async () => {
     const cwd = await makeProject();
     const prompt = await buildSystemPrompt(cwd, undefined, false, undefined, [
@@ -466,7 +482,7 @@ describe("buildSystemPrompt", () => {
   });
 
   it.each([true, false])(
-    "distinguishes follow-through from new work (ask_user: %s)",
+    "requires follow-through before a follow-up without authorizing new work (ask_user: %s)",
     async (withCard) => {
       const tools = ["read", "edit", "bash"];
       if (withCard) tools.push("ask_user");
@@ -478,6 +494,13 @@ describe("buildSystemPrompt", () => {
         tools,
       );
       expect(prompt).toContain("Verify what the user will actually test");
+      expect(prompt).toContain("Check relevant code before project-specific advice");
+      expect(prompt).toContain(
+        "If logic looks shared or copied, check other paths for the same bug",
+      );
+      // Local Fork: unrelated issues are covered by "mention unrelated ones in the final reply".
+      expect(prompt).toContain("Fix all confirmed gaps in scope.");
+      expect(prompt).toContain("Investigate anomalies even if tests pass");
       expect(prompt).toContain(
         "On follow-up questions, check and finish missed steps in the agreed task",
       );
@@ -523,6 +546,7 @@ describe("buildSystemPrompt", () => {
       "Ask only about unclear requirements, real tradeoffs, secrets/access, cost, or anything destructive",
       // #152: agents paused mid-task to ask "fix it or ignore it?".
       "Fix broken things the task touches without asking; mention unrelated ones in the final reply",
+      "Fix all confirmed gaps in scope.",
       "Fix the root cause minimally",
       "Precedence: user > nearest project instructions > skills > this prompt",
       "Research only an unresolved API, design choice, or risk: local/installed source first",
@@ -737,11 +761,12 @@ describe("buildSystemPrompt", () => {
     // without asking" (+~100, #152) and the card lead-in; upstream 0.120 added the
     // speed-up checking line (+155 each). Upstream 0.159 added the follow-up
     // questions line (+~170) and the fork kept its plan-mode indexing rule and
-    // marker timing. Caps are measured merged sizes (4,851 / 5,662 / 5,349)
-    // rounded up to the next 100.
-    expect(measurements.normal.characters).toBeLessThan(4_900);
-    expect(measurements.planMode.characters).toBeLessThan(5_700);
-    expect(measurements.typescriptProjectContextToolsSkills.characters).toBeLessThan(5_400);
+    // marker timing. Upstream 0.163 added the code-first, shared-logic and
+    // anomaly Work lines (+~200). Caps are measured merged sizes
+    // (5,050 / 5,861 / 5,548) rounded up to the next 100.
+    expect(measurements.normal.characters).toBeLessThan(5_100);
+    expect(measurements.planMode.characters).toBeLessThan(5_900);
+    expect(measurements.typescriptProjectContextToolsSkills.characters).toBeLessThan(5_600);
     expect(measurements.planMode.characters).toBeGreaterThan(measurements.normal.characters);
     expect(measurements.typescriptProjectContextToolsSkills.characters).toBeGreaterThan(
       measurements.normal.characters,
@@ -779,8 +804,9 @@ describe("buildSystemPrompt", () => {
     expect(audit.flags).toEqual([]);
     // Local Fork: deliberate fork rules (see .gg/local-fixes) add ~760 chars over upstream;
     // 4,820 measured after upstream's 0.97.4 light-comments rule (+119); 5,269 after
-    // the fork's plain-language and when-to-ask reply rules (+449).
-    expect(audit.size.characters).toBeLessThan(5_300);
+    // the fork's plain-language and when-to-ask reply rules (+449); 5,384 after
+    // upstream 0.163's Work lines (+~115 net).
+    expect(audit.size.characters).toBeLessThan(5_400);
     expect(prompt.match(/^## .+$/gm)).toEqual([
       "## Replies",
       "## Work",

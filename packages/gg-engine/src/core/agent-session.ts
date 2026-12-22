@@ -96,6 +96,7 @@ import {
   parseReferencedFiles,
   type NotesWorkspaceSnapshotV1,
   type SlashCommandListing,
+  getRequiredThinkingLevel,
 } from "@kenkaiiii/gg-core";
 import {
   claudeCodeTranscriptExists,
@@ -1098,6 +1099,7 @@ export class AgentSession {
   private knowledgeIndex: string | null | undefined;
   /** Wall-clock start of the current run; scopes the background-process gate. */
   private runStartedAt = 0;
+  private progressDueAt = Infinity;
   /** Gate injections spent this run, capped by MAX_PROCESS_GATE_INJECTIONS. */
   private processGateInjected = 0;
   /** Plan-submission reminders spent this run (plan-submission-gate.ts). */
@@ -1374,7 +1376,7 @@ export class AgentSession {
     this.readProgrammaticReadiness = createProgrammaticReadinessReader(this.cwd);
     this.baseUrl = options.baseUrl;
     this.maxTokens = this.resolveMaxTokens(options.model);
-    this.thinkingLevel = options.thinkingLevel;
+    this.thinkingLevel = options.thinkingLevel ?? getRequiredThinkingLevel(options.model);
     this.thinkingDisplay = options.thinkingDisplay;
     this.customSystemPrompt = options.systemPrompt;
     this.agentPrompt = options.agentPrompt;
@@ -1441,7 +1443,7 @@ export class AgentSession {
     });
   }
 
-  async initialize(): Promise<void> {
+  async initialize(checkpoint?: Awaited<ReturnType<SessionManager["load"]>>): Promise<void> {
     // Set model for accurate token estimation
     setEstimatorModel(this.model);
     // The prompt's file list is a `git ls-files` (~30 ms on a mid-size repo)
@@ -1783,7 +1785,9 @@ export class AgentSession {
     if (this.opts.transient) {
       this.lastPersistedIndex = this.messages.length;
     } else if (this.opts.sessionId) {
-      await this.loadExistingSession(this.opts.sessionId);
+      // Desktop already read this checkpoint to choose the model before building the tools.
+      if (checkpoint?.path === this.opts.sessionId) await this.restoreSession(checkpoint);
+      else await this.loadExistingSession(this.opts.sessionId);
     } else if (this.opts.continueRecent) {
       const recentPath = await this.sessionManager.getMostRecent(this.cwd);
       if (recentPath) {
@@ -3716,6 +3720,9 @@ export class AgentSession {
       injected: false,
     };
     this.runStartedAt = Date.now();
+    this.progressDueAt = this.tools.some((tool) => tool.name === "update_progress")
+      ? this.runStartedAt + 30_000
+      : Infinity;
     this.processGateInjected = 0;
     this.planSubmissionNudges = 0;
     this.runToolCalls = 0;
@@ -3771,7 +3778,7 @@ export class AgentSession {
         this.hookText += event.text;
         break;
       case "tool_call_start":
-        this.runToolCalls += 1;
+        if (event.name !== "update_progress") this.runToolCalls += 1;
         if (FILE_WRITE_TOOLS.has(event.name)) this.writingToolCalls.add(event.toolCallId);
         this.hookToolCalls.set(event.toolCallId, {
           name: event.name,
@@ -3817,33 +3824,38 @@ export class AgentSession {
         if (name === "ask_user" && !event.isError) {
           this.runUserDecisions = recordUserDecision(this.runUserDecisions, event.result);
         }
-        this.hookStats.toolCalls += 1;
-        if (event.isError) this.hookStats.toolFailures += 1;
-        this.hookConsecutiveFailures = event.isError ? this.hookConsecutiveFailures + 1 : 0;
-        this.hookRepeatedNoProgressCalls = this.hookProgressTracker.record(
-          name,
-          args,
-          event.result,
-          event.isError,
-        );
-        this.hookCyclicPattern = this.hookCycleDetector.record(
-          name,
-          args,
-          event.result,
-          event.isError,
-        );
-        // Semantic-loop judge input: a bounded digest of WHAT was attempted and
-        // HOW it came out. Args/results are sliced AT RECORD TIME — a write with
-        // a 50 KiB payload or a bash dump must never inflate the ring, and the
-        // judge needs shapes, not payloads.
-        this.hookRecentCalls.push({
-          tool: name,
-          args: args === undefined ? "" : JSON.stringify(args).slice(0, 300),
-          ok: !event.isError,
-          result: event.result.slice(0, 400),
-        });
-        if (this.hookRecentCalls.length > MAX_SEMANTIC_LOOP_CALLS) {
-          this.hookRecentCalls.splice(0, this.hookRecentCalls.length - MAX_SEMANTIC_LOOP_CALLS);
+        // A status report is not evidence that a failing or repeated action made progress.
+        if (name === "update_progress") {
+          if (!event.isError) this.progressDueAt = Date.now() + 60_000;
+        } else {
+          this.hookStats.toolCalls += 1;
+          if (event.isError) this.hookStats.toolFailures += 1;
+          this.hookConsecutiveFailures = event.isError ? this.hookConsecutiveFailures + 1 : 0;
+          this.hookRepeatedNoProgressCalls = this.hookProgressTracker.record(
+            name,
+            args,
+            event.result,
+            event.isError,
+          );
+          this.hookCyclicPattern = this.hookCycleDetector.record(
+            name,
+            args,
+            event.result,
+            event.isError,
+          );
+          // Semantic-loop judge input: a bounded digest of WHAT was attempted and
+          // HOW it came out. Args/results are sliced AT RECORD TIME — a write with
+          // a 50 KiB payload or a bash dump must never inflate the ring, and the
+          // judge needs shapes, not payloads.
+          this.hookRecentCalls.push({
+            tool: name,
+            args: args === undefined ? "" : JSON.stringify(args).slice(0, 300),
+            ok: !event.isError,
+            result: event.result.slice(0, 400),
+          });
+          if (this.hookRecentCalls.length > MAX_SEMANTIC_LOOP_CALLS) {
+            this.hookRecentCalls.splice(0, this.hookRecentCalls.length - MAX_SEMANTIC_LOOP_CALLS);
+          }
         }
         if (this.hookToolCalls.get(event.toolCallId) !== call) break;
         this.hookToolCalls.delete(event.toolCallId);
@@ -3979,6 +3991,24 @@ export class AgentSession {
   }
 
   private getHookSteeringMessages(context?: SteeringPollContext): Message[] | null {
+    const steering = this.collectSteeringMessages(context);
+    // Only piggyback on a turn that will run anyway. Never wake an idle or finishing agent.
+    if (!context?.atStop && this.runToolCalls > 0 && Date.now() >= this.progressDueAt) {
+      this.progressDueAt = Date.now() + 60_000;
+      return [
+        ...(steering ?? []),
+        {
+          role: "user",
+          content:
+            "If work remains, call update_progress alongside your next tools. Report the latest confirmed result, current activity and next action. If nothing finished, omit done. Don't delay a final answer.",
+          provenance: { source: "runtime", kind: "notification", visibility: "hidden" },
+        },
+      ];
+    }
+    return steering;
+  }
+
+  private collectSteeringMessages(context?: SteeringPollContext): Message[] | null {
     // Environment drift: settings can move the network allowlist mid-session,
     // and `/add-dir` can widen the workspace, with no prompt rebuild — leaving
     // the cached Environment section describing facts that are no longer real.
@@ -5227,6 +5257,7 @@ export class AgentSession {
     const changed = model !== prevModel || (Boolean(provider) && provider !== prevProvider);
     if (provider) this.provider = provider as Provider;
     this.model = model;
+    this.thinkingLevel ??= getRequiredThinkingLevel(model);
     this.lastAccountId = this.authStorage.getStoredAccountId(this.provider);
     this.providerContext = null;
     // Keep host-provided option closures (notably chat delegation) aligned with
@@ -5406,6 +5437,7 @@ export class AgentSession {
     const session = await this.sessionManager.create(this.cwd, this.provider, this.model, {
       conversationId: this.conversationId || undefined,
       generation: this.checkpointGeneration + 1,
+      thinkingLevel: this.thinkingLevel ?? null,
       parentSessionId,
       sourceFingerprint,
       retainedMessageCount: visibleRetainedCount(this.messages, result.retainedCount),
@@ -8213,8 +8245,21 @@ export class AgentSession {
   /** Set the reasoning/thinking level (undefined turns thinking off). Takes
    * effect on the next prompt, since the in-flight loop reads it at start. */
   setThinkingLevel(level: ThinkingLevel | undefined): void {
-    this.thinkingLevel = level;
+    this.thinkingLevel = level ?? getRequiredThinkingLevel(this.model);
     this.refreshSystemPromptTail();
+  }
+
+  async recordThinkingLevel(): Promise<void> {
+    // A pending compaction may already have captured the old level for its new header.
+    await this.settlePostTurnCompaction();
+    if (!this.sessionPath) return;
+    await this.sessionManager.appendEntry(this.sessionPath, {
+      type: "thinking_level_change",
+      id: crypto.randomUUID(),
+      parentId: null,
+      timestamp: new Date().toISOString(),
+      level: this.thinkingLevel ?? "off",
+    });
   }
 
   /** Replace the abort signal (e.g. after cancellation). */
@@ -8713,6 +8758,7 @@ export class AgentSession {
     const session = await this.sessionManager.create(this.cwd, this.provider, this.model, {
       conversationId: this.conversationId || undefined,
       generation: continuingConversation ? this.checkpointGeneration + 1 : 0,
+      thinkingLevel: this.thinkingLevel ?? null,
       parentSessionId: continuingConversation ? this.sessionId : undefined,
       retainedMessageCount: continuingConversation ? 0 : undefined,
       preview: this.sessionPreview || undefined,
@@ -8749,6 +8795,11 @@ export class AgentSession {
     ) {
       throw new Error("Checkpoint conversation does not match the captured destination.");
     }
+    await this.restoreSession(loaded);
+  }
+
+  private async restoreSession(loaded: Awaited<ReturnType<SessionManager["load"]>>): Promise<void> {
+    const expectedProjectKey = canonicalProjectKey(this.cwd);
     // Inspect the whole durable DAG, not just the selected branch. Empty
     // checkpoints with lineage cannot prove no conversation has ever started.
     this.contextProfileLocked = Boolean(

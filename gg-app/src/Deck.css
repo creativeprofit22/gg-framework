@@ -623,7 +623,7 @@
 .enhance-key:not([data-visible]) {
   display: none;
 }
-.enhance-key[data-visible] {
+.enhance-key[data-visible]:not([data-restored]) {
   animation: fade-in var(--dur-pop-in) var(--ease-out) backwards;
 }
 .enhance-key.enhancing {
@@ -648,7 +648,7 @@
    while it works. Only where it can move and colours are the app's own:
    clipped text would vanish in forced colours. */
 @media (prefers-reduced-motion: no-preference) and (forced-colors: none) {
-  .enhance-text {
+  .enhance-key:not([data-restored]) .enhance-text {
     /* Three label-widths wide, the coral in the middle one: at either end of
        the sweep only plain ink is over the label. */
     background: linear-gradient(
@@ -711,13 +711,19 @@
   transform: none;
   transition-delay: 140ms;
 }
+/* A switch restores the key, it isn't starting or stopping a run. */
+.deck-rail[inert] .uring-arc,
+.deck .send-key[inert],
+.deck .send-key[inert] .sk {
+  transition: none;
+}
 .sk-fly {
   color: var(--heat);
   opacity: 0;
   animation: sk-fly 380ms var(--ease-out) both;
 }
 .sk-arrow[data-rise] {
-  animation: sk-rise 280ms var(--ease-out) 260ms both;
+  animation: sk-rise 280ms var(--ease-out) 260ms backwards;
 }
 @keyframes enhance-sweep {
   from {
@@ -737,14 +743,11 @@
     opacity: 0;
   }
 }
+/* Rise to the key's current opacity: the arrow stays hidden while Stop is showing. */
 @keyframes sk-rise {
   from {
     transform: translateY(8px);
     opacity: 0;
-  }
-  to {
-    transform: translateY(0);
-    opacity: 1;
   }
 }
 @media (prefers-reduced-motion: reduce) {
@@ -783,6 +786,20 @@
   max-width: 16ch;
   overflow: hidden;
   text-overflow: ellipsis;
+}
+.merged-branch {
+  display: flex;
+  align-items: center;
+  gap: var(--space-4);
+  padding: var(--space-3) var(--space-4) var(--space-3) var(--space-7);
+  border-bottom: 1px solid var(--border);
+  font-size: var(--fs-sm);
+  color: var(--text-secondary);
+}
+.merged-branch .ilink {
+  margin-left: auto;
+  flex-shrink: 0;
+  max-width: 50%;
 }
 /* project › branch: the place quiet, the branch in ink. */
 .branch-key {
@@ -1835,14 +1852,6 @@
 .git-tabs .chat-head-ci > .chat-head-sep {
   display: none;
 }
-/* Blocked ship key: reads as disabled, but stays focusable so a click explains why. */
-.git-ship[aria-disabled="true"] {
-  opacity: 0.45;
-}
-.git-ship[aria-disabled="true"]:hover {
-  background: var(--key);
-  color: var(--text-secondary);
-}
 /* The ship key's menu: a row per way out, each a name over a dim line saying
    what it does, lit with the menus' wash. */
 .ship-menu {
@@ -1862,6 +1871,7 @@
   font-size: var(--fs-sm);
 }
 .ship-row {
+  overflow-wrap: anywhere;
   display: flex;
   flex-direction: column;
   gap: var(--space-1);
@@ -2042,6 +2052,7 @@
   margin-bottom: var(--space-4);
 }
 .branch-picker .deck-note {
+  overflow-wrap: anywhere;
   margin-bottom: var(--space-4);
 }
 .git-panel .branch-row {

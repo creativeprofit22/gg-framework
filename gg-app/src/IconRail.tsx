@@ -3,6 +3,8 @@ import { BrandMark } from "./AppBrand";
 import { DotCritter } from "./DotCritter";
 import { Icon } from "./Icon";
 import type { IconName } from "./icons";
+import { arrangeList, moveInList, useListOrder } from "./list-order";
+import { usePinDrag, type PinHandleProps, type PinItemProps } from "./usePinDrag";
 import { LEAD_CRITTER } from "./play-skin";
 
 /** The kinds of session; each opens its own picker. */
@@ -16,7 +18,7 @@ const MODES: readonly (readonly [StartMode, IconName, string])[] = [
   ["motion", "frame", "Motion"],
 ];
 
-const SESSION_MODES = MODES.filter(([mode]) => mode !== "play");
+const MODE_KEYS = MODES.map(([mode]) => mode);
 
 /** The rail's + key, named for the mode it starts. */
 export const NEW_LABEL: Readonly<Record<StartMode, string>> = {
@@ -68,8 +70,10 @@ function RailButton({
   unread,
   unreadNote = "something finished",
   className,
+  drag,
 }: {
   readonly icon?: IconName;
+  readonly drag?: PinItemProps & PinHandleProps;
   /** Drawn instead of the icon (Play shows the Lead's face). */
   readonly face?: React.ReactNode;
   readonly label: string;
@@ -85,6 +89,7 @@ function RailButton({
     <button
       type="button"
       className={className ? `rbtn ${className}` : "rbtn"}
+      {...drag}
       aria-label={label}
       aria-description={
         unread
@@ -118,11 +123,14 @@ function ModeSwitch({
   current,
   unread,
   onMode,
+  drag,
 }: {
   readonly modes: readonly (readonly [StartMode, IconName, string])[];
   readonly current: RailPlace;
   readonly unread?: ReadonlySet<StartMode>;
   readonly onMode: (mode: StartMode) => void;
+  /** Reorders the stops (upstream's draggable modes); the baked rotary stays put. */
+  readonly drag?: ReturnType<typeof usePinDrag>;
 }): React.ReactElement {
   const stops = useRef<(HTMLButtonElement | null)[]>([]);
   const [spoken, setSpoken] = useState("");
@@ -135,7 +143,8 @@ function ModeSwitch({
   };
   const onKeyDown = (event: React.KeyboardEvent<HTMLDivElement>): void => {
     const from = stops.current.findIndex((b) => b === event.target);
-    if (from < 0) return;
+    // Alt+Arrow moves the stop itself (the drag handle), not the selection.
+    if (from < 0 || event.altKey) return;
     const last = modes.length - 1;
     const to =
       event.key === "ArrowDown" || event.key === "ArrowRight"
@@ -167,6 +176,8 @@ function ModeSwitch({
         return (
           <button
             key={mode}
+            {...drag?.item("rail", mode)}
+            {...drag?.handle("rail", mode)}
             ref={(el) => {
               stops.current[i] = el;
             }}
@@ -229,6 +240,10 @@ export const IconRail = memo(function IconRail({
   onSearch,
   searchLabel = "Search sessions",
 }: IconRailProps): React.ReactElement {
+  const order = arrangeList(MODE_KEYS, useListOrder("rail"));
+  const drag = usePinDrag((group, key, target, after) =>
+    moveInList(group, MODE_KEYS, key, target, after),
+  );
   return (
     <nav className="rail clk-gunmetal-plate" aria-label="Sections">
       <RailButton
@@ -250,10 +265,13 @@ export const IconRail = memo(function IconRail({
         </>
       )}
       <ModeSwitch
-        modes={showPlay ? MODES : SESSION_MODES}
+        modes={order
+          .map((key) => MODES.find(([mode]) => mode === key)!)
+          .filter(([mode]) => showPlay || mode !== "play")}
         current={current}
         unread={unread}
         onMode={onMode}
+        drag={drag}
       />
       {strip && (
         <>

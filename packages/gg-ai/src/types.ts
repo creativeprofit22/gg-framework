@@ -365,7 +365,7 @@ export interface StreamOptions {
    */
   deferredTools?: Tool[];
   /**
-   * How the model may use `tools`. Note: Anthropic Claude Sonnet 5.5 accepts only
+   * How the model may use `tools`. Note: Anthropic Claude Opus/Sonnet 5.6 accept only
    * `"auto"`/`"none"`; forced choices (`"required"` or `{ name }`) fail fast with
    * a `ProviderError` before any request is sent.
    */

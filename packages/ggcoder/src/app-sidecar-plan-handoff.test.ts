@@ -257,6 +257,7 @@ let token = "";
 // Local Fork: the daemon requires the native-only bootstrap credential.
 const nativeToken = randomUUID();
 let modelServer: http.Server | undefined;
+let holdAfterTool: ((send: () => void) => void) | undefined;
 let kenVerdicts = ["HUMAN\nPlease look at this plan yourself."];
 let kenReviews = 0;
 const NUDGE_MARKER = "haven't submitted a plan";
@@ -294,6 +295,16 @@ function scriptedReply(body: ChatRequest): Reply {
   const said = JSON.stringify(last.content);
   // Checked first: the reminder is the only thing that gets a drafted plan in.
   if (said.includes(NUDGE_MARKER)) return { tool: "exit_plan", args: { plan_path: PLAN_REL } };
+  if (
+    said.includes("REPORT_IT") &&
+    system.includes("update_progress") &&
+    body.tools?.some((t) => t.function?.name === "update_progress")
+  ) {
+    return {
+      tool: "update_progress",
+      args: { done: "Read the plan", now: "Testing", next: "Review results" },
+    };
+  }
   if (said.includes("DRAFT_IT")) {
     return { tool: "enter_plan", args: { reason: "multi-file change" } };
   }
@@ -384,8 +395,10 @@ async function startModelServer(): Promise<number> {
       }
       const body = JSON.parse(raw) as ChatRequest;
       const reply = scriptedReply(body);
-      if (body.stream === false) writeWhole(res, reply);
-      else writeStreamed(res, reply);
+      const send = () =>
+        body.stream === false ? writeWhole(res, reply) : writeStreamed(res, reply);
+      if (holdAfterTool && body.messages?.at(-1)?.role === "tool") holdAfterTool(send);
+      else send();
     });
   });
   await new Promise<void>((resolve) => modelServer?.listen(0, "127.0.0.1", resolve));
@@ -604,6 +617,71 @@ describe("upstream plan hand-off scenarios (fork contract)", () => {
   });
 
   // ── Scenarios ───────────────────────────────────────────────────────────────
+
+  it("delivers the coding agent's status without a visible tool row", async () => {
+    const window = await openWindow();
+    // Pause the model's final answer so the preview reads a real run in progress.
+    let release: (() => void) | undefined;
+    holdAfterTool = (send) => {
+      release = send;
+    };
+    let previewPath: string;
+    try {
+      const { session } = window;
+      const sent = await request("POST", "/prompt", { session, body: { text: "REPORT_IT" } });
+      expect(sent.status).toBeLessThan(300);
+      await waitFor(() => count(window.events, "work_update") > 0, "work_update");
+      // The progress event precedes the tool result that changes the context count.
+      await waitFor(() => release !== undefined, "model request with the tool result");
+      const { json } = await request("GET", "/state", { session });
+      previewPath = `/history-preview?${new URLSearchParams({ path: String(json.sessionPath), cwd: tmpProject })}`;
+      const preview = await request("GET", previewPath);
+      expect(preview.status).toBe(200);
+      expect(preview.json.history).toContainEqual(expect.objectContaining({ text: "REPORT_IT" }));
+      expect(preview.json.readout).toEqual({
+        provider: json.provider,
+        model: json.model,
+        thinkingLevel: json.thinkingLevel,
+        supportedThinkingLevels: json.supportedThinkingLevels,
+        planMode: json.planMode,
+        running: true,
+        kenRunning: json.kenRunning,
+        reviewPending: json.reviewPending,
+        contextTokens: json.contextTokens,
+        contextWindow: json.contextWindow,
+      });
+      expect(preview.json.progress).toEqual({
+        runProgress: json.runProgress,
+        planProgress: json.planProgress,
+      });
+    } finally {
+      holdAfterTool = undefined;
+      release?.();
+    }
+    await waitFor(() => count(window.events, "run_end") > 0, "run_end");
+    expect((await request("GET", previewPath)).json.progress).toBeUndefined();
+    const start = window.events.find((e) => e.type === "run_start");
+    expect(start?.data).toMatchObject({ startedAt: expect.any(Number) });
+    const updates = window.events.filter((e) => e.type === "work_update");
+    expect(updates).toEqual([
+      {
+        type: "work_update",
+        // Local Fork: every event names its session so panes can route it.
+        sessionId: window.session,
+        data: {
+          done: "Read the plan",
+          now: "Testing",
+          next: "Review results",
+          planDone: 0,
+          at: expect.any(Number),
+        },
+      },
+    ]);
+    expect(window.events.filter((e) => e.type.startsWith("tool_call_"))).toEqual([]);
+    expect(window.events.indexOf(updates[0]!)).toBeLessThan(
+      window.events.findIndex((e) => e.type === "run_end"),
+    );
+  });
 
   it("autopilot off: offers the plan once the run has settled, and Accept succeeds", async () => {
     const window = await openWindow();

@@ -119,7 +119,7 @@ import {
   type PreviewStack,
   openUrl,
 } from "./agent";
-import { ShipButton, shippedToast } from "./GitShipModal";
+import { ShipButton, shippedToast, useMergedBranch } from "./GitShipModal";
 import { FeatureMapPanel } from "./FeatureMapPanel";
 import { useFeatureMap } from "./useFeatureMap";
 import { FixesPanel } from "./FixesPanel";
@@ -130,6 +130,7 @@ import { useSessionAttachments } from "./session-attachments";
 import { changesReply, latestPrCards, prCardItem, shipReply } from "./pr-card";
 import { createSafeTauriUnlisten, type SafeTauriUnlisten } from "./tauri-listener";
 import { ActivityBar } from "./ActivityBar";
+import { PaneWorkProgress } from "./PaneWorkProgress";
 import { KenActivityBar } from "./KenActivityBar";
 import { useTaskActivity } from "./useTaskActivity";
 import { useKenMentor } from "./useKenMentor";
@@ -1033,7 +1034,7 @@ export function AgentPane(props: AgentPaneProps): React.ReactElement {
   // to bake the plan's `## Steps` into the agent's system prompt so it emits
   // `[DONE:n]` progress markers (drives the activity bar's Plan Steps widget).
   const planReviewPathRef = useRef<string | null>(null);
-  // Approved-plan progress for the activity bar: total steps + completed set.
+  const [planSteps, setPlanSteps] = useState<string[]>([]);
   const [planTotal, setPlanTotal] = useState(0);
   const [planDone, setPlanDone] = useState<Set<number>>(new Set());
   // Refs mirror the plan progress state for the memoized SSE event handler,
@@ -1220,6 +1221,13 @@ export function AgentPane(props: AgentPaneProps): React.ReactElement {
   const [needsProject, setNeedsProject] = useState(true);
   const [workspaceMode, setWorkspaceMode] = useState<WorkspaceMode>("code");
   commandModeRef.current = workspaceMode;
+  // After the open PR merges, the deck suggests switching back (the ship key reads it).
+  const merged = useMergedBranch(
+    workspaceMode === "code" && !state?.goal && !state?.play ? (state?.cwd ?? null) : null,
+    state?.gitBranch,
+  );
+  const [dismissedMerge, setDismissedMerge] = useState<string | null>(null);
+  const mergeKey = merged ? JSON.stringify([state?.cwd, state?.sessionPath, merged.number]) : null;
   // False until the boot-time workspace-restore check resolves.
   const [restoreChecked, setRestoreChecked] = useState(false);
   // Every window starts from the mode-neutral home screen before choosing Code or Chat.
@@ -2200,6 +2208,7 @@ export function AgentPane(props: AgentPaneProps): React.ReactElement {
       setThinkingAccumMs,
       setPlanTotal,
       setPlanDone,
+      setPlanSteps,
       setPlanReview: publishPlanReview,
       setQueuedCount,
       setQueuedMessages,
@@ -2861,7 +2870,10 @@ export function AgentPane(props: AgentPaneProps): React.ReactElement {
 
   function onSelectModel(modelId: string, options?: { confirmPaid?: boolean }): void {
     if (state && modelId === state.model) return;
+    // A reply landing after this pane opened another session belongs to the old one.
+    const epoch = hydrateEpochRef.current;
     void switchModel(modelId, options).then((res) => {
+      if (epoch !== hydrateEpochRef.current) return;
       if (isSwitchModelError(res)) {
         // The sidecar refuses with a reason worth reading ("Ollama isn't
         // running at …", "has no tool calling"). Show it — otherwise the
@@ -5230,6 +5242,7 @@ export function AgentPane(props: AgentPaneProps): React.ReactElement {
     planDoneRef.current = new Set();
     setPlanTotal(0);
     setPlanDone(new Set());
+    setPlanSteps([]);
     if (!unresolvedSessionResetRef.current) clearAttachments();
     setQueuedCount(0);
     setQueuedMessages([]);
@@ -6114,6 +6127,27 @@ export function AgentPane(props: AgentPaneProps): React.ReactElement {
           paneId={paneId}
           state={state}
           hydrated={hydrated}
+          top={
+            merged && !running && mergeKey !== dismissedMerge && deckPanel !== "git" ? (
+              <div className="merged-branch">
+                <span className="trunc" title={state?.gitBranch ?? undefined}>
+                  PR #{merged.number} merged. Still on {state?.gitBranch}.
+                </span>
+                {/* Local Fork: the Git panel's switcher still refuses to move uncommitted work. */}
+                <button type="button" className="ilink trunc" onClick={() => setDeckPanel("git")}>
+                  Switch to {merged.target}…
+                </button>
+                <button
+                  type="button"
+                  className="key key-sm key-icon"
+                  aria-label="Dismiss branch suggestion"
+                  onClick={() => setDismissedMerge(mergeKey)}
+                >
+                  <Icon name="close" />
+                </button>
+              </div>
+            ) : undefined
+          }
           showGit={workspaceMode === "code"}
           panel={deckPanel}
           onPanelChange={setDeckPanel}
@@ -6362,6 +6396,23 @@ export function AgentPane(props: AgentPaneProps): React.ReactElement {
                     {"\u25C6 plan mode"}
                   </ShimmerText>
                 </span>
+              )}
+              {workspaceMode === "code" && !state?.play && (
+                <PaneWorkProgress
+                  working={running && !cancelling && activity.phase === "working"}
+                  startedAt={activity.startedAt}
+                  activity={activity.label}
+                  updates={activity.updates}
+                  plan={
+                    planTotal > 0
+                      ? {
+                          done: Math.min(planDone.size, planTotal),
+                          total: planTotal,
+                          steps: planSteps,
+                        }
+                      : null
+                  }
+                />
               )}
               {/* Automatic review stays in this pane's task row; manual @Ken keeps its own bar. */}
               {workspaceMode === "code" && kenRunning && !running && !autopilotReviewing ? (

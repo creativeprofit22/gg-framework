@@ -1,5 +1,91 @@
 # @kenkaiiii/ggcoder
 
+## 8.7.0
+
+### Minor Changes
+
+- Add Claude Opus 5.6 and Sonnet 5.6 with adaptive thinking, and offer a safe return to the default branch after a pull request merges without losing your conversation or draft.
+
+### Patch Changes
+
+- @kenkaiiii/gg-ai@8.7.0
+- @kenkaiiii/gg-agent@8.7.0
+- @kenkaiiii/gg-core@8.7.0
+- @kenkaiiii/gg-engine@8.7.0
+- @kenkaiiii/gg-protocol@8.7.0
+
+## 8.6.4
+
+### Patch Changes
+
+- Check shared or copied code for the same bug, investigate unexpected results even when tests pass, and ground project advice in the code.
+  - @kenkaiiii/gg-ai@8.6.4
+  - @kenkaiiii/gg-agent@8.6.4
+  - @kenkaiiii/gg-core@8.6.4
+  - @kenkaiiii/gg-engine@8.6.4
+  - @kenkaiiii/gg-protocol@8.6.4
+
+## 8.6.3
+
+### Patch Changes
+
+- Let large tool calls finish when providers stream more than 20,000 small chunks. If input is too large or repeatedly empty, ask for smaller steps on retry and never execute the discarded call.
+  - @kenkaiiii/gg-ai@8.6.3
+  - @kenkaiiii/gg-agent@8.6.3
+  - @kenkaiiii/gg-core@8.6.3
+  - @kenkaiiii/gg-engine@8.6.3
+  - @kenkaiiii/gg-protocol@8.6.3
+
+## 8.6.2
+
+### Patch Changes
+
+- Preserve bold text, lists, headings and inline code around completed plan steps in live and reopened conversations.
+  - @kenkaiiii/gg-ai@8.6.2
+  - @kenkaiiii/gg-agent@8.6.2
+  - @kenkaiiii/gg-core@8.6.2
+  - @kenkaiiii/gg-engine@8.6.2
+  - @kenkaiiii/gg-protocol@8.6.2
+
+## 8.6.1
+
+### Patch Changes
+
+- Fix session-switch flicker by including the saved model, reasoning level and active branch’s context usage in session listings and live activity in history previews.
+  - @kenkaiiii/gg-ai@8.6.1
+  - @kenkaiiii/gg-agent@8.6.1
+  - @kenkaiiii/gg-core@8.6.1
+  - @kenkaiiii/gg-engine@8.6.1
+  - @kenkaiiii/gg-protocol@8.6.1
+
+## 8.6.0
+
+### Minor Changes
+
+- Remember the model and reasoning level for each Code session, start new sessions with the project's last model pick, and show live task progress as soon as a conversation opens.
+
+### Patch Changes
+
+- @kenkaiiii/gg-ai@8.6.0
+- @kenkaiiii/gg-agent@8.6.0
+- @kenkaiiii/gg-core@8.6.0
+- @kenkaiiii/gg-engine@8.6.0
+- @kenkaiiii/gg-protocol@8.6.0
+
+## 8.5.0
+
+### Minor Changes
+
+- Add live Done, Now and Next updates for longer Code tasks, with progress history that survives reconnects and Autopilot corrections without filling the chat.
+
+### Patch Changes
+
+- @kenkaiiii/gg-ai@8.5.0
+- @kenkaiiii/gg-agent@8.5.0
+- @kenkaiiii/gg-core@8.5.0
+- @kenkaiiii/gg-engine@8.5.0
+- @kenkaiiii/gg-protocol@8.5.0
+
 ## 8.4.2
 
 ### Patch Changes

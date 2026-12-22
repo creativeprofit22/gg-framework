@@ -22,6 +22,7 @@ const FILES = [
   "WhatsNew.css",
   "Studio.css",
   "PlayWorkingLine.css",
+  "WorkProgress.css",
   "SidePanel.css",
 ];
 const sheets = FILES.map((name) => ({

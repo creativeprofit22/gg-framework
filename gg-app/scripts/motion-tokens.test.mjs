@@ -21,6 +21,7 @@ const FILES = [
   "ChecklistScreen.css",
   "ChatErrorNotice.css",
   "PlayWorkingLine.css",
+  "WorkProgress.css",
   "SidePanel.css",
 ];
 const read = (path) => readFileSync(new URL(path, import.meta.url), "utf8");

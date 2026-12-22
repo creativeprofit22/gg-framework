@@ -353,7 +353,9 @@ export function ModelPanel({
         ).replace(/^Thinking /, "")
       : thinkingLabel(choice);
   const sliderChoices: (string | null)[] = [];
-  for (const choice of [null, ...levels]) {
+  // Always-on reasoning models (Claude 5.6) have no Off notch.
+  const offChoice = models.find((model) => model.id === currentId)?.requiresThinking ? [] : [null];
+  for (const choice of [...offChoice, ...levels]) {
     const existing = sliderChoices.findIndex((c) => levelLabel(c) === levelLabel(choice));
     if (existing === -1) sliderChoices.push(choice);
     // Prefer the explicit level over Off when they read alike.
@@ -653,8 +655,10 @@ export function ModelPanel({
           )}
         </div>
       )}
-      {!forSecond && levels.length > 0 && pendingPaid === null && (
+      {!forSecond && currentModel && levels.length > 0 && pendingPaid === null && (
         <ReasoningSlider
+          key={currentId}
+          allowOff={!currentModel.requiresThinking}
           levels={levels}
           choices={sliderChoices}
           level={sliderLevel}

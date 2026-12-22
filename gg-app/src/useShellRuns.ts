@@ -29,6 +29,7 @@ export interface ShellActions {
 
 export interface ShellRuns extends ShellActions {
   shellTrusted: boolean;
+  detachShellRuns: () => void;
   /** Re-read this project's trust setting (window opened or project switched). */
   refreshShellTrust: () => Promise<void>;
   /** Stop running the user's commands without asking in this project. */
@@ -127,6 +128,7 @@ export function useShellRuns<I extends RowHost = Item>(deps: {
   const api = deps.api ?? WINDOW_SHELL_API;
   const [shellTrusted, setTrusted] = useState(false);
   const trustedRef = useRef(false);
+  const projectRef = useRef(0);
   // runId → row, and row → what to run once it is approved.
   const rowsByRunRef = useRef(new Map<string, number>());
   const runsByRowRef = useRef(new Map<number, { runId: string; command: string }>());
@@ -135,6 +137,14 @@ export function useShellRuns<I extends RowHost = Item>(deps: {
     trustedRef.current = trusted;
     setTrusted(trusted);
   }, []);
+
+  const detachShellRuns = useCallback(() => {
+    projectRef.current++;
+    applyTrust(false);
+    for (const id of runsByRowRef.current.keys()) liveText.release(id);
+    rowsByRunRef.current.clear();
+    runsByRowRef.current.clear();
+  }, [applyTrust, liveText]);
 
   const start = useCallback(
     (itemId: number, confirmed: boolean) => {
@@ -145,7 +155,7 @@ export function useShellRuns<I extends RowHost = Item>(deps: {
         patchShell(prev, itemId, () => ({ status: "running", startedAt: Date.now() })),
       );
       void api.runShellCommand(run.runId, run.command, confirmed).then((res) => {
-        if (res.ok) return;
+        if (res.ok || runsByRowRef.current.get(itemId) !== run) return;
         liveText.release(itemId);
         if (res.error === "confirmation_required") {
           // Trust was turned off elsewhere: ask in this row instead.
@@ -154,6 +164,7 @@ export function useShellRuns<I extends RowHost = Item>(deps: {
           return;
         }
         rowsByRunRef.current.delete(run.runId);
+        runsByRowRef.current.delete(itemId);
         setItems((prev) =>
           patchShell(prev, itemId, () => ({ status: "failed", error: res.error })),
         );
@@ -188,6 +199,7 @@ export function useShellRuns<I extends RowHost = Item>(deps: {
 
   const confirm = useCallback(
     (itemId: number, choice: ShellChoice) => {
+      if (!runsByRowRef.current.has(itemId)) return;
       focusComposer();
       if (choice === "cancel") {
         const run = runsByRowRef.current.get(itemId);
@@ -217,7 +229,9 @@ export function useShellRuns<I extends RowHost = Item>(deps: {
   );
 
   const refreshShellTrust = useCallback(async () => {
-    applyTrust(await api.getShellTrust());
+    const project = projectRef.current;
+    const trusted = await api.getShellTrust();
+    if (project === projectRef.current) applyTrust(trusted);
   }, [api, applyTrust]);
 
   const revokeShellTrust = useCallback(async () => {
@@ -273,6 +287,7 @@ export function useShellRuns<I extends RowHost = Item>(deps: {
 
   return {
     shellTrusted,
+    detachShellRuns,
     refreshShellTrust,
     revokeShellTrust,
     submitShell,

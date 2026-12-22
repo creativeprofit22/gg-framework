@@ -295,6 +295,7 @@ export interface AgentEventsDeps {
   setThinkingStartTs: Dispatch<SetStateAction<number | null>>;
   setThinkingAccumMs: Dispatch<SetStateAction<number>>;
   setPlanTotal: Dispatch<SetStateAction<number>>;
+  setPlanSteps: Dispatch<SetStateAction<string[]>>;
   setPlanDone: Dispatch<SetStateAction<Set<number>>>;
   setPlanReview: Dispatch<SetStateAction<PendingPlanReview | null>>;
   setQueuedCount: Dispatch<SetStateAction<number>>;
@@ -375,6 +376,7 @@ export function useAgentEvents(deps: AgentEventsDeps): AgentEvents {
     setThinkingStartTs,
     setThinkingAccumMs,
     setPlanTotal,
+    setPlanSteps,
     setPlanDone,
     setPlanReview: publishPlanReview,
     setQueuedCount,
@@ -926,6 +928,7 @@ export function useAgentEvents(deps: AgentEventsDeps): AgentEvents {
       if (typeof d.contextTokens === "number") setContextTokens(d.contextTokens);
       const progress = d.running === true ? parseRunProgress(d.runProgress) : null;
       if (fresh) {
+        runStartRef.current = progress?.startedAt ?? 0;
         tokensRef.current = progress?.outputTokens ?? 0;
         setTokens(tokensRef.current);
       } else if (progress && progress.outputTokens > tokensRef.current) {
@@ -933,7 +936,8 @@ export function useAgentEvents(deps: AgentEventsDeps): AgentEvents {
         setTokens(progress.outputTokens);
       }
       if (d.planProgress !== undefined) {
-        const { total, completed } = parsePlanProgress(d.planProgress);
+        const { total, completed, steps } = parsePlanProgress(d.planProgress);
+        setPlanSteps(steps);
         planTotalRef.current = total;
         planDoneRef.current = completed;
         setPlanTotal(total);
@@ -950,6 +954,7 @@ export function useAgentEvents(deps: AgentEventsDeps): AgentEvents {
       setTokens,
       setPlanTotal,
       setPlanDone,
+      setPlanSteps,
       setQueuedCount,
       setQueuedMessages,
       planTotalRef,
@@ -1929,7 +1934,8 @@ export function useAgentEvents(deps: AgentEventsDeps): AgentEvents {
           // stays accurate even if implementation expands or rewrites `## Steps`.
           // It is authoritative over the approval-time count and local streamed
           // marker detection, both of which can be stale between tool calls.
-          const { total, completed } = parsePlanProgress(d);
+          const { total, completed, steps } = parsePlanProgress(d);
+          setPlanSteps(steps);
           planTotalRef.current = total;
           planDoneRef.current = completed;
           setPlanTotal(total);
@@ -2250,6 +2256,7 @@ export function useAgentEvents(deps: AgentEventsDeps): AgentEvents {
             planTotalRef.current = carriedTotal;
             planDoneRef.current = new Set();
             setPlanTotal(carriedTotal);
+            setPlanSteps([]);
             setPlanDone(new Set());
           }
           setAttachments([]);
@@ -2417,6 +2424,7 @@ export function useAgentEvents(deps: AgentEventsDeps): AgentEvents {
       setThinkingAccumMs,
       setPlanTotal,
       setPlanDone,
+      setPlanSteps,
       setPlanReview,
       setQueuedCount,
       setQueuedMessages,

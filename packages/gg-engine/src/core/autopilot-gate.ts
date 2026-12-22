@@ -202,6 +202,7 @@ const READ_ONLY_TOOL_NAMES: ReadonlySet<string> = new Set([
   "web_search",
   "source_path",
   "task_output",
+  "update_progress",
   "browser",
   "skill",
 ]);

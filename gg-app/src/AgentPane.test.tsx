@@ -109,6 +109,10 @@ describe("Qwen Cloud thinking labels", () => {
         thinkingLevel: "high",
         supportedThinkingLevels: ["high", "max"],
       });
+      // The slider waits until the active model is in the picker's list.
+      vi.mocked(pane.listModels).mockResolvedValue([
+        { id: model, name: model, provider, supportsThinking: true },
+      ] as never);
       render(<AgentPane client={pane} />);
       fireEvent.click(await screen.findByRole("button", { name: "Open projects" }));
       fireEvent.click(await screen.findByRole("button", { name: "Bind project" }));

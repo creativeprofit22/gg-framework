@@ -3,6 +3,9 @@ import { createReadStream, realpathSync } from "node:fs";
 import readline from "node:readline";
 import os from "node:os";
 import path from "node:path";
+import type { Message } from "@kenkaiiii/gg-ai";
+import { estimateMessageTokens } from "./compaction/token-estimator.js";
+import { SessionModelReader, savedReadout } from "./session-model.js";
 import { getAppPaths } from "../config.js";
 import { encodeCwd, stripExtendedLengthPrefix } from "./encode-cwd.js";
 import { getModel } from "@kenkaiiii/gg-core/models";
@@ -1206,6 +1209,10 @@ export interface SessionRecord {
   model?: string;
   /** How the last run ended, from the session's run journal. */
   lastRun?: RecentSession["lastRun"];
+  /** The saved model and reasoning; the footer readout is resolved at listing time. */
+  recorded: { provider: string; model: string; thinkingLevel: string | null } | null;
+  /** Estimated tokens on the active branch, for the readout's context use. */
+  activeContextTokens: number;
 }
 
 /**
@@ -1232,6 +1239,10 @@ async function readSessionRecord(file: string): Promise<SessionRecord | null | u
     let lastRun: RecentSession["lastRun"];
     let openRun: number | null = null;
     let valid = false;
+    const model = new SessionModelReader();
+    let activeContextTokens = 0;
+    let leaf: string | undefined;
+    const branch = new Map<string, { parent?: string | null; tokens: number }>();
 
     try {
       for await (const line of rl) {
@@ -1240,6 +1251,8 @@ async function readSessionRecord(file: string): Promise<SessionRecord | null | u
           const entry = JSON.parse(line) as {
             type?: string;
             id?: string;
+            parentId?: string | null;
+            leafId?: string | null;
             conversationId?: string;
             cwd?: unknown;
             preview?: unknown;
@@ -1250,9 +1263,11 @@ async function readSessionRecord(file: string): Promise<SessionRecord | null | u
             kind?: string;
             data?: { version?: number; generation?: number; outcome?: unknown };
           };
+          if (!valid || entry.type !== "session") model.add(entry);
           if (!valid) {
             if (entry.type !== "session") return null;
             valid = true;
+            if (typeof entry.leafId === "string" && entry.leafId) leaf = entry.leafId;
             id = entry.id ?? "";
             conversationId = entry.conversationId ?? id;
             cwd = typeof entry.cwd === "string" ? entry.cwd : "";
@@ -1266,6 +1281,12 @@ async function readSessionRecord(file: string): Promise<SessionRecord | null | u
             }
             continue;
           }
+          const tokens =
+            entry.type === "message" && entry.message && entry.message.role !== "system"
+              ? estimateMessageTokens(entry.message as Message)
+              : 0;
+          if (!leaf) activeContextTokens += tokens;
+          else if (entry.id) branch.set(entry.id, { parent: entry.parentId, tokens });
           if (entry.type === "custom" && entry.data?.version === 1) {
             const generation = entry.data.generation;
             if (entry.kind === "run_started" && typeof generation === "number") {
@@ -1308,9 +1329,26 @@ async function readSessionRecord(file: string): Promise<SessionRecord | null | u
       rl.close();
       close();
     }
+    // Follow only the active branch, retaining counts rather than whole messages.
+    while (leaf) {
+      const node = branch.get(leaf);
+      if (!node) break;
+      branch.delete(leaf);
+      activeContextTokens += node.tokens;
+      leaf = node.parent ?? undefined;
+    }
+    const prefs = model.result();
     return valid
       ? {
           id,
+          recorded: prefs
+            ? {
+                provider: prefs.provider,
+                model: prefs.model,
+                thinkingLevel: prefs.thinkingLevel ?? null,
+              }
+            : null,
+          activeContextTokens,
           conversationId: conversationId || id,
           cwd,
           path: resolvedPath,
@@ -1367,7 +1405,11 @@ async function readSessionRecordCached(
  * remembered record never shows a stale relative time.
  */
 function toParsedRecentSession(record: SessionRecord): ParsedRecentSession {
-  const { lastActivityMs, lastReply, model, ...rest } = record;
+  const { lastActivityMs, lastReply, model, recorded, activeContextTokens, ...rest } = record;
+  // Re-resolve the catalog on each listing, not when the record was read.
+  const reader = new SessionModelReader();
+  if (recorded) reader.add({ type: "session", ...recorded });
+  const prefs = reader.result();
   return {
     id: rest.id,
     conversationId: rest.conversationId,
@@ -1381,5 +1423,6 @@ function toParsedRecentSession(record: SessionRecord): ParsedRecentSession {
     ...(lastReply ? { lastReply } : {}),
     ...(model ? { model } : {}),
     ...(rest.lastRun ? { lastRun: rest.lastRun } : {}),
+    ...(prefs ? { readout: savedReadout(prefs, activeContextTokens) } : {}),
   };
 }

@@ -7,10 +7,7 @@ import type { MutableRefObject } from "react";
 import type * as AgentModule from "./agent";
 
 // playSound builds an <audio> element and ./agent calls Tauri APIs at module
-// scope (getCurrentWebviewWindow) which blow up in jsdom. Fully stub both. The
-// hook only uses `listCommands` from ./agent at runtime (the rest is type-only,
-// erased), so the mock just provides that, resolving empty so run_end's command
-// refresh is a no-op.
+// scope (getCurrentWebviewWindow) which blow up in jsdom. Fully stub both.
 vi.mock("./sounds", () => ({ playSound: vi.fn() }));
 vi.mock("@tauri-apps/api/webviewWindow", () => ({
   getCurrentWebviewWindow: () => ({ label: "main", listen: vi.fn().mockResolvedValue(() => {}) }),
@@ -303,6 +300,7 @@ function setup(
     setThinkingStartTs: noop as unknown as AgentEventsDeps["setThinkingStartTs"],
     setThinkingAccumMs: noop as unknown as AgentEventsDeps["setThinkingAccumMs"],
     setPlanTotal: vi.fn<AgentEventsDeps["setPlanTotal"]>(),
+    setPlanSteps: vi.fn<AgentEventsDeps["setPlanSteps"]>(),
     setPlanDone: vi.fn<AgentEventsDeps["setPlanDone"]>(),
     setPlanReview: ((
       u: PendingPlanReview | null | ((p: PendingPlanReview | null) => PendingPlanReview | null),

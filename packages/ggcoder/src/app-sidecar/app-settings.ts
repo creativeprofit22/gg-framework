@@ -8,6 +8,8 @@ import {
   type Settings,
 } from "@kenkaiiii/gg-engine/internal/core/settings-manager.js";
 import { log } from "@kenkaiiii/gg-engine/internal/core/logger.js";
+import type { RecordedModel } from "@kenkaiiii/gg-engine/internal/core/session-model.js";
+export { sessionModelPrefs } from "@kenkaiiii/gg-engine/internal/core/session-model.js";
 import { atomicWrite } from "@kenkaiiii/gg-engine/internal/core/session-storage.js";
 import { withFileLock, withoutPaidTier } from "@kenkaiiii/gg-core";
 import { appSettingsFile } from "../app-sidecar-paths.js";
@@ -40,21 +42,13 @@ export const ALL_PROVIDERS: Provider[] = [
 // App-specific, separate from the shared ggcoder settings file so the desktop
 // app's preferences never collide with the CLI's.
 
-/** Per-project model + thinking preferences. Persisted so each window (one
- *  project cwd) restores its OWN model across app restarts — instead of every
- *  window reading the same single global slot that the last writer clobbered. */
-export interface ProjectModelPrefs {
-  provider: Provider;
-  model: string;
-  thinkingEnabled?: boolean;
-  thinkingLevel?: ThinkingLevel;
-}
+// Starting point for new conversations, not a live session's selection.
+export type ProjectModelPrefs = RecordedModel;
 
 export interface AppSettings {
   /** Folder new projects are created inside. Defaults to ~/gg-projects. */
   projectsRoot: string;
-  /** Model + thinking prefs keyed by normalized project cwd. A window restores
-   *  its own entry on boot; absent → global settings.json → provider default. */
+  /** Defaults keyed by normalized project cwd; absent → global settings → provider default. */
   projectModels?: Record<string, ProjectModelPrefs>;
   /** Autopilot (auto-review) on/off keyed by normalized project cwd. Per-window
    *  (one window = one cwd); absent/false → off. Restored on boot. */
@@ -159,10 +153,17 @@ export async function loadProjectModelPrefs(cwd: string): Promise<ProjectModelPr
 
 /** Persist this project's model/thinking prefs via read-modify-write so the rest
  *  of the settings file (projectsRoot, other projects' entries) is preserved. */
-export async function saveProjectModelPrefs(cwd: string, prefs: ProjectModelPrefs): Promise<void> {
+export async function saveProjectModelPrefs(
+  cwd: string,
+  prefs: ProjectModelPrefs,
+  thinkingOnly = false,
+): Promise<void> {
   const key = projectModelKey(cwd);
   const safe = { ...prefs, model: withoutPaidTier(prefs.model) };
   await updateAppSettings((s) => {
+    // A reasoning change in an older conversation isn't a model selection for the next one.
+    const current = s.projectModels?.[key];
+    if (thinkingOnly && current && current.model !== safe.model) return;
     s.projectModels = { ...(s.projectModels ?? {}), [key]: safe };
   });
 }

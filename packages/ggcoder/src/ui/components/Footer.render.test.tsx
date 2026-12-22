@@ -22,10 +22,10 @@ function renderFooter(model: string): string {
 }
 
 describe("Footer rendering", () => {
-  it("renders Sonnet 5.5 as the short Sonnet label", () => {
-    const output = renderFooter("claude-sonnet-5-5");
+  it("renders Sonnet 5.6 as the short Sonnet label", () => {
+    const output = renderFooter("claude-sonnet-5-6");
 
     expect(output).toMatch(/\bSonnet\b/);
-    expect(output).not.toContain("claude-sonnet-5-5");
+    expect(output).not.toContain("claude-sonnet-5-6");
   });
 });

@@ -284,6 +284,8 @@ const COVERAGE: Record<string, string> = {
   MermaidBlock: "code-mode.md",
   ToolActivity: "code-mode.md",
   WorkingLine: "code-mode.md",
+  WorkProgress: "code-mode.md",
+  PaneWorkProgress: "code-mode.md",
   // ken-and-autopilot.md
   KenPowerBanner: "ken-and-autopilot.md",
   KenActivityBar: "ken-and-autopilot.md",

@@ -715,12 +715,12 @@ describe("streamAnthropic request shaping", () => {
   });
 
   it.each([
-    { label: "fast-mode id", model: "claude-opus-5-5-fast", baseUrl: undefined, fast: true },
+    { label: "Sonnet standard id", model: "claude-sonnet-5-6", baseUrl: undefined, fast: false },
     { label: "Fable fast-mode id", model: "claude-fable-5-2-fast", baseUrl: undefined, fast: true },
-    { label: "standard id", model: "claude-opus-5-5", baseUrl: undefined, fast: false },
+    { label: "standard id", model: "claude-opus-5-6", baseUrl: undefined, fast: false },
     {
       label: "fast-mode id via a gateway",
-      model: "claude-opus-5-5-fast",
+      model: "claude-fable-5-2-fast",
       baseUrl: "https://gateway.example.com",
       fast: false,
     },
@@ -748,6 +748,15 @@ describe("streamAnthropic request shaping", () => {
     ];
     expect(params.model).toBe(route.model.replace(/-fast$/, ""));
     const beta = requestOptions.headers?.["anthropic-beta"] ?? "";
+    if (route.model.endsWith("-5-6")) {
+      expect(beta.split(",")).toContain("thinking-binding-controls-2026-08-01");
+      expect(params.thinking).toMatchObject({
+        type: "adaptive",
+        block_binding: { prefix_mismatch_behavior: "drop_block" },
+      });
+    } else {
+      expect(beta).not.toContain("thinking-binding-controls");
+    }
     if (route.fast) {
       expect(params.speed).toBe("fast");
       expect(beta.split(",")).toContain("fast-mode-2026-02-01");
@@ -772,11 +781,11 @@ describe("streamAnthropic forced tool choice", () => {
   it.each([
     ["required", "required" as const],
     ["named tool", { name: "lookup" }],
-  ])("fails fast on claude-sonnet-5-5 with %s, sending no request", async (_label, toolChoice) => {
+  ])("fails fast on claude-sonnet-5-6 with %s, sending no request", async (_label, toolChoice) => {
     createMock.mockClear();
     const result = streamAnthropic({
       provider: "anthropic",
-      model: "claude-sonnet-5-5",
+      model: "claude-sonnet-5-6",
       messages: [{ role: "user", content: "hi" }],
       tools: [tool],
       toolChoice,
@@ -786,16 +795,16 @@ describe("streamAnthropic forced tool choice", () => {
     await expect(result.response).rejects.toMatchObject({
       provider: "anthropic",
       statusCode: 400,
-      message: expect.stringMatching(/claude-sonnet-5-5 does not support forced tool use.*'auto'/),
+      message: expect.stringMatching(/claude-sonnet-5-6 does not support forced tool use.*'auto'/),
     });
     expect(createMock).not.toHaveBeenCalled();
   });
 
   it.each([
-    ["claude-sonnet-5-5", "auto" as const, { type: "auto" }],
-    ["claude-sonnet-5-5", "none" as const, { type: "none" }],
-    ["claude-opus-5-5", "required" as const, { type: "any" }],
-    ["claude-opus-5-5", { name: "lookup" }, { type: "tool", name: "lookup" }],
+    ["claude-sonnet-5-6", "auto" as const, { type: "auto" }],
+    ["claude-opus-5-6", "none" as const, { type: "none" }],
+    ["claude-haiku-5-5", "required" as const, { type: "any" }],
+    ["claude-haiku-5-5", { name: "lookup" }, { type: "tool", name: "lookup" }],
   ])("%s sends toolChoice %j unchanged", async (model, toolChoice, expected) => {
     const { default: Anthropic } = await import("@anthropic-ai/sdk");
     const AnthropicMock = Anthropic as unknown as {
@@ -823,6 +832,48 @@ describe("streamAnthropic forced tool choice", () => {
   });
 });
 
+describe("Claude 5.6 constraints", () => {
+  const opts = {
+    provider: "anthropic" as const,
+    model: "claude-sonnet-5-6",
+    apiKey: "offline-test-key",
+    messages: [{ role: "user" as const, content: "hello" }],
+  };
+
+  it("rejects forced tool use before sending a request", async () => {
+    const result = streamAnthropic({
+      ...opts,
+      toolChoice: "required",
+      tools: [{ name: "read", description: "Read", parameters: z.object({}) }],
+    });
+    await expect(result.response).rejects.toThrow(/forced tool use/);
+  });
+
+  it.each([true, false])(
+    "does not accept invalid structured output (streaming=%s)",
+    async (streaming) => {
+      const { default: Anthropic } = await import("@anthropic-ai/sdk");
+      const stop_reason = "schema_enforcement_failed";
+      Object.assign(Anthropic, {
+        nextError: null,
+        nextEvents: [
+          { type: "message_delta", delta: { stop_reason }, usage: { output_tokens: 1 } },
+          { type: "message_stop" },
+        ],
+        nextMessage: {
+          role: "assistant",
+          content: [],
+          stop_reason,
+          usage: { input_tokens: 1, output_tokens: 1 },
+        },
+      });
+      await expect(streamAnthropic({ ...opts, streaming }).response).rejects.toThrow(
+        /matching the requested schema/,
+      );
+    },
+  );
+});
+
 describe("streamAnthropic non-streaming fallback", () => {
   it("sets a client timeout (bypassing the SDK long-request guard) and synthesizes a response", async () => {
     const { default: Anthropic } = await import("@anthropic-ai/sdk");
@@ -843,7 +894,7 @@ describe("streamAnthropic non-streaming fallback", () => {
 
     const result = streamAnthropic({
       provider: "anthropic",
-      model: "claude-opus-5-5",
+      model: "claude-opus-5-6",
       messages: [{ role: "user", content: "hi" }],
       apiKey: "sk-ant-test",
       // A large max_tokens is exactly what tripped the SDK's client-side
@@ -1082,7 +1133,7 @@ describe("streamAnthropic error normalization", () => {
 
       const result = unifiedStream({
         provider: "anthropic",
-        model: "claude-opus-5-5-fast",
+        model: "claude-fable-5-2-fast",
         messages: [{ role: "user", content: "hi" }],
         apiKey: "sk-ant-oat-test",
       });
@@ -1130,7 +1181,7 @@ describe("streamAnthropic error normalization", () => {
 
     const result = unifiedStream({
       provider: "anthropic",
-      model: "claude-opus-5-5",
+      model: "claude-opus-5-6",
       messages: [{ role: "user", content: "hi" }],
       apiKey: "sk-ant-test",
     });
@@ -1589,7 +1640,7 @@ describe("streamAnthropic prewarm", () => {
 
   const base = {
     provider: "anthropic" as const,
-    model: "claude-opus-5-5",
+    model: "claude-opus-5-6",
     messages: [
       { role: "system" as const, content: "system prompt ".repeat(400) },
       { role: "user" as const, content: "hello" },
@@ -1644,13 +1695,13 @@ describe("streamAnthropic prewarm", () => {
   it("skips the request when the prefix is below the model's cacheable minimum", async () => {
     await setupMock();
     createMock.mockClear();
-    // ~1.4k tokens: under Haiku 4.5's 4,096 minimum, over Opus 5.5's 512.
+    // ~1.4k tokens: under Haiku 4.5's 4,096 minimum, over Opus 5.6's 512.
     const small = { ...base, thinking: undefined, prewarm: true };
     const skipped = await streamAnthropic({ ...small, model: "claude-haiku-4-5-20251001" })
       .response;
     expect(createMock).not.toHaveBeenCalled();
     expect(skipped.usage).toEqual({ inputTokens: 0, outputTokens: 0 });
-    await streamAnthropic({ ...small, model: "claude-opus-5-5" }).response;
+    await streamAnthropic({ ...small, model: "claude-opus-5-6" }).response;
     expect(createMock).toHaveBeenCalledTimes(1);
   });
 });

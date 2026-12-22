@@ -8,6 +8,7 @@ import {
   redactValue,
   type Message,
   type Provider,
+  type ThinkingLevel,
   type Usage,
 } from "@kenkaiiii/gg-ai";
 import { indeterminateOutcomeText, type AgentTurnTiming } from "@kenkaiiii/gg-agent";
@@ -438,6 +439,7 @@ export interface SessionHeader {
    * New headers never write it; `clearLegacyOpenAICodexFast` removes it.
    */
   openAICodexFast?: boolean;
+  thinkingLevel?: ThinkingLevel | null;
   leafId: string | null;
 }
 
@@ -802,6 +804,7 @@ export class SessionManager {
       sourceFingerprint?: string;
       retainedMessageCount?: number;
       openAICodexContextProfile?: OpenAICodexContextProfile;
+      thinkingLevel?: ThinkingLevel | null;
       initialEntries?: readonly SessionEntry[];
     },
   ): Promise<{
@@ -840,6 +843,7 @@ export class SessionManager {
       ...(options?.openAICodexContextProfile
         ? { openAICodexContextProfile: options.openAICodexContextProfile }
         : {}),
+      thinkingLevel: options?.thinkingLevel,
       leafId: null,
     };
 

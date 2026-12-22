@@ -9,7 +9,7 @@ import type {
 } from "@anthropic-ai/claude-agent-sdk";
 import type { AssistantMessage, Message, ThinkingLevel, UserMessage } from "@kenkaiiii/gg-ai";
 import type { AgentEvent, AgentOptions, AgentResult } from "@kenkaiiii/gg-agent";
-import { log, recordClaudeCodeRateLimit } from "@kenkaiiii/gg-core";
+import { getRequiredThinkingLevel, log, recordClaudeCodeRateLimit } from "@kenkaiiii/gg-core";
 import {
   SdkMessageMapper,
   effortForThinking,
@@ -286,10 +286,11 @@ export class ClaudeCodeLiveSession {
       unplacedSent = 0;
     };
     /** Takes queued steering; returns how many messages went to Claude Code. */
-    const drainSteering = async (): Promise<number> => {
+    const drainSteering = async (atStop = false): Promise<number> => {
       // Handed off (e.g. a submitted plan): queued messages stay queued for the next run.
       if (endRun) return 0;
-      const steering = (await options.getSteeringMessages?.()) ?? [];
+      const steering =
+        (await options.getSteeringMessages?.(atStop ? { atStop: true } : undefined)) ?? [];
       let sent = 0;
       for (const message of steering) {
         unplaced.push(message);
@@ -452,7 +453,7 @@ export class ClaudeCodeLiveSession {
           yield* placeSteering();
           continue;
         }
-        const sent = await drainSteering();
+        const sent = await drainSteering(true);
         yield* placeSteering();
         if (sent > 0) continue;
         const followUps = (await options.getFollowUpMessages?.()) ?? [];
@@ -497,7 +498,7 @@ export class ClaudeCodeLiveSession {
   private async start(messages: readonly Message[], options: ClaudeCodeLoopOptions): Promise<void> {
     const cc = options.claudeCode;
     const bridge = this.bridge!;
-    this.effort = effortForThinking(options.thinking);
+    this.effort = effortForThinking(options.thinking ?? getRequiredThinkingLevel(options.model));
     const sdkOptions: SdkOptions = {
       cwd: cc.cwd,
       model: options.model,

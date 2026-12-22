@@ -7,6 +7,7 @@ import { afterEach, beforeEach, describe, expect, it, vi } from "vitest";
 
 import type * as ConfigModule from "../config.js";
 import { createTestSymlink } from "../test-utils/symlink.js";
+import { estimateConversationTokens } from "./compaction/token-estimator.js";
 import { encodeCwd } from "./encode-cwd.js";
 import {
   createSessionReadCache,
@@ -481,6 +482,54 @@ describe("discoverProjects (ggcoder store)", () => {
     expect(again?.createdMs).toBe(Date.parse(started));
   });
 
+  it("shows only the active branch's context in the session list", async () => {
+    const project = path.join(tmp, "projects", "branches");
+    const manager = new SessionManager(state.sessionsDir);
+    const session = await manager.create(project, "anthropic", "claude-sonnet-5-6");
+    const timestamp = new Date().toISOString();
+    const append = (id: string, parentId: string | null, content: string) =>
+      manager.appendEntry(session.path, {
+        type: "message",
+        id,
+        parentId,
+        timestamp,
+        message: { role: "user", content },
+      });
+    await append("root", null, "Start here");
+    await append("kept", "root", "Keep this");
+    await append("other", "root", "Abandoned branch".repeat(100));
+    await manager.updateLeaf(session.path, "kept");
+    const { header, entries } = await manager.load(session.path);
+    const expected = manager.getMessages(entries, header.leafId);
+    expect(expected.map((entry) => entry.content)).toEqual(["Start here", "Keep this"]);
+    const [row] = await listRecentSessions(project);
+    expect(row?.readout?.contextTokens).toBe(estimateConversationTokens(expected));
+  });
+
+  it("lists the final saved model and effort before a transcript preview is ready", async () => {
+    const project = path.join(tmp, "projects", "readout");
+    const dir = path.join(state.sessionsDir, encodeCwd(project));
+    await writeSession(dir, project);
+    const file = path.join(dir, "session.jsonl");
+    const append = (entry: object) => fs.appendFile(file, `${JSON.stringify(entry)}\n`);
+    await append({ type: "model_change", provider: "anthropic", model: "claude-sonnet-5-6" });
+    await append({ type: "thinking_level_change", level: "high" });
+    const first = (await listRecentSessions(project))[0]?.readout;
+    expect(first).toMatchObject({ modelName: "Claude Sonnet 5.6", thinkingLevel: "high" });
+    expect(first?.contextTokens).toBeGreaterThan(0);
+    expect((await listRecentSessions(project))[0]?.readout).toEqual(first);
+    await append({
+      type: "custom",
+      kind: "app_transcript_marker",
+      data: { kind: "model_switch", data: { provider: "anthropic", to: "claude-opus-5-6" } },
+    });
+    await append({ type: "thinking_level_change", level: "off" });
+    expect((await listRecentSessions(project))[0]?.readout).toMatchObject({
+      model: "claude-opus-5-6",
+      thinkingLevel: null,
+    });
+  });
+
   // Regression: every saved session showed ✓, even one whose run was stopped.
   it("reports how each session's last run ended, from its run journal", async () => {
     const projectPath = path.join(tmp, "projects", "runs");
@@ -681,14 +730,14 @@ describe("discoverProjects (ggcoder store)", () => {
       timestamp,
       records: [
         { type: "message", timestamp, message: { role: "user", content: "Hi" } },
-        { type: "model_change", timestamp, provider: "anthropic", model: "claude-opus-5-5" },
+        { type: "model_change", timestamp, provider: "anthropic", model: "claude-opus-5-6" },
       ],
     });
 
     const [session] = await listRecentSessions(projectPath);
 
-    expect(session?.model).toBe(getModel("claude-opus-5-5")?.name);
-    expect(session?.model).not.toBe("claude-opus-5-5");
+    expect(session?.model).toBe(getModel("claude-opus-5-6")?.name);
+    expect(session?.model).not.toBe("claude-opus-5-6");
     expect(session?.lastReply).toBeUndefined();
   });
 

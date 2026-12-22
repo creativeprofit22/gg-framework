@@ -36,7 +36,7 @@
 - Moving around the transcript
 - Common questions
 
-A Code-mode window is one session on one project folder. You type in the composer at the bottom. GG works in the transcript above it, and the deck holds the tools.
+A Code-mode window is one session on one project folder. You type in the composer at the bottom. GG works in the transcript above it, and the deck holds the tools. When you switch sessions, the draft stays with the session it was typed in, and each session comes back with the model and reasoning level it last used.
 
 ## The composer
 
@@ -212,7 +212,8 @@ Custom commands: each Markdown file in the project's `.gg/commands/` folder beco
   - **Feedback**: opens a box ("What should change about this plan?"). Write what to change and click **Send feedback** (or Cmd/Ctrl+Enter); Esc cancels. GG revises and shows the plan again.
   - If a revision stalls, **Retry revision** asks again.
 - While Autopilot is on, Ken may review the plan as well. A line says Ken is reviewing and that you can still decide now; when he's done, your approval is still required.
-- During a run, the activity bar shows plan progress as "Plan: step X of Y". Each finished step leaves a line in the chat such as "✓ Step 2 completed".
+- After 30 seconds of work, a progress card above the pane's activity bar shows Now, with Done and Next when available. GG updates it during the run, even in TLDR mode. When the agent hasn't reported yet, the current activity or plan step shows instead. Long-running tools can delay an update.
+- Click the step count to see the approved plan with completed, current and upcoming steps. Click the update count on a run without a plan to see recent updates. Progress folds away when work ends. Each finished plan step still leaves a line in chat such as "✓ Step 2 completed". The summary keeps its Markdown formatting below that line, including when you reopen the chat.
 
 ## Tools
 
@@ -309,6 +310,7 @@ Custom commands: each Markdown file in the project's `.gg/commands/` folder beco
 ## Working line and working beam
 
 - While GG works, a working line under the reply being written shows a turning mark, a word such as "Thinking…" (or what GG is doing right now, such as "Writing…") and the time so far. It says "Waiting for you", "Stopping…", "Retrying…" or "Interrupted" instead when that's what is happening, and it fades out when the run ends.
+- After 30 seconds in Code, a card above the pane's activity bar shows **Now**, with **Done** after a result and **Next** when there's a next step. Open the step or update count for details. It goes away when the run stops.
 - While GG, Ken or an Autopilot review is running, a light beam moves around the composer. It is decorative only.
 - During **Fix all**, a **Fixes** key in the deck shows how many are done (for example **14/41**), how many were set aside, and what it's doing between fixes (**Checking…**, **Committing…**). Click it to see the progress, the fix in hand and what it's doing right now, and to **Pause**, **Resume** or **Stop**, or **Open** the session doing the fixes. Under **needs a look** it lists each fix that was set aside or that the map still flags, with its reason; click one to see more of it. **Pause** takes effect at once: the unfinished fix is undone and runs again when you resume. **Stop** ends the run and clears the key; the branch and its commits stay. A run that finishes shows its result until you dismiss it.
 
@@ -318,7 +320,7 @@ Custom commands: each Markdown file in the project's `.gg/commands/` folder beco
 
 ## Notices in the transcript
 
-- Tool calls in a reply are grouped in a block with a one-line summary. Each row opens to the call and its output (long output shows its first lines, then "Show all N lines"). The block stays open while the run is live and folds when it ends, unless you opened or folded it yourself.
+- Tool calls in a reply are grouped in a block with a one-line summary. Each row opens to the call and its output (long output shows its first lines, then "Show all N lines"). The newest block stays open while the run is live, even if you switch away and return between commands. It folds when the run ends, unless you opened or folded it yourself.
 - A `mermaid` diagram in a reply is drawn as box art. Below it, switch between **Diagram** and **Source** or copy the source. Unsupported kinds stay as code.
 
 - Compaction: when the context is compacted, a line led by a critter silhouette shows it working and then done. If you switch away and back while GG is working, the chat still shows queued images, answered questions and messages you sent after compaction.
@@ -326,7 +328,7 @@ Custom commands: each Markdown file in the project's `.gg/commands/` folder beco
 
 ## Model switches in the chat
 
-- When you change the model partway through a conversation, a quiet line in the chat marks the spot, for example "Switched from Opus 5.5 to Sol 6.2". It's there live and when you reopen the conversation.
+- When you change the model partway through a conversation, a quiet line in the chat marks the spot, for example "Switched from Opus 5.6 to Sol 6.2". It's there live and when you reopen the conversation.
 - Switching several times in a row without sending a message shows one line, from the first model to the latest. Switching back to where you started removes it.
 
 ## Moving around the transcript
@@ -337,6 +339,8 @@ Custom commands: each Markdown file in the project's `.gg/commands/` folder beco
 
 ## Common questions
 
+Q: Do I need Autopilot for GG to check for the same bug elsewhere?
+A: No. If the bug points to shared or repeated code, GG should check likely places and fix confirmed cases within the task. Autopilot adds a separate review by Ken.
 Q: If I ask whether GG finished a step, will it just tell me?
 A: If the step was part of the task, GG should check, finish any safe work it missed and tell you what changed. Say “just check, don't change anything” for a status report only.
 Q: How do I enhance my prompt?

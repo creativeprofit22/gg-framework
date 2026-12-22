@@ -48,6 +48,10 @@ beforeEach(async () => {
   const ctx = {
     gitDir: () => repo,
     isBusy: () => busy,
+    canMove: () => true,
+    sessionPath: () => null,
+    recordCheckout: async () => {},
+    queueSetup: async () => {},
     othersBusyIn: () => Promise.resolve(false),
     sharedWith: () => Promise.resolve(null),
     worktreesRoot: path.join(root, "worktrees"),

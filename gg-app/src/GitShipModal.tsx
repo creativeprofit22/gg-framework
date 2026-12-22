@@ -1,4 +1,4 @@
-import { useEffect, useId, useRef, useState } from "react";
+import { useEffect, useId, useRef, useState, useSyncExternalStore } from "react";
 import {
   getGitShipState,
   shipGitChanges,
@@ -269,6 +269,41 @@ export function GitShipModal({
 }
 
 const lastShipStatus = new Map<string, GitShipStatus>();
+const statusListeners = new Set<() => void>();
+
+// Local Fork: the ship key keeps its own state; this mirror lets other views read a project's last status.
+function rememberShipStatus(project: string, next: GitShipStatus | null): void {
+  if (next) lastShipStatus.set(project, next);
+  else if (!lastShipStatus.delete(project)) return;
+  for (const listener of statusListeners) listener();
+}
+
+function subscribeStatus(listener: () => void): () => void {
+  statusListeners.add(listener);
+  return () => statusListeners.delete(listener);
+}
+
+function useShipStatus(project: string | null): GitShipStatus | null {
+  return useSyncExternalStore(subscribeStatus, () =>
+    project ? (lastShipStatus.get(project) ?? null) : null,
+  );
+}
+
+export function useMergedBranch(project: string | null, branch: string | null | undefined) {
+  const status = useShipStatus(project);
+  const state = status?.state;
+  if (
+    !branch ||
+    status?.locked ||
+    state?.branch !== branch ||
+    !state.mergedPr ||
+    state.pr ||
+    !state.defaultBranch ||
+    state.defaultBranch === branch
+  )
+    return null;
+  return { number: state.mergedPr, target: state.defaultBranch };
+}
 
 interface ButtonProps {
   /** The agent or its subagents are working: shipping waits. */
@@ -319,11 +354,11 @@ export function ShipButton({
     let cancelled = false;
     getGitShipState(paneId)
       .then((next) => {
-        if (project) lastShipStatus.set(project, next);
+        if (project) rememberShipStatus(project, next);
         if (!cancelled) setStatus(next);
       })
       .catch(() => {
-        if (project) lastShipStatus.delete(project);
+        if (project) rememberShipStatus(project, null);
         if (!cancelled) setStatus(null);
       });
     return () => {

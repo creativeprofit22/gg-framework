@@ -1,13 +1,19 @@
 // @vitest-environment jsdom
 import { afterEach, describe, expect, it, vi } from "vitest";
-import { cleanup, fireEvent, render, screen, waitFor } from "@testing-library/react";
+import { act, cleanup, fireEvent, render, screen, waitFor } from "@testing-library/react";
 import {
   getGitShipState,
   shipGitChanges,
   writeGitCommitMessage,
   type GitShipStatus,
 } from "./agent";
-import { GitShipModal, ShipButton, shipFixPrompt, shippedToast } from "./GitShipModal";
+import {
+  GitShipModal,
+  ShipButton,
+  shipFixPrompt,
+  shippedToast,
+  useMergedBranch,
+} from "./GitShipModal";
 
 vi.mock("./agent", () => ({
   getGitShipState: vi.fn(),
@@ -226,5 +232,57 @@ describe("shippedToast", () => {
       url: "https://github.com/o/r/tree/main",
     });
     expect(shippedToast({ ...result, pushed: false }, null).message).toBe("Committed abc1234");
+  });
+});
+
+describe("useMergedBranch", () => {
+  function Probe({ project, branch }: { project: string; branch: string }): React.ReactElement {
+    const merged = useMergedBranch(project, branch);
+    return <p>{merged ? `PR #${merged.number} into ${merged.target}` : "none"}</p>;
+  }
+
+  function shown(over: Partial<GitShipStatus["state"]>): GitShipStatus {
+    const next = status({ kind: "none", label: "Up to date" });
+    next.state = { ...next.state, branch: "feature", defaultBranch: "trunk", ...over };
+    return next;
+  }
+
+  it("suggests the default branch once the ship key reads a merged PR for this branch", async () => {
+    stateMock.mockResolvedValue(shown({ mergedPr: 12 }));
+    render(
+      <>
+        <ShipButton
+          running={false}
+          refreshKey=""
+          project="/merged"
+          onShipped={vi.fn()}
+          onShowChanges={vi.fn()}
+        />
+        <Probe project="/merged" branch="feature" />
+      </>,
+    );
+    expect(await screen.findByText("PR #12 into trunk")).toBeDefined();
+  });
+
+  it("stays quiet with an open PR, on the default branch, or for another branch", async () => {
+    stateMock.mockResolvedValue(
+      shown({ mergedPr: 13, pr: { number: 14, url: "u", state: "OPEN" } as never }),
+    );
+    render(
+      <>
+        <ShipButton
+          running={false}
+          refreshKey=""
+          project="/open"
+          onShipped={vi.fn()}
+          onShowChanges={vi.fn()}
+        />
+        <Probe project="/open" branch="feature" />
+        <Probe project="/open" branch="other" />
+      </>,
+    );
+    await waitFor(() => expect(stateMock).toHaveBeenCalled());
+    await act(async () => {});
+    expect(screen.getAllByText("none")).toHaveLength(2);
   });
 });

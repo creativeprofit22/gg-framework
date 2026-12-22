@@ -1,9 +1,15 @@
 // @vitest-environment jsdom
-import { cleanup, fireEvent, render, screen, within } from "@testing-library/react";
-import { afterEach, describe, expect, it } from "vitest";
+import { act, cleanup, fireEvent, render, screen, within } from "@testing-library/react";
+import { afterEach, describe, expect, it, vi } from "vitest";
 import { IconRail } from "./IconRail";
 
-afterEach(cleanup);
+vi.mock("./sounds", () => ({ playSound: vi.fn() }));
+
+afterEach(() => {
+  cleanup();
+  localStorage.clear();
+  vi.useRealTimers();
+});
 
 const noop = () => {};
 const base = { current: null, onHome: noop, onNewSession: noop, onMode: noop, onSettings: noop };
@@ -175,5 +181,47 @@ describe("IconRail mode switch", () => {
     expect(search.closest("[role=radiogroup]")).toBeNull();
     search.click();
     expect(searched).toBe(1);
+  });
+});
+
+// Local Fork: upstream's draggable modes, on the clockwork switch's stops (the rotary art never moves).
+describe("rail order", () => {
+  const order = () => screen.getAllByRole("radio").map((el) => el.getAttribute("aria-label"));
+  it("drags only modes, using the project lift and settle, without opening one", () => {
+    vi.useFakeTimers();
+    const visit = vi.fn();
+    const { unmount } = render(<IconRail {...base} onMode={visit} current="code" />);
+    const modes = [...document.querySelectorAll<HTMLElement>("[data-pin-key]")];
+    expect(modes).toHaveLength(5);
+    modes.forEach((el, i) => {
+      el.style.margin = "4px 0";
+      el.getBoundingClientRect = () => ({ top: i * 44, height: 36 }) as DOMRect;
+    });
+    const code = modes[1]!;
+    fireEvent.pointerDown(code, { button: 0, clientY: 60, pointerId: 1 });
+    fireEvent.pointerMove(code, { clientY: 400, pointerId: 1 });
+    expect(code.hasAttribute("data-dragging")).toBe(true);
+    expect(modes[2]?.style.transform).toBe("translateY(-44px)");
+    fireEvent.pointerUp(code, { clientY: 400, pointerId: 1 });
+    fireEvent.click(code);
+    expect(visit).not.toHaveBeenCalled();
+    expect(code.hasAttribute("data-settling")).toBe(true);
+    act(() => vi.advanceTimersByTime(200));
+    expect(order()).toEqual(["Play", "Chat", "Goal", "Motion", "Code"]);
+    expect(screen.getByRole("radio", { checked: true })).toBe(code);
+    expect(document.querySelector(".rail-modes > .clk-rotary")).toBeTruthy();
+    unmount();
+    render(<IconRail {...base} showPlay={false} />);
+    expect(order()).toEqual(["Chat", "Goal", "Motion", "Code"]);
+  });
+
+  it("moves by keyboard with Alt+Arrow without changing the mode", () => {
+    const picked: string[] = [];
+    render(<IconRail {...base} onMode={(m) => picked.push(m)} />);
+    const code = screen.getByRole("radio", { name: "Code" });
+    fireEvent.keyDown(code, { altKey: true, key: "ArrowUp" });
+    expect(order().slice(0, 2)).toEqual(["Code", "Play"]);
+    expect(picked).toEqual([]);
+    expect(localStorage.getItem("gg.sidebar.order.home")).toBeNull();
   });
 });

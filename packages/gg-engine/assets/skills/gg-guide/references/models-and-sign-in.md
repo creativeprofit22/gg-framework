@@ -109,25 +109,27 @@ Click **Connect** (or **Manage**) on a provider's row to open its "Connect" wind
 - Greyed-out rows can't be picked. They say why: "no tool calling", what your plan or keys are missing, or "main chat only".
 - You can't switch while the agent is working: "Can't switch models while the agent is working. Stop it or wait."
 - If models fail to load, the panel says "Couldn't load models from the agent. Reopen the project to try again."
-- A switch partway through a conversation leaves a quiet line in the chat, for example "Switched from Opus 5.5 to Sol 6.2", so you can see which model wrote what. It stays when you reopen the conversation.
+- A switch partway through a conversation leaves a quiet line in the chat, for example "Switched from Opus 5.6 to Sol 6.2", so you can see which model wrote what. It stays when you reopen the conversation.
 
 ## Does my model choice stick?
 
-- Yes. The model and thinking level you pick are saved for that project, so its windows open on them again after a restart.
+- Each Code session remembers its own model and thinking level, even after a restart. Switching models in one session doesn't change another session in the same project.
+- A new Code session starts with the last model you picked in that project. After that, it keeps its own choice.
 - A project you have never opened starts on the model you picked most recently anywhere.
 - Paid fast models are the exception (see below).
 
 ## Paid fast models
 
-- Some fast modes, such as Claude Opus 5.5 Fast and MiMo UltraSpeed, cost real money. The row shows its cost note.
+- Some fast modes, such as Claude Fable 5.2 Fast and MiMo UltraSpeed, cost real money. The row shows its cost note.
 - Picking one asks first: "spends real money", with **Cancel** (the default) and **Use it and pay**.
 - It lasts for the current session only. New sessions, restarts and new windows go back to the standard model, and Ken and helper agents never use it.
 
 ## Thinking levels
 
-- The **Reasoning** slider sits at the foot of the Model panel. Its notches are **Off** plus each level the current model supports, from **Minimal**, **Low**, **Medium**, **High**, **X-High** and **Max** (some OpenAI models also offer Ultra). Drag the knob, click a spot on the track, or focus it and use the arrow keys, Home and End. The fill behind the knob gets denser and brighter as the level rises.
-- The levels change with the model. When you switch to a model that doesn't support your level, thinking stays on at a level it does support; if thinking was off it stays off.
-- Thinking can't be changed while the agent is working. The choice is saved for the project like the model.
+- The **Reasoning** slider sits at the foot of the Model panel. Its notches are **Off** (when available) plus each level the current model supports, from **Minimal**, **Low**, **Medium**, **High**, **X-High** and **Max** (some OpenAI models also offer Ultra). Drag the knob, click a spot on the track, or focus it and use the arrow keys, Home and End. The fill behind the knob gets denser and brighter as the level rises.
+- The levels change with the model. When you switch to a model that doesn't support your level, thinking stays on at a level it does support; if thinking was off it stays off where supported.
+- Claude Opus 5.6 and Sonnet 5.6 always use adaptive thinking. They start at Medium and go from Low to Max, including X-High. Neither has a Fast option on the direct Claude API.
+- Thinking can't be changed while the agent is working. In Code, the choice is saved for that session like the model.
 
 ## Ken's and the Critters' model
 
@@ -179,7 +181,7 @@ Q: How do I use my ChatGPT plan?
 A: Click **Connect** on the OpenAI row in **AI Providers** and use **Continue with ChatGPT**. You can also add an OpenAI API key to cover you when the plan's usage runs out.
 
 Q: Will my model choice be kept for new sessions?
-A: Yes, it is saved for the project and comes back after restarts. Paid fast models are not kept.
+A: Reopening a Code session restores its choice. A new session starts with the last model you picked in that project. Paid fast models are not kept.
 
 Q: Why is a model greyed out?
 A: It can't call tools, your plan or keys don't cover it (the row says what it needs), or it is a paid model in Ken's list.

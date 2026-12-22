@@ -1,6 +1,12 @@
 import { useEffect, useLayoutEffect, useRef, type ReactNode, type RefObject } from "react";
 import { createPortal } from "react-dom";
-import { killTask, type AgentState, type BackgroundTask, type ModelOption } from "./agent";
+import {
+  killTask,
+  type AgentState,
+  type BackgroundTask,
+  type HistoryPreview,
+  type ModelOption,
+} from "./agent";
 import type { ActiveSchedule } from "./RunningSchedulesButton";
 import { RunningSchedulesButton } from "./RunningSchedulesButton";
 import { PanelHead } from "./DeckPanelHead";
@@ -10,7 +16,7 @@ import { EmbeddedModal } from "./modal-embed";
 import { Icon } from "./Icon";
 import { PaperclipIcon } from "./phosphor-icons";
 import { ProviderMark } from "./ProviderMark";
-import { modelDisplayName, modelShortName } from "./model-name";
+import { modelDisplayName, shortModelName } from "./model-name";
 import { isContextNearlyFull } from "./context-pressure";
 import { ModelPanel, type SecondAgent } from "./ModelPanel";
 import { FloatingSurface } from "./FloatingSurface";
@@ -82,8 +88,10 @@ export interface DeckProps {
   status?: ReactNode;
   /** Rows inside the box above the message box (Play's requests); a panel covers them. */
   top?: ReactNode;
-  /** The previous session's deck, shown while the next one loads: its keys don't respond. */
-  frozen?: boolean;
+  preview?: Partial<NonNullable<HistoryPreview["readout"]>> &
+    Partial<Pick<AgentState, "cwd" | "ggWorktreeOf" | "gitBranch" | "gitDirtyFileCount">> & {
+      taskCount?: number;
+    };
   /** The ⋯ keypad's keys; null leaves the ⋯ key off the rail. */
   menu: ReactNode | null;
   /** The Tools popover's switches (Autopilot, TLDR, Double-check); none leaves the Tools key off the rail. */
@@ -188,7 +196,7 @@ export function Deck(props: DeckProps): React.ReactElement {
     onPanelChange(panel === id ? null : id);
   }
 
-  const planMode = state?.planMode === true;
+  const planMode = (state ?? props.preview)?.planMode === true;
   const modelOpen = panel === "model";
   const toolsOpen = panel === "switches";
   // Only the panels that take the field; the model picker and Tools float instead.
@@ -327,9 +335,9 @@ const PANEL_NAMES: Readonly<Record<DeckPanelId, string>> = {
 };
 
 function Rail({
-  state,
+  state: live,
   hydrated,
-  frozen,
+  preview,
   showGit,
   panel,
   contextPct,
@@ -359,21 +367,30 @@ function Rail({
     "aria-expanded": panel === id,
     onClick: (event: React.MouseEvent<HTMLElement>) => toggle(id, event),
   });
+  const state = live ?? preview;
   const branch = state?.gitBranch ?? null;
-  const project = state?.cwd ? basename(state.cwd) : null;
+  const folder = state?.ggWorktreeOf ?? state?.cwd;
+  const project = folder ? basename(folder) : null;
   const dirty = state?.gitDirtyFileCount ?? 0;
-  const runningTasks = tasks.filter(isBackgroundTaskRunning).length;
+  const runningTasks =
+    !live && preview?.taskCount != null
+      ? preview.taskCount
+      : tasks.filter(isBackgroundTaskRunning).length;
   const levels = state?.supportedThinkingLevels ?? [];
-  const modelName = modelDisplayName(models, state?.model);
+  const currentModel = models.find((model) => model.id === state?.model);
+  const modelName =
+    currentModel?.name ??
+    (preview?.model === state?.model ? preview?.modelName : undefined) ??
+    state?.model ??
+    "\u2026";
   // A model that spends real money (Claude fast mode) says so on the rail, not
   // just in the picker, for as long as it's active.
-  const currentModel = models.find((model) => model.id === state?.model);
   const modelBilling = currentModel?.billing;
   const paid = modelBilling?.paid === true;
   const hot = isContextNearlyFull(contextPct);
 
   return (
-    <div className="deck-rail" aria-label="Readouts" inert={frozen || undefined}>
+    <div className="deck-rail" aria-label="Readouts" inert={!hydrated}>
       {onAttach && (
         <button
           type="button"
@@ -389,7 +406,7 @@ function Rail({
         <button
           type="button"
           className="key rail-key branch-key"
-          title={`${project ? `${project} › ` : ""}${branch}\n${dirty ? pluralize(dirty, "uncommitted file", "uncommitted files") : "No uncommitted changes"}`}
+          title={`${project ? `${project} › ` : ""}${branch}${state?.ggWorktreeOf ? " (Worktree)" : ""}\n${dirty ? pluralize(dirty, "uncommitted file", "uncommitted files") : "No uncommitted changes"}`}
           data-tip="split"
           aria-label={`${project ? `Project ${project}, ` : ""}branch ${branch}${dirty ? `, ${dirty} uncommitted` : ", clean"}. Git`}
           {...key("git")}
@@ -472,6 +489,7 @@ function Rail({
       <span className="deck-spacer" />
       <button
         ref={modelKeyRef}
+        style={!hydrated && !state?.model ? { visibility: "hidden" } : undefined}
         type="button"
         className="key rail-key model-key"
         aria-haspopup="dialog"
@@ -503,7 +521,7 @@ function Rail({
           provider={currentModel?.provider ?? state?.provider ?? ""}
           endpoint={currentModel?.endpoint}
         />
-        <span className="well trunc">{modelShortName(models, state?.model)}</span>
+        <span className="well trunc">{shortModelName(modelName)}</span>
         {levels.length > 0 && (
           <>
             <span className="model-gauge" aria-hidden="true">

@@ -25,9 +25,9 @@ A session is one conversation with GG in one window. This page covers starting, 
 ## Starting a new session
 
 - Click a mode on the icon rail (**Code**, **Chat**, **Goal** or **Motion**). For Code, click the + next to a project in the sidebar, or open a new folder with **Open a project**. **Chat** and **Motion** open a fresh session straight away, and **Goal** opens the **New goal** page.
-- The pencil at the top left stays there with the sidebar hidden. Its name follows the mode: **New session**, **New chat**, **New goal**, **New video** or **New channel**.
+- The square-and-pencil button sits next to search, even with the sidebar hidden. Its name follows the mode: **New session**, **New chat**, **New goal**, **New video** or **New channel**.
 - In the sidebar, point at a project and click its + (**New session here**) to start a fresh session in it right away.
-- Inside a window, the pencil (or Cmd/Ctrl+N) starts a fresh session in the same window and project. If GG is still working, that run carries on in the background.
+- Inside a window, that button (or Cmd/Ctrl+N) starts a fresh session in the same window and project. If GG is still working, that run carries on in the background.
 - A new session starts with an empty context. Skills and MCP tools added since the last session are picked up.
 
 ## Resuming an earlier session
@@ -127,7 +127,7 @@ In a Code window, the **Tools** key beside the ⋯ key opens the **Tools** popov
 - Math in a reply (`$…$`, `$$…$$`, `\(…\)`, `\[…\]` or a ` ```math ` block) is shown as a typeset formula, including fractions, vector arrows, superscripts and subscripts. Invalid TeX is shown as code.
 - Files you referenced with `@` appear with their file type icons alongside the message they were sent with.
 - Images you attached appear above your message, on the right. GG's and tools' images show on their own, rounded, with the file name as a tooltip; hover one for its save button. Click any image in the chat (yours, GG's or a tool's), or a link GG gives to a picture file, to see it full size inside the app over a dimmed, blurred window; it grows out of its spot. Screen captures load at full quality in the chat when the original is available. Images open fitted to the window, no larger than their original size. Click outside it, press Escape or click the x (**Close image**) to shrink it back.
-- Tool calls appear as compact rows as GG works. The status line in the deck says what GG is doing while a run is going.
+- While GG works, the newest tool group shows its latest five calls. Click "Show 7 earlier" (the number varies) to see the rest, or "Show latest 5" to fold them again. The summary counts every call. Click it to open or close the group, or click a call to see its output.
 - Hook and review lines from Ken and Autopilot appear as short notes, such as "Plan looks solid. Approved it — implementation is underway."
 - Shell commands you ran with `!` show their output with **Stop** while running and **Copy** after. **GG will see this with your next message** means the output is waiting to be sent; **Shared with GG** means GG has already received it.
 
@@ -178,7 +178,7 @@ When GG needs a decision, a question card appears at the bottom of the transcrip
 ## Common questions
 
 Q: How do I start a new session?
-A: Click the pencil at the top left or press Cmd/Ctrl+N, even with the sidebar hidden.
+A: Click the square-and-pencil button next to search or press Cmd/Ctrl+N, even with the sidebar hidden.
 
 Q: Can I go back to an old conversation?
 A: Yes. Click it in the sidebar under its project, or click the + that appears when you point at the project to see all its sessions. It reopens with the full transcript.

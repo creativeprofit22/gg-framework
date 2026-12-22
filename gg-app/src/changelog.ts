@@ -22,6 +22,65 @@ export interface ChangelogEntry {
 /** Newest first. Prepended by the `/release` flow. */
 export const CHANGELOG: ChangelogEntry[] = [
   {
+    version: "0.163.0",
+    date: "2026-12-22",
+    items: [
+      "I added `Claude Opus 5.6` and `Claude Sonnet 5.6`. Both start at Medium. Turn `Reasoning` down to Low for a quick fix or up to Max for the really tough stuff.",
+      "PR merged? I put a shortcut back to your default branch right above the message box. Open `Branches` to see where your edits will stay before you switch. Your chat and draft come with you, even into a new `Worktree`.",
+      "Even the longest repo names leave room for the PR number now. I kept `Ship it` and `Request changes` together so you can act on a pull request in a narrow chat.",
+      "I gave `Settings` a row of tabs in narrow windows. Use the `Left` and `Right` arrows to zip between them.",
+    ],
+  },
+  {
+    version: "0.162.1",
+    date: "2026-12-21",
+    items: [
+      "You shouldn't have to ask, 'Where else does this break?' I taught `GG Coder` to check for the same bug in shared or copied code and fix the cases it finds within your task, even with `Autopilot` off.",
+      "Ask for advice about your project and get an answer grounded in your code. I made `GG Coder` look at the relevant files before weighing in.",
+    ],
+  },
+  {
+    version: "0.162.0",
+    date: "2026-12-20",
+    items: [
+      "Follow the work without a wall of tool calls. I kept the latest `5` in view. Click to see earlier calls, then `Show latest 5` to tuck them away without losing the output you opened.",
+      "Big edits can finish in one go again. I fixed a cutoff that stopped `GPT-6.3 Astra` and other models mid-write just because they sent the file in tiny pieces.",
+      "No more crosshair on `Stop`. I fixed the `Send` arrow sticking around on top of the square after you sent a message.",
+    ],
+  },
+  {
+    version: "0.161.2",
+    date: "2026-12-20",
+    items: [
+      "Scan your plan at a glance. I fixed the stray asterisks after `Step 2 completed` so bold summaries, lists and code stay easy to read, even when you reopen the chat.",
+    ],
+  },
+  {
+    version: "0.161.1",
+    date: "2026-12-19",
+    items: [
+      "Switch chats as fast as you like. I fixed the flicker so your model, `Reasoning` level and context meter stay in view, and `Send` or `Stop` matches the chat you picked.",
+      "Pick up right where you left off. I made your `@` files, `$` skills and `Live preview` picks come back with your draft. Even if a message fails after you switch, it goes back to the chat you sent it from.",
+    ],
+  },
+  {
+    version: "0.161.0",
+    date: "2026-12-19",
+    items: [
+      "Give each `Code` conversation its own model and `Reasoning` level. I made both stick, even after a restart. Hit `New session` and you’ll start with the last model you picked for that project.",
+      "Jump back into a busy chat and see what GG’s doing right away. I brought `Done`, `Now` and `Next` into the chat preview, so you can even open the plan while the rest loads.",
+    ],
+  },
+  {
+    version: "0.160.0",
+    date: "2026-12-19",
+    items: [
+      "No more guessing what GG is up to. I gave longer Code tasks three live lines that appear after 30 seconds: `Done`, `Now` and `Next`. Click the count to see the full plan or catch up on what you missed.",
+      "Put your favorite mode right under `Home`. I made all five mode icons draggable, and GG remembers your order across windows.",
+      "I gave your message box a cleaner look. The outline brightens when you click in, and the round `+` and `Send` buttons are easier to spot.",
+    ],
+  },
+  {
     version: "0.159.0",
     date: "2026-12-19",
     items: [

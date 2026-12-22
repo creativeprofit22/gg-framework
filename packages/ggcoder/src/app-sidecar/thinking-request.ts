@@ -1,4 +1,5 @@
 import type { Provider, ThinkingLevel } from "@kenkaiiii/gg-ai";
+import { getModel } from "@kenkaiiii/gg-core";
 import {
   getNextThinkingLevel,
   getSupportedThinkingLevels,
@@ -32,7 +33,11 @@ export function resolveThinkingRequest(
     return { ok: true, level: getNextThinkingLevel(provider, model, current) };
   }
   const level = (body as { level: unknown }).level;
-  if (level === null) return { ok: true, level: undefined };
+  if (level === null) {
+    return getModel(model)?.requiresThinking
+      ? { ok: false, error: `${model} requires adaptive thinking` }
+      : { ok: true, level: undefined };
+  }
   if (typeof level !== "string") return { ok: false, error: "level must be a string or null" };
   const match = getSupportedThinkingLevels(provider, model).find((l) => l === level);
   if (!match) return { ok: false, error: `${model} doesn't support thinking level "${level}"` };

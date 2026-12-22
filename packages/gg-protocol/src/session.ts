@@ -231,6 +231,42 @@ export interface SubscriptionUsageWindow {
   resetsAt?: number;
 }
 
+// Display only: a preview never enables the session's controls.
+export interface SessionPreviewReadout {
+  provider: string;
+  model: string;
+  /** Friendly name before the picker loads. Older sidecars supply only the id. */
+  modelName?: string;
+  thinkingLevel: string | null;
+  supportedThinkingLevels: readonly string[];
+  planMode: boolean;
+  // Only live previews know which Stop action to show. Older sidecars omit these.
+  running?: boolean;
+  kenRunning?: boolean;
+  reviewPending?: boolean;
+  contextTokens: number;
+  contextWindow: number;
+}
+
+// Optional on history previews: only a live Code session has progress to show.
+export interface SessionPreviewProgress {
+  runProgress: RunProgress;
+  planProgress: { total: number; completed: number[]; steps: string[] };
+}
+
+export interface WorkUpdate {
+  /** When the agent reported this update, in ms since the epoch. */
+  at: number;
+  /** The last confirmed result, if any. */
+  done?: string;
+  /** The activity in progress. */
+  now: string;
+  /** The next action, when known. */
+  next?: string;
+  /** Completed plan steps at reporting time, to retire stale descriptions. */
+  planDone?: number;
+}
+
 /**
  * The run in progress, as the activity bar shows it: sent with `/state` and the events stream's
  * `ready` frame so a window that switches back to a working session picks up where it is.
@@ -240,6 +276,8 @@ export interface RunProgress {
   startedAt: number;
   /** Output tokens so far. */
   outputTokens: number;
+  /** Recent agent updates, absent on older sidecars and before the first update. */
+  updates?: WorkUpdate[];
   /** What it's doing now: a tool (with a bash command, for its wording), thinking, or writing. */
   step:
     | { kind: "tool"; name: string; command?: string }

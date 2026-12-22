@@ -141,7 +141,12 @@ export function StatusSlip({
                 }
               >
                 {entries.map((entry) => (
-                  <ToolTickerLine key={entry.toolCallId} entry={entry} still />
+                  <ToolTickerLine
+                    key={entry.toolCallId}
+                    entry={entry}
+                    // Only the newest prints, so opening doesn't replay the log.
+                    still={entry !== entries[entries.length - 1]}
+                  />
                 ))}
               </ol>
             )}

@@ -94,11 +94,11 @@ export function MotionRegulator({
   const caption = reduced
     ? "Your system asks for reduced motion, so the app stays still."
     : motion === "still"
-      ? "Still: tool lines appear without moving."
-      : "Tool lines print at this setting.";
+      ? "Still: tool lines appear in Run details without moving."
+      : "Tool lines in Run details print at this setting.";
   return (
     <div className="motion-regulator-panel" data-replay={replay}>
-      <SetRow name="Motion" desc="How much the controls and tool lines move." stack />
+      <SetRow name="Motion" desc="How much controls and Run details lines move." stack />
       <SetWide>
         <Choice
           label="Motion"

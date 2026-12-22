@@ -96,6 +96,18 @@ describe("status strip", () => {
     expect(document.activeElement).toBe(toggle);
   });
 
+  it("prints only the newest log line", () => {
+    const entries = ["t1", "t2", "t3"].map((toolCallId) => ({ ...tool, toolCallId }));
+    render(<ActivityBar {...baseProps} activity={working} toolEntries={entries} />);
+    fireEvent.click(screen.getByRole("button", { name: "Show run details" }));
+    const log = screen.getByRole("list", { name: "Tool actions" });
+    expect([...log.children].map((line) => line.hasAttribute("data-still"))).toEqual([
+      true,
+      true,
+      false,
+    ]);
+  });
+
   it("reviews a finished run, and stays a quiet row when idle", () => {
     const { container, rerender } = render(
       <ActivityBar

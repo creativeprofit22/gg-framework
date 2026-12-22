@@ -152,17 +152,16 @@
     },
     {
       "id": "sidebar",
-      "note": "Sheet 08's sidebar page, measured against the sheet-25 strip (sidebar-paper, pack 0.34.0) that paints the session list. The box also covers the nameplate, entries, bookmark and lamp, so texture is expected to fail; owner, 2026-12-13: switch to sidebar paper and keep the whole box. WORLDGATE-4 (2026-12-04): reference widened to the whole component (was 455,385,50,75).",
+      "note": "Sheet 08's sidebar page, measured against the sheet-25 strip (sidebar-paper, pack 0.34.0) that paints the session list. The box also covers the nameplate, entries, bookmark and lamp, so texture is expected to fail; owner, 2026-12-13: switch to sidebar paper and keep the whole box. WORLDGATE-4 (2026-12-04): reference widened to the whole component (was 455,385,50,75). CLOCKBAKE-41 (2026-12-22): the sidebar-paper is now cut from sheet 35 without its margin rule (sidebar-margin). Narrowed to blank ruled paper (was 180,60,344,1030) and the diverge removed; owner, 2026-12-22: \"Check only that blank patch and drop the exemption\".",
       "reference": {
-        "x": 180,
-        "y": 60,
-        "width": 344,
-        "height": 1030
+        "x": 455,
+        "y": 740,
+        "width": 60,
+        "height": 130
       },
       "target": {
         "selector": ".side"
       },
-      "diverge": "Owner 2026-12-20 (CLOCK-17, ledger clock-17-sidebar-paper-diverge): \"Keep sheet 25 and exempt the sidebar region in the ledger\". Sheet 25 paper strip is smoother than sheet 08 (fine/coarse texture log2 -3.07/-2.87, low lightness spread): SSIM 0.263, \u0394E 0.064. Scored, not judged.",
       "source": "sidebar-paper"
     },
     {

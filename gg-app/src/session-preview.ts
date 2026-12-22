@@ -7,8 +7,8 @@ import {
   type TaskActivity,
 } from "./task-activity";
 
-// Sessions' transcripts fetched ahead of a click (the pointer resting on a
-// sidebar row), so the click shows the chat at once while the session opens.
+// Previews fetched per pane (keyed by `scope`) when a pane switches to a session, so it
+// shows the transcript, readout and run progress before `/state` loads.
 
 /** How long a preview stays current: a finished session's never changes, a working one's does. */
 export const PREVIEW_FRESH_MS = { done: 60_000, working: 2_500 } as const;
@@ -73,7 +73,6 @@ export function readyPreview(
   return fresh(hit, working, now) && hit.value ? hit.value : undefined;
 }
 
-// Once opened, the live session supersedes any pre-click snapshot, even a fresh one.
 // Every pane's copy goes: a deleted or renamed session's snapshot is stale everywhere.
 export function forgetPreview(path: string): void {
   const suffix = `\u0000${sessionKey(path)}`;

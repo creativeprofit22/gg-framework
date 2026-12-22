@@ -2,10 +2,10 @@
   "version": 1,
   "pack": {
     "id": "clockwork",
-    "version": "0.42.0"
+    "version": "0.43.0"
   },
   "source": {
-    "commit": "7139d2ef3320e0f3c56349cc5f767853df512855",
+    "commit": "e65435c8bff5c308fb321c87973496462ebe11c8",
     "dirty": false
   },
   "light": {
@@ -18,8 +18,8 @@
   "files": [
     {
       "path": "README.md",
-      "sha256": "946ab086eccac48280e519311450f415d990a5dbe4f5c15f50044abac75068e3",
-      "bytes": 218124,
+      "sha256": "57d1c18cef0c56b57db5d9e27426e1ebc8a6b63568976d460aeba255ebfd4726",
+      "bytes": 218400,
       "from": "pack"
     },
     {
@@ -462,8 +462,8 @@
     },
     {
       "path": "pack.json",
-      "sha256": "625e5b684fdfa837d8441bce00f88ac6eb641111c2ea8af5f6a98b4eface0ca5",
-      "bytes": 635637,
+      "sha256": "d95057a887027b590974608fe574f0f227566978fb69c2e7bb63ca828301f11d",
+      "bytes": 635140,
       "from": "pack"
     },
     {
@@ -564,20 +564,20 @@
     },
     {
       "path": "steel-key.webp",
-      "sha256": "ca4f99e99319610209e24996f4ea91c96b3f452fffb32cda1722ca6ccbef26d2",
-      "bytes": 4472,
+      "sha256": "285f7b79de7db0df5624b54f7085d697df86cc1a2542a6083e3656b66232b397",
+      "bytes": 4224,
       "from": "pack"
     },
     {
       "path": "stop-lamp-unlit.webp",
-      "sha256": "bcfc4458e08597cbee3a56c1b87cc8d7f9fc8a01486c2d452d7e94da850c5b35",
-      "bytes": 1576,
+      "sha256": "9c826387f2de79d84acc233f13fa8eb0cd3b00e56bf5dccc4c6210cf4904d049",
+      "bytes": 1540,
       "from": "pack"
     },
     {
       "path": "stop-plate.webp",
-      "sha256": "311be8d40d599f771b3ca3e80208411ca95fa2c48e6b22ee8f0cef686b6cda20",
-      "bytes": 12234,
+      "sha256": "415c86988d0c364228193d3bbe2c5d3b838b3f84719bc61e3eb4c1a61f31d590",
+      "bytes": 10570,
       "from": "pack"
     },
     {
@@ -696,7 +696,7 @@
     },
     {
       "path": "tokens.css",
-      "sha256": "a9a4f713e5f71635919699d8871f9aeabb4cd0491559c5ae17e8f77880dc71f2",
+      "sha256": "19cac5af93f108f8ff831349efa8903933f55e9c3b04f9b29105e2a43521ec8e",
       "bytes": 95904,
       "from": "pack"
     }

@@ -1075,7 +1075,7 @@
   border-radius: 50%;
   background:
     url('steel-key.webp') center / 100% 100% no-repeat,
-    radial-gradient(closest-side, #382e24 95%, transparent 96%);
+    radial-gradient(closest-side, #4a3d34 95%, transparent 96%);
   color: #e9dcc4;
 }
 
@@ -2870,7 +2870,7 @@
   }
 
   .world-clockwork .clk-steel-key {
-    background-image: none, radial-gradient(closest-side, #382e24 95%, transparent 96%);
+    background-image: none, radial-gradient(closest-side, #4a3d34 95%, transparent 96%);
   }
 
   .world-clockwork .clk-stop-lamp {

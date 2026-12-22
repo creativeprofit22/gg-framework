@@ -589,6 +589,178 @@
         "selector": ".clk-lever"
       },
       "source": "lever-key-arrow"
+    },
+    {
+      "id": "cabinet-label",
+      "note": "Sheet 08: cabinet-label (CLOCKBAKE-38). Printed name, words, lit lamps, icon or knob are excluded from scoring. Owner decision 2026-12-21: \"Yes, add all 7 boxes and commit\".",
+      "reference": {
+        "x": 222,
+        "y": 86,
+        "width": 280,
+        "height": 52
+      },
+      "target": {
+        "selector": ".clk-cabinet-label"
+      },
+      "source": "cabinet-label",
+      "exclude": [
+        {
+          "x": 277,
+          "y": 97,
+          "width": 179,
+          "height": 32
+        }
+      ]
+    },
+    {
+      "id": "stop-plate",
+      "note": "Sheet 08: stop-plate (CLOCKBAKE-38). Printed name, words, lit lamps, icon or knob are excluded from scoring. Owner decision 2026-12-21: \"Yes, add all 7 boxes and commit\".",
+      "reference": {
+        "x": 52,
+        "y": 230,
+        "width": 121,
+        "height": 161
+      },
+      "target": {
+        "selector": ".clk-stop-plate"
+      },
+      "source": "stop-plate",
+      "exclude": [
+        {
+          "x": 99,
+          "y": 247,
+          "width": 54,
+          "height": 20
+        },
+        {
+          "x": 99,
+          "y": 283,
+          "width": 48,
+          "height": 19
+        },
+        {
+          "x": 99,
+          "y": 319,
+          "width": 47,
+          "height": 20
+        },
+        {
+          "x": 98,
+          "y": 354,
+          "width": 65,
+          "height": 20
+        },
+        {
+          "x": 62,
+          "y": 242,
+          "width": 30,
+          "height": 30
+        },
+        {
+          "x": 64,
+          "y": 280,
+          "width": 24,
+          "height": 25
+        },
+        {
+          "x": 64,
+          "y": 316,
+          "width": 24,
+          "height": 25
+        },
+        {
+          "x": 64,
+          "y": 352,
+          "width": 24,
+          "height": 25
+        }
+      ]
+    },
+    {
+      "id": "stop-lamp-unlit",
+      "note": "Sheet 08: stop-lamp-unlit (CLOCKBAKE-38). Owner decision 2026-12-21: \"Yes, add all 7 boxes and commit\".",
+      "reference": {
+        "x": 64,
+        "y": 281,
+        "width": 24,
+        "height": 24
+      },
+      "target": {
+        "selector": ".clk-stop-lamp"
+      },
+      "source": "stop-lamp-unlit"
+    },
+    {
+      "id": "day-tick",
+      "note": "Sheet 08: day-tick (CLOCKBAKE-38). Owner decision 2026-12-21: \"Yes, add all 7 boxes and commit\".",
+      "reference": {
+        "x": 214,
+        "y": 366,
+        "width": 40,
+        "height": 15
+      },
+      "target": {
+        "selector": ".clk-day-tick"
+      },
+      "source": "day-tick"
+    },
+    {
+      "id": "steel-key",
+      "note": "Sheet 08: steel-key (CLOCKBAKE-38). Printed name, words, lit lamps, icon or knob are excluded from scoring. Owner decision 2026-12-21: \"Yes, add all 7 boxes and commit\".",
+      "reference": {
+        "x": 76,
+        "y": 432,
+        "width": 72,
+        "height": 72
+      },
+      "target": {
+        "selector": ".clk-steel-key"
+      },
+      "source": "steel-key",
+      "exclude": [
+        {
+          "x": 94,
+          "y": 450,
+          "width": 35,
+          "height": 35
+        }
+      ]
+    },
+    {
+      "id": "rotary-face-bare",
+      "note": "Sheet 08: rotary-face-bare (CLOCKBAKE-38). Printed name, words, lit lamps, icon or knob are excluded from scoring. Owner decision 2026-12-21: \"Yes, add all 7 boxes and commit\".",
+      "reference": {
+        "x": 60,
+        "y": 84,
+        "width": 108,
+        "height": 140
+      },
+      "target": {
+        "selector": ".clk-rotary-face"
+      },
+      "source": "rotary-face-bare",
+      "exclude": [
+        {
+          "x": 82,
+          "y": 121,
+          "width": 62,
+          "height": 81
+        }
+      ]
+    },
+    {
+      "id": "rotary-knob",
+      "note": "Sheet 08: rotary-knob (CLOCKBAKE-38). Owner decision 2026-12-21: \"Yes, add all 7 boxes and commit\".",
+      "reference": {
+        "x": 83,
+        "y": 121,
+        "width": 57,
+        "height": 80
+      },
+      "target": {
+        "selector": ".clk-rotary-knob"
+      },
+      "source": "rotary-knob"
     }
   ],
   "assemblies": [

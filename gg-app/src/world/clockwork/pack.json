@@ -1,7 +1,7 @@
 {
   "id": "clockwork",
   "title": "Clockwork: a Victorian horologist's study",
-  "version": "0.43.0",
+  "version": "0.44.0",
   "materials": [
     {
       "id": "gunmetal",
@@ -566,7 +566,7 @@
     },
     {
       "id": "clk-sidebar-paper",
-      "description": "Sidebar paper: baked blank ruled ledger page at full height, lit in the middle and darker at top and foot, repeating sideways only, for the session list; dark ink. Solid paper fallback.",
+      "description": "Sidebar paper: baked ruled ledger page at full height, one red margin rule at the left, the rest repeating sideways, for the session list; dark ink. Solid paper fallback.",
       "depth": "flat",
       "roles": ["surface"]
     },
@@ -21685,11 +21685,11 @@
         "material": "paper",
         "kind": "tile",
         "file": "sidebar-paper.avif",
-        "width": 339,
+        "width": 300,
         "height": 1024,
         "repeat": "x",
         "display": {
-          "width": 170,
+          "width": 150,
           "height": 512
         },
         "provenance": {
@@ -21709,21 +21709,20 @@
           },
           "maps": {
             "rect": {
-              "x": 4,
+              "x": 84,
               "y": 12,
-              "width": 1010,
+              "width": 892,
               "height": 3048
             },
             "scale": 0.336,
             "params": {
               "seamless": {
                 "size": {
-                  "width": 1010,
+                  "width": 892,
                   "height": 3048
                 },
                 "axis": "x",
-                "keepGrain": 0.2,
-                "feather": 0.03
+                "keepGrain": 0.2
               },
               "flatten": {
                 "radius": 0,
@@ -21738,11 +21737,11 @@
               "rect": {
                 "x": 0,
                 "y": 0,
-                "width": 1010,
+                "width": 892,
                 "height": 3048
               },
               "size": {
-                "width": 1010,
+                "width": 892,
                 "height": 3048
               }
             },
@@ -22526,6 +22525,78 @@
           "encode": {
             "format": "avif",
             "quality": 90
+          }
+        }
+      },
+      {
+        "id": "sidebar-margin",
+        "material": "paper",
+        "kind": "plate",
+        "file": "sidebar-margin.avif",
+        "width": 40,
+        "height": 1024,
+        "display": {
+          "width": 20,
+          "height": 512
+        },
+        "provenance": {
+          "source": ".gg/references/world/clockwork/clockwork-sidebar-ledger-paper.png",
+          "sourceSha256": "9466c0d22284ed0f852e253b05723e4336ebadf0946073a0eb524a0b5b05d6ce",
+          "estimator": "dacpp",
+          "blender": "5.2.2",
+          "scene": "tools/world/bake/scenes/clockwork-tiles.py",
+          "sceneSha256": "5918f8377a540a2998fd163f644f0fd6eb61efd17e12f218a9cc7546b5581274",
+          "seed": 0,
+          "samples": 16,
+          "light": {
+            "azimuth": 0,
+            "elevation": 62,
+            "intensity": 0.5,
+            "temperature": 3000
+          },
+          "maps": {
+            "rect": {
+              "x": 4,
+              "y": 12,
+              "width": 120,
+              "height": 3048
+            },
+            "scale": 0.336,
+            "params": {
+              "flatten": {
+                "radius": 0,
+                "trend": false
+              },
+              "detail": {
+                "weight": 0.05,
+                "radius": 0.02
+              }
+            },
+            "relight": {
+              "normalStrength": 1,
+              "bumpStrength": 0.5,
+              "bumpDistance": 2,
+              "aoMix": 0.5,
+              "sunStrength": 2.0732,
+              "fill": {
+                "strength": 0.9222,
+                "rgb": [228, 246, 255]
+              },
+              "roughness": 0.6,
+              "metallic": 0,
+              "specular": 0,
+              "wrap": false,
+              "interpolation": "Linear",
+              "alpha": null,
+              "slab": null
+            },
+            "fade": {
+              "right": 50
+            }
+          },
+          "encode": {
+            "format": "avif",
+            "quality": 70
           }
         }
       }

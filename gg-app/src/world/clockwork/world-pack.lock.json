@@ -2,10 +2,10 @@
   "version": 1,
   "pack": {
     "id": "clockwork",
-    "version": "0.43.0"
+    "version": "0.44.0"
   },
   "source": {
-    "commit": "886df8aa59f1adccd931e0255314d63107c691c9",
+    "commit": "886dedc51d0b750a088a218777fc99d956c54f90",
     "dirty": false
   },
   "light": {
@@ -18,8 +18,8 @@
   "files": [
     {
       "path": "README.md",
-      "sha256": "305799f37f6fa17cfcabfc436f4abf782a69c56e109ce59bfe8a4cbfa3b13afa",
-      "bytes": 218551,
+      "sha256": "67925cbd811ea5c148b0b11f99759e2794fe9fdb29cde5fcbc77f16576db1899",
+      "bytes": 218761,
       "from": "pack"
     },
     {
@@ -462,8 +462,8 @@
     },
     {
       "path": "pack.json",
-      "sha256": "f81ec64fc21e08555b15fe8a8830c9a5ee99087813ddd19da29e37450861ffa4",
-      "bytes": 635182,
+      "sha256": "24d243f1b44812c40a9aab952336a2a133d4490c893b705fbcb64f4e8274ba8d",
+      "bytes": 637171,
       "from": "pack"
     },
     {
@@ -551,9 +551,15 @@
       "from": "pack"
     },
     {
+      "path": "sidebar-margin.avif",
+      "sha256": "5d29ef7a54bcd1feb7e682f2281538304cd3ff3b316a7958380f38159e65ea71",
+      "bytes": 5632,
+      "from": "pack"
+    },
+    {
       "path": "sidebar-paper.avif",
-      "sha256": "345d34a9a4e66900a3e29876055356ffbfa925b05208c4bcdd51b99d5d8c82e4",
-      "bytes": 31005,
+      "sha256": "0bcb688f7dacf2426501b213fd6cdb9b6d98207e5d38287453bc7966f41fc84f",
+      "bytes": 24350,
       "from": "pack"
     },
     {
@@ -696,8 +702,8 @@
     },
     {
       "path": "tokens.css",
-      "sha256": "19cac5af93f108f8ff831349efa8903933f55e9c3b04f9b29105e2a43521ec8e",
-      "bytes": 95904,
+      "sha256": "69894184544da1a2a2ef6baae0f101ce7585304038ba23bf9eb7587cbf881fce",
+      "bytes": 96030,
       "from": "pack"
     }
   ]

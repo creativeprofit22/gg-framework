@@ -178,6 +178,16 @@ describe("world gate CSS guard", () => {
     expect(locked.has("focus")).toBe(true);
   });
 
+  it("keeps the sidebar paper free of the shared frost and fills", () => {
+    const sheet = files.find(([file]) => file === "Clockwork.css")![1];
+    const scope = ':root[data-theme="dark"] .slist.clk-sidebar-paper';
+    const bodyOf = (subject: string) =>
+      rules(sheet).find(([prelude]) => selectorsOf(prelude).includes(`${scope} ${subject}`))?.[1];
+    expect(bodyOf("> :is(.side-search, .side-top, .side-foot)::before")).toContain("content: none");
+    expect(bodyOf('.side-new[aria-current="true"]')).toContain("background: transparent");
+    expect(bodyOf(".badge")).toContain("background: transparent");
+  });
+
   it("fails a new gradient on a clk- part", () => {
     const sheet = `@media (min-width: 1px) {
       :root[data-theme="dark"] .clk-x { background-image: linear-gradient(red, blue); }

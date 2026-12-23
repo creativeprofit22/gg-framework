@@ -1407,6 +1407,22 @@
   color: var(--text);
 }
 
+/* Nothing paints over the paper: no frost band, and states are inked, not filled. */
+:root[data-theme="dark"]
+  .slist.clk-sidebar-paper
+  > :is(.side-search, .side-top, .side-foot)::before {
+  content: none;
+}
+:root[data-theme="dark"] .slist.clk-sidebar-paper .side-new[aria-current="true"] {
+  border: 1px solid rgb(var(--cw-ink-rgb) / 0.4);
+  background: transparent;
+  font-weight: 600;
+}
+:root[data-theme="dark"] .slist.clk-sidebar-paper .badge {
+  border: 1px solid rgb(var(--cw-ink-rgb) / 0.4);
+  background: transparent;
+}
+
 /* ── Ledger index (CLOCK-17) ──
    Redesign-map line 12: the session list reads as a ledger index. Rows group
    by day under a dated hairline (live text and a border on the paper); the

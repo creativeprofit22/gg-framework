@@ -2,10 +2,10 @@
   "version": 1,
   "pack": {
     "id": "clockwork",
-    "version": "0.44.0"
+    "version": "0.45.0"
   },
   "source": {
-    "commit": "886dedc51d0b750a088a218777fc99d956c54f90",
+    "commit": "f6e8a91f1e2e96148fb984ffc4a976f5dcfc9708",
     "dirty": false
   },
   "light": {
@@ -18,8 +18,8 @@
   "files": [
     {
       "path": "README.md",
-      "sha256": "67925cbd811ea5c148b0b11f99759e2794fe9fdb29cde5fcbc77f16576db1899",
-      "bytes": 218761,
+      "sha256": "973a0ae00ea5b2a092fa3f2a3dccb2d1dc20ad0a2657f27ee10bedf1e3efb6ff",
+      "bytes": 219795,
       "from": "pack"
     },
     {
@@ -462,8 +462,8 @@
     },
     {
       "path": "pack.json",
-      "sha256": "24d243f1b44812c40a9aab952336a2a133d4490c893b705fbcb64f4e8274ba8d",
-      "bytes": 637171,
+      "sha256": "c6784e56ff62e04222bd91ac6aebeb8cfc77b47bf3ac6a16d749318a5ca97457",
+      "bytes": 640094,
       "from": "pack"
     },
     {
@@ -551,15 +551,21 @@
       "from": "pack"
     },
     {
+      "path": "sidebar-edge.avif",
+      "sha256": "8e846e29e2f1c470b22d443f55e7846e72f4794151519d6ad880e65edef53b1b",
+      "bytes": 11176,
+      "from": "pack"
+    },
+    {
       "path": "sidebar-margin.avif",
-      "sha256": "5d29ef7a54bcd1feb7e682f2281538304cd3ff3b316a7958380f38159e65ea71",
-      "bytes": 5632,
+      "sha256": "ca50ec092267fc0e58aab99b7b249a471a1ef60a642220d580f22afb9104c091",
+      "bytes": 7492,
       "from": "pack"
     },
     {
       "path": "sidebar-paper.avif",
-      "sha256": "0bcb688f7dacf2426501b213fd6cdb9b6d98207e5d38287453bc7966f41fc84f",
-      "bytes": 24350,
+      "sha256": "a744c396038f42c91cbd0673fc035f2f3a3ca61b5d9e416eac4ea35e57a07b8f",
+      "bytes": 23317,
       "from": "pack"
     },
     {
@@ -702,8 +708,8 @@
     },
     {
       "path": "tokens.css",
-      "sha256": "69894184544da1a2a2ef6baae0f101ce7585304038ba23bf9eb7587cbf881fce",
-      "bytes": 96030,
+      "sha256": "cf8ffe134803a1ca50af1763556b650d992f66b17a9cbb6591cb5cb7029c3b84",
+      "bytes": 96267,
       "from": "pack"
     }
   ]

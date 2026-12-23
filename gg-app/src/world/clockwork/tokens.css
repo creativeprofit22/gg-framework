@@ -1834,6 +1834,11 @@
   background-image: url('sidebar-margin.avif'), url('sidebar-paper.avif');
   background-size: auto 100%;
   background-repeat: no-repeat, repeat-x;
+  /* The page's worn rim on all four sides; its empty middle shows the paper. */
+  border-image-source: url('sidebar-edge.avif');
+  border-image-slice: 30 21 36 22;
+  border-image-width: 14px 10px 16px 9px;
+  border-image-repeat: round;
 }
 
 /* Aged brass plate, plain patinated brass with no engraving or bevel: one

@@ -179,6 +179,20 @@
       "source": "sidebar-margin"
     },
     {
+      "id": "sidebar-edge",
+      "note": "Sheet 08: the sidebar page's worn rim on all four sides (sidebar-edge, pack 0.45.0, CLOCKBAKE-42). The frame's middle is not compared; the nameplate, bookmark and lamp overlap the rim. Added 2026-12-23; owner chose \"Accept, add the edge area and commit both\" (ask_user).",
+      "reference": {
+        "x": 180,
+        "y": 60,
+        "width": 344,
+        "height": 1030
+      },
+      "target": {
+        "selector": ".side"
+      },
+      "source": "sidebar-edge"
+    },
+    {
       "id": "current-ribbon",
       "note": "Sheet 08: oxblood ribbon face beside the current entry, above its notched tail. Planned: the ribbon does not exist in gg-app yet; .srow is the session row it marks. WORLDGATE-4 (2026-12-04): reference widened to the whole component (was 200,470,28,40); source ribbon-bookmark is not baked yet (planned raster id).",
       "reference": {

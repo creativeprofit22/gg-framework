@@ -1,7 +1,7 @@
 {
   "id": "clockwork",
   "title": "Clockwork: a Victorian horologist's study",
-  "version": "0.44.0",
+  "version": "0.45.0",
   "materials": [
     {
       "id": "gunmetal",
@@ -566,7 +566,7 @@
     },
     {
       "id": "clk-sidebar-paper",
-      "description": "Sidebar paper: baked ruled ledger page at full height, one red margin rule at the left, the rest repeating sideways, for the session list; dark ink. Solid paper fallback.",
+      "description": "Sidebar paper: baked ruled page at full height, mildly mottled, worn rim all round, one red margin rule, repeating sideways; for the session list, dark ink. Solid paper fallback.",
       "depth": "flat",
       "roles": ["surface"]
     },
@@ -649,7 +649,7 @@
   },
   "controls": "native",
   "bake": {
-    "budgetBytes": 598016,
+    "budgetBytes": 614400,
     "rasters": [
       {
         "id": "case-frame",
@@ -21685,7 +21685,7 @@
         "material": "paper",
         "kind": "tile",
         "file": "sidebar-paper.avif",
-        "width": 300,
+        "width": 288,
         "height": 1024,
         "repeat": "x",
         "display": {
@@ -21693,8 +21693,8 @@
           "height": 512
         },
         "provenance": {
-          "source": ".gg/references/world/clockwork/clockwork-sidebar-ledger-paper.png",
-          "sourceSha256": "9466c0d22284ed0f852e253b05723e4336ebadf0946073a0eb524a0b5b05d6ce",
+          "source": ".gg/references/world/clockwork/clockwork-sidebar-worn-page.png",
+          "sourceSha256": "c86c81b677434ff3a18c34230cacecb0fe18ddf23a29bdcb3c756d303386a973",
           "estimator": "dacpp",
           "blender": "5.2.2",
           "scene": "tools/world/bake/scenes/clockwork-tiles.py",
@@ -21710,22 +21710,22 @@
           "maps": {
             "rect": {
               "x": 84,
-              "y": 12,
-              "width": 892,
-              "height": 3048
+              "y": 20,
+              "width": 856,
+              "height": 3040
             },
-            "scale": 0.336,
+            "scale": 0.3368,
             "params": {
               "seamless": {
                 "size": {
-                  "width": 892,
-                  "height": 3048
+                  "width": 856,
+                  "height": 3040
                 },
                 "axis": "x",
                 "keepGrain": 0.2
               },
               "flatten": {
-                "radius": 0,
+                "radius": 0.02,
                 "trend": false
               },
               "detail": {
@@ -21737,12 +21737,12 @@
               "rect": {
                 "x": 0,
                 "y": 0,
-                "width": 892,
-                "height": 3048
+                "width": 856,
+                "height": 3040
               },
               "size": {
-                "width": 892,
-                "height": 3048
+                "width": 856,
+                "height": 3040
               }
             },
             "relight": {
@@ -21766,7 +21766,7 @@
           },
           "encode": {
             "format": "avif",
-            "quality": 70
+            "quality": 60
           }
         }
       },
@@ -22540,8 +22540,8 @@
           "height": 512
         },
         "provenance": {
-          "source": ".gg/references/world/clockwork/clockwork-sidebar-ledger-paper.png",
-          "sourceSha256": "9466c0d22284ed0f852e253b05723e4336ebadf0946073a0eb524a0b5b05d6ce",
+          "source": ".gg/references/world/clockwork/clockwork-sidebar-worn-page.png",
+          "sourceSha256": "c86c81b677434ff3a18c34230cacecb0fe18ddf23a29bdcb3c756d303386a973",
           "estimator": "dacpp",
           "blender": "5.2.2",
           "scene": "tools/world/bake/scenes/clockwork-tiles.py",
@@ -22557,14 +22557,14 @@
           "maps": {
             "rect": {
               "x": 4,
-              "y": 12,
+              "y": 20,
               "width": 120,
-              "height": 3048
+              "height": 3040
             },
-            "scale": 0.336,
+            "scale": 0.3368,
             "params": {
               "flatten": {
-                "radius": 0,
+                "radius": 0.143,
                 "trend": false
               },
               "detail": {
@@ -22597,6 +22597,116 @@
           "encode": {
             "format": "avif",
             "quality": 70
+          }
+        }
+      },
+      {
+        "id": "sidebar-edge",
+        "material": "paper",
+        "kind": "frame",
+        "file": "sidebar-edge.avif",
+        "width": 512,
+        "height": 1528,
+        "slice": {
+          "top": 30,
+          "right": 21,
+          "bottom": 36,
+          "left": 22,
+          "repeat": "round"
+        },
+        "display": {
+          "border": {
+            "top": 14,
+            "right": 10,
+            "bottom": 16,
+            "left": 9
+          }
+        },
+        "provenance": {
+          "source": ".gg/references/world/clockwork/clockwork-sidebar-worn-page.png",
+          "sourceSha256": "c86c81b677434ff3a18c34230cacecb0fe18ddf23a29bdcb3c756d303386a973",
+          "estimator": "dacpp",
+          "blender": "5.2.2",
+          "scene": "tools/world/bake/scenes/clockwork-tiles.py",
+          "sceneSha256": "5918f8377a540a2998fd163f644f0fd6eb61efd17e12f218a9cc7546b5581274",
+          "seed": 0,
+          "samples": 16,
+          "light": {
+            "azimuth": 0,
+            "elevation": 62,
+            "intensity": 0.5,
+            "temperature": 3000
+          },
+          "maps": {
+            "rect": {
+              "x": 0,
+              "y": 12,
+              "width": 1024,
+              "height": 3056
+            },
+            "patches": [
+              {
+                "from": {
+                  "x": 64,
+                  "y": 12,
+                  "width": 14,
+                  "height": 60
+                },
+                "to": {
+                  "x": 44,
+                  "y": 12
+                }
+              },
+              {
+                "from": {
+                  "x": 64,
+                  "y": 2996,
+                  "width": 14,
+                  "height": 72
+                },
+                "to": {
+                  "x": 44,
+                  "y": 2996
+                }
+              }
+            ],
+            "scale": 0.5,
+            "params": {
+              "flatten": {
+                "radius": 0,
+                "trend": false
+              },
+              "detail": {
+                "weight": 0.05,
+                "radius": 0.02
+              }
+            },
+            "relight": {
+              "normalStrength": 1,
+              "bumpStrength": 0.5,
+              "bumpDistance": 2,
+              "aoMix": 0.5,
+              "sunStrength": 2.0732,
+              "fill": {
+                "strength": 0.9222,
+                "rgb": [228, 246, 255]
+              },
+              "roughness": 0.6,
+              "metallic": 0,
+              "specular": 0,
+              "wrap": false,
+              "interpolation": "Linear",
+              "alpha": null,
+              "slab": null
+            },
+            "fade": {
+              "inner": 24
+            },
+            "fill": false
+          },
+          "encode": {
+            "format": "avif",
+            "quality": 50
           }
         }
       }

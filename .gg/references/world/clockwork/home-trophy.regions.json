@@ -25,7 +25,7 @@
     },
     {
       "id": "focus-line",
-      "note": "Sheet 09: cream stroke of the focus line under the plate. Planned: today's focus shows only in Notes today; the home clock line is unbuilt. Three pixels tall, so read its change as a direction, not a size. WORLDGATE-4 (2026-12-04): reference widened to the whole component (was 1130,491,100,3); source focus-plate is not baked yet (planned raster id). CLOCKBAKE-12 (2026-12-05): focus-plate is baked from part sheet 12 (clockwork 0.14.0); world-fidelity passes (ΔE 0.089, SSIM 0.345).",
+      "note": "Sheet 09: cream stroke of the focus line under the plate. Planned: today's focus shows only in Notes today; the home clock line is unbuilt. Three pixels tall, so read its change as a direction, not a size. WORLDGATE-4 (2026-12-04): reference widened to the whole component (was 1130,491,100,3); source focus-plate is not baked yet (planned raster id). CLOCKBAKE-12 (2026-12-05): focus-plate is baked from part sheet 12 (clockwork 0.14.0); world-fidelity passes (ΔE 0.089, SSIM 0.345). CLOCK-18 (2026-12-22): owner answer \"Yes, repoint it to the home clock and commit only that check file and its lock\": target moved from .notes-current-focus textarea to .home2 .clock .focus.",
       "reference": {
         "x": 1076,
         "y": 424,
@@ -33,7 +33,7 @@
         "height": 68
       },
       "target": {
-        "selector": ".notes-current-focus textarea"
+        "selector": ".home2 .clock .focus"
       },
       "source": "focus-plate"
     },

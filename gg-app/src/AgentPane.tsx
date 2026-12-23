@@ -210,7 +210,7 @@ import { ShimmerText } from "./ShimmerText";
 import { MOTION_STARTERS } from "./motion-starters";
 import { chatWorkspacePath, motionWorkspacePath } from "./motion-workspace";
 import { ComposerStarters } from "./ComposerStarters";
-import { CHAT_STARTERS, CODE_STARTERS, TASKS_DRAFT_PROMPT } from "./session-starters";
+import { CHAT_STARTERS, CODE_STARTERS, TASKS_DRAFT_PROMPT, topUpCards } from "./session-starters";
 import { useThemeName } from "./studio-ink";
 import { ConfirmModal } from "./ConfirmModal";
 import {
@@ -1015,6 +1015,7 @@ export function AgentPane(props: AgentPaneProps): React.ReactElement {
   const { autopilotReviewing, handleAutopilotEvent } = useAutopilot({ setItems, nextId });
   const paneRootRef = useRef<HTMLDivElement>(null);
   const [input, setInput] = useState("");
+  const [composerFull, setComposerFull] = useState(false);
   const [shellSuggestions, setShellSuggestions] = useState<ShellSuggestion[]>([]);
   const [shellIndex, setShellIndex] = useState(0);
   // The input the `!` picker was closed for (Esc or a pick); it reopens on edit.
@@ -2012,7 +2013,9 @@ export function AgentPane(props: AgentPaneProps): React.ReactElement {
 
   // Auto-grow the composer without letting its temporary collapse un-pin the transcript.
   const autosizeInput = useCallback(() => {
-    autosizeComposer(inputRef.current, scrollRef.current, stickToBottomRef.current);
+    setComposerFull(
+      autosizeComposer(inputRef.current, scrollRef.current, stickToBottomRef.current),
+    );
   }, []);
 
   useLayoutEffect(() => {
@@ -2038,10 +2041,13 @@ export function AgentPane(props: AgentPaneProps): React.ReactElement {
       };
       trackTextBox();
       let lastWidth = el.clientWidth;
+      let lastViewportHeight = window.innerHeight;
       const observer = new ResizeObserver(() => {
         const width = el.clientWidth;
-        if (width === lastWidth) return;
+        const viewportHeight = window.innerHeight;
+        if (width === lastWidth && viewportHeight === lastViewportHeight) return;
         lastWidth = width;
+        lastViewportHeight = viewportHeight;
         trackTextBox();
         if (inputResizeFrameRef.current !== null) {
           cancelAnimationFrame(inputResizeFrameRef.current);
@@ -2052,6 +2058,8 @@ export function AgentPane(props: AgentPaneProps): React.ReactElement {
         });
       });
       observer.observe(el);
+      // The height cap follows the viewport, so a shorter window can fill the box.
+      observer.observe(document.documentElement);
       inputResizeObserverRef.current = observer;
     },
     [autosizeInput],
@@ -3235,11 +3243,19 @@ export function AgentPane(props: AgentPaneProps): React.ReactElement {
     icon: "play",
     text: starter.label,
     title: starter.prompt.trim(),
-    onPick: () => fillComposer(starter.prompt),
+    // These cards stay up while typing, so a click must not replace the draft.
+    onPick: () => (input.trim() === "" ? fillComposer(starter.prompt) : inputRef.current?.focus()),
   }));
-  // The dark workbench's cards already offer these starters, so the dock doesn't repeat them.
-  const cardsOfferStarters =
-    themeName === "dark" && workspaceMode === "code" && !state?.goal && sessionCards.length < 3;
+  // The dark workbench tops its cards up with starters; the dock offers only the rest.
+  const cardedIds = new Set(
+    themeName === "dark" && workspaceMode === "code" && !state?.goal
+      ? topUpCards(sessionCards, starterCards).map((card) => card.id)
+      : [],
+  );
+  const dockStarters =
+    workspaceMode === "chat"
+      ? CHAT_STARTERS
+      : CODE_STARTERS.filter((starter) => !cardedIds.has(starter.label));
 
   const showStarters =
     hydrated &&
@@ -6048,6 +6064,7 @@ export function AgentPane(props: AgentPaneProps): React.ReactElement {
                       cards={sessionCards}
                       fillCards={starterCards}
                       notes={{ client, cwd: state?.cwd }}
+                      composerFull={composerFull}
                       {...(state?.goal
                         ? { phrases: GOAL_WORDS, heading: "New goal" }
                         : workspaceMode === "chat"
@@ -6162,12 +6179,8 @@ export function AgentPane(props: AgentPaneProps): React.ReactElement {
           {/* Starting points sit just above the activity bar, only for an empty,
               loaded, ready conversation. They fill the composer (never send) and
               hide as soon as the user types or attaches something. */}
-          {showStarters && workspaceMode !== "motion" && !cardsOfferStarters && (
-            <ComposerStarters
-              starters={workspaceMode === "chat" ? CHAT_STARTERS : CODE_STARTERS}
-              label="Ways to start"
-              onPick={fillComposer}
-            />
+          {showStarters && workspaceMode !== "motion" && dockStarters.length > 0 && (
+            <ComposerStarters starters={dockStarters} label="Ways to start" onPick={fillComposer} />
           )}
         </div>
 

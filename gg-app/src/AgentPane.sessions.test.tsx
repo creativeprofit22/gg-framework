@@ -146,7 +146,7 @@ describe("empty session starting points", () => {
     delete document.documentElement.dataset.theme;
   });
 
-  it("offers the starters as the dark workbench's cards, not a second dock row", async () => {
+  it("splits the starters between the dark workbench's cards and the dock row", async () => {
     const pane = client("empty-workbench", 1);
     vi.mocked(pane.getState).mockResolvedValue(agentState("azure:gpt-test"));
     render(<AgentPane client={pane} target={target} />);
@@ -155,10 +155,31 @@ describe("empty session starting points", () => {
     const fix = await screen.findByRole("button", { name: "Fix a bug" });
     const cards = screen.getByRole("list", { name: "Suggestions" });
     expect(within(cards).getAllByRole("listitem")).toHaveLength(3);
-    expect(screen.queryByRole("group", { name: "Ways to start" })).toBeNull();
+    // Only the starter with no card stays in the dock; carded ones aren't repeated.
+    const dock = await screen.findByRole("group", { name: "Ways to start" });
+    expect(
+      within(dock)
+        .getAllByRole("button")
+        .map((button) => button.textContent),
+    ).toEqual(["Review my changes"]);
     fireEvent.click(fix);
     const input = screen.getByRole("textbox") as HTMLTextAreaElement;
     expect(input.value).toBe("Find and fix this bug: ");
+    expect(pane.sendPrompt).not.toHaveBeenCalled();
+  });
+
+  it("keeps a typed draft when a dark workbench starter is clicked", async () => {
+    const pane = client("empty-workbench-draft", 1);
+    vi.mocked(pane.getState).mockResolvedValue(agentState("azure:gpt-test"));
+    render(<AgentPane client={pane} target={target} />);
+
+    const fix = await screen.findByRole("button", { name: "Fix a bug" });
+    const input = screen.getByRole("textbox") as HTMLTextAreaElement;
+    fireEvent.change(input, { target: { value: "my own request" } });
+    fireEvent.click(fix);
+
+    expect(input.value).toBe("my own request");
+    expect(document.activeElement).toBe(input);
     expect(pane.sendPrompt).not.toHaveBeenCalled();
   });
 
@@ -186,6 +207,23 @@ describe("empty session starting points", () => {
     fireEvent.change(input, { target: { value: "my own request" } });
     expect(screen.queryByRole("group", { name: "Ways to start" })).toBeNull();
     expect(pane.sendPrompt).not.toHaveBeenCalled();
+  });
+
+  it("moves the home suggestions aside once the message box is full", async () => {
+    const pane = client("empty-full-composer", 1);
+    vi.mocked(pane.getState).mockResolvedValue(agentState("azure:gpt-test"));
+    render(<AgentPane client={pane} target={target} />);
+    await screen.findByRole("button", { name: "Fix a bug" });
+    const input = screen.getByRole("textbox") as HTMLTextAreaElement;
+    const row = document.querySelector(".home2 .bottom")!;
+    // jsdom has no layout: give the box a cap and a draft that reaches it.
+    input.style.maxHeight = "40px";
+    Object.defineProperty(input, "scrollHeight", { configurable: true, value: 100 });
+    fireEvent.change(input, { target: { value: "a long draft" } });
+    expect(row.hasAttribute("inert")).toBe(true);
+    Object.defineProperty(input, "scrollHeight", { configurable: true, value: 20 });
+    fireEvent.change(input, { target: { value: "" } });
+    expect(row.hasAttribute("inert")).toBe(false);
   });
 
   it("offers chat starters in a chat session", async () => {

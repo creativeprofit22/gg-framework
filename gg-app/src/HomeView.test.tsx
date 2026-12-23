@@ -23,6 +23,8 @@ describe("HomeView", () => {
   });
 
   it("keeps suggestions mounted but inert until both the draft and the cards fit", () => {
+    // The clipped page; the dark workbench scrolls instead.
+    document.documentElement.dataset.theme = "light";
     const observers = new Map<Element, () => void>();
     vi.stubGlobal(
       "ResizeObserver",
@@ -75,6 +77,23 @@ describe("HomeView", () => {
     expect(screen.getByRole("button", { name: "Triage issues" })).toBe(button);
     unmount();
     expect(observers.has(home)).toBe(false);
+  });
+
+  it("leaves a short workbench's scrolled-to suggestions usable", () => {
+    document.documentElement.dataset.theme = "dark";
+    const card = { id: "issues", icon: "issue" as const, text: "Triage issues", onPick: vi.fn() };
+    const page = (full: boolean) => <HomeView critters={[]} composerFull={full} cards={[card]} />;
+    const { container, rerender } = render(page(true));
+    const home = container.querySelector<HTMLElement>(".home2")!;
+    const row = home.querySelector<HTMLElement>(".bottom")!;
+    expect(row.hasAttribute("inert")).toBe(true);
+    // jsdom's page is zero tall, so these heights overflow it.
+    Object.defineProperty(home.querySelector(".hero"), "offsetHeight", { value: 400 });
+    Object.defineProperty(row, "offsetHeight", { value: 100 });
+    rerender(page(false));
+    expect(row.hasAttribute("inert")).toBe(false);
+    expect(home.hasAttribute("data-tight")).toBe(false);
+    expect(home.hasAttribute("data-crowded")).toBe(false);
   });
 
   it("picks a suggestion", () => {

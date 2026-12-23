@@ -80,10 +80,12 @@ export function HomeView({
       const spare = home.clientHeight - dock - hero.offsetHeight;
       const cardsHeight = bottom.offsetHeight;
       const gap = spare - cardsHeight;
-      const crowded = spare + text.offsetHeight < 0;
-      home.toggleAttribute("data-tight", spare < 0);
+      // A short workbench scrolls to its cards, so not fitting hides nothing there.
+      const tight = !workbench && spare < 0;
+      const crowded = !workbench && spare + text.offsetHeight < 0;
+      home.toggleAttribute("data-tight", tight);
       home.toggleAttribute("data-crowded", crowded);
-      bottom.toggleAttribute("inert", composerFull || gap < 0);
+      bottom.toggleAttribute("inert", composerFull || (!workbench && gap < 0));
       // A paste fades the cards where they were, not halfway up the page.
       if (!cardsHeight || !dock) bottom.style.removeProperty("--sugg-gap");
       else if (!composerFull && gap >= 0) bottom.style.setProperty("--sugg-gap", `${gap}px`);

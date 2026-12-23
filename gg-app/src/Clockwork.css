@@ -3026,3 +3026,161 @@
     transition: none;
   }
 }
+
+/* ── The workbench at rest (CLOCK-18): layout only; the pack paints the parts. ── */
+:root[data-theme="dark"] .home2:has(> .hero-clock) {
+  container-type: size;
+}
+/* The dark frame already ends above the dock, so no second reservation here; a very
+   short split pane scrolls instead of losing a card. */
+:root[data-theme="dark"].world-clockwork .studio-main .transcript > .home2:has(> .hero-clock) {
+  padding-bottom: 0;
+  overflow-y: auto;
+}
+:root[data-theme="dark"] .home2 > .hero.hero-clock {
+  padding-block: var(--space-6);
+}
+:root[data-theme="dark"] .hero-clock .hero-text {
+  overflow: visible;
+}
+:root[data-theme="dark"] .hero-clock .clock {
+  position: relative;
+  flex: none;
+  /* Gives way to the three cards when the dock leaves a short page. */
+  inline-size: clamp(150px, calc(100cqh - 210px), min(36vh, 307px));
+}
+:root[data-theme="dark"] .hero-clock .clock > * {
+  position: absolute;
+  margin: 0;
+}
+/* Each hand's pivot disc and the hub sit on the face's arbor; hands at ten past ten. */
+:root[data-theme="dark"] .hero-clock .clock > [class*="clk-clock-h"] {
+  left: 50.9%;
+  top: 49.11%;
+}
+:root[data-theme="dark"] .hero-clock .clock > .clk-clock-hand-hour {
+  inline-size: 28%;
+  translate: -6.06% -49.72%;
+  rotate: 210deg;
+}
+:root[data-theme="dark"] .hero-clock .clock > .clk-clock-hand-minute {
+  inline-size: 39.2%;
+  translate: -4.64% -49.87%;
+  rotate: -30deg;
+}
+:root[data-theme="dark"] .hero-clock .clock > .clk-clock-hub {
+  inline-size: 6.8%;
+  translate: -50% -50%;
+}
+:root[data-theme="dark"] .hero-clock .clock > .focus {
+  left: 50.9%;
+  top: 59.4%;
+  translate: -50% 0;
+  inline-size: max-content;
+  min-inline-size: 44%;
+  font-size: var(--fs-sm);
+  text-align: center;
+  white-space: nowrap;
+}
+:root[data-theme="dark"] .hero-clock .clock > .focus-text {
+  left: 50.9%;
+  top: calc(59.4% + 34px);
+  translate: -50% 0;
+  inline-size: 62%;
+  display: -webkit-box;
+  overflow: hidden;
+  -webkit-box-orient: vertical;
+  -webkit-line-clamp: 2;
+  color: #e9dcc4;
+  font-size: var(--fs-sm);
+  line-height: 1.25;
+  text-align: center;
+  overflow-wrap: anywhere;
+}
+:root[data-theme="dark"] .home2 .card.clk-index-card,
+:root[data-theme="dark"] .home2 .card.clk-index-card:hover {
+  justify-content: center;
+  min-block-size: 136px;
+  padding: var(--space-6);
+  border-radius: 0;
+  color: #140d0a;
+  text-align: left;
+}
+:root[data-theme="dark"] .home2 .card.clk-index-card:hover {
+  translate: 0 -2px;
+}
+:root[data-theme="dark"] .home2 .card.clk-index-card:focus-visible {
+  /* Inside the card, in its own ink: the page clips anything past the column. */
+  outline: 2px solid #140d0a;
+  outline-offset: -5px;
+}
+@media (prefers-reduced-motion: no-preference) {
+  :root[data-theme="dark"] .home2 .card.clk-index-card {
+    transition: translate var(--t-fast);
+  }
+}
+@media (prefers-reduced-motion: reduce) {
+  :root[data-theme="dark"] .home2 .card.clk-index-card:hover {
+    translate: none;
+  }
+}
+/* The sent messages' brass pin, through each card's corner (owner: "just add the pin"). */
+:root[data-theme="dark"] .home2 .card.clk-index-card {
+  position: relative;
+}
+:root[data-theme="dark"] .card-pin {
+  position: absolute;
+  inset: 8px auto auto 8px;
+  inline-size: 17px;
+  pointer-events: none;
+}
+/* The cards sit under the clock, as drawn; a start key still rests at the bottom. */
+:root[data-theme="dark"] .home2:has(> .hero-clock) .bottom {
+  flex: 1 0 auto;
+  margin-top: 0;
+}
+:root[data-theme="dark"] .home2:has(> .hero-clock) .sugg-head {
+  margin-top: auto;
+}
+/* Narrow: all three cards stay, stacked and compact. */
+@media (max-width: 760px) {
+  :root[data-theme="dark"] .home2 > .hero.hero-clock {
+    padding-block: var(--space-3);
+  }
+  :root[data-theme="dark"] .home2:has(> .hero-clock) .sugg {
+    gap: var(--space-2);
+  }
+  :root[data-theme="dark"] .home2:has(> .hero-clock) .sugg-item:nth-child(n + 2) {
+    display: flex;
+  }
+  :root[data-theme="dark"] .home2 .card.clk-index-card {
+    min-block-size: 44px;
+    padding: var(--space-4) var(--space-6) var(--space-4) 32px;
+  }
+}
+/* A shorter page: the smaller clock keeps its rim clear, with the focus on one line under it. */
+@container (max-height: 460px) {
+  :root[data-theme="dark"] .hero-clock .clock {
+    inline-size: clamp(150px, calc(100cqh - 232px), 307px);
+    margin-block-end: 20px;
+  }
+  :root[data-theme="dark"] .hero-clock .clock > .focus-text {
+    top: calc(100% + 2px);
+    inline-size: max(100%, 280px);
+    -webkit-line-clamp: 1;
+  }
+}
+/* A phone-sized or split pane. */
+@container (max-height: 360px) {
+  :root[data-theme="dark"] .home2 > .hero.hero-clock {
+    padding-block: var(--space-2);
+  }
+  :root[data-theme="dark"] .hero-clock .clock {
+    inline-size: 112px;
+    margin-block-end: 18px;
+  }
+  :root[data-theme="dark"] .home2 .card.clk-index-card {
+    min-block-size: 36px;
+    padding-block: var(--space-3);
+  }
+}

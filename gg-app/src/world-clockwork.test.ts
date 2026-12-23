@@ -131,26 +131,36 @@ describe("clockwork world pack", () => {
     }
   });
 
-  it("leaves the mahogany tile, the other sheet-10 parts and the focus plate unused until a component adopts them", () => {
+  it("leaves the mahogany tile, and the other sheet-10 parts unused until a component adopts them", () => {
     const tokens = read("world/clockwork/tokens.css");
     // Read each project file once: re-reading per recipe ran past the 5 s test limit.
     const sources = projectFiles().map((file) => [relative(SRC, file), readFileSync(file, "utf8")]);
-    for (const recipe of [
-      "clk-name-plate",
-      "clk-clock-face",
-      "clk-clock-hand-minute",
-      "clk-clock-hand-hour",
-      "clk-clock-hub",
-      "clk-medal-tray",
-      "clk-mahogany",
-      "clk-focus-plate",
-    ]) {
+    for (const recipe of ["clk-name-plate", "clk-medal-tray", "clk-mahogany"]) {
       expect(tokens).toContain(`.world-clockwork .${recipe} {`);
       // Whole class names only: "clk-enamel" must not match "clk-enamel-face".
       const used = new RegExp(`${recipe}(?![\\w-])`);
       for (const [name, text] of sources) {
         expect(used.test(text), `${name}: ${recipe}`).toBe(false);
       }
+    }
+  });
+
+  it("puts the clock, hands, hub, focus plate and index card on the home workbench only (CLOCK-18)", () => {
+    const sources = projectFiles().map((file) => [relative(SRC, file), readFileSync(file, "utf8")]);
+    for (const [recipe, owner] of [
+      ["clk-clock-face", "HomeClock.tsx"],
+      ["clk-clock-hand-minute", "HomeClock.tsx"],
+      ["clk-clock-hand-hour", "HomeClock.tsx"],
+      ["clk-clock-hub", "HomeClock.tsx"],
+      ["clk-focus-plate", "HomeClock.tsx"],
+      ["clk-index-card", "HomeView.tsx"],
+    ] as const) {
+      const used = new RegExp(`className[^\\n]*${recipe}(?![\\w-])`);
+      const users = sources.filter(([name, text]) => name!.endsWith(".tsx") && used.test(text!));
+      expect(
+        users.map(([name]) => name),
+        recipe,
+      ).toEqual([owner]);
     }
   });
 
@@ -323,7 +333,7 @@ describe("clockwork world pack", () => {
         "TranscriptRow.tsx",
         "WorkspaceShell.css",
       ],
-      "clk-order-slip-pin": ["TranscriptRow.tsx"],
+      "clk-order-slip-pin": ["HomeView.tsx", "TranscriptRow.tsx"],
       "clk-ticker-stamp": ["TranscriptRow.tsx"],
     };
     for (const [recipe, owner] of Object.entries(owners)) {

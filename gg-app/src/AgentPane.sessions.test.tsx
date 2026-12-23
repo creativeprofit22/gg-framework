@@ -1,7 +1,7 @@
 // @vitest-environment jsdom
 import { randomUUID } from "node:crypto";
 import { act, cleanup, fireEvent, render, screen, waitFor, within } from "@testing-library/react";
-import { beforeAll, describe, expect, it, vi } from "vitest";
+import { afterEach, beforeAll, describe, expect, it, vi } from "vitest";
 import type * as AgentModule from "./agent";
 import type { PaneSwapViewState } from "./usePaneSwapViewState";
 import type * as ToastModule from "./toast";
@@ -142,7 +142,29 @@ describe("preferredRoadmapPhaseSession", () => {
 });
 
 describe("empty session starting points", () => {
+  afterEach(() => {
+    delete document.documentElement.dataset.theme;
+  });
+
+  it("offers the starters as the dark workbench's cards, not a second dock row", async () => {
+    const pane = client("empty-workbench", 1);
+    vi.mocked(pane.getState).mockResolvedValue(agentState("azure:gpt-test"));
+    render(<AgentPane client={pane} target={target} />);
+
+    // Waited for by name: the unbound page's own cards show until the session attaches.
+    const fix = await screen.findByRole("button", { name: "Fix a bug" });
+    const cards = screen.getByRole("list", { name: "Suggestions" });
+    expect(within(cards).getAllByRole("listitem")).toHaveLength(3);
+    expect(screen.queryByRole("group", { name: "Ways to start" })).toBeNull();
+    fireEvent.click(fix);
+    const input = screen.getByRole("textbox") as HTMLTextAreaElement;
+    expect(input.value).toBe("Find and fix this bug: ");
+    expect(pane.sendPrompt).not.toHaveBeenCalled();
+  });
+
   it("fills the composer from a starter without sending, and hides starters while typing", async () => {
+    // The dock row: in dark the workbench cards offer the same starters instead.
+    document.documentElement.dataset.theme = "light";
     const pane = client("empty-starters", 1);
     vi.mocked(pane.getState).mockResolvedValue(agentState("azure:gpt-test"));
     render(<AgentPane client={pane} target={target} />);
@@ -199,6 +221,8 @@ describe("empty session starting points", () => {
   });
 
   it("keeps starters hidden while history loads and for a non-empty conversation", async () => {
+    // The dock row: in dark the workbench cards offer the same starters instead.
+    document.documentElement.dataset.theme = "light";
     const pane = client("starters-history", 1);
     const history = deferred<AgentModule.HistoryEntry[]>();
     vi.mocked(pane.listHistory).mockReturnValue(history.promise);
@@ -214,6 +238,8 @@ describe("empty session starting points", () => {
   });
 
   it("shows starters once an empty history finishes loading", async () => {
+    // The dock row: in dark the workbench cards offer the same starters instead.
+    document.documentElement.dataset.theme = "light";
     const pane = client("starters-empty-history", 1);
     const history = deferred<AgentModule.HistoryEntry[]>();
     vi.mocked(pane.listHistory).mockReturnValue(history.promise);

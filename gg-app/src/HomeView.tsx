@@ -1,7 +1,11 @@
 import { useLayoutEffect, useRef, type ReactNode } from "react";
 import { AsciiHero, GOAL_WORDS, PLAY_PHRASES } from "./AsciiHero";
+import { HomeClock } from "./HomeClock";
 import { Icon } from "./Icon";
 import type { IconName } from "./icons";
+import { topUpCards } from "./session-starters";
+import { useThemeName } from "./studio-ink";
+import type { TodayFocusSource } from "./useTodayFocus";
 
 export function ModeStart({
   mode,
@@ -32,8 +36,8 @@ export interface HomeCard {
 }
 
 /**
- * The empty-session page: the ASCII hero with the critters on its letters,
- * then suggestions (hidden when there's nothing to suggest) over whatever
+ * The empty-session page: the ASCII hero with the critters on its letters (the
+ * code page in dark: the workbench clock and three index cards), then suggestions (hidden when there's nothing to suggest) over whatever
  * starts the session: the real message box in a workspace, a start key on a
  * fresh window.
  */
@@ -42,6 +46,8 @@ export function HomeView({
   heading,
   critters,
   cards,
+  fillCards = [],
+  notes = null,
   composerFull,
   children,
 }: {
@@ -51,11 +57,17 @@ export function HomeView({
   /** Critter keys that walk on the hero's letters (the projects' folders). */
   readonly critters: readonly string[];
   readonly cards: readonly HomeCard[];
+  /** The workbench's stand-ins when there are fewer than three suggestions. */
+  readonly fillCards?: readonly HomeCard[];
+  /** Where the workbench clock reads today's focus; null when no project is open. */
+  readonly notes?: TodayFocusSource;
   /** Absent on the fresh window, which has a start key instead of a composer. */
   readonly composerFull?: boolean;
   readonly children?: ReactNode;
 }): React.ReactElement {
   const homeRef = useRef<HTMLDivElement>(null);
+  const workbench = useThemeName() === "dark" && phrases === undefined;
+  const shown = workbench ? topUpCards(cards, fillCards) : cards.slice(0, 3);
   useLayoutEffect(() => {
     const home = homeRef.current;
     if (composerFull === undefined || !home) return;
@@ -83,17 +95,30 @@ export function HomeView({
     observer.observe(hero, { box: "border-box" });
     observer.observe(bottom);
     return () => observer.disconnect();
-  }, [composerFull]);
+  }, [composerFull, workbench]);
   return (
     <div className="home2" ref={homeRef}>
-      <AsciiHero phrases={phrases} heading={heading} critters={critters} />
+      {workbench ? (
+        <HomeClock notes={notes} />
+      ) : (
+        <AsciiHero phrases={phrases} heading={heading} critters={critters} />
+      )}
       <div className="bottom">
-        {cards.length > 0 && (
+        {shown.length > 0 && (
           <div className="sugg" role="list" aria-label="Suggestions">
-            {cards.slice(0, 3).map((card) => (
+            {shown.map((card) => (
               <div key={card.id} role="listitem" className="sugg-item">
-                <button type="button" className="card" title={card.title} onClick={card.onPick}>
-                  <Icon name={card.icon} size={24} />
+                <button
+                  type="button"
+                  className={workbench ? "card clk-index-card" : "card"}
+                  title={card.title}
+                  onClick={card.onPick}
+                >
+                  {workbench ? (
+                    <span className="card-pin clk-order-slip-pin" aria-hidden="true" />
+                  ) : (
+                    <Icon name={card.icon} size={24} />
+                  )}
                   <span>{card.text}</span>
                 </button>
               </div>

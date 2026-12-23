@@ -11,10 +11,12 @@ afterEach(() => {
   cleanup();
   vi.restoreAllMocks();
   vi.unstubAllGlobals();
+  delete document.documentElement.dataset.theme;
 });
 
 describe("HomeView", () => {
   it("hides the suggestions when there's nothing to suggest", () => {
+    document.documentElement.dataset.theme = "light";
     render(<HomeView critters={["fox", "owl"]} cards={[]} />);
     expect(screen.queryByRole("list", { name: "Suggestions" })).toBeNull();
     expect(document.querySelectorAll(".hero .perch")).toHaveLength(2);
@@ -87,5 +89,46 @@ describe("HomeView", () => {
     );
     fireEvent.click(screen.getByRole("button", { name: "Review and commit the 4 changed files." }));
     expect(onPick).toHaveBeenCalledOnce();
+  });
+
+  const card = (id: string) => ({ id, icon: "play", text: id, onPick: vi.fn() }) as const;
+  const texts = () => screen.queryAllByRole("listitem").map((item) => item.textContent);
+
+  it("shows the workbench clock and tops the cards up to three in dark", () => {
+    render(
+      <HomeView
+        critters={["fox"]}
+        cards={[card("Triage issues")]}
+        fillCards={[card("Triage issues"), card("Fix a bug"), card("Add a feature"), card("More")]}
+      />,
+    );
+    expect(screen.getByRole("heading", { name: "Workbench" })).toBeTruthy();
+    expect(document.querySelector(".home2 .clock .focus")?.textContent).toBe("Today's focus");
+    expect(screen.getByText("No project open")).toBeTruthy();
+    expect(texts()).toEqual(["Triage issues", "Fix a bug", "Add a feature"]);
+    expect(document.querySelectorAll(".card.clk-index-card")).toHaveLength(3);
+    expect(document.querySelectorAll(".card > .clk-order-slip-pin[aria-hidden]")).toHaveLength(3);
+    expect(document.querySelector(".hero-words, .perch")).toBeNull();
+  });
+
+  it("keeps the art and only the real suggestions in light, and on other modes' pages", () => {
+    document.documentElement.dataset.theme = "light";
+    const { rerender } = render(
+      <HomeView critters={[]} cards={[]} fillCards={[card("Fix a bug")]} />,
+    );
+    expect(screen.getByRole("heading", { name: "Let's have some fun" })).toBeTruthy();
+    expect(texts()).toEqual([]);
+    document.documentElement.dataset.theme = "dark";
+    rerender(
+      <HomeView
+        critters={[]}
+        cards={[]}
+        fillCards={[card("Fix a bug")]}
+        phrases={["HI"]}
+        heading="Chat"
+      />,
+    );
+    expect(document.querySelector(".clock")).toBeNull();
+    expect(texts()).toEqual([]);
   });
 });

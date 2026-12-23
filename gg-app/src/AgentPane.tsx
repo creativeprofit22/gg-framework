@@ -211,6 +211,7 @@ import { MOTION_STARTERS } from "./motion-starters";
 import { chatWorkspacePath, motionWorkspacePath } from "./motion-workspace";
 import { ComposerStarters } from "./ComposerStarters";
 import { CHAT_STARTERS, CODE_STARTERS, TASKS_DRAFT_PROMPT } from "./session-starters";
+import { useThemeName } from "./studio-ink";
 import { ConfirmModal } from "./ConfirmModal";
 import {
   ContinuationConfirmationModal,
@@ -660,7 +661,22 @@ function PaneHome({
 }): React.ReactElement {
   return (
     <section className="pane-home" aria-label="Home">
-      <HomeView critters={critters} cards={cards}>
+      <HomeView
+        critters={critters}
+        cards={cards}
+        fillCards={(
+          [
+            ["code", "Open a project"],
+            ["chat", "Start a chat"],
+            ["goal", "Start a goal"],
+          ] as const
+        ).map(([entry, text]) => ({
+          id: `entry-${entry}`,
+          icon: "play",
+          text,
+          onPick: () => onEntry(entry),
+        }))}
+      >
         <div className="sugg-head">
           <span className="sugg-lead">
             <span className="pane-home-product">{PRODUCT_DISPLAY_NAME}</span>
@@ -841,6 +857,7 @@ export function AgentPane(props: AgentPaneProps): React.ReactElement {
   useEffect(() => () => mapHostRef.current?.report(null), []);
   const generatedClient = useMemo(() => createPaneAgentClient(paneId), [paneId]);
   const client = props.client ?? generatedClient;
+  const themeName = useThemeName();
   const ownsWindowGlobals = kind === "primary" && props.client === undefined;
   const {
     getState,
@@ -3212,6 +3229,17 @@ export function AgentPane(props: AgentPaneProps): React.ReactElement {
         title: starter.hint,
         onPick: () => fillComposer(starter.prompt),
       });
+
+  const starterCards = CODE_STARTERS.map((starter): HomeCard => ({
+    id: starter.label,
+    icon: "play",
+    text: starter.label,
+    title: starter.prompt.trim(),
+    onPick: () => fillComposer(starter.prompt),
+  }));
+  // The dark workbench's cards already offer these starters, so the dock doesn't repeat them.
+  const cardsOfferStarters =
+    themeName === "dark" && workspaceMode === "code" && !state?.goal && sessionCards.length < 3;
 
   const showStarters =
     hydrated &&
@@ -6018,6 +6046,8 @@ export function AgentPane(props: AgentPaneProps): React.ReactElement {
                     <HomeView
                       critters={homeCritters}
                       cards={sessionCards}
+                      fillCards={starterCards}
+                      notes={{ client, cwd: state?.cwd }}
                       {...(state?.goal
                         ? { phrases: GOAL_WORDS, heading: "New goal" }
                         : workspaceMode === "chat"
@@ -6132,7 +6162,7 @@ export function AgentPane(props: AgentPaneProps): React.ReactElement {
           {/* Starting points sit just above the activity bar, only for an empty,
               loaded, ready conversation. They fill the composer (never send) and
               hide as soon as the user types or attaches something. */}
-          {showStarters && workspaceMode !== "motion" && (
+          {showStarters && workspaceMode !== "motion" && !cardsOfferStarters && (
             <ComposerStarters
               starters={workspaceMode === "chat" ? CHAT_STARTERS : CODE_STARTERS}
               label="Ways to start"

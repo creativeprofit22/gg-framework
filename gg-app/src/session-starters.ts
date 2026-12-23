@@ -24,3 +24,13 @@ export const CHAT_STARTERS = [
 
 /** Drafted by the empty Tasks view. It asks the agent to add tasks; nothing runs. */
 export const TASKS_DRAFT_PROMPT = "Break this work into project tasks I can run later: ";
+
+/** Real suggestions first, then `extras` until there are `count` cards. */
+export function topUpCards<T extends { readonly id: string }>(
+  cards: readonly T[],
+  extras: readonly T[],
+  count = 3,
+): T[] {
+  const spare = extras.filter((extra) => !cards.some((card) => card.id === extra.id));
+  return [...cards, ...spare].slice(0, count);
+}

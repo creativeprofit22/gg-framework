@@ -175,7 +175,7 @@ describe("world gate CSS guard", () => {
   it("reads the locked regions and the TSX baked-class carriers", () => {
     expect(locked.has("modal-close")).toBe(true);
     expect(locked.has("modal-close-face")).toBe(true);
-    expect(locked.has("textarea notes-current-focus")).toBe(true);
+    expect(locked.has("focus")).toBe(true);
   });
 
   it("fails a new gradient on a clk- part", () => {

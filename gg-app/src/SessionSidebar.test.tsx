@@ -806,6 +806,45 @@ describe("SessionSidebar clockwork ledger", () => {
     expect(new Set(letters).size).toBe(letters.length);
   });
 
+  it("runs the item that shows the letter when N or C is pressed in the label's menu", () => {
+    const writeText = vi.fn(() => Promise.resolve());
+    vi.stubGlobal("navigator", { ...navigator, clipboard: { writeText } });
+    const onProject = vi.fn();
+    const press = (name: string, key: string) => {
+      fireEvent.click(screen.getByRole("button", { name }));
+      const menu = screen.getByRole("menu");
+      const shown = [...menu.querySelectorAll(".ctx-item")]
+        .filter((item) => item.querySelector("kbd")?.textContent === key)
+        .map((item) => item.querySelector(".ctx-label")?.textContent);
+      fireEvent.keyDown(menu, { key: key.toLowerCase() });
+      return shown;
+    };
+    const saved = () => JSON.stringify({ ...localStorage });
+    try {
+      show({ currentProjectPath: "/p/beta", onProject });
+      const before = saved();
+      expect(press("beta", "N")).toEqual(["New session"]);
+      expect(onProject).toHaveBeenCalledWith(expect.objectContaining({ name: "beta" }));
+      expect(press("beta", "C")).toEqual(["Copy path"]);
+      expect(writeText).toHaveBeenCalledWith("/p/beta");
+      expect(saved()).toBe(before);
+      cleanup();
+
+      // With no projects listed, the letters belong to the sort and section items.
+      onProject.mockClear();
+      writeText.mockClear();
+      show({ projects: [], onProject });
+      expect(press("Projects", "C")).toEqual(["Sort by created"]);
+      expect(saved()).toContain("created");
+      expect(press("Projects", "N")).toEqual(["New section…"]);
+      expect(screen.getByRole("dialog", { name: "New section" })).toBeTruthy();
+      expect(onProject).not.toHaveBeenCalled();
+      expect(writeText).not.toHaveBeenCalled();
+    } finally {
+      vi.unstubAllGlobals();
+    }
+  });
+
   it("pages at 20 rows but keeps a running one listed, then reads further into projects", () => {
     const many = Array.from({ length: 22 }, (_, i) => row(`s${i}`, at(i)));
     many[21] = row("Still going", { ...at(30), status: "run" });

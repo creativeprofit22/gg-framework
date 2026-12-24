@@ -1360,7 +1360,10 @@ mod tests {
         }
         let records = load_verified_decisions(&root);
         assert_eq!(
-            records.iter().map(|record| record.id.as_str()).collect::<Vec<_>>(),
+            records
+                .iter()
+                .map(|record| record.id.as_str())
+                .collect::<Vec<_>>(),
             ["decision-b", "decision-f", "decision-a"]
         );
         assert_eq!(records[0].date, "2026-08-20");
@@ -1394,9 +1397,11 @@ mod tests {
 
     #[test]
     fn verified_decisions_keep_freshest_duplicate_without_changing_evidence() {
-        for (new_id, new_merge) in
-            [("decision-a", 'a'), ("decision-f", 'a'), ("decision-a", 'f')]
-        {
+        for (new_id, new_merge) in [
+            ("decision-a", 'a'),
+            ("decision-f", 'a'),
+            ("decision-a", 'f'),
+        ] {
             let root = root();
             let mut old = fixture("decision-a", "2026-08-24", 'a', 3);
             old["verification"]["recordedAt"] = serde_json::json!("2026-08-24T12:00:00+02:00");

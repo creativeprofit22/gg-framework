@@ -6,7 +6,14 @@ fn qwen_smoke_selector_rejects_incomplete_or_invalid_configuration() {
     use std::ffi::OsString;
     let valid = "0123456789abcdef0123456789abcdef";
     assert_eq!(dev_smoke::parse(None, None), Ok(None));
-    for run in ["", "../production", "test-123", "0123456789ABCDEF0123456789ABCDEF", "0123456789abcdef0123456789abcde", "0123456789abcdef0123456789abcdef0"] {
+    for run in [
+        "",
+        "../production",
+        "test-123",
+        "0123456789ABCDEF0123456789ABCDEF",
+        "0123456789abcdef0123456789abcde",
+        "0123456789abcdef0123456789abcdef0",
+    ] {
         assert!(dev_smoke::parse(Some(run.into()), Some("run".into())).is_err());
     }
     for action in [None, Some(OsString::from("")), Some("delete-all".into())] {
@@ -18,7 +25,9 @@ fn qwen_smoke_selector_rejects_incomplete_or_invalid_configuration() {
     #[cfg(windows)]
     {
         use std::os::windows::ffi::OsStringExt;
-        assert!(dev_smoke::parse(Some(OsString::from_wide(&[0xd800])), Some("run".into())).is_err());
+        assert!(
+            dev_smoke::parse(Some(OsString::from_wide(&[0xd800])), Some("run".into())).is_err()
+        );
     }
 }
 
@@ -26,17 +35,32 @@ fn qwen_smoke_selector_rejects_incomplete_or_invalid_configuration() {
 #[test]
 fn qwen_smoke_names_are_fixed_derived_and_cleanup_selects_the_same_entry() {
     let run = "0123456789abcdef0123456789abcdef";
-    let selected = dev_smoke::parse(Some(run.into()), Some("run".into())).unwrap().unwrap();
-    let cleanup = dev_smoke::parse(Some(run.into()), Some("cleanup".into())).unwrap().unwrap();
+    let selected = dev_smoke::parse(Some(run.into()), Some("run".into()))
+        .unwrap()
+        .unwrap();
+    let cleanup = dev_smoke::parse(Some(run.into()), Some("cleanup".into()))
+        .unwrap()
+        .unwrap();
     assert_eq!(selected.names(), cleanup.names());
-    assert_eq!(selected.names(), (
-        format!("com.ggcoder.local-fork.qwen-smoke.{run}"),
-        format!("qwen-smoke-{run}"),
-    ));
-    let other = dev_smoke::parse(Some("abcdef0123456789abcdef0123456789".into()), Some("run".into())).unwrap().unwrap();
+    assert_eq!(
+        selected.names(),
+        (
+            format!("com.ggcoder.local-fork.qwen-smoke.{run}"),
+            format!("qwen-smoke-{run}"),
+        )
+    );
+    let other = dev_smoke::parse(
+        Some("abcdef0123456789abcdef0123456789".into()),
+        Some("run".into()),
+    )
+    .unwrap()
+    .unwrap();
     assert_ne!(selected.names().0, other.names().0);
     assert_ne!(selected.names().1, other.names().1);
-    assert_ne!(selected.names().0, "com.ggcoder.local-fork.qwen-cloud-token-plan");
+    assert_ne!(
+        selected.names().0,
+        "com.ggcoder.local-fork.qwen-cloud-token-plan"
+    );
     assert_ne!(selected.names().1, "token-plan-key");
 }
 
@@ -49,7 +73,9 @@ fn qwen_smoke_release_selection_is_compile_time_excluded() {
     let module = include_str!("../qwen_cloud_connection.rs");
     assert!(module.contains("#[cfg(debug_assertions)]\npub(crate) mod dev_smoke;"));
     let native = include_str!("../lib.rs");
-    assert!(native.contains("#[cfg(debug_assertions)]\n    match qwen_cloud_connection::dev_smoke::startup()"));
+    assert!(native.contains(
+        "#[cfg(debug_assertions)]\n    match qwen_cloud_connection::dev_smoke::startup()"
+    ));
 }
 
 /// Explicit opt-in: real Windows credential storage, fake keys, no native app or network.
@@ -463,12 +489,25 @@ fn reload_failure_commits_save_and_remove_with_secret_free_status() {
             };
             let result = commands::mutate_and_notify(
                 &reloader,
-                || if save { manager.save(NEW) } else { manager.remove() },
+                || {
+                    if save {
+                        manager.save(NEW)
+                    } else {
+                        manager.remove()
+                    }
+                },
                 |_, _| panic!("failed reload must not announce daemon success"),
-            ).await;
+            )
+            .await;
             assert_eq!(result, Err(ErrorCode::ReloadFailed));
-            assert_eq!(manager.0.get().unwrap().as_deref(), if save { Some(NEW) } else { None });
-            assert_eq!(*reloader.events.lock().unwrap(), vec!["prepare", "reload", "cancel"]);
+            assert_eq!(
+                manager.0.get().unwrap().as_deref(),
+                if save { Some(NEW) } else { None }
+            );
+            assert_eq!(
+                *reloader.events.lock().unwrap(),
+                vec!["prepare", "reload", "cancel"]
+            );
             assert_eq!(
                 serde_json::to_value(ConnectionResult::from(result)).unwrap(),
                 serde_json::json!({"ok": false, "code": "reload-failed"})

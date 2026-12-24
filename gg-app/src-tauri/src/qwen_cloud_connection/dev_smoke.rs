@@ -15,7 +15,10 @@ pub(super) struct Identity {
 
 impl Identity {
     pub(super) fn names(&self) -> (String, String) {
-        (format!("{PREFIX}.{}", self.run), format!("qwen-smoke-{}", self.run))
+        (
+            format!("{PREFIX}.{}", self.run),
+            format!("qwen-smoke-{}", self.run),
+        )
     }
 
     fn entry(&self) -> Result<OsVault, ErrorCode> {
@@ -31,10 +34,20 @@ pub(super) fn parse(
     action: Option<OsString>,
 ) -> Result<Option<Identity>, ErrorCode> {
     let Some(run) = run else {
-        return if action.is_none() { Ok(None) } else { Err(ErrorCode::NativeUnavailable) };
+        return if action.is_none() {
+            Ok(None)
+        } else {
+            Err(ErrorCode::NativeUnavailable)
+        };
     };
-    let run = run.into_string().map_err(|_| ErrorCode::NativeUnavailable)?;
-    if run.len() != 32 || !run.bytes().all(|b| b.is_ascii_digit() || (b'a'..=b'f').contains(&b)) {
+    let run = run
+        .into_string()
+        .map_err(|_| ErrorCode::NativeUnavailable)?;
+    if run.len() != 32
+        || !run
+            .bytes()
+            .all(|b| b.is_ascii_digit() || (b'a'..=b'f').contains(&b))
+    {
         return Err(ErrorCode::NativeUnavailable);
     }
     let cleanup = match action.as_deref().and_then(|value| value.to_str()) {
@@ -59,12 +72,19 @@ pub(super) fn parse_environment(
 static CONFIG: OnceLock<Result<Option<Identity>, ErrorCode>> = OnceLock::new();
 
 fn configuration() -> Result<Option<&'static Identity>, ErrorCode> {
-    match CONFIG.get_or_init(|| parse_environment(
-        std::env::var_os(RUN_ENV),
-        std::env::var_os(ACTION_ENV),
-        ["GG_QWEN_SMOKE_MODE", "GG_QWEN_SMOKE_AUDIT", "GG_QWEN_SMOKE_PROVIDER"]
-            .iter().any(|name| std::env::var_os(name).is_some()),
-    )) {
+    match CONFIG.get_or_init(|| {
+        parse_environment(
+            std::env::var_os(RUN_ENV),
+            std::env::var_os(ACTION_ENV),
+            [
+                "GG_QWEN_SMOKE_MODE",
+                "GG_QWEN_SMOKE_AUDIT",
+                "GG_QWEN_SMOKE_PROVIDER",
+            ]
+            .iter()
+            .any(|name| std::env::var_os(name).is_some()),
+        )
+    }) {
         Ok(identity) => Ok(identity.as_ref()),
         Err(error) => Err(*error),
     }
@@ -77,7 +97,9 @@ pub(super) fn selected_entry() -> Result<Option<OsVault>, ErrorCode> {
 /// Called before logging, auth discovery, WebViews or daemon creation. Cleanup
 /// runs in a separate short-lived native process, not credential-readback IPC.
 pub(crate) fn startup() -> Result<bool, ErrorCode> {
-    let Some(identity) = configuration()? else { return Ok(false); };
+    let Some(identity) = configuration()? else {
+        return Ok(false);
+    };
     let vault = identity.entry()?;
     if identity.cleanup {
         vault.delete()?;

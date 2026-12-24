@@ -23,7 +23,7 @@ import {
   type WindowSession,
   type WindowSessionMode,
 } from "./agent";
-import { chatWorkspacePath, motionWorkspacePath } from "./motion-workspace";
+import { chatWorkspacePath, isReservedWorkspace, motionWorkspacePath } from "./motion-workspace";
 import {
   NO_MARKS,
   arrangeByMarks,
@@ -259,6 +259,7 @@ export function withParkedNew(
       parked: true,
     };
     const at = out.findIndex((p) => p.path === dir);
+    if (at < 0 && isReservedWorkspace(dir)) continue;
     if (at < 0) {
       out = [{ name: baseName(dir), path: dir, sessions: [row], busy: false }, ...out];
       continue;
@@ -456,6 +457,8 @@ export function mergeSidebar(
     if (!w.cwd || w.mode !== "code") continue;
     const dir = norm(w.cwd);
     let project = projectFor({ ...w, cwd: dir });
+    // A window moving from Chat to Code still names the chat folder for a moment.
+    if (!project && isReservedWorkspace(dir)) continue;
     if (!project) {
       project = { name: baseName(dir), path: dir, sessions: [], busy: false };
       byPath.set(dir, project);

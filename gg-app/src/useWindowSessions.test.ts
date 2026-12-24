@@ -65,6 +65,15 @@ const win = (label: string, over: Partial<WindowSession>): WindowSession => ({
 
 describe("mergeSidebar", () => {
   const projects = [project("aurora-store"), project("rusty-parser")];
+  it("never lists the chat or motion folder as a code project", () => {
+    for (const name of ["GG Chat", "GG Motion"]) {
+      const cwd = `/Users/me/gg-projects/${name}`;
+      const open = win("main", { cwd, sessionPath: `${cwd}/s.jsonl` });
+      expect(mergeSidebar([], new Map(), [open], "main")).toEqual([]);
+      expect(withParkedNew([], [{ cwd, sessionPath: `${cwd}/s.jsonl` }])).toEqual([]);
+    }
+  });
+
   const sessions = new Map([
     [
       "/Users/me/aurora-store",

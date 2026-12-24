@@ -19,3 +19,12 @@ export function motionWorkspacePath(projectsRoot: string): string {
 export function chatWorkspacePath(projectsRoot: string): string {
   return workspaceFolderPath(projectsRoot, CHAT_FOLDER_NAME);
 }
+
+/** GG Chat's and GG Motion's workspaces are never code projects. */
+export function isReservedWorkspace(path: string): boolean {
+  const name = path
+    .replace(/[\\/]+$/, "")
+    .split(/[\\/]/)
+    .pop();
+  return name === CHAT_FOLDER_NAME || name === MOTION_FOLDER_NAME;
+}

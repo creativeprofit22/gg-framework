@@ -1180,8 +1180,15 @@
   border: 1.5px solid color-mix(in srgb, var(--primary) 70%, transparent);
   border-radius: 50%;
   opacity: 0;
+  /* Even unseen it hung past the pane's foot and gave every pane a scrollbar. */
+  display: none;
+}
+/* The spreading wave leaves the pane too: no scrollbar for it while the dial is open. */
+.workspace-pane-body > .agent-pane:has(.action-dial[data-open]) {
+  overflow-y: hidden;
 }
 .action-dial[data-open] .action-dial-wave {
+  display: block;
   animation: dial-wave var(--dur-dissolve) var(--ease-out) forwards;
 }
 @keyframes dial-wave {

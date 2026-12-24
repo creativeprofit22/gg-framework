@@ -7,7 +7,7 @@ import type { PaneSwapViewState } from "./usePaneSwapViewState";
 export const PANE_SWAP_HELP_ID = "pane-swap-instructions";
 export const PANE_SWAP_CLOSING_REASON = "Swap unavailable while a pane is closing.";
 const modalSelector =
-  '.modal-backdrop, .menu-backdrop, .slash-menu, .dropdown-menu, .bgtasks-menu, [role="dialog"], [role="alertdialog"], [role="menu"], [role="listbox"]';
+  '.modal-backdrop, .menu-backdrop, .slash-menu, .dropdown-menu, .bgtasks-menu, [role="dialog"], [role="alertdialog"], [role="menu"]:not([inert]), [role="listbox"]';
 interface Options {
   layout: WorkspaceLayout;
   layoutRef: RefObject<WorkspaceLayout>;

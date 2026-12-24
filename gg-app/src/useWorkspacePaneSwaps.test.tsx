@@ -311,4 +311,42 @@ describe("swap coordinator", () => {
     expect(animate).not.toHaveBeenCalled();
     expect(screen.getByRole("button", { name: "Swap with middle: a" })).toBeTruthy();
   });
+  describe("with a menu in the document", () => {
+    let menu: HTMLElement;
+    beforeEach(() => {
+      menu = document.createElement("div");
+      menu.setAttribute("role", "menu");
+      document.body.append(menu);
+    });
+    afterEach(() => menu.remove());
+    const closeMenu = () => {
+      menu.setAttribute("inert", "");
+      menu.setAttribute("aria-hidden", "true");
+    };
+    const activate = {
+      button: () => fireEvent.click(screen.getByRole("button", { name: "Swap with middle: a" })),
+      shortcut: () => {
+        const input = screen.getByRole("textbox", { name: "a" });
+        act(() => input.focus());
+        fireEvent.keyDown(input, { key: "ArrowLeft", ctrlKey: true, altKey: true, shiftKey: true });
+      },
+    };
+    it.each(["button", "shortcut"] as const)("swaps by %s while the menu is closed", (kind) => {
+      closeMenu();
+      render(<Harness />);
+      activate[kind]();
+      const destination = screen.getByRole("button", { name: "Swap with middle: b" });
+      expect(screen.queryByRole("button", { name: "Swap with middle: a" })).toBeNull();
+      expect(screen.getByRole("status").textContent).toContain("a moved into the middle.");
+      if (kind === "button") expect(document.activeElement).toBe(destination);
+    });
+    it.each(["button", "shortcut"] as const)("refuses to swap by %s while it is open", (kind) => {
+      render(<Harness />);
+      activate[kind]();
+      expect(screen.getByRole("button", { name: "Swap with middle: a" })).toBeTruthy();
+      expect(screen.queryByRole("button", { name: "Swap with middle: b" })).toBeNull();
+      expect(screen.getByRole("status").textContent).toBe("");
+      expect(animate).not.toHaveBeenCalled();
+    });
+  });
 });

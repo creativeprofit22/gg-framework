@@ -709,3 +709,120 @@ describe("SessionSidebar ledger days", () => {
     expect(list.querySelectorAll(".clk-ribbon-bookmark, .clk-lamp")).toHaveLength(2);
   });
 });
+
+describe("SessionSidebar clockwork ledger", () => {
+  beforeEach(() => document.documentElement.classList.add("world-clockwork"));
+  afterEach(() => document.documentElement.classList.remove("world-clockwork"));
+
+  const now = Date.now();
+  const at = (days: number) => ({ activeMs: now - days * 24 * 60 * 60 * 1000 });
+  const ledger: SidebarProject[] = [
+    {
+      name: "alpha",
+      path: "/p/alpha",
+      busy: false,
+      sessions: [row("Today's work", at(0)), row("Old work", at(9))],
+    },
+    {
+      name: "beta",
+      path: "/p/beta",
+      busy: false,
+      sessions: [row("Held on", { ...at(3), pinned: true }), row("Elsewhere", at(1))],
+    },
+  ];
+  const show = (over: Partial<Parameters<typeof SessionSidebar>[0]> = {}) =>
+    render(
+      <SessionSidebar
+        projects={ledger}
+        loading={false}
+        onSession={vi.fn()}
+        onProject={vi.fn()}
+        onAddProject={vi.fn()}
+        query=""
+        onQuery={vi.fn()}
+        {...over}
+      />,
+    );
+  const titles = () =>
+    [...document.querySelectorAll<HTMLElement>('.srow[data-glide^="s:"]')].map(
+      (el) => el.title.split("\n")[0],
+    );
+
+  it("lists pinned, then every project's sessions under day rules, with no tree", () => {
+    show();
+    expect(titles()).toEqual(["Held on", "Today's work", "Elsewhere", "Old work"]);
+    expect(screen.queryByText("Recents")).toBeNull();
+    expect(screen.queryByText("Projects")).toBeNull();
+    expect(screen.queryByText("Quiet")).toBeNull();
+    expect(document.querySelector(".proj")).toBeNull();
+    const days = screen.getAllByRole("heading", { level: 3 });
+    expect(days.map((d) => d.textContent)).toEqual(
+      [0, 1, 9].map((d) => dayMark(at(d).activeMs, Date.now()).label),
+    );
+    for (const day of days) expect(day.querySelector(".clk-day-tick")).not.toBeNull();
+    // Only rows outside the labelled project wear their project.
+    const lead = (title: string) => document.querySelector(`.srow[title^="${title}"] .srow-lead`);
+    expect(lead("Today's work")).toBeNull();
+    expect(lead("Elsewhere")).not.toBeNull();
+  });
+
+  it("names the focused pane's project on the label, with Home and What's new in its menu", () => {
+    const onHome = vi.fn();
+    const onWhatsNew = vi.fn();
+    const onProject = vi.fn();
+    show({ currentProjectPath: "/p/beta/", onHome, onWhatsNew, onProject });
+    const label = screen.getByRole("button", { name: "beta" });
+    expect(label.classList.contains("clk-cabinet-label")).toBe(true);
+    const pick = (name: string) => {
+      fireEvent.click(label);
+      fireEvent.click(screen.getByRole("menuitem", { name: new RegExp(`^${name}`) }));
+    };
+    pick("Home");
+    expect(onHome).toHaveBeenCalledOnce();
+    pick("What's new");
+    expect(onWhatsNew).toHaveBeenCalledOnce();
+    pick("New session");
+    expect(onProject).toHaveBeenCalledWith(expect.objectContaining({ name: "beta" }));
+    // Another project opens its own actions.
+    pick("alpha");
+    fireEvent.click(screen.getByRole("menuitem", { name: /^New session/ }));
+    expect(onProject).toHaveBeenLastCalledWith(expect.objectContaining({ name: "alpha" }));
+  });
+
+  it("gives each letter in the label's menu to one item only (regression)", () => {
+    show({ currentProjectPath: "/p/beta", onAllSessions: vi.fn(), onHideProject: vi.fn() });
+    fireEvent.click(screen.getByRole("button", { name: "beta" }));
+    const letters = [...screen.getByRole("menu").querySelectorAll("kbd")].map((k) => k.textContent);
+    expect(letters).toEqual(expect.arrayContaining(["N", "C", "A"]));
+    expect(new Set(letters).size).toBe(letters.length);
+  });
+
+  it("pages at 20 rows but keeps a running one listed, then reads further into projects", () => {
+    const many = Array.from({ length: 22 }, (_, i) => row(`s${i}`, at(i)));
+    many[21] = row("Still going", { ...at(30), status: "run" });
+    show({ projects: [{ name: "alpha", path: "/p/alpha", busy: false, sessions: many }] });
+    expect(titles()).toHaveLength(21);
+    expect(titles()).toContain("Still going");
+    fireEvent.click(screen.getByRole("button", { name: "Show more" }));
+    expect(titles()).toHaveLength(22);
+    expect(screen.queryByRole("button", { name: "Show more" })).toBeNull();
+    cleanup();
+    show({ projects: [{ ...ledger[0]!, more: true }] });
+    fireEvent.click(screen.getByRole("button", { name: "Show more" }));
+    expect(JSON.parse(localStorage.getItem("gg-sidebar-depth")!)).toEqual({ "/p/alpha": 13 });
+  });
+
+  it("names the mode on the label and drops the list heading", () => {
+    show({
+      view: "chat",
+      modeList: {
+        rows: [{ session: row("A chat", { mode: "chat" }), project: ledger[0]! }],
+        loading: false,
+        error: null,
+      },
+    });
+    expect(screen.getByRole("button", { name: "Chats" })).toBeTruthy();
+    expect(document.querySelector(".side-fold")).toBeNull();
+    expect(titles()).toEqual(["A chat"]);
+  });
+});

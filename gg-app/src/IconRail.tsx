@@ -112,10 +112,14 @@ function RailButton({
 
 const unreadTip = (label: string): string => `${label} · something finished`;
 
+/** Degrees the rotary's knob turns per stop; the first stop is straight up. */
+const KNOB_STEP = 30;
+
 /**
  * The mode switch: one radio group whose stops are the session modes. In the
- * clockwork theme it is sheet 08's rotary (clk-rotary) over a column of lamp
- * stops (clk-lamp lights the current one); elsewhere each stop keeps its icon key.
+ * clockwork theme it is sheet 08's rotary (clk-rotary-face, its knob turned to
+ * the current stop) over the stop plate, a lamp on each stop (clk-lamp lit on
+ * the current one); elsewhere each stop keeps its icon key.
  * Arrow keys, Home and End move between stops and switch to the mode.
  */
 function ModeSwitch({
@@ -166,48 +170,52 @@ function ModeSwitch({
   };
   return (
     <div className="rail-modes" role="radiogroup" aria-label="Mode" onKeyDown={onKeyDown}>
-      <span
-        className={`rail-rotary clk-rotary${at >= 0 ? " clk-rotary-lit" : ""}`}
-        aria-hidden="true"
-      />
-      {modes.map(([mode, icon, name], i) => {
-        const checked = i === at;
-        const dot = unread?.has(mode) ?? false;
-        return (
-          <button
-            key={mode}
-            {...drag?.item("rail", mode)}
-            {...drag?.handle("rail", mode)}
-            ref={(el) => {
-              stops.current[i] = el;
-            }}
-            type="button"
-            role="radio"
-            className="rbtn rail-stop"
-            aria-checked={checked}
-            aria-label={name}
-            aria-description={dot ? "Something finished here since you last looked" : undefined}
-            title={dot ? unreadTip(name) : name}
-            // One tab stop: the current mode, or the first when none is current.
-            tabIndex={checked || (at < 0 && i === 0) ? 0 : -1}
-            data-unread={dot || undefined}
-            onClick={() => onMode(mode)}
-          >
-            {mode === "play" ? (
-              <DotCritter critter={LEAD_CRITTER} size={20} />
-            ) : (
-              <Icon name={icon} size={18} />
-            )}
-            <span className="rail-stop-seat" aria-hidden="true">
-              {checked && <span className="rail-stop-lamp clk-lamp" />}
-            </span>
-            <span className="rail-stop-name" aria-hidden="true">
-              {name}
-            </span>
-            {dot && <i className="rbtn-dot" aria-hidden="true" />}
-          </button>
-        );
-      })}
+      <span className="rail-rotary clk-rotary-face" aria-hidden="true">
+        <span
+          className="rail-knob clk-rotary-knob"
+          style={{ "--knob-turn": `${Math.max(at, 0) * KNOB_STEP}deg` } as React.CSSProperties}
+        />
+      </span>
+      <div className="rail-stops clk-stop-plate">
+        {modes.map(([mode, icon, name], i) => {
+          const checked = i === at;
+          const dot = unread?.has(mode) ?? false;
+          return (
+            <button
+              key={mode}
+              {...drag?.item("rail", mode)}
+              {...drag?.handle("rail", mode)}
+              ref={(el) => {
+                stops.current[i] = el;
+              }}
+              type="button"
+              role="radio"
+              className="rbtn rail-stop"
+              aria-checked={checked}
+              aria-label={name}
+              aria-description={dot ? "Something finished here since you last looked" : undefined}
+              title={dot ? unreadTip(name) : name}
+              // One tab stop: the current mode, or the first when none is current.
+              tabIndex={checked || (at < 0 && i === 0) ? 0 : -1}
+              data-unread={dot || undefined}
+              onClick={() => onMode(mode)}
+            >
+              {mode === "play" ? (
+                <DotCritter critter={LEAD_CRITTER} size={20} />
+              ) : (
+                <Icon name={icon} size={18} />
+              )}
+              <span className="rail-stop-seat" aria-hidden="true">
+                <span className={`rail-stop-lamp ${checked ? "clk-lamp" : "clk-stop-lamp"}`} />
+              </span>
+              <span className="rail-stop-name" aria-hidden="true">
+                {name}
+              </span>
+              {dot && <i className="rbtn-dot" aria-hidden="true" />}
+            </button>
+          );
+        })}
+      </div>
       <span className="sr-only" aria-live="polite">
         {spoken}
       </span>
@@ -273,14 +281,19 @@ export const IconRail = memo(function IconRail({
         onMode={onMode}
         drag={drag}
       />
+      {onSearch && (
+        <RailButton
+          className="rail-search clk-steel-key"
+          icon="find"
+          label={searchLabel}
+          onClick={onSearch}
+        />
+      )}
       {strip && (
         <>
           <i className="rsep" aria-hidden="true" />
           {strip}
         </>
-      )}
-      {onSearch && (
-        <RailButton className="rail-search" icon="find" label={searchLabel} onClick={onSearch} />
       )}
       <span className="rgrow" />
       {onPhoneApp && (
@@ -292,8 +305,11 @@ export const IconRail = memo(function IconRail({
           onClick={onPhoneApp}
         />
       )}
-      {onWhatsNew && <RailButton icon="gift" label="What's new" onClick={onWhatsNew} />}
+      {onWhatsNew && (
+        <RailButton className="rail-whatsnew" icon="gift" label="What's new" onClick={onWhatsNew} />
+      )}
       <RailButton
+        className="rail-settings clk-steel-key"
         icon="gear"
         label="Settings"
         current={current === "settings"}

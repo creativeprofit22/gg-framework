@@ -1413,8 +1413,12 @@
   > :is(.side-search, .side-top, .side-foot)::before {
   content: none;
 }
+:root[data-theme="dark"] .slist.clk-sidebar-paper .side-new {
+  color: var(--text);
+  font-size: var(--fs-lg);
+}
+/* Sheet 08 boxes nothing on the page: the current New row is inked heavier. */
 :root[data-theme="dark"] .slist.clk-sidebar-paper .side-new[aria-current="true"] {
-  border: 1px solid rgb(var(--cw-ink-rgb) / 0.4);
   background: transparent;
   font-weight: 600;
 }
@@ -1430,39 +1434,116 @@
    page margin and its amber lamp (clk-lamp) at the line's end, in place of the
    upstream selected plate. Light keeps its list: the day rules, ribbon and lamp
    show only in the clockwork theme. */
-.side-day,
-.srow-ribbon,
-.srow-lamp {
-  display: none;
-}
-.world-clockwork .side-day {
+:root[data-theme="dark"] .side-day {
   display: flex;
   align-items: center;
   gap: var(--space-4);
   height: 22px;
-  margin: var(--space-6) var(--space-5) var(--space-2);
+  margin: var(--space-2) var(--space-5) 0;
   font-size: var(--fs-sm);
   font-weight: 500;
   color: var(--text-muted);
 }
-.world-clockwork .side-day-rule {
+/* Sheet 08 rules its entries 26px apart, under a heavy Pinned head. */
+:root[data-theme="dark"] .slist.clk-sidebar-paper .srow {
+  height: 26px;
+  margin: 0;
+  padding-left: 34px;
+}
+:root[data-theme="dark"] .slist.clk-sidebar-paper .side-label {
+  margin-top: var(--space-4);
+  font-size: var(--fs-md);
+  font-weight: 700;
+  color: var(--text);
+}
+:root[data-theme="dark"] .side-day-tick {
+  flex: none;
+  width: 25px;
+}
+/* Sheet 08 draws no words on a day rule; the date stays for screen readers. */
+:root[data-theme="dark"] .side-day-name {
+  position: absolute;
+  width: 1px;
+  height: 1px;
+  overflow: hidden;
+  clip-path: inset(50%);
+  white-space: nowrap;
+}
+/* The project's name on its brass label, at the head of the page. */
+:root[data-theme="dark"] .slist .side-cabinet {
+  display: block;
+  justify-self: center;
+  align-self: start;
+  min-width: 175px;
+  max-width: calc(100% - 2 * var(--space-6));
+  margin: var(--space-4) auto var(--space-2);
+  font: inherit;
+  font-size: var(--fs-lg);
+  font-weight: 600;
+  line-height: 32px;
+  text-align: center;
+  cursor: pointer;
+  /* The list's grid lays New and the rows in the same column: the label heads it. */
+  position: relative;
+  z-index: 2;
+  grid-row: 1;
+}
+/* New, and the rows under it, start below the label. */
+:root[data-theme="dark"] .slist:has(> .side-cabinet) > .side-top {
+  margin-top: calc(36px + var(--space-4) + var(--space-2));
+}
+:root[data-theme="dark"] .slist:has(> .side-cabinet) > .side-scroll {
+  --side-top: calc(var(--icon-rail-btn) + 36px + var(--space-4) * 2 + var(--space-2));
+}
+:root[data-theme="dark"]
+  .slist:has(> .side-cabinet):has(
+    .side-search:focus-within,
+    .side-search input:not(:placeholder-shown)
+  )
+  > .side-scroll {
+  --side-top: calc(var(--icon-rail-btn) * 2 + 36px + var(--space-4) * 2 + var(--space-2));
+}
+:root[data-theme="dark"] .slist .side-cabinet > span {
+  display: block;
+}
+:root[data-theme="dark"] .slist .side-cabinet:focus-visible {
+  outline: 2px solid var(--cw-ink);
+  outline-offset: 2px;
+}
+/* Sheet 08 draws no search field, key hints or row ages: the field shows once
+   it is focused (the rail's Search key, Ctrl+K) or holds a search. */
+:root[data-theme="dark"]
+  .slist
+  .side-search:not(:focus-within):not(:has(input:not(:placeholder-shown))) {
+  position: absolute;
+  width: 1px;
+  height: 1px;
+  overflow: hidden;
+  clip-path: inset(50%);
+  opacity: 0;
+}
+:root[data-theme="dark"] .slist .side-key,
+:root[data-theme="dark"] .slist .srow-when {
+  display: none;
+}
+:root[data-theme="dark"] .side-day-rule {
   flex: 1 1 auto;
   border-block-start: 1px solid rgb(42 25 18 / 0.32);
 }
 /* The ledger has no file-tree lines: its rows sit on the paper's rules. */
-.world-clockwork .proj-tree > .srow::before,
-.world-clockwork .proj-tree > .srow::after {
+:root[data-theme="dark"] .proj-tree > .srow::before,
+:root[data-theme="dark"] .proj-tree > .srow::after {
   display: none;
 }
-.world-clockwork .slist .srow[aria-current="true"] {
+:root[data-theme="dark"] .slist .srow[aria-current="true"] {
   position: relative;
-  padding-right: calc(var(--space-5) + 18px);
+  padding-right: calc(var(--space-5) + 24px);
   background: none;
   color: var(--text);
   font-weight: 600;
 }
 /* Sheet 08 hangs the ribbon from the line's top, in the page's left margin. */
-.world-clockwork .slist .srow-ribbon {
+:root[data-theme="dark"] .slist .srow-ribbon {
   display: block;
   position: absolute;
   top: -4px;
@@ -1472,124 +1553,154 @@
   pointer-events: none;
   z-index: 1;
 }
-.world-clockwork .slist .srow-lamp {
+:root[data-theme="dark"] .slist .srow-lamp {
   display: block;
   position: absolute;
-  top: calc(50% - 6px);
+  top: calc(50% - 9px);
   right: var(--space-4);
-  width: 12px;
-  height: 12px;
+  width: 18px;
+  height: 18px;
   pointer-events: none;
 }
 /* Entries start past the margin the ribbon hangs in, as on the sheet. */
-.world-clockwork
+:root[data-theme="dark"]
   .slist
   :is(.proj-tree, #side-now, #side-pinned, #side-sessions, .side-sec, .mode-rows, .home-rows)
   > .srow {
   padding-left: 34px;
 }
 
-/* ── Mode selector (CLOCK-17) ──
+/* ── Mode selector (CLOCK-17, CLOCKREFINE-4) ──
    Redesign-map line 13: the rail's mode keys become one switch, sheet 08's
-   rotary (clk-rotary, lit with clk-rotary-lit while a mode is current) over a
-   column of stops, each a lamp seat and its engraved word; the current stop's
-   seat holds the pack's lamp (clk-lamp). Search and Settings stay plain keys on
-   the rail's gunmetal (clk-gunmetal-plate). Nothing here paints over a part:
-   layout, live words and their ink only. Light keeps its icon keys. */
-.rail-modes {
-  flex: none;
-  display: flex;
-  flex-direction: column;
-  align-items: center;
-  gap: var(--space-4);
+   rotary (clk-rotary-face, its clk-rotary-knob turned per stop) over the stop
+   plate (clk-stop-plate), each stop a lamp (clk-lamp lit on the current one,
+   clk-stop-lamp on the rest) and its engraved word. Search and Settings sit on
+   the round steel keys (clk-steel-key). Nothing here paints over a part:
+   layout, transforms, live words and their ink only, over the rail's gunmetal
+   (clk-gunmetal-plate). Light keeps its icon keys (WorkspaceShell.css). */
+
+:root[data-theme="dark"] {
+  /* Sheet 08's rail holds the rotary and the 79px stop plate: wider than the icon rail. */
+  --icon-rail: 83px;
 }
-.rail-rotary,
-.rail-stop-seat,
-.rail-stop-name,
-.rail-search {
-  display: none;
-}
-.rbtn.rail-stop[aria-checked="true"] {
-  background: rgb(var(--ink-rgb) / 0.06);
-  color: var(--bright);
-}
-:root.world-clockwork {
-  /* Sheet 08's rail holds the rotary and the stops' words: wider than the icon rail. */
-  --icon-rail: 80px;
-}
-.world-clockwork .rail {
+:root[data-theme="dark"] .rail {
   gap: var(--space-6);
   color: rgb(233 220 196);
 }
 /* GG Home has no key on sheet 08's rail; the sidebar's New row and the title
    row's New key go to the same page. */
-.world-clockwork .workspace-studio .rail-home {
+:root[data-theme="dark"] .workspace-studio .rail-home {
   display: none;
 }
-.world-clockwork .rail-modes {
+:root[data-theme="dark"] .rail-modes {
   align-self: stretch;
   align-items: stretch;
   gap: var(--space-2);
   margin-top: var(--space-4);
-  padding: 0 var(--space-2);
 }
-.world-clockwork .rail-rotary {
+:root[data-theme="dark"] .rail-rotary {
   display: block;
+  position: relative;
   flex: none;
   align-self: center;
-  width: 56px;
-  height: 72px;
-  margin-bottom: var(--space-4);
+  width: 67px;
+  height: 87px;
+  margin-bottom: var(--space-3);
 }
-.world-clockwork .rail .rbtn {
-  background: none;
+/* The knob's dome centre (56.45% down it) sits on the face's well, as the pack places it. */
+:root[data-theme="dark"] .rail-knob {
+  position: absolute;
+  top: 60.81%;
+  left: 50.35%;
+  width: 57.14%;
+  transform: translate(-50%, -56.45%) rotate(var(--knob-turn, 0deg));
+  transition: transform var(--t-fast);
+}
+:root[data-theme="dark"]:is([data-motion="still"], [data-motion="off"]) .rail-knob {
+  transition: none;
+}
+@media (prefers-reduced-motion: reduce) {
+  :root[data-theme="dark"] .rail-knob {
+    transition: none;
+  }
+}
+:root[data-theme="dark"] .rail-stops {
+  display: flex;
+  flex-direction: column;
+  align-self: center;
+  width: 79px;
+  padding: 6px 4px;
+}
+:root[data-theme="dark"] .rail .rbtn {
   color: rgb(233 220 196 / 0.72);
 }
-.world-clockwork .rail .rbtn:hover,
-.world-clockwork .rail .rbtn[aria-current="true"] {
+:root[data-theme="dark"] .rail .rbtn:not(.clk-steel-key) {
+  background: none;
+}
+:root[data-theme="dark"] .rail .rbtn:hover,
+:root[data-theme="dark"] .rail .rbtn[aria-current="true"] {
   color: rgb(233 220 196);
 }
-.world-clockwork .rail .rbtn.rail-stop {
+:root[data-theme="dark"] .rail .rbtn.rail-stop {
   display: flex;
   align-items: center;
   justify-content: flex-start;
-  gap: var(--space-3);
+  gap: var(--space-2);
   width: auto;
-  height: 26px;
-  padding: 0 var(--space-2);
+  /* 24px: the smallest hit target that passes; sheet 08 draws them at 22. */
+  height: 24px;
+  margin: 0;
+  padding: 0 2px;
   border-radius: 4px;
-  font-size: var(--fs-base);
+  font-size: var(--fs-sm);
 }
-.world-clockwork .rail .rbtn.rail-stop[aria-checked="true"] {
+:root[data-theme="dark"] .rail .rbtn.rail-stop[aria-checked="true"] {
   color: rgb(233 220 196);
   font-weight: 600;
 }
 /* The stop's word replaces its icon. */
-.world-clockwork .rail-stop > :not(.rail-stop-seat, .rail-stop-name, .rbtn-dot) {
+:root[data-theme="dark"] .rail-stop > :not(.rail-stop-seat, .rail-stop-name, .rbtn-dot) {
   display: none;
 }
-.world-clockwork .rail-stop-seat {
+:root[data-theme="dark"] .rail-stop-seat {
   display: block;
   flex: none;
-  width: 12px;
-  height: 12px;
+  width: 14px;
+  height: 14px;
 }
-.world-clockwork .rail-stop-lamp {
+:root[data-theme="dark"] .rail-stop-lamp {
   display: block;
-  width: 12px;
-  height: 12px;
+  width: 14px;
+  height: 14px;
 }
-.world-clockwork .rail-stop-name {
+:root[data-theme="dark"] .rail-stop-name {
   display: block;
   min-width: 0;
   overflow: hidden;
   text-overflow: ellipsis;
   white-space: nowrap;
 }
-.world-clockwork .rail-search {
+:root[data-theme="dark"] .rail .rbtn.clk-steel-key {
+  width: 46px;
+  height: 46px;
+  border-radius: 50%;
+  color: #e9dcc4;
+}
+:root[data-theme="dark"] .rail .clk-steel-key > svg {
+  width: 22px;
+  height: 22px;
+}
+/* Sheet 08 sets the Settings key up clear of the case's corner gears. */
+:root[data-theme="dark"] .rail .rail-settings {
+  margin-bottom: 36px;
+}
+:root[data-theme="dark"] .rail-search {
   display: grid;
 }
-.world-clockwork .rail .rbtn:focus-visible {
+:root[data-theme="dark"] .rail .rail-whatsnew {
+  display: none;
+}
+:root[data-theme="dark"] .rail .rbtn:focus-visible {
   outline: 2px solid rgb(233 220 196);
   outline-offset: -2px;
 }

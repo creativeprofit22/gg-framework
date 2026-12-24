@@ -113,7 +113,7 @@ describe("IconRail phone app key", () => {
 describe("IconRail mode switch", () => {
   const workspace = { ...base, showNew: false, showPlay: false };
 
-  it("is one radio group of the four modes, lit and checked on the current one", () => {
+  it("is one radio group of the four modes, checked on the current one with its lamp lit", () => {
     const { rerender } = render(<IconRail {...workspace} current="home" />);
     const group = screen.getByRole("radiogroup", { name: "Mode" });
     const stops = within(group).getAllByRole("radio");
@@ -123,20 +123,26 @@ describe("IconRail mode switch", () => {
       "Goal",
       "Motion",
     ]);
-    // Nothing current: the first stop is the group's one tab stop, the rotary unlit.
+    // Nothing current: the first stop is the group's one tab stop, every lamp unlit.
     expect(stops.map((s) => s.tabIndex)).toEqual([0, -1, -1, -1]);
     expect(stops.every((s) => s.getAttribute("aria-checked") === "false")).toBe(true);
-    const rotary = group.querySelector(".clk-rotary")!;
-    expect(rotary.classList.contains("clk-rotary-lit")).toBe(false);
+    const face = group.querySelector(".clk-rotary-face")!;
+    const knob = face.querySelector<HTMLElement>(".clk-rotary-knob")!;
+    const turn = () => knob.style.getPropertyValue("--knob-turn");
+    expect(turn()).toBe("0deg");
     expect(group.querySelector(".clk-lamp")).toBeNull();
+    expect(group.querySelectorAll(".clk-stop-plate > [role=radio] .clk-stop-lamp")).toHaveLength(4);
 
     rerender(<IconRail {...workspace} current="goal" />);
     const goal = screen.getByRole("radio", { name: "Goal", checked: true });
     expect(goal.tabIndex).toBe(0);
     expect(screen.getAllByRole("radio", { checked: true })).toEqual([goal]);
-    expect(rotary.classList.contains("clk-rotary-lit")).toBe(true);
+    expect(turn()).toBe("60deg");
     expect(goal.querySelector(".clk-lamp")).toBeTruthy();
     expect(group.querySelectorAll(".clk-lamp")).toHaveLength(1);
+    expect(group.querySelectorAll(".clk-stop-lamp")).toHaveLength(3);
+    rerender(<IconRail {...workspace} current="motion" />);
+    expect(turn()).toBe("90deg");
   });
 
   it("switches mode with the arrow keys, Home and End, and says which mode it is", () => {
@@ -163,7 +169,7 @@ describe("IconRail mode switch", () => {
     expect(picked).toHaveLength(7);
   });
 
-  it("keeps Search and Settings as plain keys, Search only when given", () => {
+  it("puts Search and Settings on the steel keys, Search only when given", () => {
     let searched = 0;
     const { rerender } = render(<IconRail {...workspace} />);
     expect(screen.queryByRole("button", { name: "Search sessions" })).toBeNull();
@@ -179,6 +185,9 @@ describe("IconRail mode switch", () => {
     ]);
     const search = screen.getByRole("button", { name: "Search sessions" });
     expect(search.closest("[role=radiogroup]")).toBeNull();
+    expect(search.classList.contains("clk-steel-key")).toBe(true);
+    const settings = screen.getByRole("button", { name: "Settings" });
+    expect(settings.classList.contains("clk-steel-key")).toBe(true);
     search.click();
     expect(searched).toBe(1);
   });
@@ -209,7 +218,7 @@ describe("rail order", () => {
     act(() => vi.advanceTimersByTime(200));
     expect(order()).toEqual(["Play", "Chat", "Goal", "Motion", "Code"]);
     expect(screen.getByRole("radio", { checked: true })).toBe(code);
-    expect(document.querySelector(".rail-modes > .clk-rotary")).toBeTruthy();
+    expect(document.querySelector(".rail-modes > .clk-rotary-face")).toBeTruthy();
     unmount();
     render(<IconRail {...base} showPlay={false} />);
     expect(order()).toEqual(["Chat", "Goal", "Motion", "Code"]);

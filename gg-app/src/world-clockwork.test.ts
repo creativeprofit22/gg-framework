@@ -164,30 +164,39 @@ describe("clockwork world pack", () => {
     }
   });
 
-  it("installs the 0.41.0 ledger index and mode-selector parts and leaves them unused until a component adopts them (CLOCKBAKE-37)", () => {
+  it("uses the 0.41.0 ledger index and mode-selector parts where CLOCKREFINE-4 adopted them", () => {
     const tokens = read("world/clockwork/tokens.css");
-    const sources = projectFiles().map((file) => [relative(SRC, file), readFileSync(file, "utf8")]);
-    for (const recipe of [
-      "clk-cabinet-label",
-      "clk-stop-plate",
-      "clk-day-tick",
-      "clk-rotary-face",
-      "clk-rotary-knob",
-      "clk-steel-key",
-    ]) {
+    const sources = projectFiles().map(
+      (file) => [relative(SRC, file).replace(/\\/g, "/"), readFileSync(file, "utf8")] as const,
+    );
+    const owners: Record<string, string[]> = {
+      "clk-cabinet-label": ["SessionSidebar.tsx"],
+      "clk-stop-plate": ["Clockwork.css", "IconRail.tsx"],
+      "clk-day-tick": ["SessionSidebar.tsx"],
+      "clk-rotary-face": ["Clockwork.css", "IconRail.tsx"],
+      "clk-rotary-knob": ["Clockwork.css", "IconRail.tsx"],
+      "clk-steel-key": ["Clockwork.css", "IconRail.tsx"],
+    };
+    for (const [recipe, owner] of Object.entries(owners)) {
       expect(tokens).toContain(`.world-clockwork .${recipe} {`);
       const used = new RegExp(`${recipe}(?![\\w-])`);
-      for (const [name, text] of sources) {
-        expect(used.test(text), `${name}: ${recipe}`).toBe(false);
-      }
+      expect(
+        sources
+          .filter(([, text]) => used.test(text))
+          .map(([file]) => file)
+          .sort(),
+        recipe,
+      ).toEqual(owner);
     }
   });
 
-  it("lights a pending plan step with the unlit stop lamp in the status strip only", () => {
+  it("uses the unlit stop lamp in the status strip and on the mode stops only", () => {
     const users = projectFiles().filter((file) =>
       /clk-stop-lamp(?![\w-])/.test(readFileSync(file, "utf8")),
     );
-    expect(users.map((file) => relative(SRC, file).replace(/\\/g, "/"))).toEqual([
+    expect(users.map((file) => relative(SRC, file).replace(/\\/g, "/")).sort()).toEqual([
+      "Clockwork.css",
+      "IconRail.tsx",
       "StatusSlip.tsx",
     ]);
   });
@@ -224,13 +233,12 @@ describe("clockwork world pack", () => {
     }
   });
 
-  it("puts the rotary, lamps, ribbon and rail plate on the mode switch and ledger index only (CLOCK-17)", () => {
+  it("puts the lamps, ribbon and rail plate on the mode switch and ledger index only (CLOCK-17)", () => {
     const tokens = read("world/clockwork/tokens.css");
     const sources = projectFiles().map(
       (file) => [relative(SRC, file).replace(/\\/g, "/"), readFileSync(file, "utf8")] as const,
     );
     const owners: Record<string, string[]> = {
-      "clk-rotary": ["Clockwork.css", "IconRail.tsx"],
       "clk-gunmetal-plate": ["Clockwork.css", "IconRail.tsx"],
       "clk-lamp": ["Clockwork.css", "IconRail.tsx", "SessionSidebar.tsx"],
       "clk-ribbon-bookmark": ["Clockwork.css", "SessionSidebar.tsx"],

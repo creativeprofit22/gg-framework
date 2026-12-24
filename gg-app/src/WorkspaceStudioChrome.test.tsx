@@ -111,6 +111,42 @@ function renderChrome(focusedPaneId: string) {
 }
 
 describe("WorkspaceStudioChrome sidebar routing", () => {
+  it("lights the session's mode on the rotary in the clockwork theme only", () => {
+    renderChrome("primary");
+    expect(shellProps.current!.rail.current).toBeNull();
+    cleanup();
+    document.documentElement.classList.add("world-clockwork");
+    renderChrome("primary");
+    expect(shellProps.current!.rail.current).toBe("code");
+    document.documentElement.classList.remove("world-clockwork");
+  });
+
+  it("names no project from a chat pane's folder", () => {
+    const chat = { ...snapshot("primary", "/s/a.jsonl"), mode: "chat" as const };
+    render(
+      <WorkspaceStudioChrome
+        focusedPaneId="primary"
+        snapshots={{ primary: chat }}
+        paneActions={() => actions()}
+        focusPane={vi.fn()}
+        previewAside={null}
+        onPreviewHost={vi.fn()}
+      >
+        {() => <p>panes</p>}
+      </WorkspaceStudioChrome>,
+    );
+    expect(shellProps.current!.sidebar.currentProjectPath).toBeNull();
+  });
+
+  it("gives the sidebar the focused pane's project, Home and What's new", () => {
+    const { panes, sidebar } = renderChrome("pane-2");
+    expect(sidebar.currentProjectPath).toBe("/work");
+    sidebar.onHome!();
+    expect(panes["pane-2"].showEntry).toHaveBeenCalledWith("home");
+    sidebar.onWhatsNew!();
+    expect(openWhatsNewWindow).toHaveBeenCalledWith("calm");
+  });
+
   it("opens a sidebar session in the focused pane", async () => {
     const { panes, sidebar } = renderChrome("pane-2");
     sidebar.onSession(session({}), project);

@@ -19,6 +19,7 @@ import { markRead } from "./session-unread";
 import { SidebarUpdate } from "./SidebarUpdate";
 import { toast } from "./toast";
 import { useAppUpdate } from "./update";
+import { useClockwork } from "./useClockwork";
 import { useSetupReady } from "./useSetupReady";
 import { useShell } from "./useShell";
 import { WorkspaceHomeContext, type WorkspaceHomeData } from "./workspace-home-data";
@@ -137,19 +138,26 @@ export function WorkspaceStudioChrome({
     })().catch(fail("open that session"));
   };
 
-  const current: RailPlace = !focused?.projectBound ? "home" : picked;
+  // The rotary always points somewhere: in a session, at that session's mode.
+  const clockwork = useClockwork();
+  const current: RailPlace = !focused?.projectBound ? "home" : clockwork ? view : picked;
   const newSession = (): void => {
     shell.closePeek();
     setPicked(null);
     actions()?.newSession();
   };
+  const goHome = (): void => {
+    shell.closePeek();
+    setPicked(null);
+    actions()?.showEntry("home");
+  };
+  const openWhatsNew = (): void => {
+    shell.closePeek();
+    void openWhatsNewWindow("calm").catch(() => {});
+  };
   const rail: IconRailProps = {
     current,
-    onHome: () => {
-      shell.closePeek();
-      setPicked(null);
-      actions()?.showEntry("home");
-    },
+    onHome: goHome,
     onNewSession: newSession,
     newLabel: NEW_LABEL[view],
     // Local Fork: panes have no Play room, so the rail leaves its key out.
@@ -160,10 +168,7 @@ export function WorkspaceStudioChrome({
       setPicked(mode);
       actions()?.showEntry(mode);
     },
-    onWhatsNew: () => {
-      shell.closePeek();
-      void openWhatsNewWindow("calm").catch(() => {});
-    },
+    onWhatsNew: openWhatsNew,
     onSettings: () => {
       shell.closePeek();
       actions()?.openSettings();
@@ -178,6 +183,10 @@ export function WorkspaceStudioChrome({
     onNew: newSession,
     newLabel: NEW_LABEL[view],
     newCurrent: !focused?.projectBound,
+    // A chat or video pane's folder is not a project to name in the Code list.
+    currentProjectPath: focused?.projectBound && modeOf(focused) === "code" ? focused.cwd : null,
+    onHome: goHome,
+    onWhatsNew: openWhatsNew,
     onSession: openSession,
     onProject: (project) => {
       shell.closePeek();

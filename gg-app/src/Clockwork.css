@@ -1619,6 +1619,9 @@
 :root[data-theme="dark"]:is([data-motion="still"], [data-motion="off"]) .rail-knob {
   transition: none;
 }
+:root[data-theme="dark"][data-appearance-motion="still"] .rail-knob {
+  transition: none;
+}
 @media (prefers-reduced-motion: reduce) {
   :root[data-theme="dark"] .rail-knob {
     transition: none;

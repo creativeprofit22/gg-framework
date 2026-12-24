@@ -110,6 +110,16 @@ describe("Clockwork.css", () => {
     }
   });
 
+  it("stops the mode knob's turn when Settings' Motion is Still", () => {
+    const top = blocks(css);
+    const at = (selector: string): number => top.findIndex(([prelude]) => prelude === selector);
+    const knob = at(`${DARK} .rail-knob`);
+    const still = at(`${DARK}[data-appearance-motion="still"] .rail-knob`);
+    expect(top[knob]?.[1]).toMatch(/transition: transform var\(--t-fast\);/);
+    expect(still).toBeGreaterThan(knob);
+    expect(top[still]?.[1]).toMatch(/transition: none;/);
+  });
+
   it("never reaches the light theme", () => {
     expect(css).not.toMatch(/data-theme="light"|data-appearance-theme/);
   });

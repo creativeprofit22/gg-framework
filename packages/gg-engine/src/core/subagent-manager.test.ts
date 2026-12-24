@@ -805,6 +805,54 @@ describe("SubAgentManager", () => {
     expect(result.agents[0]).toMatchObject({ state: "completed", collected: true });
   });
 
+  it.each([
+    {
+      name: "moves a recovered child off a removed provider onto the parent's",
+      saved: { provider: "azure", model: "azure:gpt-5.6-sol" },
+      expected: { provider: "openai", model: "gpt-6.2-sol" },
+    },
+    {
+      name: "keeps a recovered child on a shipped provider that isn't the parent's",
+      saved: { provider: "local", model: "local:ollama/undiscovered" },
+      expected: { provider: "local", model: "local:ollama/undiscovered" },
+    },
+  ])("$name", async ({ saved, expected }) => {
+    const root = await tempDir();
+    const cwd = path.join(root, "project");
+    const store = new SubAgentStore(path.join(root, "state"));
+    await fs.mkdir(cwd, { recursive: true });
+    const sessionRootDir = path.join(root, "sessions");
+    const recovered: PersistedSubAgentRecord = {
+      agent_id: "old-child",
+      task_name: "old",
+      state: "completed",
+      started_at: 1,
+      updated_at: 2,
+      elapsed_ms: 1,
+      turn_count: 1,
+      tool_use_count: 0,
+      token_usage: { input: 2, output: 3 },
+      agent_name: "fake",
+      ...saved,
+      child_session_id: "child-session",
+      child_session_path: path.join(sessionRootDir, "project", "old.jsonl"),
+      collected: true,
+    };
+    await store.save(cwd, "parent-a", [recovered]);
+    const instance = manager({ store, cwd, sessionRootDir, provider: "openai" });
+    await instance.hydrate("parent-a");
+    const requestSpy = vi.spyOn(
+      instance as unknown as { request: (...args: unknown[]) => Promise<Record<string, unknown>> },
+      "request",
+    );
+    await instance.followup("old-child", "again");
+    const initialize = requestSpy.mock.calls.find(([, command]) => command === "initialize");
+    expect((initialize?.[2] as { options: Record<string, unknown> }).options).toMatchObject(
+      expected,
+    );
+    expect(initialize?.[0]).toMatchObject({ provider: expected.provider });
+  });
+
   it("restarts a recovered child with the options it was spawned with", async () => {
     // Spawn and respawn used to build these separately; respawn dropped the
     // tool and time-limit overrides and fell back across providers.

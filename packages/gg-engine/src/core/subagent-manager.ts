@@ -4,7 +4,12 @@ import { randomUUID } from "node:crypto";
 import { createInterface } from "node:readline";
 import { statSync } from "node:fs";
 import path from "node:path";
-import type { Message, Provider, ThinkingLevel } from "@kenkaiiii/gg-ai";
+import {
+  providerRegistry,
+  type Message,
+  type Provider,
+  type ThinkingLevel,
+} from "@kenkaiiii/gg-ai";
 import { getAppPaths, withoutPaidTier, log } from "@kenkaiiii/gg-core";
 import { mcpServersForAgent, type AgentDefinition } from "./agents.js";
 import {
@@ -887,8 +892,11 @@ export class SubAgentManager {
     const agentDef = snapshot.agent_name
       ? this.options.agents.find((candidate) => candidate.name === snapshot.agent_name)
       : undefined;
-    const provider = (snapshot.provider as Provider | undefined) ?? this.options.getProvider();
-    const model = snapshot.model ?? this.options.getModel();
+    // A removed provider's model means nothing elsewhere, so both move to the parent's.
+    const removed = snapshot.provider !== undefined && !providerRegistry.has(snapshot.provider);
+    const saved = removed ? undefined : snapshot;
+    const provider = (saved?.provider as Provider | undefined) ?? this.options.getProvider();
+    const model = saved?.model ?? this.options.getModel();
     this.assertModelCapacity(model);
     const childSessionPath = this.assertChildSessionPath(snapshot.child_session_path);
     // Wake it where it was working; re-checked, since the workspace may have

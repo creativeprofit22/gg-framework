@@ -32,6 +32,7 @@ export async function resolveActiveProvider(
     "minimax",
     "deepseek",
     "openrouter",
+    "huggingface",
     "opencode-go",
     "opencode",
     "sakana",

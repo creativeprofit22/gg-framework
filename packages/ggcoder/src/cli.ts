@@ -177,27 +177,34 @@ import {
 import { parseThinkingLevel } from "./cli/thinking-arg.js";
 import { resolveActiveProvider } from "@kenkaiiii/gg-engine/internal/core/resolve-active-provider.js";
 
-const PROVIDERS = new Set<Provider>([
-  "anthropic",
-  "xiaomi",
-  "openai",
-  "qwen-cloud",
-  "gemini",
-  "glm",
-  "moonshot",
-  "minimax",
-  "deepseek",
-  "openrouter",
-  "sakana",
-  "xai",
-  "palsu",
-  "huggingface",
-  "local",
-]);
+const PROVIDERS = {
+  anthropic: true,
+  xiaomi: true,
+  openai: true,
+  "qwen-cloud": true,
+  gemini: true,
+  glm: true,
+  moonshot: true,
+  minimax: true,
+  deepseek: true,
+  openrouter: true,
+  sakana: true,
+  xai: true,
+  palsu: true,
+  huggingface: true,
+  opencode: true,
+  "opencode-go": true,
+  local: true,
+} satisfies Record<Provider, true>;
+
+// Accepted, but not advertised: palsu is test-only, and only the desktop app discovers local models.
+const ADVERTISED_PROVIDERS = Object.keys(PROVIDERS).filter(
+  (name) => name !== "palsu" && name !== "local",
+);
 
 function parseProvider(value: string | undefined): Provider | undefined {
   if (value === undefined) return undefined;
-  if (PROVIDERS.has(value as Provider)) return value as Provider;
+  if (Object.hasOwn(PROVIDERS, value)) return value as Provider;
   throw new Error(`Invalid --provider value "${value}".`);
 }
 
@@ -324,10 +331,7 @@ function printHelp(): void {
   const opts: [string, string][] = [
     ["-h, --help", "Show this help message"],
     ["-v, --version", "Show version number"],
-    [
-      "--provider <name>",
-      "AI provider (anthropic, xiaomi, openai, gemini, glm, moonshot, minimax, deepseek, openrouter, sakana, xai)",
-    ],
+    ["--provider <name>", `AI provider (${ADVERTISED_PROVIDERS.join(", ")})`],
     ["--model <name>", "Model to use (e.g. claude-sonnet-5-6, gpt-6.3-astra)"],
     ["--max-turns <n>", "Maximum agent turns per prompt"],
     ["--system-prompt <text>", "Replace the system prompt entirely"],

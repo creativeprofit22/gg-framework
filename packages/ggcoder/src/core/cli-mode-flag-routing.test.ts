@@ -66,6 +66,16 @@ describe("CLI mode flag routing", () => {
     expect(resolveInteractiveProvider(routed.provider, "anthropic")).toBe("openai");
   });
 
+  it.each(["opencode", "opencode-go", "local", "palsu"])("accepts the %s provider", (provider) => {
+    expect(routeCliModeFlags({ json: true, provider }).provider).toBe(provider);
+  });
+
+  it.each(["not-a-provider", "azure", "constructor"])("rejects the %s provider", (provider) => {
+    expect(() => routeCliModeFlags({ json: true, provider })).toThrow(
+      `Invalid --provider value "${provider}".`,
+    );
+  });
+
   it("rejects ambiguous or malformed mode flags", () => {
     expect(() => routeCliModeFlags({ json: true, rpc: true })).toThrow(
       "--json and --rpc cannot be used together",

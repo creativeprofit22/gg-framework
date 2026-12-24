@@ -41,6 +41,7 @@ These lists describe the light theme. If the user is in the dark theme, read "In
 
 The icon rail, top to bottom (point at a button for its name):
 
+- The sidebar toggle, on Windows and Linux: shows or hides the session sidebar (see "Showing and hiding the sidebar" below for where it is on macOS and in narrow windows).
 - **GG Home**: the GG face takes you back to your latest work in every mode, and to updates, without closing your session.
 - Drag the mode stops on the dial to reorder them, or focus one and use Alt+Up or Alt+Down. Home stays first. The order is saved on this computer and shared across windows.
 - The five modes:
@@ -58,9 +59,9 @@ The icon rail, top to bottom (point at a button for its name):
 
 The session sidebar, top to bottom:
 
-- In every mode, the sidebar toggle is at the top left. The magnifying glass for **Search sessions** (**Search channels and coders** in Play) and the square-and-pencil button for starting something new sit at the top right of the open sidebar. When the sidebar is hidden, they sit beside the toggle.
-- The square-and-pencil button (Cmd/Ctrl+N) starts a **New session**, **New chat**, **New goal**, **New video** or **New channel** in the current mode. Both buttons stay in the title row when you hide the sidebar.
-- Click the magnifying glass or press Cmd/Ctrl+K to focus **Search**, showing the sidebar if needed. Type to filter the list. Escape clears the search, then closes the field.
+- In every mode, the row for starting something new is at the top, with the **Search** field under it. Both are part of the sidebar, so they hide with it; the search shortcut still works.
+- The + row is named for the current mode: **New session**, **New chat**, **New goal** or **New video**.
+- Click the field or press Cmd/Ctrl+K to focus **Search**, showing the sidebar if needed. Type to filter the list. Escape clears the search, then closes the field.
 - Scroll the list with a mouse wheel or trackpad. The scrollbar stays hidden so the rows keep the same width when you switch modes.
 - What follows depends on the mode picked on the icon rail, or the open session's mode:
   - **Chat**: **Chats**, your chats newest first.
@@ -103,6 +104,7 @@ The rail and sidebar lists above describe the light theme. The dark theme (**Dar
 
 The icon rail:
 
+- The sidebar toggle is a round key at the top on Windows and Linux. On macOS, and in windows under 640px wide, it's in the strip at the top left instead.
 - The modes are one switch: a knob over a list of names, each with a lamp. Click a name; the knob turns to it and its lamp lights. With the switch focused, the arrow keys, Home and End change mode too.
 - **Search sessions** (under the modes) and **Settings** (at the bottom) are round keys.
 - There are no **GG Home** or **What's new** keys. Both are in the project label's menu, as **Home** and **What's new**.
@@ -140,7 +142,7 @@ Clicking a session in the sidebar:
 
 Showing and hiding the sidebar:
 
-- The toggle at the top left reads "Hide sidebar (⌘B)" or "Show sidebar (⌘B)". The shortcut is Cmd/Ctrl+B. Your choice is remembered. Messages stay blurred behind the title row as you show or hide the sidebar.
+- The toggle reads "Hide sidebar" or "Show sidebar", followed by its shortcut: Ctrl+B, or ⌘B on macOS. On Windows and Linux it's the top key of the icon rail. On macOS, and in windows under 640px wide, it's in the strip at the top left. Your choice is remembered. Messages stay blurred behind the title row as you show or hide the sidebar.
 - Under 1000px wide, the window shows just the rail. Under 640px (for example tiled windows), it shows just a title row and the chat. In both cases the toggle opens the sidebar over the chat; Escape or clicking outside it closes it again.
 - With the sidebar hidden in Code, the rail lists your projects under the modes, as critters (pinned ones first, up to 8). A critter walks while one of its sessions works and wears a dot when one needs you. Point at one (or focus it with Tab) and a panel opens beside it with the project's name, its recent sessions (mark, title and time) and **New session here**. Press Enter or the right arrow to move into it, the arrow keys to move through it, and Escape to close it.
 - Settings has its own list in place of the sidebar (beside the icon rail), so it has no toggle.
@@ -210,7 +212,7 @@ In an empty code session:
 ## Windows
 
 - Each window holds its own project, chat, goal or video session.
-- Cmd/Ctrl+Shift+N opens a new window on Home.
+- Cmd/Ctrl+N opens a new window on Home.
 - Clicking a session in the sidebar while this window is working opens it here; the working one carries on in the background (see above).
 - Inside a session, **Arrange** in the **More** panel (the ⋯ key on the bottom bar) lays out windows. Its options:
   - **2 windows**, **4 windows** or **6 windows** sets the app up as a grid of that many windows.
@@ -291,8 +293,7 @@ On macOS use Cmd; on Windows and Linux use Ctrl.
 
 | Shortcut              | Action                                                                                                   |
 | --------------------- | -------------------------------------------------------------------------------------------------------- |
-| Cmd/Ctrl+N            | New session (or new chat, goal or video, following the sidebar's mode), like the sidebar's **New** row   |
-| Cmd/Ctrl+Shift+N      | New window                                                                                               |
+| Cmd/Ctrl+N            | New window                                                                                               |
 | Cmd/Ctrl+K            | Search sessions in the sidebar                                                                           |
 | Cmd/Ctrl+`            | Next window                                                                                              |
 | Cmd/Ctrl+Shift+`      | Previous window                                                                                          |
@@ -323,7 +324,7 @@ Q: Why can't I start a session yet?
 A: You still need a workspace folder and a connected AI provider. Code's start page shows what's missing. If you skipped connecting, click **Connect AI** on Home.
 
 Q: Where did the sidebar go?
-A: Press Cmd/Ctrl+B or click the toggle at the top left. In a narrow window it opens over the chat instead; under 1000px wide the window only has room for the rail.
+A: Press Cmd/Ctrl+B or click the sidebar toggle: the top key of the icon rail on Windows and Linux, or in the strip at the top left on macOS and in windows under 640px wide. In a narrow window it opens over the chat instead; under 1000px wide the window only has room for the rail.
 
 Q: What do the marks next to my sessions mean?
 A: A turning ring is working, ? needs you, × failed, ✓ done, and blank means nothing has run yet.
@@ -332,7 +333,7 @@ Q: If I switch sessions while one is working, does it stop?
 A: No. It keeps working in the background with a turning ring on its row. Click the row to go back to it. Closing its window does stop it.
 
 Q: How do I open a second project side by side?
-A: Press Cmd/Ctrl+Shift+N for a new window and pick the project there, or open a session, choose **Arrange** in the **More** panel and pick **2 windows**.
+A: Press Cmd/Ctrl+N for a new window and pick the project there, or open a session, choose **Arrange** in the **More** panel and pick **2 windows**.
 
 Q: How do I tidy all my windows into a grid?
 A: Choose **Auto-arrange all** from **Arrange** in the **More** panel, or press Cmd/Ctrl+Shift+A.

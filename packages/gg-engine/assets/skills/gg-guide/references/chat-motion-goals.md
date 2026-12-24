@@ -17,7 +17,7 @@ Chat is for talking things through. You don't need a project.
 How do I open Chat?
 
 - Click **Chat** on the icon rail. After switching to **Code**, click **Chat** again to return to this window's last conversation, even if it changed agents. If there's no chat to return to, a fresh one opens.
-- To start another conversation, click the **New chat** pencil at the top of the Chat sidebar (Cmd/Ctrl+N).
+- To start another conversation, click the **New chat** pencil at the top of the Chat sidebar.
 - Earlier chats are listed in the sidebar while Chat is picked. Click one to pick it up again.
 - If no projects folder is set, you're taken to **Settings** to choose one first.
 
@@ -75,7 +75,7 @@ Motion makes short videos and animations from a request: product launches, app w
 
 How do I start a video?
 
-- Click **Motion** on the icon rail, or the **New video** pencil at the top of the sidebar (Cmd/Ctrl+N). A fresh video session opens straight away (or, if this window already has one open, the button goes back to it). Earlier video sessions are listed in the sidebar.
+- Click **Motion** on the icon rail, or the **New video** pencil at the top of the sidebar. A fresh video session opens straight away (or, if this window already has one open, the button goes back to it). Earlier video sessions are listed in the sidebar.
 - On a fresh video's page, up to three starter cards under the animated title fill in the start of a request, and you finish the sentence before sending (point at one to see what it's for):
   - **Make a product launch**
   - **Make an app walkthrough**
@@ -123,7 +123,7 @@ A goal is a long-running objective that's too big for one session, for example "
 
 How do I create a goal?
 
-- Click **Goal** on the icon rail, then **New goal** below Yaa and the animated heading. If a goal is already open, the rail takes you back to it. You can always use **New goal** in the Goals sidebar or Cmd/Ctrl+N in Goals. In the dialog, fill in:
+- Click **Goal** on the icon rail, then **New goal** below Yaa and the animated heading. If a goal is already open, the rail takes you back to it. You can always use **New goal** in the Goals sidebar. In the dialog, fill in:
   - **Name**: up to 15 characters.
   - **Goal**: the objective, up to 2000 characters.
   - **Context** (optional): click **Add**, then **Add folders** or **Add files**. Up to 20 items, such as repos, specs or mockups. Remove one with its x button.
@@ -176,7 +176,7 @@ Opening Play:
 
 Starting a channel:
 
-- Click the **New channel** pencil at the top of Play's sidebar (or press Cmd/Ctrl+N). Type a **Channel name**: one word of letters, digits and dashes, up to 10 characters (like `clients` or `web-app`), then click **Create**. The channel gets its own captain straight away.
+- Click the **New channel** pencil at the top of Play's sidebar. Type a **Channel name**: one word of letters, digits and dashes, up to 10 characters (like `clients` or `web-app`), then click **Create**. The channel gets its own captain straight away.
 - A new channel has no projects yet. It shows its captain and **Add projects**: pick the folders it works in (up to 20). You can also ask the captain to add one; it asks you to confirm.
 - Each project is read once and described in two or three lines. While that happens the channel shows "Reading…" with the projects being read, and it opens by itself when they're done. Reading uses a small model and only looks at files.
 

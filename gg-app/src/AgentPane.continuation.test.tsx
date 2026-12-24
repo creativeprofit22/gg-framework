@@ -399,6 +399,8 @@ describe("AgentPane lifecycle", () => {
       fireEvent.change(input, { target: { value: "New conversation prompt" } });
       fireEvent.keyDown(input, { key: "Enter" });
       expect(pane.sendPrompt).toHaveBeenCalledTimes(2);
+      // The empty page loads today's focus on its own; let it land before the snapshot.
+      await act(async () => {});
       const transcript = transcriptText(view.container);
       await act(async () => {
         if (outcome === "rejected") old.reject(new Error("Obsolete submission failure"));

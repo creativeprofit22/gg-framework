@@ -23,6 +23,11 @@ try {
   for (const home of [false, true]) {
     const context = await browser.newContext();
     await context.addInitScript(initScript, { responses, appVersion: "0.62.1" });
+    // The rail's What's new key is light-only; dark lists it in the project label's menu.
+    if (home)
+      await context.addInitScript(() =>
+        localStorage.setItem("gg-app:appearance:v1", JSON.stringify({ theme: "light" })),
+      );
     await context.addInitScript((heads) => {
       localStorage.setItem("gg-app:whatsNewHeads:v1", JSON.stringify(heads));
       window.__notesOpens = 0;

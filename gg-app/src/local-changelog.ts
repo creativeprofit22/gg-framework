@@ -53,10 +53,23 @@ export const CURRENT_LOCAL_RELEASE_NOTES = requireCurrentReleaseNotes(releaseNot
 /** Newest first. Maintained only by the Local Fork release flow. */
 export const LOCAL_CHANGELOG: LocalChangelogEntry[] = [
   {
-    id: "local-2026-12-21-upstream-01630-claude-56-progress",
+    id: "local-2026-12-23-dark-workbench-status-strip",
     label: CURRENT_LOCAL_RELEASE_NOTES.label,
     date: CURRENT_LOCAL_RELEASE_NOTES.date,
     items: CURRENT_LOCAL_RELEASE_NOTES.sections.flatMap(({ items }) => items),
+  },
+  {
+    id: "local-2026-12-21-upstream-01630-claude-56-progress",
+    label: "Upstream 0.163.0: Claude 5.6, live progress in every pane and a dial you can rearrange",
+    date: "2026-12-21",
+    items: [
+      "Everything upstream added through `0.163.0` is here: `Claude Opus 5.6` and `Claude Sonnet 5.6`, the latest `5` tool calls kept in view with `Show latest 5` to tuck earlier ones away, and plan summaries that keep their bold text, lists and code. The `Upstream` tab tells the full story.",
+      "`Claude Opus 5.6` and `Claude Sonnet 5.6` always think, so their `Reasoning` slider runs from Low to Max with no Off stop. Turn it down for a quick fix or up for the really tough stuff.",
+      "Follow a long Code run without reading every tool call. After 30 seconds, a card above the pane's status row shows `Done`, `Now` and `Next`, and each split pane shows its own.",
+      "Each session keeps its own model, `Reasoning` level and unsent draft. Switch to another session and back, in any pane, and you'll find them as you left them.",
+      "Put your favorite mode first. Drag a stop on the clockwork dial up or down, or focus one and press `Alt` with an arrow key, and GG remembers the order. The dial itself looks the same.",
+      "When your pull request is merged and you're still on its branch, a line above the message box says so. `Switch to` opens the `Git` panel so you can change branch, and `×` hides the line. As always in your Local Fork, a switch with uncommitted changes is refused, so your edits never move to another branch: commit or stash them first.",
+    ],
   },
   {
     id: "local-2026-12-20-upstream-01590-tools-onboarding",

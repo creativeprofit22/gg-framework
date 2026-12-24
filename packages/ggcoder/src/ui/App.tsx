@@ -2492,27 +2492,11 @@ export function App(props: AppProps) {
         { kind: "model_transition", modelName: displayName, id: getId() },
       ]);
 
-      // Persist model selection for next CLI launch
-      if (props.settingsFile) {
+      // Persist model selection for next CLI launch (palsu is test-only, never a saved default)
+      if (props.settingsFile && newProvider !== "palsu") {
         const sm = new SettingsManager(props.settingsFile);
         sm.load().then(async () => {
-          await sm.set(
-            "defaultProvider",
-            newProvider as
-              | "anthropic"
-              | "openai"
-              | "glm"
-              | "moonshot"
-              | "minimax"
-              | "xiaomi"
-              | "deepseek"
-              | "openrouter"
-              | "huggingface"
-              | "opencode"
-              | "opencode-go"
-              | "sakana"
-              | "xai",
-          );
+          await sm.set("defaultProvider", newProvider);
           await sm.set("defaultModel", newModelId);
         });
       }

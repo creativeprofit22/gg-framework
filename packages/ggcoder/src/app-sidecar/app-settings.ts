@@ -3,10 +3,7 @@ import os from "node:os";
 import path from "node:path";
 import type { Provider, ThinkingLevel } from "@kenkaiiii/gg-ai";
 import type { KenModelPref } from "@kenkaiiii/gg-engine/internal/core/ken-model.js";
-import {
-  SettingsManager,
-  type Settings,
-} from "@kenkaiiii/gg-engine/internal/core/settings-manager.js";
+import { SettingsManager } from "@kenkaiiii/gg-engine/internal/core/settings-manager.js";
 import { log } from "@kenkaiiii/gg-engine/internal/core/logger.js";
 import type { RecordedModel } from "@kenkaiiii/gg-engine/internal/core/session-model.js";
 export { sessionModelPrefs } from "@kenkaiiii/gg-engine/internal/core/session-model.js";
@@ -258,10 +255,12 @@ export async function persistModelSelection(
   provider: Provider,
   model: string,
 ): Promise<void> {
+  // Test-only provider, never a saved default.
+  if (provider === "palsu") return;
   try {
     const sm = new SettingsManager(settingsFile);
     await sm.load();
-    await sm.set("defaultProvider", provider as Settings["defaultProvider"]);
+    await sm.set("defaultProvider", provider);
     // Never persist a paid tier as the default every new session boots with.
     await sm.set("defaultModel", withoutPaidTier(model));
   } catch (err) {

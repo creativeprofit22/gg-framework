@@ -210,6 +210,16 @@ describe("SettingsManager", () => {
     });
   });
 
+  it("reloads a saved Qwen Cloud default along with other settings", async () => {
+    const first = await load();
+    await first.set("defaultProvider", "qwen-cloud");
+    await first.set("theme", "dark");
+
+    const second = await load();
+    expect(second.get("defaultProvider")).toBe("qwen-cloud");
+    expect(second.get("theme")).toBe("dark");
+  });
+
   it("drops only the value it can't read, and writes it back untouched", async () => {
     await fs.writeFile(
       file,

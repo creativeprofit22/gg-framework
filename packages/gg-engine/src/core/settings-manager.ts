@@ -34,6 +34,7 @@ const SettingsSchema = z.object({
     .enum([
       "anthropic",
       "openai",
+      "qwen-cloud",
       "gemini",
       "glm",
       "moonshot",

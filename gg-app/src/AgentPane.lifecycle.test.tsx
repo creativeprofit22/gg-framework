@@ -9,6 +9,7 @@ import { MENTOR_HANDLE } from "./brand";
 import { withRealSidecar } from "../../packages/ggcoder/src/test-support/real-sidecar";
 import { AgentPane } from "./AgentPane";
 import { noInputSlashSubmissionError } from "./slash-input-policy";
+import * as agentApi from "./agent";
 import { PlanMutationError, PromptSubmissionError } from "./agent";
 import type { PaneInputActions, PaneSnapshot } from "./AgentPane";
 import type { AgentState, PaneAgentClient } from "./agent";
@@ -617,6 +618,45 @@ describe("AgentPane lifecycle", () => {
     act(() => actionsRef.current?.showEntry("home"));
     expect(await screen.findByRole("region", { name: "Home" })).toBeTruthy();
   });
+
+  it.each(["chat", "motion"] as const)(
+    "keeps reporting an open %s session's own mode while the project picker covers it",
+    async (mode) => {
+      const pane = client("pane-2", 3);
+      const session = { cwd: `/work/${mode}`, sessionPath: `/sessions/${mode}.jsonl` };
+      vi.mocked(pane.selectWorkspace).mockResolvedValueOnce(4);
+      vi.mocked(pane.getState).mockResolvedValue({
+        ...agentState("azure:gpt-test"),
+        ...session,
+        mode,
+        sessionTitle: "Trip ideas",
+      });
+      const report = vi.spyOn(agentApi, "reportWindowSession");
+      const actionsRef: { current: PaneInputActions | null } = { current: null };
+      render(
+        <AgentPane
+          client={pane}
+          paneId="pane-2"
+          kind="auxiliary"
+          initialTarget={null}
+          workspaceOwnsSessionLifecycle
+          registerInput={(_id, actions) => {
+            actionsRef.current = actions;
+          }}
+        />,
+      );
+
+      await screen.findByRole("region", { name: "Home" });
+      await act(async () => actionsRef.current?.openSession({ mode, ...session }));
+      await screen.findByRole("textbox");
+      const open = { ...session, mode, title: "Trip ideas", open: true };
+      await waitFor(() => expect(report).toHaveBeenLastCalledWith(expect.objectContaining(open)));
+
+      act(() => actionsRef.current?.showEntry("code"));
+      expect(await screen.findByRole("button", { name: "Bind project" })).toBeTruthy();
+      expect(report).toHaveBeenLastCalledWith(expect.objectContaining(open));
+    },
+  );
 
   it("opens the picker on the project the sidebar's All sessions names", async () => {
     const pane = client("pane-2", 3);

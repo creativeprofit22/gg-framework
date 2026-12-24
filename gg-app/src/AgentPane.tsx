@@ -3744,22 +3744,25 @@ export function AgentPane(props: AgentPaneProps): React.ReactElement {
     (item): item is Extract<Item, { kind: "user" }> => item.kind === "user",
   );
   const firstPrompt = firstPromptTitle(userItems);
+  const sessionOpen = !needsProject && restoreChecked && hydrated;
+  // The picker overlaying an open session switches workspaceMode, not the session.
+  const reportMode: WindowSessionMode = state?.goal
+    ? "goal"
+    : ((sessionOpen ? state?.mode : undefined) ?? workspaceMode);
   const sessionTitle = state?.goal
     ? state.goal.name
-    : workspaceMode === "chat"
+    : reportMode === "chat"
       ? (chatHeaderTitle ?? "New chat")
       : sessionTitleOf(firstPrompt ?? state?.sessionTitle);
   const reportTitle =
     (state?.goal
       ? state.goal.name
-      : workspaceMode === "chat"
+      : reportMode === "chat"
         ? (state?.sessionTitle ?? firstUserPrompt(userItems))
         : (firstPrompt ?? state?.sessionTitle)
     )
       ?.replace(/\s+/g, " ")
       .trim() || sessionTitle;
-  const reportMode: WindowSessionMode = state?.goal ? "goal" : workspaceMode;
-  const sessionOpen = !needsProject && restoreChecked && hydrated;
   useEffect(() => {
     void reportWindowSession({
       paneId,

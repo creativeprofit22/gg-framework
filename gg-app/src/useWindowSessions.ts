@@ -237,6 +237,7 @@ export function withParkedNew(
   projects: SidebarProject[],
   parked: readonly ParkedSession[],
   marks: SessionMarks = NO_MARKS,
+  projectsRoot: string | null = null,
 ): SidebarProject[] {
   let out = projects;
   for (const { cwd, sessionPath, conversationId } of parked) {
@@ -259,7 +260,7 @@ export function withParkedNew(
       parked: true,
     };
     const at = out.findIndex((p) => p.path === dir);
-    if (at < 0 && isReservedWorkspace(dir)) continue;
+    if (at < 0 && isReservedWorkspace(dir, projectsRoot)) continue;
     if (at < 0) {
       out = [{ name: baseName(dir), path: dir, sessions: [row], busy: false }, ...out];
       continue;
@@ -397,6 +398,7 @@ export function mergeSidebar(
   /** How many of a project's listed sessions to show (pinned ones always show). */
   limitOf: (project: string) => number = () => SIDEBAR_SESSIONS,
   settled: readonly SettledSession[] = [],
+  projectsRoot: string | null = null,
 ): SidebarProject[] {
   const byPath = new Map<string, SidebarProject>();
   const order: SidebarProject[] = [];
@@ -458,7 +460,7 @@ export function mergeSidebar(
     const dir = norm(w.cwd);
     let project = projectFor({ ...w, cwd: dir });
     // A window moving from Chat to Code still names the chat folder for a moment.
-    if (!project && isReservedWorkspace(dir)) continue;
+    if (!project && isReservedWorkspace(dir, projectsRoot)) continue;
     if (!project) {
       project = { name: baseName(dir), path: dir, sessions: [], busy: false };
       byPath.set(dir, project);
@@ -888,6 +890,7 @@ export function continuedSidebar(
   self: string = windowLabel,
   limitOf?: (project: string) => number,
   settled: readonly SettledSession[] = [],
+  projectsRoot: string | null = null,
 ): SidebarProject[] {
   const sessions = new Map(
     [...(lists?.sessions ?? new Map<string, readonly RecentSession[]>())].map(([path, rows]) => [
@@ -896,7 +899,17 @@ export function continuedSidebar(
     ]),
   );
   const { live, held, done } = continuedReports(windows, background, settled, continued);
-  const out = mergeSidebar(lists?.projects ?? [], sessions, live, self, marks, held, limitOf, done);
+  const out = mergeSidebar(
+    lists?.projects ?? [],
+    sessions,
+    live,
+    self,
+    marks,
+    held,
+    limitOf,
+    done,
+    projectsRoot,
+  );
   for (const project of out) if (lists?.more?.has(project.path)) project.more = true;
   if (continued.size > 0) {
     for (const project of out)
@@ -960,6 +973,17 @@ export function useSidebarProjects(
   const reload = useCallback(() => setNonce((n) => n + 1), []);
   const pinnedProjects = marks.pinnedProjects;
   const pinnedKey = pinnedProjects.join("\u0000");
+
+  const [projectsRoot, setProjectsRoot] = useState<string | null>(null);
+  useEffect(() => {
+    let cancelled = false;
+    void getSettings().then((s) => {
+      if (!cancelled && s) setProjectsRoot(s.projectsRoot);
+    });
+    return () => {
+      cancelled = true;
+    };
+  }, [nonce, refreshSignal]);
 
   useEffect(() => {
     let cancelled = false;
@@ -1069,8 +1093,9 @@ export function useSidebarProjects(
       windowLabel,
       (p) => depthOf(depths, p),
       settled,
+      projectsRoot,
     );
-  }, [lists, windows, marks, background, settled, continued, depths]);
+  }, [lists, windows, marks, background, settled, continued, depths, projectsRoot]);
   const projects = useMemo(() => {
     if (!search || !lists) return homeProjects;
     // A project whose name matches keeps its usual list; the rest show their matches.
@@ -1085,8 +1110,20 @@ export function useSidebarProjects(
       windowLabel,
       (p) => (search.has(p) ? SEARCH_RESULTS : depthOf(depths, p)),
       settled,
+      projectsRoot,
     );
-  }, [lists, windows, marks, background, settled, continued, depths, search, homeProjects]);
+  }, [
+    lists,
+    windows,
+    marks,
+    background,
+    settled,
+    continued,
+    depths,
+    search,
+    homeProjects,
+    projectsRoot,
+  ]);
   return { projects, homeProjects, windows, background, settled, loading: lists === null, reload };
 }
 

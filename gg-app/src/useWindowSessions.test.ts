@@ -69,8 +69,44 @@ describe("mergeSidebar", () => {
     for (const name of ["GG Chat", "GG Motion"]) {
       const cwd = `/Users/me/gg-projects/${name}`;
       const open = win("main", { cwd, sessionPath: `${cwd}/s.jsonl` });
-      expect(mergeSidebar([], new Map(), [open], "main")).toEqual([]);
-      expect(withParkedNew([], [{ cwd, sessionPath: `${cwd}/s.jsonl` }])).toEqual([]);
+      const parked = [{ cwd, sessionPath: `${cwd}/s.jsonl` }];
+      const merged = (root: string | null) =>
+        mergeSidebar([], new Map(), [open], "main", NO_MARKS, [], undefined, [], root);
+      for (const root of ["/Users/me/gg-projects", "/Users/me/gg-projects/", null]) {
+        expect(merged(root)).toEqual([]);
+        expect(withParkedNew([], parked, NO_MARKS, root)).toEqual([]);
+      }
+      // Regression: a real project elsewhere with the same name was hidden too.
+      expect(merged("/Users/me/other").map((p) => p.path)).toEqual([cwd]);
+      expect(withParkedNew([], parked, NO_MARKS, "/Users/me/other").map((p) => p.path)).toEqual([
+        cwd,
+      ]);
+    }
+  });
+
+  it("lists an open same-named project outside the saved projects folder", async () => {
+    const { renderHook, waitFor } = await import("@testing-library/react");
+    const { invoke } = await import("@tauri-apps/api/core");
+    const { useSidebarProjects } = await import("./useWindowSessions");
+    const open = (label: string, cwd: string) => win(label, { cwd, sessionPath: `${cwd}/s.jsonl` });
+    vi.mocked(invoke).mockImplementation(async (cmd: string) => {
+      if (cmd === "sidecar_port") return 1234;
+      if (cmd === "agent_pane_status")
+        return { ready: true, error: null, generation: 1, sessionId: "primary-session" };
+      if (cmd === "app_settings_get") return { projectsRoot: "/projects", configured: true };
+      if (cmd === "list_window_sessions")
+        return [open("main", "/work/GG Chat"), open("w2", "/projects/GG Chat")];
+      if (cmd === "agent_projects") return { projects: [] };
+      if (cmd === "agent_background_sessions") return { sessions: [] };
+      return null;
+    });
+    const { result, unmount } = renderHook(() => useSidebarProjects());
+    try {
+      await waitFor(() =>
+        expect(result.current.projects.map((p) => p.path)).toEqual(["/work/GG Chat"]),
+      );
+    } finally {
+      unmount();
     }
   });
 

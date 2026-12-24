@@ -20,11 +20,25 @@ export function chatWorkspacePath(projectsRoot: string): string {
   return workspaceFolderPath(projectsRoot, CHAT_FOLDER_NAME);
 }
 
-/** GG Chat's and GG Motion's workspaces are never code projects. */
-export function isReservedWorkspace(path: string): boolean {
-  const name = path
-    .replace(/[\\/]+$/, "")
-    .split(/[\\/]/)
-    .pop();
-  return name === CHAT_FOLDER_NAME || name === MOTION_FOLDER_NAME;
+/** Comparable form of a folder path; Windows ones ignore case and slash direction. */
+function folderKey(path: string): string {
+  const windows = /^([a-z]:|\\\\)/i.test(path);
+  return (windows ? path.replace(/\\/g, "/").toLowerCase() : path).replace(/[\\/]+$/, "");
+}
+
+/**
+ * GG Chat's and GG Motion's workspaces are never code projects. Until the
+ * projects root is known (null), any folder with one of their names counts.
+ */
+export function isReservedWorkspace(path: string, projectsRoot: string | null): boolean {
+  const root = projectsRoot?.trim();
+  if (!root) {
+    const name = path
+      .replace(/[\\/]+$/, "")
+      .split(/[\\/]/)
+      .pop();
+    return name === CHAT_FOLDER_NAME || name === MOTION_FOLDER_NAME;
+  }
+  const key = folderKey(path);
+  return key === folderKey(chatWorkspacePath(root)) || key === folderKey(motionWorkspacePath(root));
 }

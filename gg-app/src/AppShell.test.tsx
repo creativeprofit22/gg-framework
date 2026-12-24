@@ -543,6 +543,39 @@ describe("AppShell", () => {
   });
 });
 
+describe("a screen with its own headings (bareHead)", () => {
+  // Regression: an empty 50px strip held nothing but the sidebar key above every pane.
+  it.each(["open", "rail"] as const)(
+    "drops the strip and puts its key on the %s rail",
+    (layout) => {
+      const p = props({ layout, bareHead: true, title: null });
+      render(<AppShell {...p} />);
+      expect(document.querySelector(".lstrip, .wtop")).toBeNull();
+      const key = screen.getByRole("button", {
+        name: layout === "open" ? /Hide sidebar/ : /Show sidebar/,
+      });
+      expect(key.closest(".rail")).not.toBeNull();
+      fireEvent.click(key);
+      expect(p.onToggleSidebar).toHaveBeenCalledOnce();
+    },
+  );
+
+  it("keeps the strip where there is no rail, and under macOS's window buttons", () => {
+    const { unmount } = render(
+      <AppShell {...props({ layout: "solo", bareHead: true, title: null })} />,
+    );
+    expect(screen.getByRole("button", { name: /Show sidebar/ }).closest(".wtop")).not.toBeNull();
+    unmount();
+    document.documentElement.classList.add("platform-macos");
+    try {
+      render(<AppShell {...props({ layout: "rail", bareHead: true, title: null })} />);
+      expect(screen.getByRole("button", { name: /Show sidebar/ }).closest(".wtop")).not.toBeNull();
+    } finally {
+      document.documentElement.classList.remove("platform-macos");
+    }
+  });
+});
+
 describe("useShell", () => {
   it("remembers a hidden sidebar and toggles it with Cmd/Ctrl+B", () => {
     Object.defineProperty(window, "innerWidth", { configurable: true, value: 1280 });

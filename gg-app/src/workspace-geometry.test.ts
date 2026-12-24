@@ -1,5 +1,5 @@
 import { describe, expect, it } from "vitest";
-import { dividerStyle, rectStyle, workspaceGeometry } from "./workspace-geometry";
+import { dividerStyle, paneCorners, rectStyle, workspaceGeometry } from "./workspace-geometry";
 import type { WorkspaceLayoutNode } from "./workspace-layout";
 
 const leaf = (paneId: string): WorkspaceLayoutNode => ({ type: "leaf", paneId });
@@ -58,6 +58,35 @@ describe("shared workspace geometry", () => {
       width: "calc(60% - 0.6px)",
       height: "100%",
     });
+  });
+  it("names the right-hand window corners each pane fills", () => {
+    const split = (
+      direction: "horizontal" | "vertical",
+      ratio: number,
+      first: WorkspaceLayoutNode,
+      second: WorkspaceLayoutNode,
+    ): WorkspaceLayoutNode => ({
+      type: "split",
+      direction,
+      ratio,
+      size: { type: "ratio", value: ratio },
+      first,
+      second,
+    });
+    const { paneGeometry } = workspaceGeometry(
+      split(
+        "horizontal",
+        100 / 3,
+        leaf("a"),
+        split("horizontal", 50, leaf("b"), split("vertical", 62, leaf("c"), leaf("d"))),
+      ),
+    );
+    const corners = Object.fromEntries(
+      [...paneGeometry].map(([id, { rect }]) => [id, paneCorners(rect)]),
+    );
+    expect(corners).toEqual({ a: undefined, b: undefined, c: "top", d: "bottom" });
+    const one = workspaceGeometry(leaf("a")).paneGeometry.get("a")!.rect;
+    expect(paneCorners(one)).toBe("top bottom");
   });
   // The panes sit 1px apart; the 7px resize handle is centred over that seam.
   it("retains divider offsets in either direction and supplied paths", () => {

@@ -228,11 +228,17 @@ export function AppShell({
   const railSearch = !side
     ? { onSearch: () => focusSidebarSearch(!open && !peek, onToggleSidebar), searchLabel }
     : {};
+  // A screen with its own headings leaves the strip empty but for the sidebar key: the key moves
+  // onto the rail and the strip goes. Without a rail (solo), or under macOS's window buttons, it stays.
+  const stripless =
+    bareHead && layout !== "solo" && !document.documentElement.classList.contains("platform-macos");
+  const railSide = stripless && !side ? { onToggleSidebar, sidebarShown: open || peek } : {};
+  const brand = !side && <Brand view={brandView(rail.current, sidebar.view, Boolean(list))} />;
   const newLabel = rail.newLabel ?? NEW_LABEL.code;
   const sidebarKeys = !side && (
     <>
       <SideToggle shown={open || peek} onClick={onToggleSidebar} />
-      <Brand view={brandView(rail.current, sidebar.view, Boolean(list))} />
+      {brand}
       {workspace && (
         <div className="head-keys">
           <button
@@ -262,12 +268,14 @@ export function AppShell({
   );
   const left = (
     <div className="lcol">
-      <div className="lstrip" data-tauri-drag-region>
-        {sidebarKeys}
-      </div>
+      {stripless ? null : (
+        <div className="lstrip" data-tauri-drag-region>
+          {sidebarKeys}
+        </div>
+      )}
       <div className="lbody">
         {/* The rail stays in every screen, so there's always a way back. */}
-        <IconRail {...rail} {...railSearch} showNew={false} />
+        <IconRail {...rail} {...railSearch} {...railSide} showNew={false} />
         {side ?? list ?? sessionList}
       </div>
       <SidebarDivider />
@@ -312,12 +320,14 @@ export function AppShell({
       data-workspace={workspace || undefined}
       data-expanded={expanded || undefined}
       data-peek={peek || undefined}
+      data-stripless={stripless || undefined}
       data-overlay-head={overlayHead || undefined}
       data-aside={(asideOpen && !asideOverlay) || undefined}
       style={{ "--side-w": `${sideWidth}px` } as React.CSSProperties}
     >
+      {stripless ? brand : null}
       {open ? left : null}
-      {!open ? (
+      {!open && !stripless ? (
         <div className="wtop" data-tauri-drag-region>
           {sidebarKeys}
           <div className="wtitle" data-tauri-drag-region ref={headSlot ? setTitleSlot : undefined}>
@@ -338,7 +348,7 @@ export function AppShell({
       ) : null}
       <div className="wbody" ref={bodyRef}>
         {layout === "rail" ? (
-          <IconRail {...rail} {...railSearch} showNew={false} strip={strip} />
+          <IconRail {...rail} {...railSearch} {...railSide} showNew={false} strip={strip} />
         ) : null}
         <section className="studio-main" aria-label={mainLabel} hidden={expanded}>
           {open && !bareHead ? head : null}

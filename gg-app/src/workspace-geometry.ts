@@ -138,6 +138,19 @@ export function workspaceGeometry(node: WorkspaceLayoutNode, path: WorkspaceLayo
   );
   return { paneGeometry, dividerGeometry };
 }
+const near = (length: LayoutLength, percent: number): boolean =>
+  Math.abs(length.percent - percent) < 1e-6 && Math.abs(length.pixels) < 1e-6;
+
+/** The right-hand corners of the workspace a pane fills ("top", "bottom", both), where the
+ *  clockwork case's gear plates reach over it. */
+export function paneCorners(rect: LayoutRect): string | undefined {
+  if (!near(addLengths(rect.left, rect.width), 100)) return undefined;
+  const corners = [
+    ...(near(rect.top, 0) ? ["top"] : []),
+    ...(near(addLengths(rect.top, rect.height), 100) ? ["bottom"] : []),
+  ];
+  return corners.join(" ") || undefined;
+}
 export function dividerStyle(direction: SplitDirection, ratio: number): CSSProperties {
   const offset = (DIVIDER_SIZE_PX * ratio) / 100 + (DIVIDER_HANDLE_PX - DIVIDER_SIZE_PX) / 2;
   return direction === "horizontal"

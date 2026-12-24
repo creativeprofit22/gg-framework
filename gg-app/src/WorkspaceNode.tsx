@@ -38,7 +38,7 @@ import {
   type WorkspacePaneValue,
 } from "./workspace-layout";
 
-import { workspaceGeometry, rectStyle, dividerStyle } from "./workspace-geometry";
+import { workspaceGeometry, rectStyle, dividerStyle, paneCorners } from "./workspace-geometry";
 
 export interface WorkspaceNodeProps {
   node: WorkspaceLayoutNode;
@@ -117,6 +117,7 @@ export function WorkspaceNode({ path = [], ...props }: WorkspaceNodeProps): Reac
             key={`pane:${paneId}`}
             paneId={paneId}
             style={{ ...rectStyle(geometry.rect), order: stackOrder.get(paneId) ?? 0 }}
+            corners={paneCorners(geometry.rect)}
             {...props}
           />
         ) : null;
@@ -163,6 +164,7 @@ export function WorkspaceNode({ path = [], ...props }: WorkspaceNodeProps): Reac
 function WorkspaceAgentLeaf({
   paneId,
   style,
+  corners,
   swaps,
   focusedPaneId,
   panes,
@@ -194,6 +196,7 @@ function WorkspaceAgentLeaf({
 }: Omit<WorkspaceNodeProps, "node" | "path"> & {
   paneId: WorkspacePaneId;
   style: CSSProperties;
+  corners: string | undefined;
 }): React.ReactElement {
   const focused = focusedPaneId === paneId;
   // Local Fork: every pane hosts its own Feature map, beside its chat or over it when narrow.
@@ -431,6 +434,7 @@ function WorkspaceAgentLeaf({
       aria-label={`Conversation ${paneId}`}
       className={`workspace-pane-slot${focused ? " pane-focused" : ""}${chromeSlot ? " has-header-chrome" : ""}`}
       data-pane-id={paneId}
+      data-corner={corners}
       data-map={mapOpen ? (mapCover ? "cover" : "side") : undefined}
       id={`workspace-pane-${paneId}`}
       style={style}

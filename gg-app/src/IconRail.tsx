@@ -3,6 +3,7 @@ import { BrandMark } from "./AppBrand";
 import { DotCritter } from "./DotCritter";
 import { Icon } from "./Icon";
 import type { IconName } from "./icons";
+import { modKey } from "./SideTop";
 import { arrangeList, moveInList, useListOrder } from "./list-order";
 import { usePinDrag, type PinHandleProps, type PinItemProps } from "./usePinDrag";
 import { LEAD_CRITTER } from "./play-skin";
@@ -58,6 +59,9 @@ export interface IconRailProps {
   /** The plain Search key under the mode switch (clockwork theme only); absent hides it. */
   readonly onSearch?: () => void;
   readonly searchLabel?: string;
+  /** The Show/Hide sidebar key at the rail's top; absent where a title strip holds it. */
+  readonly onToggleSidebar?: () => void;
+  readonly sidebarShown?: boolean;
 }
 
 function RailButton({
@@ -247,6 +251,8 @@ export const IconRail = memo(function IconRail({
   strip,
   onSearch,
   searchLabel = "Search sessions",
+  onToggleSidebar,
+  sidebarShown = false,
 }: IconRailProps): React.ReactElement {
   const order = arrangeList(MODE_KEYS, useListOrder("rail"));
   const drag = usePinDrag((group, key, target, after) =>
@@ -254,6 +260,14 @@ export const IconRail = memo(function IconRail({
   );
   return (
     <nav className="rail clk-gunmetal-plate" aria-label="Sections">
+      {onToggleSidebar && (
+        <RailButton
+          className="rail-side clk-steel-key"
+          icon="side"
+          label={`${sidebarShown ? "Hide" : "Show"} sidebar (${modKey().glyph}B)`}
+          onClick={onToggleSidebar}
+        />
+      )}
       <RailButton
         className="rail-home"
         label="GG Home"

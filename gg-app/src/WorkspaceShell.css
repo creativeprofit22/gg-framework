@@ -2045,11 +2045,14 @@
    window edges. The light theme has no case and keeps the upstream layout. */
 .world-clockwork .studio-win.workspace-studio {
   --ws-case-band: 26px;
-  padding: calc(var(--ws-case-band) + var(--space-4)) calc(var(--ws-case-band) + var(--space-4))
-    calc(var(--ws-case-band) + var(--space-4)) var(--ws-case-band);
-}
-.world-clockwork .studio-win.workspace-studio:is([data-layout="rail"], [data-layout="solo"]) {
   padding: var(--ws-case-band);
+}
+/* The panes meet the case, as they do with the sidebar hidden. */
+.world-clockwork .studio-win.workspace-studio > .lcol {
+  margin-block: 0;
+}
+.world-clockwork .studio-win.workspace-studio > .wbody > .studio-main {
+  border-radius: 0;
 }
 .world-clockwork .studio-win.workspace-studio[data-overlay-head] > .wtop {
   top: var(--ws-case-band);
@@ -2059,6 +2062,17 @@
 .world-clockwork .studio-win.workspace-studio > .peek-scrim {
   inset: var(--ws-case-band);
 }
+/* No title strip (its sidebar key sits on the rail): the rail and the slide-out
+   sidebar start at the top. */
+.studio-win.workspace-studio[data-stripless] .rail {
+  padding-top: var(--space-4);
+}
+.studio-win.workspace-studio[data-stripless] .peek {
+  padding-top: 0;
+}
+:root:not(.world-clockwork) .studio-win.workspace-studio[data-stripless] .slist {
+  margin-top: var(--space-4);
+}
 /* The sidebar slides out under the title row, which the padding moved down. */
 .world-clockwork .studio-win.workspace-studio > .peek-clip {
   top: calc(var(--ws-case-band) + var(--title-row));
@@ -2066,6 +2080,9 @@
   left: var(--ws-case-band);
   right: var(--ws-case-band);
   width: auto;
+}
+.world-clockwork .studio-win.workspace-studio[data-stripless] > .peek-clip {
+  top: var(--ws-case-band);
 }
 .world-clockwork .studio-win.workspace-studio > .peek-clip[data-rail] {
   left: calc(var(--ws-case-band) + var(--icon-rail));
@@ -2082,6 +2099,44 @@
    rail's foot: lift the last rail button (Settings) clear of the plate. */
 .world-clockwork .studio-win.workspace-studio .rail {
   padding-bottom: calc(var(--space-6) + 20px);
+}
+
+/* With no title strip the panes reach the case's top edge, and its corner gears
+   lie about 49px over the right-hand panes: their header keys, floating pane
+   keys, side panel keys and the paperclip row stay clear of the metal. */
+.world-clockwork .studio-win.workspace-studio[data-stripless] {
+  --ws-corner-plate: 48px;
+}
+.world-clockwork
+  .studio-win.workspace-studio[data-stripless]:not([data-aside])
+  .workspace-pane-slot[data-corner~="top"]
+  .chat-head-strip {
+  padding-inline-end: var(--ws-corner-plate);
+}
+.world-clockwork
+  .studio-win.workspace-studio[data-stripless]:not([data-aside])
+  .workspace-pane-slot[data-corner~="top"]:not(.has-header-chrome)
+  > :is(.workspace-pane-actions, .workspace-pane-close) {
+  translate: calc(-1 * var(--ws-corner-plate)) 0;
+}
+.world-clockwork
+  .studio-win.workspace-studio[data-stripless]
+  :is(.workspace-preview-host, .workspace-pane-slot[data-corner~="top"] > .workspace-pane-map-host)
+  > .pv
+  > :is(.sp-tabs, .sp-tools) {
+  padding-inline-end: var(--ws-corner-plate);
+}
+/* Wider panes centre the deck, clear of the plate; narrow decks keep the row in the bar. */
+@container conversation-pane (max-width: 900px) {
+  @container deck (min-width: 560.02px) {
+    .world-clockwork
+      .studio-win.workspace-studio[data-stripless]:not([data-aside])
+      .workspace-pane-slot[data-corner~="bottom"]
+      .inputrow
+      > :is(.dispatch-attach, .dispatch-extras) {
+      translate: calc(-1 * var(--ws-corner-plate)) 0;
+    }
+  }
 }
 
 /* Local Fork: each pane root also carries `.studio-main`, so upstream's

@@ -76,7 +76,7 @@ function SideToggle({
   readonly shown: boolean;
   readonly onClick: () => void;
 }): React.ReactElement {
-  const label = `${shown ? "Hide" : "Show"} sidebar (⌘B)`;
+  const label = `${shown ? "Hide" : "Show"} sidebar (${modKey().glyph}B)`;
   return (
     <button type="button" className="ghost" aria-label={label} title={label} onClick={onClick}>
       <Icon name="side" />

@@ -290,7 +290,9 @@ describe("AppShell", () => {
       const brand = document.querySelector(".brand");
       expect(brand?.querySelector(".app-brand")).toBeTruthy();
       expect(brand?.classList.contains("sr-only")).toBe(true);
-      expect(brand?.previousElementSibling?.getAttribute("aria-label")).toMatch(/sidebar \(⌘B\)$/);
+      expect(brand?.previousElementSibling?.getAttribute("aria-label")).toMatch(
+        /sidebar \(Ctrl\+B\)$/,
+      );
       expect(document.querySelectorAll(".app-brand")).toHaveLength(1);
       expect(document.querySelector(".shead .app-brand")).toBeNull();
     };
@@ -311,6 +313,16 @@ describe("AppShell", () => {
     // A screen with its own list (Settings) has no toggle, so no name beside one.
     rerender(<AppShell {...p} side={<nav aria-label="Settings" />} />);
     expect(document.querySelector(".app-brand")).toBeNull();
+  });
+
+  it("names the sidebar toggle's shortcut with ⌘ on macOS", () => {
+    document.documentElement.classList.add("platform-macos");
+    try {
+      render(<AppShell {...props()} />);
+      expect(screen.getByRole("button", { name: "Hide sidebar (⌘B)" })).toBeTruthy();
+    } finally {
+      document.documentElement.classList.remove("platform-macos");
+    }
   });
 
   it("focuses session search from the header and clears and dismisses it with Escape", () => {

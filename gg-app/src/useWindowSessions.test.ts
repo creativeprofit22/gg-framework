@@ -1316,3 +1316,46 @@ describe("sectioned rows", () => {
     });
   });
 });
+
+// Regression: the dark theme's ledger showed only 3 sessions a project, so a busy day had gaps.
+describe("useSidebarProjects depth", () => {
+  it("lists a 4th same-day session in the ledger, deepens a page at a time, and keeps the tree at 3", async () => {
+    const { act, renderHook, waitFor } = await import("@testing-library/react");
+    const { invoke } = await import("@tauri-apps/api/core");
+    const { useSidebarProjects } = await import("./useWindowSessions");
+    const { deepenLedger } = await import("./sidebar-depth");
+    const busy = project("busy");
+    const saved = Array.from({ length: 50 }, (_, i) => session("busy", `s${i}`));
+    localStorage.clear();
+    vi.mocked(invoke).mockImplementation(async (cmd: string, args?: unknown) => {
+      if (cmd === "sidecar_port") return 1234;
+      if (cmd === "agent_pane_status")
+        return { ready: true, error: null, generation: 1, sessionId: "primary-session" };
+      if (cmd === "list_window_sessions") return [];
+      if (cmd === "agent_projects") return { projects: [busy] };
+      if (cmd === "agent_background_sessions") return { sessions: [] };
+      if (cmd === "agent_sessions") {
+        const { limit } = args as { limit: number };
+        return { sessions: saved.slice(0, limit), hasMore: saved.length > limit };
+      }
+      return null;
+    });
+    const root = document.documentElement;
+    const { result, unmount } = renderHook(() => useSidebarProjects());
+    const rows = () => result.current.projects[0]?.sessions ?? [];
+    try {
+      await waitFor(() => expect(rows()).toHaveLength(SIDEBAR_SESSIONS));
+      act(() => root.classList.add("world-clockwork"));
+      await waitFor(() => expect(rows()).toHaveLength(20));
+      expect(rows()[3]?.path).toBe(saved[3]!.path);
+      expect(result.current.projects[0]?.more).toBe(true);
+      act(() => deepenLedger(40));
+      await waitFor(() => expect(rows()).toHaveLength(40));
+      act(() => root.classList.remove("world-clockwork"));
+      await waitFor(() => expect(rows()).toHaveLength(SIDEBAR_SESSIONS));
+    } finally {
+      unmount();
+      root.classList.remove("world-clockwork");
+    }
+  });
+});

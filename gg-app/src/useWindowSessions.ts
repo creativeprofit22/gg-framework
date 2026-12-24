@@ -38,10 +38,13 @@ import { isWorking } from "./session-status";
 import {
   MAX_SIDEBAR_DEPTH,
   SHOW_MORE_STEP,
+  LEDGER_STEP,
   SIDEBAR_SESSIONS,
   depthOf,
+  useLedgerDepth,
   useSidebarDepths,
 } from "./sidebar-depth";
+import { useClockwork } from "./useClockwork";
 import {
   applyContinuations,
   firstFile,
@@ -963,6 +966,11 @@ export function useSidebarProjects(
   const marks = useSessionMarks();
   const continued = useContinuations();
   const depths = useSidebarDepths();
+  // Clockwork's flat ledger reads deeper than the tree, so no day it shows misses a session.
+  const flat = useClockwork();
+  const ledgerDepth = useLedgerDepth();
+  const least = flat ? ledgerDepth : SIDEBAR_SESSIONS;
+  const ahead = flat ? LEDGER_STEP : SHOW_MORE_STEP;
   const [lists, setLists] = useState<{
     projects: DiscoveredProject[];
     sessions: Map<string, RecentSession[]>;
@@ -997,7 +1005,7 @@ export function useSidebarProjects(
               [
                 p.path,
                 await listSessionPage(p.path, {
-                  limit: prefetchLimit(depths, p.path),
+                  limit: prefetchLimit(depths, p.path, least, ahead),
                 }).catch(() => ({
                   sessions: [],
                   hasMore: false,
@@ -1023,21 +1031,21 @@ export function useSidebarProjects(
     };
     // A pinned project from further down the list needs its sessions fetched.
     // eslint-disable-next-line react-hooks/exhaustive-deps
-  }, [nonce, refreshSignal, pinnedKey]);
+  }, [nonce, refreshSignal, pinnedKey, flat]);
 
   // "Show more" shows rows already read (each page reads a step ahead); only
   // that project reads again, for the step after, without a full reload.
-  const prevDepths = useRef(depths);
+  const prevDepths = useRef({ depths, least });
   useEffect(() => {
     const before = prevDepths.current;
-    prevDepths.current = depths;
+    prevDepths.current = { depths, least };
     if (!lists) return;
     const changed = [...lists.sessions.keys()].filter(
-      (p) => depthOf(before, p) !== depthOf(depths, p),
+      (p) => depthOf(before.depths, p, before.least) !== depthOf(depths, p, least),
     );
     let cancelled = false;
     for (const path of changed) {
-      void listSessionPage(path, { limit: prefetchLimit(depths, path) })
+      void listSessionPage(path, { limit: prefetchLimit(depths, path, least, ahead) })
         .then((page) => {
           if (cancelled) return;
           setLists((prev) => (prev ? withPage(prev, path, page) : prev));
@@ -1047,9 +1055,9 @@ export function useSidebarProjects(
     return () => {
       cancelled = true;
     };
-    // Only a change of depth should trigger this.
+    // Only a change of depth should trigger this (a theme switch reloads above).
     // eslint-disable-next-line react-hooks/exhaustive-deps
-  }, [depths]);
+  }, [depths, ledgerDepth]);
 
   // A search covers each listed project's whole history, not only its newest rows.
   const search = useProjectSearch(lists?.projects ?? null, pinnedProjects, query);
@@ -1081,7 +1089,7 @@ export function useSidebarProjects(
     // More past what's shown: read ahead already, or the daemon says so.
     const more = new Set(
       [...(lists?.sessions ?? [])]
-        .filter(([p, rows]) => lists?.more.has(norm(p)) || rows.length > depthOf(depths, p))
+        .filter(([p, rows]) => lists?.more.has(norm(p)) || rows.length > depthOf(depths, p, least))
         .map(([p]) => norm(p)),
     );
     return continuedSidebar(
@@ -1091,11 +1099,11 @@ export function useSidebarProjects(
       background,
       continued,
       windowLabel,
-      (p) => depthOf(depths, p),
+      (p) => depthOf(depths, p, least),
       settled,
       projectsRoot,
     );
-  }, [lists, windows, marks, background, settled, continued, depths, projectsRoot]);
+  }, [lists, windows, marks, background, settled, continued, depths, least, projectsRoot]);
   const projects = useMemo(() => {
     if (!search || !lists) return homeProjects;
     // A project whose name matches keeps its usual list; the rest show their matches.
@@ -1108,7 +1116,7 @@ export function useSidebarProjects(
       background,
       continued,
       windowLabel,
-      (p) => (search.has(p) ? SEARCH_RESULTS : depthOf(depths, p)),
+      (p) => (search.has(p) ? SEARCH_RESULTS : depthOf(depths, p, least)),
       settled,
       projectsRoot,
     );
@@ -1120,6 +1128,7 @@ export function useSidebarProjects(
     settled,
     continued,
     depths,
+    least,
     search,
     homeProjects,
     projectsRoot,
@@ -1128,8 +1137,13 @@ export function useSidebarProjects(
 }
 
 /** Pure: how many of a project's sessions to read: what it shows, plus the next "Show more". */
-export function prefetchLimit(depths: ReadonlyMap<string, number>, project: string): number {
-  return Math.min(MAX_SIDEBAR_DEPTH, depthOf(depths, project) + SHOW_MORE_STEP);
+export function prefetchLimit(
+  depths: ReadonlyMap<string, number>,
+  project: string,
+  least = SIDEBAR_SESSIONS,
+  ahead = SHOW_MORE_STEP,
+): number {
+  return Math.min(MAX_SIDEBAR_DEPTH, depthOf(depths, project, least) + ahead);
 }
 
 /** Pure: the lists with one project's freshly read page in place. */

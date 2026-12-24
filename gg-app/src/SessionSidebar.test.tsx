@@ -1,5 +1,13 @@
 // @vitest-environment jsdom
-import { act, cleanup, fireEvent, render, screen, within } from "@testing-library/react";
+import {
+  act,
+  cleanup,
+  fireEvent,
+  render,
+  renderHook,
+  screen,
+  within,
+} from "@testing-library/react";
 import { afterEach, beforeEach, describe, expect, it, vi } from "vitest";
 
 vi.mock("@tauri-apps/api/core", () => ({ invoke: vi.fn() }));
@@ -12,6 +20,7 @@ vi.mock("@tauri-apps/api/webviewWindow", () => ({
 }));
 
 import { SessionSidebar, shortWhen } from "./SessionSidebar";
+import { useLedgerDepth } from "./sidebar-depth";
 import type { SidebarProject, SidebarSession } from "./useWindowSessions";
 import { dayMark } from "./sidebar-days";
 
@@ -809,7 +818,9 @@ describe("SessionSidebar clockwork ledger", () => {
     cleanup();
     show({ projects: [{ ...ledger[0]!, more: true }] });
     fireEvent.click(screen.getByRole("button", { name: "Show more" }));
-    expect(JSON.parse(localStorage.getItem("gg-sidebar-depth")!)).toEqual({ "/p/alpha": 13 });
+    expect(renderHook(() => useLedgerDepth()).result.current).toBe(40);
+    // The light theme's tree keeps its own depth.
+    expect(localStorage.getItem("gg-sidebar-depth")).toBeNull();
   });
 
   it("names the mode on the label and drops the list heading", () => {

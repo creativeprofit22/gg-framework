@@ -9,6 +9,8 @@ const DEPTH_KEY = "gg-sidebar-depth";
 export const SIDEBAR_SESSIONS = 3;
 /** How many more each "Show more" lists. */
 export const SHOW_MORE_STEP = 10;
+/** The dark theme's flat ledger lists this many rows at a time, reading as many from each project. */
+export const LEDGER_STEP = 20;
 /** The deepest a project's list goes; search reaches the rest. */
 export const MAX_SIDEBAR_DEPTH = 100;
 
@@ -43,9 +45,28 @@ function write(next: Map<string, number>): void {
   listeners.forEach((l) => l());
 }
 
-/** Pure: how many sessions a project lists. */
-export function depthOf(depthMap: ReadonlyMap<string, number>, project: string): number {
-  return depthMap.get(norm(project)) ?? SIDEBAR_SESSIONS;
+/** Pure: how many sessions a project lists; `least` is the ledger's depth when the ledger shows. */
+export function depthOf(
+  depthMap: ReadonlyMap<string, number>,
+  project: string,
+  least = SIDEBAR_SESSIONS,
+): number {
+  return Math.max(least, depthMap.get(norm(project)) ?? SIDEBAR_SESSIONS);
+}
+
+// Not saved: the ledger opens on its first page, and never deepens the tree.
+let ledgerDepth = LEDGER_STEP;
+
+/** Read every project deep enough for the ledger's newest `rows` to miss none. */
+export function deepenLedger(rows: number): void {
+  const next = Math.min(MAX_SIDEBAR_DEPTH, Math.max(ledgerDepth, rows));
+  if (next === ledgerDepth) return;
+  ledgerDepth = next;
+  listeners.forEach((l) => l());
+}
+
+export function useLedgerDepth(): number {
+  return useSyncExternalStore(subscribe, () => ledgerDepth);
 }
 
 /** List the next {@link SHOW_MORE_STEP} of a project's sessions. */

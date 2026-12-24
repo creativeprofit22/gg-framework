@@ -54,10 +54,14 @@ import {
   type SortBy,
 } from "./sidebar-now";
 import {
+  LEDGER_STEP,
+  MAX_SIDEBAR_DEPTH,
   SIDEBAR_SESSIONS,
+  deepenLedger,
   depthOf,
   showFewerSessions,
   showMoreSessions,
+  useLedgerDepth,
   useSidebarDepths,
 } from "./sidebar-depth";
 
@@ -291,7 +295,7 @@ const LINGER_MS = 1500;
 /** How many Recents rows show before "Show more". */
 const NOW_CAP = 8;
 /** How many rows One list shows at first, and adds per "Show more". */
-const ONE_LIST_STEP = 20;
+const ONE_LIST_STEP = LEDGER_STEP;
 /** Quiet starts folded, so its entry in the folded sections means it was opened. */
 const QUIET_OPEN = "quiet-open";
 
@@ -505,6 +509,7 @@ export const SessionSidebar = memo(function SessionSidebar({
   useSidebarGlide(scrollRef, query.trim() === "", listKey);
   const { folded, toggle } = useFolded(FOLDED_KEY);
   const depths = useSidebarDepths();
+  const ledgerDepth = useLedgerDepth();
   const sections = useFolded(FOLDED_SECTIONS_KEY);
   const ctx = useContextMenu();
   const marks = useSessionMarks();
@@ -1497,11 +1502,12 @@ export const SessionSidebar = memo(function SessionSidebar({
       session.status === "run" ||
       needsYou(session.status),
   );
-  const morePaths = projects.filter((p) => p.more === true).map((p) => p.path);
-  const flatMore = !searching && (flatRows.length > flatListed.length || morePaths.length > 0);
+  // At the deepest read, search reaches the rest.
+  const canDeepen = ledgerDepth < MAX_SIDEBAR_DEPTH && projects.some((p) => p.more === true);
+  const flatMore = !searching && (flatRows.length > flatListed.length || canDeepen);
   const showMoreFlat = (): void => {
-    // The read rows have run out: read further into every project that has more.
-    if (flatRows.length <= oneShown) morePaths.forEach(showMoreSessions);
+    // Every project reads as deep as the ledger shows, so a day never fills in later.
+    deepenLedger(oneShown + ONE_LIST_STEP);
     setOneShown((n) => n + ONE_LIST_STEP);
   };
   const cabinetName = view === "code" ? (currentProject?.name ?? "Projects") : MODE_LIST[view][0];

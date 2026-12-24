@@ -93,3 +93,35 @@ it("offers a set of choices as radio items, ticking the current one", () => {
   fireEvent.keyDown(menu, { key: "o" });
   expect(onPick).toHaveBeenCalledWith("o");
 });
+
+it("places a tall menu by its layout size, not the size mid pop-in (regression)", () => {
+  // The pop-in starts scaled down, so the painted box reads shorter than the menu is.
+  vi.spyOn(HTMLElement.prototype, "getBoundingClientRect").mockImplementation(function (
+    this: HTMLElement,
+  ) {
+    if (this.classList.contains("studio-main")) return rect(0, 0, 900, 700);
+    if (this.getAttribute("role") === "menu") return rect(0, 0, 209, 570);
+    return rect(20, 100, 110, 30);
+  });
+  vi.spyOn(HTMLElement.prototype, "offsetHeight", "get").mockReturnValue(600);
+  render(<Opener under={false} />);
+  fireEvent.click(screen.getByRole("button", { name: "Add" }), { clientX: 30, clientY: 200 });
+  // 700 tall, less the menu's 600 and the 8px edge.
+  expect(screen.getByRole("menu").style.top).toBe("92px");
+});
+
+it("allows for the app's zoom when placing a menu (regression)", () => {
+  document.documentElement.style.setProperty("zoom", "1.25");
+  vi.spyOn(HTMLElement.prototype, "getBoundingClientRect").mockImplementation(function (
+    this: HTMLElement,
+  ) {
+    if (this.classList.contains("studio-main")) return rect(0, 0, 1000, 1000);
+    if (this.getAttribute("role") === "menu") return rect(0, 0, 250, 100);
+    return rect(20, 100, 110, 30);
+  });
+  render(<Opener under={false} />);
+  fireEvent.click(screen.getByRole("button", { name: "Add" }), { clientX: 250, clientY: 500 });
+  const menu = screen.getByRole("menu");
+  expect([menu.style.left, menu.style.top]).toEqual(["200px", "400px"]);
+  document.documentElement.style.removeProperty("zoom");
+});

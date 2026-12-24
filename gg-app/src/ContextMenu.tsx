@@ -1,6 +1,7 @@
 import { useCallback, useLayoutEffect, useRef, useState, type ReactNode } from "react";
 import { createPortal } from "react-dom";
 import { Icon } from "./Icon";
+import { appZoom } from "./popover";
 
 export interface MenuItem {
   readonly label: string;
@@ -16,6 +17,12 @@ export interface MenuItem {
 }
 /** An item, or `"sep"` for a divider between groups. */
 export type MenuEntry = MenuItem | "sep";
+
+/** What a menu opens from: a mouse event, or a stand-in for one. */
+export type MenuAnchor = Pick<
+  React.MouseEvent,
+  "preventDefault" | "stopPropagation" | "currentTarget" | "clientX" | "clientY"
+>;
 
 interface MenuState {
   readonly x: number;
@@ -52,7 +59,7 @@ const ENABLED_ITEMS = "[role='menuitem']:not(:disabled), [role='menuitemradio']:
  */
 export function useContextMenu(): {
   readonly open: (
-    event: React.MouseEvent,
+    event: MenuAnchor,
     label: string,
     entries: readonly MenuEntry[],
     opts?: { readonly under?: boolean },
@@ -62,7 +69,7 @@ export function useContextMenu(): {
   const [state, setState] = useState<MenuState | null>(null);
   const open = useCallback(
     (
-      event: React.MouseEvent,
+      event: MenuAnchor,
       label: string,
       entries: readonly MenuEntry[],
       opts?: { readonly under?: boolean },
@@ -112,12 +119,21 @@ function ContextMenu({
   useLayoutEffect(() => {
     const el = ref.current;
     if (!el) return;
-    const { width, height } = el.getBoundingClientRect();
+    // Layout size: the pop-in scales the box while this runs, which would read it short.
+    const rect = el.getBoundingClientRect();
+    const width = el.offsetWidth || rect.width;
+    const height = el.offsetHeight || rect.height;
     const box = boundsOf(state.returnTo);
-    const x = state.underEnd ? state.x - width : state.x;
+    // Rects and the pointer are screen pixels, already scaled by the app's zoom; the
+    // inline position is scaled again, so place in layout pixels.
+    const zoom = appZoom();
+    const x = state.underEnd ? state.x / zoom - width : state.x / zoom;
     setPos({
-      left: Math.max(box.left + EDGE, Math.min(x, box.right - width - EDGE)),
-      top: Math.max(box.top + EDGE, Math.min(state.y, box.bottom - height - EDGE)),
+      left: Math.max(box.left / zoom + EDGE, Math.min(x, box.right / zoom - width - EDGE)),
+      top: Math.max(
+        box.top / zoom + EDGE,
+        Math.min(state.y / zoom, box.bottom / zoom - height - EDGE),
+      ),
     });
     // Mouse: nothing lit until pointed at; keyboard: start on the first item.
     if (state.fromKeyboard) el.querySelector<HTMLElement>(ENABLED_ITEMS)?.focus();
@@ -129,15 +145,19 @@ function ContextMenu({
       if (ref.current && !ref.current.contains(e.target as Node)) onClose(false);
     };
     const gone = (): void => onClose(false);
+    // A long menu scrolls itself; only a scroll elsewhere moves it off its place.
+    const scrolled = (e: Event): void => {
+      if (e.target !== ref.current) onClose(false);
+    };
     document.addEventListener("mousedown", outside, true);
     document.addEventListener("contextmenu", outside, true);
-    document.addEventListener("scroll", gone, true);
+    document.addEventListener("scroll", scrolled, true);
     window.addEventListener("blur", gone);
     window.addEventListener("resize", gone);
     return () => {
       document.removeEventListener("mousedown", outside, true);
       document.removeEventListener("contextmenu", outside, true);
-      document.removeEventListener("scroll", gone, true);
+      document.removeEventListener("scroll", scrolled, true);
       window.removeEventListener("blur", gone);
       window.removeEventListener("resize", gone);
     };

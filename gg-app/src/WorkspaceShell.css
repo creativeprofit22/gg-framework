@@ -2367,3 +2367,10 @@
 :root[data-theme="dark"] :is(.status-slip, .status-panel) .g canvas {
   filter: brightness(0) opacity(0.8);
 }
+
+/* A long menu (the cabinet label's project list) scrolls inside the window. */
+.ctx-menu {
+  max-height: calc(100% - 2 * var(--space-4));
+  overflow-y: auto;
+  overscroll-behavior: contain;
+}

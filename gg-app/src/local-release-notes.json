@@ -1,18 +1,15 @@
 {
   "schemaVersion": 1,
-  "date": "2026-12-23",
-  "label": "A workbench home for the dark theme, and one status strip for every run",
+  "date": "2026-12-24",
+  "label": "Azure OpenAI is gone, and your Qwen Cloud default sticks",
   "sections": [
     {
       "title": "New in your Local Fork",
       "items": [
-        "Start your day at the workbench. In the dark theme, Code's start page is now a clock with `Today's focus` written on it, above three pinned suggestion cards. The line comes from `Today's focus` in your project's `Notes`, so change it there and the clock follows. The hands are decoration and always sit at ten past ten.",
-        "The dark sidebar reads like a ledger. A brass label at the top names your project, and every project's sessions sit below it in one list with a thin line between days. Click the label for `New session`, `All sessions`, your other projects, `Home` and `What's new`.",
-        "Turn a knob to change mode. In the dark theme the modes are a list of names beside a knob that turns to the one you pick and lights its lamp. Set `Motion` to `Still` in `Settings` and the knob changes without turning.",
-        "Follow a run on one line. The strip above the message box shows what GG is doing now, the time, the tokens and the plan step you're on. Click the arrow at its end to unfold `Done`, `Now` and `Next`, the plan and every update, and press `Esc` to fold it away. It replaces the progress card and the separate tool panel, in both themes.",
-        "Your panes get more room. On Windows, the empty strip across the top of the workspace is gone, the lines between panes are thinner but just as easy to drag, and the key that hides the sidebar now sits at the top of the rail (`Ctrl+B` still works).",
-        "Open a session and its chat appears right away, while the rest loads. If GG is still working there, you'll see what it's doing too.",
-        "Swapping panes works again when a menu you've already closed used to block it. Long menus now scroll and open in the right place when the app is zoomed, and panes no longer show a stray scrollbar."
+        "`Azure OpenAI` is no longer a connection you can add. If you had set it up, GG clears the saved key and settings from this computer when the app starts. Your other connections stay as they are.",
+        "Pick a `Qwen Cloud` model and it stays your default. GG used to forget the choice and go back to `Anthropic` the next time it read your settings.",
+        "Helper agents can pick up where they left off, even if they were using a connection that's since been removed. They carry on with the model your chat is using.",
+        "In the terminal, `ggcoder` now accepts `OpenCode` as a provider and notices when `Hugging Face` is the one you're signed in to."
       ]
     }
   ]

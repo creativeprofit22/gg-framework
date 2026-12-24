@@ -53,10 +53,24 @@ export const CURRENT_LOCAL_RELEASE_NOTES = requireCurrentReleaseNotes(releaseNot
 /** Newest first. Maintained only by the Local Fork release flow. */
 export const LOCAL_CHANGELOG: LocalChangelogEntry[] = [
   {
-    id: "local-2026-12-23-dark-workbench-status-strip",
+    id: "local-2026-12-24-azure-removed-saved-models",
     label: CURRENT_LOCAL_RELEASE_NOTES.label,
     date: CURRENT_LOCAL_RELEASE_NOTES.date,
     items: CURRENT_LOCAL_RELEASE_NOTES.sections.flatMap(({ items }) => items),
+  },
+  {
+    id: "local-2026-12-23-dark-workbench-status-strip",
+    label: "A workbench home for the dark theme, and one status strip for every run",
+    date: "2026-12-23",
+    items: [
+      "Start your day at the workbench. In the dark theme, Code's start page is now a clock with `Today's focus` written on it, above three pinned suggestion cards. The line comes from `Today's focus` in your project's `Notes`, so change it there and the clock follows. The hands are decoration and always sit at ten past ten.",
+      "The dark sidebar reads like a ledger. A brass label at the top names your project, and every project's sessions sit below it in one list with a thin line between days. Click the label for `New session`, `All sessions`, your other projects, `Home` and `What's new`.",
+      "Turn a knob to change mode. In the dark theme the modes are a list of names beside a knob that turns to the one you pick and lights its lamp. Set `Motion` to `Still` in `Settings` and the knob changes without turning.",
+      "Follow a run on one line. The strip above the message box shows what GG is doing now, the time, the tokens and the plan step you're on. Click the arrow at its end to unfold `Done`, `Now` and `Next`, the plan and every update, and press `Esc` to fold it away. It replaces the progress card and the separate tool panel, in both themes.",
+      "Your panes get more room. On Windows, the empty strip across the top of the workspace is gone, the lines between panes are thinner but just as easy to drag, and the key that hides the sidebar now sits at the top of the rail (`Ctrl+B` still works).",
+      "Open a session and its chat appears right away, while the rest loads. If GG is still working there, you'll see what it's doing too.",
+      "Swapping panes works again when a menu you've already closed used to block it. Long menus now scroll and open in the right place when the app is zoomed, and panes no longer show a stray scrollbar.",
+    ],
   },
   {
     id: "local-2026-12-21-upstream-01630-claude-56-progress",

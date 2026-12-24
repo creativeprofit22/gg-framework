@@ -33,14 +33,14 @@ describe("shared workspace geometry", () => {
     expect(rectStyle(result.paneGeometry.get("a")!.rect)).toEqual({
       left: "0%",
       top: "0%",
-      width: "calc(40% - 2.8000000000000003px)",
+      width: "calc(40% - 0.4px)",
       height: "100%",
     });
     expect(rectStyle(result.paneGeometry.get("c")!.rect)).toEqual({
-      left: "calc(40% + 4.199999999999999px)",
-      top: "calc(50% + 3.5px)",
-      width: "calc(60% - 4.2px)",
-      height: "calc(50% - 3.5px)",
+      left: "calc(40% + 0.6px)",
+      top: "calc(50% + 0.5px)",
+      width: "calc(60% - 0.6px)",
+      height: "calc(50% - 0.5px)",
     });
     expect(
       result.dividerGeometry.map(({ key, path, controlledPaneIds }) => ({
@@ -53,15 +53,16 @@ describe("shared workspace geometry", () => {
       { key: "second", path: ["second"], controlledPaneIds: ["b", "c"] },
     ]);
     expect(rectStyle(result.dividerGeometry[1].rect)).toEqual({
-      left: "calc(40% + 4.199999999999999px)",
+      left: "calc(40% + 0.6px)",
       top: "0%",
-      width: "calc(60% - 4.2px)",
+      width: "calc(60% - 0.6px)",
       height: "100%",
     });
   });
+  // The panes sit 1px apart; the 7px resize handle is centred over that seam.
   it("retains divider offsets in either direction and supplied paths", () => {
     expect(dividerStyle("horizontal", 40)).toEqual({
-      left: "calc(40% - 2.8px)",
+      left: "calc(40% - 3.4px)",
       top: 0,
       bottom: 0,
       width: 7,

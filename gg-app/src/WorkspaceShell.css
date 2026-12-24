@@ -751,7 +751,8 @@
   overflow: hidden;
   border: 0;
   outline: 0;
-  background: var(--surface-1);
+  /* Lies over the 1px seam and the panes' edges: only its line shows. */
+  background: transparent;
   touch-action: none;
 }
 .workspace-divider-horizontal {

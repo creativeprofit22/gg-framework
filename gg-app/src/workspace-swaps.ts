@@ -1,4 +1,9 @@
-import { DIVIDER_SIZE_PX, workspaceGeometry, type LayoutLength } from "./workspace-geometry";
+import {
+  DIVIDER_HANDLE_PX,
+  DIVIDER_SIZE_PX,
+  workspaceGeometry,
+  type LayoutLength,
+} from "./workspace-geometry";
 import {
   workspaceLayoutLeafIds,
   type WorkspaceLayout,
@@ -21,10 +26,10 @@ export type SwapRow =
 const unavailable = (reason: string): SwapRow => ({ available: false, reason });
 const tolerance = 1;
 /**
- * Row boundaries agree when they differ by less than one divider thickness: dragging one
+ * Row boundaries agree when they differ by less than one resize handle: dragging one
  * column's divider a few pixels off its neighbours still reads as one grid row visually.
  */
-const rowTolerance = DIVIDER_SIZE_PX - 1e-6;
+const rowTolerance = DIVIDER_HANDLE_PX - 1e-6;
 
 /** Resolve the renderer's exact, untransformed CSS geometry in CSS pixels. */
 export function workspacePaneRects(root: WorkspaceLayoutNode, size: WorkspaceSize): PaneRect[] {
@@ -82,8 +87,8 @@ export function findSwapRow(rects: readonly PaneRect[], paneId: string): SwapRow
         !row.includes(r) &&
         r.left < right &&
         r.left + r.width > left &&
-        r.top < bottom(origin) - tolerance &&
-        bottom(r) > origin.top + tolerance,
+        r.top < bottom(origin) - rowTolerance &&
+        bottom(r) > origin.top + rowTolerance,
     )
   ) {
     return unavailable("Swap needs an unambiguous aligned row.");

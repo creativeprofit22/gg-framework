@@ -7,7 +7,9 @@ import {
   type WorkspacePaneId,
 } from "./workspace-layout";
 
-export const DIVIDER_SIZE_PX = 7;
+/** The seam between panes; the resize handle lies over it, wider, and takes no room. */
+export const DIVIDER_SIZE_PX = 1;
+export const DIVIDER_HANDLE_PX = 7;
 
 export interface LayoutLength {
   percent: number;
@@ -137,8 +139,8 @@ export function workspaceGeometry(node: WorkspaceLayoutNode, path: WorkspaceLayo
   return { paneGeometry, dividerGeometry };
 }
 export function dividerStyle(direction: SplitDirection, ratio: number): CSSProperties {
-  const offset = (DIVIDER_SIZE_PX * ratio) / 100;
+  const offset = (DIVIDER_SIZE_PX * ratio) / 100 + (DIVIDER_HANDLE_PX - DIVIDER_SIZE_PX) / 2;
   return direction === "horizontal"
-    ? { left: `calc(${ratio}% - ${offset}px)`, top: 0, bottom: 0, width: DIVIDER_SIZE_PX }
-    : { top: `calc(${ratio}% - ${offset}px)`, left: 0, right: 0, height: DIVIDER_SIZE_PX };
+    ? { left: `calc(${ratio}% - ${offset}px)`, top: 0, bottom: 0, width: DIVIDER_HANDLE_PX }
+    : { top: `calc(${ratio}% - ${offset}px)`, left: 0, right: 0, height: DIVIDER_HANDLE_PX };
 }

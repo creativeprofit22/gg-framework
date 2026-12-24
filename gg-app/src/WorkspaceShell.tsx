@@ -46,12 +46,12 @@ import { ConfirmModal } from "./ConfirmModal";
 import { Toaster } from "./Toaster";
 import { toast } from "./toast";
 import { WorkspaceNode } from "./WorkspaceNode";
+import { DIVIDER_SIZE_PX } from "./workspace-geometry";
 import { useWorkspacePaneSwaps, PANE_SWAP_HELP_ID } from "./useWorkspacePaneSwaps";
 import { swapWorkspacePanes, type WorkspaceSize } from "./workspace-swaps";
 
 const KEYBOARD_RESIZE_STEP = 5;
 const MIN_PANE_SIZE_PX = 280;
-const DIVIDER_SIZE_PX = 7;
 const PANE_DRAG_INSTRUCTIONS_ID = "pane-rearrangement-instructions";
 
 function nodeAtPath(

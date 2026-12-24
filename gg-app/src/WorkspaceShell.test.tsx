@@ -1401,7 +1401,7 @@ describe("WorkspaceShell", () => {
       second: leaf("two"),
     };
     expect(clampWorkspaceSplitRatio(horizontal, [], "horizontal", 5, 1024)).toBeCloseTo(
-      (280 / 1017) * 100,
+      (280 / 1023) * 100,
     );
     expect(clampWorkspaceSplitRatio(horizontal, [], "horizontal", 95, 500)).toBe(90);
 
@@ -1417,12 +1417,12 @@ describe("WorkspaceShell", () => {
       },
     };
     expect(clampWorkspaceSplitRatio(nested, [], "horizontal", 10, 1200)).toBeCloseTo(
-      (567 / 1193) * 100,
+      (561 / 1199) * 100,
     );
 
     const vertical = { ...horizontal, direction: "vertical" as const };
     expect(clampWorkspaceSplitRatio(vertical, [], "vertical", 5, 800)).toBeCloseTo(
-      (280 / 793) * 100,
+      (280 / 799) * 100,
     );
   });
 

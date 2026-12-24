@@ -5,6 +5,7 @@ import {
   workspacePaneRects,
   type PaneRect,
 } from "./workspace-swaps";
+import { DIVIDER_SIZE_PX } from "./workspace-geometry";
 import {
   WORKSPACE_LAYOUT_VERSION,
   workspaceLayoutLeafIds,
@@ -40,7 +41,7 @@ const rects = (widths: number[]): PaneRect[] => {
   let left = 0;
   return widths.map((width, i) => {
     const r = { paneId: `${i}`, left, top: 0, width, height: 100 };
-    left += width + 7;
+    left += width + DIVIDER_SIZE_PX;
     return r;
   });
 };
@@ -77,7 +78,7 @@ describe("physical same-row middle swaps", () => {
     expect(findSwapRow(rs, "1").available).toBe(false);
     expect(findSwapRow(rects([100, 0, 100]), "0").available).toBe(false);
   });
-  it("treats rows offset by less than a divider as aligned, but not larger offsets", () => {
+  it("treats rows offset by less than a resize handle as aligned, but not larger offsets", () => {
     const rs = rects([100, 100, 100]);
     rs[0].top = 3.85;
     rs[0].height = 100 - 3.85;

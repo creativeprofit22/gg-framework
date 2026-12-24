@@ -37,6 +37,8 @@ Every window has the same layout: a narrow icon rail on the left, the session si
 
 Digital Sand is the faint ASCII pattern in the bottom-right corner of a conversation. Each new session gets its own dunes, ripples or eddies. The same pattern returns when you reopen the conversation. It rests in background windows and stays still with reduced motion.
 
+These lists describe the light theme. If the user is in the dark theme, read "In the dark theme" below too.
+
 The icon rail, top to bottom (point at a button for its name):
 
 - **GG Home**: the GG face takes you back to your latest work in every mode, and to updates, without closing your session.
@@ -94,6 +96,41 @@ The session sidebar, top to bottom:
 - While you search, every match shows, even in folded projects.
 - Each open session is listed once. Its tooltip says "Open here" or "Open in another window".
 - At the bottom, while an app update is out, a blue "Update ready v<version>" key (see Updates).
+
+### In the dark theme
+
+The rail and sidebar lists above describe the light theme. The dark theme (**Dark**, or **Auto** while your computer is dark) differs in these ways; everything else works the same.
+
+The icon rail:
+
+- The modes are one switch: a knob over a list of names, each with a lamp. Click a name; the knob turns to it and its lamp lights. With the switch focused, the arrow keys, Home and End change mode too.
+- **Search sessions** (under the modes) and **Settings** (at the bottom) are round keys.
+- There are no **GG Home** or **What's new** keys. Both are in the project label's menu, as **Home** and **What's new**.
+
+The project label is the brass plate at the top of the sidebar. It shows the current project's name (**Chats**, **Goals** or **Videos** in those modes). Click it for a menu with:
+
+- In Code, the current project's actions: **New session**, **All sessions**, **Pin** (or **Unpin**), **Move up** / **Move down**, **Open folder** (**Reveal in Finder** on macOS), **Copy path** and **Remove from list**.
+- Your other projects by name. Click one for the same actions.
+- **Open a project**, which goes to Code's start page, where you open a folder.
+- **Sort by last activity** or **Sort by created**, **New section…**, and **Show archived sessions** (or **Hide archived sessions**) once something is archived.
+- **Home** and **What's new**.
+
+The session list:
+
+- There are no **Recents**, **Projects** or **Quiet** sections, no project rows to fold or drag, and no **View** key, so no **Group by project** or **One list** choice.
+- In Code the order is **Pinned**, your own sections, then every other session from all projects in one list, with a thin line where each new day starts. It shows 20 at first; **Show more** adds more. Sessions that are open here, working or waiting on you always show. A session from another project starts with that project's critter.
+- Pinning a project doesn't add it to **Pinned** here; it moves the project up the label's menu.
+- Chat, Goal and Motion list **Pinned** and your sections first too, then the rest with no heading of its own.
+- The search field stays hidden until you click the round Search key or press Cmd/Ctrl+K. It stays while there's text in it.
+- Rows don't show how long ago a session was used. The open session has a ribbon and a lit lamp.
+
+Code's start page:
+
+- A clock takes the place of Yaa and the animated heading. It's decoration, always at ten past ten, not the real time.
+- The line under **Today's focus** on the clock comes from the project's Notes: **Notes** › **Overview** › **Today's focus**. Change it there and the clock follows. It reads "No focus set" when that's empty, and "No project open" on a window without a project.
+- There are always three suggestion cards; everyday starters fill any gaps.
+
+### Using the sidebar
 
 Clicking a session in the sidebar:
 
@@ -358,4 +395,7 @@ Q: Where did Code, Chat, Goal and Motion go?
 A: They're on the icon rail on the left, after **Play**. Each opens its own list.
 
 Q: How do I hide a project's sessions in the sidebar?
-A: Click the project's row. Its sessions fold away; click again to show them. The app remembers this on your computer.
+A: In the light theme, click the project's row. Its sessions fold away; click again to show them. The app remembers this on your computer. The dark theme has no project rows to fold.
+
+Q: I'm in the dark theme. Where are GG Home, What's new and my projects?
+A: Click the brass project label at the top of the sidebar. Its menu has **Home**, **What's new**, **Open a project**, your projects with their actions, and the sort choices.

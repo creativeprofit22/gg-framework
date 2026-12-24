@@ -212,8 +212,9 @@ Custom commands: each Markdown file in the project's `.gg/commands/` folder beco
   - **Feedback**: opens a box ("What should change about this plan?"). Write what to change and click **Send feedback** (or Cmd/Ctrl+Enter); Esc cancels. GG revises and shows the plan again.
   - If a revision stalls, **Retry revision** asks again.
 - While Autopilot is on, Ken may review the plan as well. A line says Ken is reviewing and that you can still decide now; when he's done, your approval is still required.
-- After 30 seconds of work, a progress card above the pane's activity bar shows Now, with Done and Next when available. GG updates it during the run, even in TLDR mode. When the agent hasn't reported yet, the current activity or plan step shows instead. Long-running tools can delay an update.
-- Click the step count to see the approved plan with completed, current and upcoming steps. Click the update count on a run without a plan to see recent updates. Progress folds away when work ends. Each finished plan step still leaves a line in chat such as "✓ Step 2 completed". The summary keeps its Markdown formatting below that line, including when you reopen the chat.
+- While GG works, the status strip above the message box shows what it's doing now, with the time and tokens used. While a plan runs it also shows the step, such as "step 2 of 5". GG updates it during the run, even in TLDR mode; when it hasn't reported yet, the current activity or plan step shows instead. Long-running tools can delay an update.
+- Click the arrow at the end of the strip (**Show run details**) to unfold the run above it: Done, Now and Next, the plan's steps, earlier updates and GG's tool actions, whichever there are. Click it again (**Hide run details**) or press Esc to close it.
+- Each finished plan step still leaves a line in chat such as "✓ Step 2 completed". The summary keeps its Markdown formatting below that line, including when you reopen the chat.
 
 ## Tools
 

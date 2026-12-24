@@ -32,6 +32,7 @@ A session is one conversation with GG in one window. This page covers starting, 
 
 ## Resuming an earlier session
 
+- In the dark theme the sidebar has no project rows: every project's sessions are in one list, and **New session** and **All sessions** for a project are in the menu of the brass project label at the top. See "In the dark theme" in `getting-started.md`. The project steps on this page are for the light theme.
 - The sidebar lists each project's recent sessions under **Projects**. Click one to reopen it. Each row starts with its status mark (see `getting-started.md`).
 - For the full list, right-click the project in the sidebar and choose **All sessions**. Its earlier sessions are listed, with a search box and **+ New session**.
 - Clicking a project's row in the sidebar folds its sessions away, or shows them again. A chevron shows which way it is, and the choice is remembered on this computer. A search shows every match, even in folded projects.

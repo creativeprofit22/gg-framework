@@ -137,6 +137,7 @@ const COVERAGE: Record<string, string> = {
   Yaa: "getting-started.md",
   StudioHome: "getting-started.md",
   HomeView: "getting-started.md",
+  HomeClock: "getting-started.md",
   HomeLead: "getting-started.md",
   AsciiHero: "getting-started.md",
   DigitalSand: "getting-started.md",
@@ -285,7 +286,8 @@ const COVERAGE: Record<string, string> = {
   ToolActivity: "code-mode.md",
   WorkingLine: "code-mode.md",
   WorkProgress: "code-mode.md",
-  PaneWorkProgress: "code-mode.md",
+  // Local Fork: the status strip and its run details.
+  StatusSlip: "code-mode.md",
   // ken-and-autopilot.md
   KenPowerBanner: "ken-and-autopilot.md",
   KenActivityBar: "ken-and-autopilot.md",

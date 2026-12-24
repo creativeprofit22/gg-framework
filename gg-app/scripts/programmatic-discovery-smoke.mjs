@@ -322,7 +322,7 @@ export async function runDiscoverySmoke({ client, click, waitFor, requests, inpu
       "canonical command inspection",
       "permission-denied creation",
     ],
-    mocked: ["local scripted Azure Responses provider", "MCP disabled"],
+    mocked: ["local scripted Responses provider", "MCP disabled"],
     selectedContextPreserved: true,
     detectorPatched: false,
     trace,

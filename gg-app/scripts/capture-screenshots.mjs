@@ -351,16 +351,6 @@ export const responses = {
     },
   },
   app_settings_get: { projectsRoot: "/Users/demo/projects", configured: true },
-  // Settings shows a load-failure alert when this reply is missing.
-  azure_connection_status: {
-    configured: false,
-    source: "none",
-    endpoint: null,
-    deployment: null,
-    endpointSummary: null,
-    deploymentSummary: null,
-    hasStoredKey: false,
-  },
   agent_serve_status: { running: false, configured: false },
   agent_models: { models },
   agent_commands: { commands },

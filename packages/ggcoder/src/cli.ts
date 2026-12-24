@@ -176,13 +176,11 @@ import {
 } from "@kenkaiiii/gg-engine/internal/core/cli-model-resolution.js";
 import { parseThinkingLevel } from "./cli/thinking-arg.js";
 import { resolveActiveProvider } from "@kenkaiiii/gg-engine/internal/core/resolve-active-provider.js";
-import { isStartableProvider } from "@kenkaiiii/gg-engine/internal/core/resolve-start.js";
 
 const PROVIDERS = new Set<Provider>([
   "anthropic",
   "xiaomi",
   "openai",
-  "azure",
   "qwen-cloud",
   "gemini",
   "glm",
@@ -671,8 +669,6 @@ async function runInkTUI(opts: {
   const modelResolves = (p: Provider, modelId: string): boolean =>
     resolvedKeyFor(p, modelId) !== undefined;
   const resolvableModelFor = (p: Provider): string | undefined => {
-    // Local Fork: Azure without a configured deployment has no default model.
-    if (!isStartableProvider(p)) return undefined;
     const def = getDefaultModel(p).id;
     if (modelResolves(p, def)) return def;
     return getModelsForProvider(p).find((m) => !isPaidModel(m.id) && modelResolves(p, m.id))?.id;

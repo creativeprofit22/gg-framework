@@ -79,7 +79,7 @@ describe.each([
       { ...projectTask, id: "task-3", status: "done" },
     ]);
     vi.mocked(pane.getState).mockResolvedValue({
-      ...agentState("azure:gpt-test"),
+      ...agentState("grok-test"),
       isGitRepo: true,
       gitDirtyFileCount: 3,
     });
@@ -135,7 +135,7 @@ describe.each([
     const pane = client(`${paneId}-ship-${ship.kind}`, 1);
     vi.mocked(pane.listCommands).mockResolvedValue([commitCommand]);
     vi.mocked(pane.getState).mockResolvedValue({
-      ...agentState("azure:gpt-test"),
+      ...agentState("grok-test"),
       cwd: `/work/${paneId}-${ship.kind}`,
       isGitRepo: true,
       gitDirtyFileCount: 3,
@@ -157,7 +157,7 @@ describe.each([
     const pane = client(`${paneId}-no-git`, 1);
     vi.mocked(pane.listCommands).mockResolvedValue([commitCommand]);
     vi.mocked(pane.getState).mockResolvedValue({
-      ...agentState("azure:gpt-test"),
+      ...agentState("grok-test"),
       isGitRepo: false,
     });
     render(<AgentPane client={pane} target={target} paneId={paneId} kind={kind} />);
@@ -212,7 +212,7 @@ describe.each([
     const pane = client(`${paneId}-no-commit-command`, 1);
     vi.mocked(pane.listCommands).mockResolvedValue([]);
     vi.mocked(pane.getState).mockResolvedValue({
-      ...agentState("azure:gpt-test"),
+      ...agentState("grok-test"),
       cwd: `/work/${paneId}-no-commit-command`,
       isGitRepo: true,
       gitDirtyFileCount: 3,

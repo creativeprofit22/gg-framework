@@ -112,7 +112,7 @@ export function QwenCloudConnectionForm({
   const disabled = Boolean(pending) || unavailable;
   return (
     <form
-      className="azure-settings-form"
+      className="connection-form"
       noValidate
       onSubmit={(event) => {
         event.preventDefault();
@@ -161,7 +161,7 @@ export function QwenCloudConnectionForm({
               ? "Native connection unavailable"
               : "No saved connection"}
       </p>
-      <label className="azure-field-label" htmlFor={id}>
+      <label className="connection-field-label" htmlFor={id}>
         Token Plan API key
       </label>
       <input
@@ -176,7 +176,7 @@ export function QwenCloudConnectionForm({
         style={{ color: theme.text, background: theme.inputBackground }}
         onChange={() => setNotice(null)}
       />
-      <p id={`${id}-hint`} className="modal-hint azure-key-hint">
+      <p id={`${id}-hint`} className="modal-hint connection-key-hint">
         Write-only. Saved keys are never returned or prefilled. Test connection uses the entered key
         and consumes a small amount of plan allowance. Only a fixed short prompt is sent, not
         project context or tools. No background tests.
@@ -187,7 +187,7 @@ export function QwenCloudConnectionForm({
         </p>
       )}
       {notice && <p role="status">{notice}</p>}
-      <div className="azure-settings-actions">
+      <div className="connection-actions">
         <button className="modal-btn primary" type="submit" disabled={disabled}>
           {pending === "save"
             ? "Saving…"

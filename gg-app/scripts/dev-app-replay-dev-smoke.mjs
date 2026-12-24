@@ -1,5 +1,5 @@
 // Replays the 2026-11-01 "/steroids" stall natively: a scripted agent drives the minimized
-// developer app through the dev_app tool, against the real daemon and a scripted Azure provider.
+// developer app through the dev_app tool, against the real daemon and a scripted provider.
 import assert from "node:assert/strict";
 import { execFile } from "node:child_process";
 import {
@@ -17,6 +17,7 @@ import { tmpdir } from "node:os";
 import { dirname, join, resolve } from "node:path";
 import { fileURLToPath, pathToFileURL } from "node:url";
 import { parseArgs } from "node:util";
+import { fixtureAuth, fixtureEndpoint, fixtureTextEvents } from "./fixture-provider.mjs";
 
 const app = resolve(dirname(fileURLToPath(import.meta.url)), "..");
 const workspace = resolve(app, "..");
@@ -26,11 +27,6 @@ const RESULT = "STEROIDS-REPLAY-RESULT";
 const HOLD_MS = 2500;
 const SECRET_KEY =
   /(?:API_KEY|ACCESS_KEY|SECRET|TOKEN|PASSWORD|PRIVATE_KEY|CREDENTIALS|^AZURE_|^HOMEDRIVE$|^HOMEPATH$)/i;
-const providerEnvironment = {
-  AZURE_OPENAI_API_KEY: "fixture-not-a-credential",
-  AZURE_OPENAI_BASE_URL: "https://dev-app-replay-provider.invalid/openai/v1/responses",
-  AZURE_OPENAI_DEPLOYMENT: "fixture",
-};
 const json = (file, value) => writeFileSync(file, `${JSON.stringify(value, null, 2)}\n`);
 const sleep = (ms) => new Promise((done) => setTimeout(done, ms));
 
@@ -158,7 +154,7 @@ async function run() {
   mkdirSync(out, { recursive: true });
   const evidence = {
     boundary:
-      "Isolated Windows developer Tauri WebView2 (minimized), real Rust IPC and native transport, real Node daemon (dist/app-sidecar.js), scripted local Azure Responses provider, scripted palsu agent driving the dev_app tool in-process. No real model, installed app or visible-window check.",
+      "Isolated Windows developer Tauri WebView2 (minimized), real Rust IPC and native transport, real Node daemon (dist/app-sidecar.js), scripted local Responses provider, scripted palsu agent driving the dev_app tool in-process. No real model, installed app or visible-window check.",
     status: "running",
     stage: "setup",
     calls: [],
@@ -186,20 +182,22 @@ async function run() {
       join(agentDir, "commands/steroids.md"),
       `---\nname: steroids\ndescription: Harmless replay fixture\n---\nHarmless replay fixture; answer with the result marker. ${MARKER} $ARGUMENTS\n`,
     );
-    json(join(agentDir, "auth.json"), {});
+    json(join(agentDir, "auth.json"), fixtureAuth);
     json(join(agentDir, "settings.json"), {
-      defaultProvider: "azure",
-      defaultModel: "azure:fixture",
+      defaultProvider: "xai",
+      defaultModel: "grok-4.7",
       autoCompact: false,
       idealReviewEnabled: false,
     });
+    // Without a projects folder the app opens its first-run setup instead of a workspace.
+    json(join(agentDir, "gg-app.json"), { projectsRoot: paths.project });
     writeFileSync(join(paths.project, "README.md"), "Disposable replay fixture project.\n");
 
     evidence.stage = "provider";
     server = http.createServer(async (request, response) => {
       try {
         assert.equal(request.method, "POST");
-        assert.equal(request.url, "/openai/v1/responses");
+        assert.equal(request.url, "/v1/responses");
         const chunks = [];
         let size = 0;
         for await (const chunk of request) {
@@ -216,10 +214,7 @@ async function run() {
           await sleep(HOLD_MS);
         }
         const events = [
-          {
-            type: "response.output_text.delta",
-            delta: command ? `${RESULT}: fixture command ran.` : "Fixture reply.",
-          },
+          ...fixtureTextEvents(command ? `${RESULT}: fixture command ran.` : "Fixture reply."),
           {
             type: "response.completed",
             response: { usage: { input_tokens: 10, output_tokens: 4 } },
@@ -234,7 +229,7 @@ async function run() {
       }
     });
     await new Promise((done) => server.listen(0, "127.0.0.1", done));
-    const providerUrl = `http://127.0.0.1:${server.address().port}/openai/v1/responses`;
+    const providerUrl = `http://127.0.0.1:${server.address().port}/v1/responses`;
 
     evidence.stage = "launch";
     const cdpPort = await freePort();
@@ -291,12 +286,12 @@ async function run() {
       "daemon session on the fixture provider",
       () =>
         client.evaluate(
-          `window.__TAURI_INTERNALS__.invoke('agent_state', { paneId: ${JSON.stringify(paneId)} }).then((s) => s.ready && s.provider === 'azure' ? { provider: s.provider, model: s.model } : null)`,
+          `window.__TAURI_INTERNALS__.invoke('agent_state', { paneId: ${JSON.stringify(paneId)} }).then((s) => s.ready && s.provider === 'xai' ? { provider: s.provider, model: s.model } : null)`,
         ),
       300_000,
     );
-    assert.equal(state.model, "azure:fixture");
-    evidence.checks.push("Real daemon session ready on the scripted azure:fixture provider");
+    assert.equal(state.model, "grok-4.7");
+    evidence.checks.push("Real daemon session ready on the scripted grok-4.7 provider");
     const commands = await waitFor(
       "fixture command listed",
       () =>
@@ -501,12 +496,10 @@ if (process.env.GG_DEV_APP_REPLAY_MODE === "sidecar") {
   const url = new URL(process.env.GG_DEV_APP_REPLAY_PROVIDER);
   assert.equal(url.hostname, "127.0.0.1");
   assert.equal(url.protocol, "http:");
-  for (const key of Object.keys(process.env)) if (/^AZURE_/.test(key)) delete process.env[key];
-  Object.assign(process.env, providerEnvironment);
   const realFetch = globalThis.fetch;
   const fixtureFetch = (input, init) => {
     const target = new URL(typeof input === "string" || input instanceof URL ? input : input.url);
-    if (target.href !== providerEnvironment.AZURE_OPENAI_BASE_URL)
+    if (target.href !== fixtureEndpoint)
       return Promise.reject(new Error("External network unavailable in fixture"));
     return realFetch(url, init);
   };

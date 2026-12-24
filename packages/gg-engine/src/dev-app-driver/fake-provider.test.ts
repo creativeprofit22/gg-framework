@@ -4,6 +4,7 @@ import path from "node:path";
 import { afterEach, describe, expect, it } from "vitest";
 import {
   configureFakeProvider,
+  FAKE_PROVIDER_BASE_URL,
   fakeReply,
   lastUserText,
   startFakeProvider,
@@ -36,7 +37,7 @@ function request(text: string): string {
 describe("fake provider", () => {
   it("streams one numbered canned reply per request over loopback", async () => {
     provider = await startFakeProvider();
-    expect(provider.url).toMatch(/^http:\/\/127\.0\.0\.1:\d+\/openai\/v1\/responses$/);
+    expect(provider.url).toMatch(/^http:\/\/127\.0\.0\.1:\d+\/v1\/responses$/);
     const post = (text: string) =>
       fetch(provider?.url ?? "", { method: "POST", body: request(text) });
 
@@ -75,9 +76,13 @@ describe("fake provider", () => {
     configureFakeProvider(profile, "com.ggcoder.local-fork");
     const agentDir = path.join(profile.home, ".gg", "identities", "com.ggcoder.local-fork");
     expect(JSON.parse(readFileSync(path.join(agentDir, "settings.json"), "utf8"))).toMatchObject({
-      defaultProvider: "azure",
-      defaultModel: "azure:fixture",
+      defaultProvider: "xai",
+      defaultModel: "grok-4.7",
     });
-    expect(readFileSync(path.join(agentDir, "auth.json"), "utf8")).toBe("{}\n");
+    const auth: unknown = JSON.parse(readFileSync(path.join(agentDir, "auth.json"), "utf8"));
+    expect(auth).toMatchObject({ xai: { baseUrl: FAKE_PROVIDER_BASE_URL } });
+    // The daemon wrapper redirects only the address the smoke scripts share.
+    const shared = new URL("../../../../gg-app/scripts/fixture-provider.mjs", import.meta.url);
+    expect(readFileSync(shared, "utf8")).toContain(`"${FAKE_PROVIDER_BASE_URL}"`);
   });
 });

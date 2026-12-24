@@ -18,6 +18,7 @@ import {
   survivingProcessIds,
   terminateProcessTree,
 } from "./workspace-shell-evidence.mjs";
+import { fixtureAuth, fixtureEndpoint, fixtureTextEvents } from "./fixture-provider.mjs";
 
 const app = resolve(dirname(fileURLToPath(import.meta.url)), "..");
 const workspace = resolve(app, "..");
@@ -25,11 +26,6 @@ const identity = "com.ggcoder.local-fork";
 const fixture = JSON.parse(
   readFileSync(join(app, "src/test-fixtures/completed-verification-task.json"), "utf8"),
 );
-const providerEnvironment = {
-  AZURE_OPENAI_API_KEY: "fixture-not-a-credential",
-  AZURE_OPENAI_BASE_URL: "https://completion-provider.invalid/openai/v1/responses",
-  AZURE_OPENAI_DEPLOYMENT: "fixture",
-};
 const json = (file, value) => writeFileSync(file, `${JSON.stringify(value, null, 2)}\n`);
 async function waitFor(label, check, timeoutMs = 60_000) {
   const deadline = Date.now() + timeoutMs;
@@ -51,7 +47,7 @@ async function seed(paths, agentDir) {
     pathToFileURL(join(workspace, "packages/gg-engine/dist/core/session-manager.js"))
   );
   const manager = new SessionManager(join(agentDir, "sessions"));
-  const session = await manager.create(paths.project, "azure", "azure:fixture");
+  const session = await manager.create(paths.project, "xai", "grok-4.7");
   const timestamp = "2026-01-01T00:00:00.000Z";
   await manager.appendRequiredEntry(session.path, {
     type: "custom",
@@ -154,10 +150,10 @@ async function run() {
   const paths = createIsolatedProfile(mkdtempSync(join(tmpdir(), "gg-completed-native-")));
   const agentDir = join(paths.home, ".gg/identities", identity);
   mkdirSync(agentDir, { recursive: true });
-  json(join(agentDir, "auth.json"), {});
+  json(join(agentDir, "auth.json"), fixtureAuth);
   json(join(agentDir, "settings.json"), {
-    defaultProvider: "azure",
-    defaultModel: "azure:fixture",
+    defaultProvider: "xai",
+    defaultModel: "grok-4.7",
     autoCompact: false,
     idealReviewEnabled: false,
   });
@@ -168,7 +164,7 @@ async function run() {
   const server = http.createServer(async (request, response) => {
     try {
       assert.equal(request.method, "POST");
-      assert.equal(request.url, "/openai/v1/responses");
+      assert.equal(request.url, "/v1/responses");
       const chunks = [];
       let size = 0;
       for await (const chunk of request) {
@@ -182,7 +178,7 @@ async function run() {
       const events = fixture.events
         .filter((e) => e.type === "text_delta")
         .slice(-2)
-        .map((e) => ({ type: "response.output_text.delta", delta: e.data.text }));
+        .flatMap((e) => fixtureTextEvents(e.data.text));
       events.push({
         type: "response.completed",
         response: { usage: { input_tokens: 10, output_tokens: 20 } },
@@ -210,7 +206,7 @@ async function run() {
   Object.assign(env, {
     GG_SIDECAR_PATH: fileURLToPath(import.meta.url),
     GG_COMPLETED_NATIVE_MODE: "sidecar",
-    GG_COMPLETED_NATIVE_PROVIDER: `http://127.0.0.1:${server.address().port}/openai/v1/responses`,
+    GG_COMPLETED_NATIVE_PROVIDER: `http://127.0.0.1:${server.address().port}/v1/responses`,
     GG_PHASE25_DEV_FIXTURE_CDP_PORT: String(cdpPort),
     GG_PHASE25_DEV_FIXTURE_SKIP_ORPHAN_SWEEP: "1",
     GG_APP_DEV_SMOKE_WINDOW: "visible",
@@ -407,7 +403,7 @@ async function run() {
         "webview reload via history",
         "task runner",
       ],
-      simulated: ["Azure model response", "sanitized prior hook messages"],
+      simulated: ["model response", "sanitized prior hook messages"],
       notExercised: ["removed verification gate generation", "installer", "external model service"],
       results,
     });
@@ -463,15 +459,16 @@ if (process.env.GG_COMPLETED_NATIVE_MODE === "sidecar") {
   const url = new URL(process.env.GG_COMPLETED_NATIVE_PROVIDER);
   assert.equal(url.hostname, "127.0.0.1");
   assert.equal(url.protocol, "http:");
-  for (const key of Object.keys(process.env)) if (/^AZURE_/.test(key)) delete process.env[key];
-  Object.assign(process.env, providerEnvironment);
   const realFetch = globalThis.fetch;
   globalThis.fetch = (input, init) => {
     const target = new URL(typeof input === "string" || input instanceof URL ? input : input.url);
-    if (target.href !== providerEnvironment.AZURE_OPENAI_BASE_URL)
+    if (target.href !== fixtureEndpoint)
       return Promise.reject(new Error("External network unavailable in fixture"));
     return realFetch(url, init);
   };
   // Only model transport is substituted. No daemon routes, event bus, Rust IPC, or UI handlers are patched.
+  const fixtureFetch = globalThis.fetch;
   await import(pathToFileURL(join(workspace, "packages/ggcoder/dist/app-sidecar.js")));
+  // gg-ai's providerFetch defers only to a replaced global, so give it a fresh identity after import.
+  globalThis.fetch = (input, init) => fixtureFetch(input, init);
 } else await run();

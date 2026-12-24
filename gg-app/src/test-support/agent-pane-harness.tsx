@@ -326,7 +326,7 @@ export const agentState = (model: string): AgentState => ({
   openAICodexContextProfile: "stable",
   contextTokens: 0,
   contextWindow: 200_000,
-  provider: "azure",
+  provider: "xai",
   model,
   cwd: "/work",
   mode: "code",
@@ -546,7 +546,7 @@ export async function renderKenPromptPane(
 ): Promise<HTMLButtonElement> {
   const AgentPane = await loadAgentPane();
   vi.mocked(pane.getState).mockResolvedValue({
-    ...agentState("azure:gpt-test"),
+    ...agentState("grok-test"),
     running,
     runState: running ? "running" : "idle",
     ...stateOverrides,
@@ -571,7 +571,7 @@ export async function renderKenPromptPane(
 
 export async function openTasksModal(pane: PaneAgentClient): Promise<void> {
   const AgentPane = await loadAgentPane();
-  vi.mocked(pane.getState).mockResolvedValue(agentState("azure:gpt-test"));
+  vi.mocked(pane.getState).mockResolvedValue(agentState("grok-test"));
   render(<AgentPane client={pane} target={target} />);
   fireEvent.click(await screen.findByRole("button", { name: "Tasks, 1 pending" }));
   await findTasksPanel();

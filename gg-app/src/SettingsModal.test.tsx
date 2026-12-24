@@ -27,9 +27,6 @@ vi.mock("./toast", () => ({ toast: mocks.toast }));
 vi.mock("./AppearanceSettings", () => ({
   AppearanceSettings: () => <section aria-label="Appearance and reading" />,
 }));
-vi.mock("./AzureConnectionSettings", () => ({
-  AzureConnectionSettings: () => <section aria-label="Azure OpenAI" />,
-}));
 
 import { SettingsModal } from "./SettingsModal";
 import { EmbeddedModal } from "./modal-embed";
@@ -208,7 +205,6 @@ describe("SettingsModal", () => {
     expect(sectionTitles()).toEqual(dialogSections);
     // The fork's panels sit on the page too.
     expect(screen.getByRole("region", { name: "Appearance and reading" })).toBeTruthy();
-    expect(screen.getByRole("region", { name: "Azure OpenAI" })).toBeTruthy();
     // No Close on the page (Back leaves).
     expect(screen.queryByRole("button", { name: "Close" })).toBeNull();
 

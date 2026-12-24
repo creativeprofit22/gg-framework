@@ -325,7 +325,7 @@ describe("AgentPane lifecycle", () => {
       const emit = liveEvents(pane);
       const running = source === "typed-queued" || source === "ken";
       vi.mocked(pane.getState).mockResolvedValue({
-        ...agentState("azure:gpt-test"),
+        ...agentState("grok-test"),
         running,
         runState: running ? "running" : "idle",
         // The 0.91 title bar shows the commit key only with dirty files.
@@ -435,7 +435,7 @@ describe("AgentPane lifecycle", () => {
     async ({ replacement, rejected }) => {
       const pane = client("ken-reset-lock", 1);
       const emit = liveEvents(pane);
-      vi.mocked(pane.getState).mockResolvedValue(agentState("azure:gpt-test"));
+      vi.mocked(pane.getState).mockResolvedValue(agentState("grok-test"));
       vi.mocked(pane.listHistory).mockResolvedValue([
         { role: "assistant", text: "```prompt\nOld Ken prompt\n```", ken: true },
       ]);
@@ -505,7 +505,7 @@ describe("AgentPane lifecycle", () => {
       ]);
       const emit = liveEvents(pane);
       vi.mocked(pane.getState).mockResolvedValue({
-        ...agentState("azure:gpt-test"),
+        ...agentState("grok-test"),
         running,
         runState: running ? "running" : "idle",
       });
@@ -544,7 +544,7 @@ describe("AgentPane lifecycle", () => {
     const pane = client("typed-stale-running", 1);
     const emit = liveEvents(pane);
     vi.mocked(pane.getState).mockResolvedValue({
-      ...agentState("azure:gpt-test"),
+      ...agentState("grok-test"),
       running,
       runState: running ? "running" : "idle",
     });
@@ -630,7 +630,7 @@ describe("AgentPane lifecycle", () => {
     ]);
     // The 0.91 title bar shows the commit key only with dirty files.
     vi.mocked(pane.getState).mockResolvedValue({
-      ...agentState("azure:gpt-test"),
+      ...agentState("grok-test"),
       gitDirtyFileCount: 1,
     });
     const submission = deferred<AgentModule.PromptSubmissionResult>();
@@ -1211,7 +1211,7 @@ describe("AgentPane lifecycle", () => {
       nativeMocks.realMentor = true;
       const pane = client("pane-reset-recovery", 1);
       vi.mocked(pane.getState).mockResolvedValue({
-        ...agentState("azure:gpt-test"),
+        ...agentState("grok-test"),
         openAICodexContextProfile: profile,
       });
       vi.mocked(pane.listHistory).mockResolvedValue([{ role: "user", text: "Old transcript" }]);
@@ -1220,7 +1220,7 @@ describe("AgentPane lifecycle", () => {
       fireEvent.click(await screen.findByRole("button", { name: "Bind project" }));
       expect(await screen.findByText("Old transcript")).toBeTruthy();
       const snapshot: AgentState = {
-        ...agentState("azure:gpt-test"),
+        ...agentState("grok-test"),
         conversationId: "fresh-conversation",
         sessionId: "fresh-session",
         openAICodexContextProfile: profile,
@@ -1273,7 +1273,7 @@ describe("AgentPane lifecycle", () => {
     const pane = client("pane-reset-unconfirmed", 1);
     const actionsRef: { current: PaneInputActions | null } = { current: null };
     vi.mocked(pane.getState).mockResolvedValue({
-      ...agentState("azure:gpt-test"),
+      ...agentState("grok-test"),
       openAICodexContextProfile: profile,
     });
     vi.mocked(pane.listHistory).mockResolvedValue([
@@ -1291,7 +1291,7 @@ describe("AgentPane lifecycle", () => {
     fireEvent.click(await screen.findByRole("button", { name: "Bind project" }));
     expect(await screen.findByText("Preserve old transcript")).toBeTruthy();
     const snapshot: AgentState = {
-      ...agentState("azure:gpt-test"),
+      ...agentState("grok-test"),
       conversationId: "fresh-conversation",
       sessionId: "fresh-session",
       lastNewSessionReset:
@@ -1368,8 +1368,8 @@ describe("AgentPane lifecycle", () => {
     nativeMocks.realMentor = true;
     const pane = client("unresolved-reopen", 1);
     const other = client("independent", 1);
-    vi.mocked(pane.getState).mockResolvedValue(agentState("azure:gpt-test"));
-    vi.mocked(other.getState).mockResolvedValue(agentState("azure:gpt-test"));
+    vi.mocked(pane.getState).mockResolvedValue(agentState("grok-test"));
+    vi.mocked(other.getState).mockResolvedValue(agentState("grok-test"));
     const first = render(<AgentPane client={pane} />);
     fireEvent.click(await within(first.container).findByRole("button", { name: "Open projects" }));
     fireEvent.click(await screen.findByRole("button", { name: "Bind project" }));
@@ -1417,7 +1417,7 @@ describe("AgentPane lifecycle", () => {
     fireEvent.keyDown(input, { key: "Enter" });
     expect(pane.sendPrompt).not.toHaveBeenCalled();
     vi.mocked(pane.getState).mockResolvedValue({
-      ...agentState("azure:gpt-test"),
+      ...agentState("grok-test"),
       conversationId: "reopened",
       sessionId: "reopened",
     });
@@ -1448,7 +1448,7 @@ describe("AgentPane lifecycle", () => {
       nativeMocks.realMentor = true;
       const pane = client("unresolved-chat", 1);
       vi.mocked(pane.getState).mockResolvedValue({
-        ...agentState("azure:gpt-test"),
+        ...agentState("grok-test"),
         mode: "chat",
         openAICodexContextProfile: profile,
       });
@@ -1497,7 +1497,7 @@ describe("AgentPane lifecycle", () => {
     nativeMocks.realMentor = true;
     const { NewSessionError } = await vi.importActual<typeof AgentModule>("./agent");
     const pane = client("rejected-reset", 1);
-    vi.mocked(pane.getState).mockResolvedValue(agentState("azure:gpt-test"));
+    vi.mocked(pane.getState).mockResolvedValue(agentState("grok-test"));
     vi.mocked(pane.newSession).mockRejectedValue(
       new NewSessionError("creation-rejected", "HTTP 409: busy"),
     );

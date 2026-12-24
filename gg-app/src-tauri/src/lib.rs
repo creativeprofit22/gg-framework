@@ -1,6 +1,5 @@
 #[cfg(all(debug_assertions, target_os = "windows"))]
 mod appearance_background_probe;
-mod azure_connection;
 #[path = "agent/notes.rs"]
 mod notes_phase_deletion;
 mod qwen_cloud_connection;
@@ -9,10 +8,12 @@ use qwen_cloud_connection::{
     qwen_cloud_connection_test,
 };
 mod auth;
+mod azure_cleanup;
 mod close_guard;
 mod commands;
 mod daemon;
 mod daemon_job;
+mod daemon_reload;
 mod decisions;
 mod events;
 mod identity;
@@ -47,10 +48,6 @@ use state::*;
 use tray::*;
 use windows::*;
 
-use azure_connection::commands::{
-    azure_connection_remove, azure_connection_save, azure_connection_status,
-    AzureConnectionMutations,
-};
 #[cfg(test)]
 use local_patched_update::local_patched_update_available;
 
@@ -193,7 +190,7 @@ pub fn run() {
         .manage(MoveDebounce::default())
         .manage(TrayState::default())
         .manage(TrayIntents::default())
-        .manage(AzureConnectionMutations::default())
+        .manage(daemon_reload::ConnectionMutations::default())
         .manage(LocalPatchedUpdate::default())
         .manage(close_guard::ClosedWindows::default())
         .manage(close_guard::CloseGuard::default())
@@ -370,9 +367,6 @@ pub fn run() {
             auth::app_auth_apikey,
             auth::app_auth_baseurl,
             auth::app_auth_logout,
-            azure_connection_status,
-            azure_connection_save,
-            azure_connection_remove,
             qwen_cloud_connection_status,
             qwen_cloud_connection_save,
             qwen_cloud_connection_remove,
@@ -468,6 +462,7 @@ pub fn run() {
             app.manage(MinimizeState::default());
             // Installers the updater downloaded and never deleted (Windows).
             update_cleanup::spawn_updater_cleanup(app.package_info().name.clone());
+            azure_cleanup::spawn_azure_cleanup();
             // macOS menu-bar / Windows notification-area presence. Built before
             // the windows so the status item is there even if window restore is
             // slow. Non-fatal: a tray failure must never stop the app launching.

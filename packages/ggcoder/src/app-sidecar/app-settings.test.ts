@@ -14,7 +14,10 @@ vi.mock("node:os", async (importOriginal) => {
 
 const {
   appSettingsFile,
+  loadKenModelPref,
+  loadProjectModelPrefs,
   loadTldr,
+  projectModelKey,
   saveAutopilot,
   saveProjectModelPrefs,
   saveTldr,
@@ -92,4 +95,19 @@ describe("TLDR mode setting", () => {
     await fs.writeFile(appSettingsFile(), JSON.stringify({ tldr: "yes" }));
     expect(await loadTldr()).toBe(false);
   });
+});
+
+it("ignores saved picks from a provider that was removed", async () => {
+  const gone = { provider: "azure", model: "azure:gpt-5.6-sol", thinkingEnabled: false };
+  const kept = { provider: "openai", model: "gpt-6.2-sol", thinkingEnabled: false };
+  const picks = { [projectModelKey("/gone")]: gone, [projectModelKey("/kept")]: kept };
+  await fs.mkdir(path.dirname(appSettingsFile()), { recursive: true });
+  await fs.writeFile(
+    appSettingsFile(),
+    JSON.stringify({ projectsRoot: home, projectModels: picks, kenModels: picks }),
+  );
+  expect(await loadProjectModelPrefs("/gone")).toBeUndefined();
+  expect(await loadKenModelPref("/gone")).toBeUndefined();
+  expect(await loadProjectModelPrefs("/kept")).toMatchObject(kept);
+  expect(await loadKenModelPref("/kept")).toMatchObject(kept);
 });

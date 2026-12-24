@@ -629,8 +629,8 @@ test("programmatic execution is a bounded blocking Windows app gate with failure
     /observations\.samples\.map\(\(sample\) => sample\.boundary\), expectedLabels/,
   );
   assert.match(fixture, /!integratedRecovery \|\| \(!driftOnly && !visual\)/);
-  assert.match(fixture, /assert\.equal\(parentState\.provider, "azure"\)/);
-  assert.match(fixture, /assert\.equal\(parentState\.model, "azure:fixture"\)/);
+  assert.match(fixture, /assert\.equal\(parentState\.provider, "xai"\)/);
+  assert.match(fixture, /assert\.equal\(parentState\.model, "grok-4\.7"\)/);
   for (const field of ["provider", "model", "sessionId"]) {
     assert.ok(fixture.includes(`assert.equal(finalParent.${field}, parentState.${field})`));
   }

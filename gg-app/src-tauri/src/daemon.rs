@@ -434,14 +434,6 @@ fn spawn_daemon_now(app: tauri::AppHandle, is_respawn: bool) {
         cmd.env("GG_APP_DEV_AUTH_FILE", auth_file_path(&identifier));
         cmd.env("GG_APP_NATIVE_DEBUG_AUTH_ALLOWED", "1");
     }
-    let secure_azure = azure_connection::secure_config().unwrap_or_else(|_| {
-        log::warn!("Azure secure configuration is unavailable; preserving inherited environment");
-        None
-    });
-    azure_connection::lifecycle::configure_daemon_azure_environment(
-        &mut cmd,
-        secure_azure.as_ref(),
-    );
     qwen_cloud_connection::configure_daemon_environment(&mut cmd);
     #[cfg(unix)]
     cmd.process_group(0);
@@ -985,7 +977,7 @@ pub(crate) fn launch_pane_session(
                         "generation": generation,
                     }),
                 );
-                azure_connection::lifecycle::take_ready_model_refresh_windows(&app);
+                daemon_reload::take_ready_model_refresh_windows(&app);
                 if pane_id == PRIMARY_PANE_ID {
                     let _ = app.emit_to(
                         EventTarget::webview_window(label.clone()),

@@ -3,6 +3,7 @@ import os from "node:os";
 import path from "node:path";
 import { afterEach, beforeEach, describe, expect, it, vi } from "vitest";
 import type { AgentTool } from "@kenkaiiii/gg-agent";
+import { AuthStorage } from "@kenkaiiii/gg-engine/internal/core/auth-storage.js";
 import { z } from "zod";
 import {
   commitChatResearchTransition,
@@ -22,21 +23,21 @@ import {
 } from "@kenkaiiii/gg-engine/internal/core/session-history.js";
 
 const tempDirs: string[] = [];
-const originalAzureApiKey = process.env.AZURE_OPENAI_API_KEY;
-const originalAzureBaseUrl = process.env.AZURE_OPENAI_BASE_URL;
-const originalAzureDeployment = process.env.AZURE_OPENAI_DEPLOYMENT;
 
 beforeEach(() => {
-  process.env.AZURE_OPENAI_API_KEY = "research-restoration-key";
-  process.env.AZURE_OPENAI_BASE_URL = "https://research.restoration/openai/v1/responses";
-  process.env.AZURE_OPENAI_DEPLOYMENT = "research-restoration";
+  vi.spyOn(AuthStorage.prototype, "resolveCredentials").mockResolvedValue({
+    accessToken: "research-restoration-key",
+    refreshToken: "",
+    expiresAt: Number.POSITIVE_INFINITY,
+  });
   vi.stubGlobal(
     "fetch",
     vi.fn(
       async () =>
         new Response(
           [
-            `data: ${JSON.stringify({ type: "response.output_text.delta", delta: "Assistant reply" })}\n\n`,
+            `data: ${JSON.stringify({ type: "response.output_item.added", item: { type: "message", id: "msg" } })}\n\n`,
+            `data: ${JSON.stringify({ type: "response.output_text.delta", item_id: "msg", delta: "Assistant reply" })}\n\n`,
             `data: ${JSON.stringify({
               type: "response.completed",
               response: { usage: { input_tokens: 10, output_tokens: 3 } },
@@ -49,12 +50,7 @@ beforeEach(() => {
 });
 
 afterEach(async () => {
-  if (originalAzureApiKey === undefined) delete process.env.AZURE_OPENAI_API_KEY;
-  else process.env.AZURE_OPENAI_API_KEY = originalAzureApiKey;
-  if (originalAzureBaseUrl === undefined) delete process.env.AZURE_OPENAI_BASE_URL;
-  else process.env.AZURE_OPENAI_BASE_URL = originalAzureBaseUrl;
-  if (originalAzureDeployment === undefined) delete process.env.AZURE_OPENAI_DEPLOYMENT;
-  else process.env.AZURE_OPENAI_DEPLOYMENT = originalAzureDeployment;
+  vi.restoreAllMocks();
   vi.unstubAllGlobals();
   await Promise.all(
     tempDirs.splice(0).map((directory) => fs.rm(directory, { recursive: true, force: true })),
@@ -72,9 +68,9 @@ function roadmapTools(): AgentTool[] {
 
 function chatOptions(root: string, sessionId?: string): Parameters<typeof createChatAgent>[1] {
   return {
-    provider: "azure",
-    model: "azure:research-restoration",
-    baseUrl: "https://research.restoration/openai/v1/responses",
+    provider: "xai",
+    model: "grok-4.7",
+    baseUrl: "https://research.restoration/v1",
     cwd: path.join(root, "project"),
     sessionsDir: path.join(root, "coder-sessions"),
     ...(sessionId ? { sessionId } : {}),

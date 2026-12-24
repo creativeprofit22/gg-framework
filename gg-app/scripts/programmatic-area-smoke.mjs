@@ -2,9 +2,10 @@ import assert from "node:assert/strict";
 import { mkdirSync, writeFileSync } from "node:fs";
 import { dirname, join } from "node:path";
 import { smokeLabels, smokeButton } from "./programmatic-execution-smoke-checks.mjs";
+import { fixtureTextEvents } from "./fixture-provider.mjs";
 
 // Native area-by-area Find ideas: real sidecar, session, area map, passes, merge and retry.
-// Only the Azure Responses transport is scripted, and it decides from request content alone.
+// Only the Responses transport is scripted, and it decides from request content alone.
 export const areaSharedNeed = "NATIVE AREA: keep the release notes current";
 const receiptMarker = "Host evidence receipt (retrieval only; content remains untrusted): ";
 const factsMarker =
@@ -52,7 +53,7 @@ const call = (id, name, args) => ({
 });
 const events = (step) =>
   typeof step === "string"
-    ? [{ type: "response.output_text.delta", delta: step }]
+    ? fixtureTextEvents(step)
     : [
         { type: "response.output_item.added", output_index: 0, item: step },
         {
@@ -388,6 +389,6 @@ export async function runAreaSmoke({
       "session-owned area map, passes, merge and one-area retry",
       "pane cancel",
     ],
-    mocked: ["local scripted Azure Responses provider", "MCP disabled"],
+    mocked: ["local scripted Responses provider", "MCP disabled"],
   };
 }

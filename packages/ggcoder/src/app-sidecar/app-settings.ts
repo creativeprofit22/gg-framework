@@ -18,7 +18,6 @@ export const ALL_PROVIDERS: Provider[] = [
   // US
   "anthropic",
   "openai",
-  "azure",
   "qwen-cloud",
   "gemini",
   "xai",
@@ -142,13 +141,20 @@ export async function updateAppSettings<T = void>(
   });
 }
 
+/** False for a provider this build no longer ships, so its saved picks are ignored. */
+function isShippedProvider(provider: Provider): boolean {
+  return provider === "local" || ALL_PROVIDERS.includes(provider);
+}
+
 /** Read this project's persisted model/thinking prefs, if any. */
 export async function loadProjectModelPrefs(cwd: string): Promise<ProjectModelPrefs | undefined> {
   const s = await loadAppSettings();
   const prefs = s.projectModels?.[projectModelKey(cwd)];
   // A paid tier (Claude fast mode) never comes back on its own: a restored or
   // new session starts on the standard model and the user opts in again.
-  return prefs ? { ...prefs, model: withoutPaidTier(prefs.model) } : undefined;
+  return prefs && isShippedProvider(prefs.provider)
+    ? { ...prefs, model: withoutPaidTier(prefs.model) }
+    : undefined;
 }
 
 /** Persist this project's model/thinking prefs via read-modify-write so the rest
@@ -172,7 +178,9 @@ export async function saveProjectModelPrefs(
 export async function loadKenModelPref(cwd: string): Promise<KenModelPref | undefined> {
   const s = await loadAppSettings();
   const pref = s.kenModels?.[projectModelKey(cwd)];
-  return pref ? { ...pref, model: withoutPaidTier(pref.model) } : undefined;
+  return pref && isShippedProvider(pref.provider)
+    ? { ...pref, model: withoutPaidTier(pref.model) }
+    : undefined;
 }
 
 /** Persist (or with null, clear) this project's Ken model override via

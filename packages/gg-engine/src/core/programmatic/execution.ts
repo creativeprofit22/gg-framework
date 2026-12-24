@@ -27,6 +27,16 @@ const MUTATION_TOOLS = ["write", "edit", "bash", "task_output", "task_send", "ta
 // No configured MCP server is implicitly approved. The host currently approves none.
 const APPROVED_RESEARCH_MCP_SERVERS: string[] = [];
 const projectClaims = new Set<string>();
+// Responses transports record `call|item`, but the model only sees the call half (OpenAI adds `fc_`).
+function resolveObservedCallId(claimed: string, observed: ReadonlyMap<string, string>): string | undefined {
+  if (observed.has(claimed)) return claimed;
+  const matches = [...observed.keys()].filter((id) => {
+    const [call, item] = id.split("|", 2);
+    return item !== undefined && (claimed === call || claimed === `fc_${call}`);
+  });
+  return matches.length === 1 ? matches[0] : undefined;
+}
+
 /** Share the per-project claim with other host-owned writers (family apply); null when busy. */
 export function claimProgrammaticProject(root: string): (() => void) | null {
   if (projectClaims.has(root)) return null;
@@ -276,9 +286,10 @@ async function executeSelectedCommand(options: ExecutionOptions): Promise<Progra
       execute: async (args) => {
         const parsed = resultTool.parameters.parse(args);
         await validateReview();
+        const toolCallIds = parsed.toolCallIds.map((id: string) => resolveObservedCallId(id, observed));
         if (settled || signal.aborted || completed || parsed.successCondition !== snapshot!.task.successCondition ||
-          !parsed.toolCallIds.every((id: string) => observed.has(id))) throw new Error("Completion is unverified.");
-        completed = { summary: parsed.summary, toolCallIds: parsed.toolCallIds };
+          !toolCallIds.every((id) => id !== undefined)) throw new Error("Completion is unverified.");
+        completed = { summary: parsed.summary, toolCallIds };
         return "Specialist completion recorded, subject to clean turn settlement and cleanup.";
       },
     };

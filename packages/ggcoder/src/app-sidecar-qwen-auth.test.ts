@@ -13,7 +13,7 @@ for (const connected of [false, true]) {
         expect(response.status).toBe(200);
         const { models } = (await response.json()) as { models: { provider: string }[] };
         expect(models.filter((m) => m.provider === "qwen-cloud")).toHaveLength(connected ? 11 : 0);
-        for (const provider of ["qwen-cloud", "openai", "azure"]) {
+        for (const provider of ["qwen-cloud", "openai"]) {
           const rejected = await request("/auth/apikey", id, {
             provider,
             key: "sk-sp-fake-route-canary",

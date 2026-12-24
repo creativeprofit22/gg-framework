@@ -4,7 +4,6 @@ import chalk from "chalk";
 import { renderLoginSelector } from "../ui/login.js";
 import { ensureAppDirs } from "@kenkaiiii/gg-engine/internal/config.js";
 import { initLogger, log, closeLogger } from "@kenkaiiii/gg-engine/internal/core/logger.js";
-// Local Fork: the engine AuthStorage adds environment-configured Azure.
 import { AuthStorage } from "@kenkaiiii/gg-engine/internal/core/auth-storage.js";
 import {
   CHATGPT_USAGE_URL,
@@ -17,7 +16,6 @@ import {
   signInWithClaudeCode,
   signOutOfClaudeCode,
 } from "@kenkaiiii/gg-core";
-// Local Fork: the engine's provider list adds environment-configured Azure.
 import {
   getAuthProvider,
   describeAuthMethods,

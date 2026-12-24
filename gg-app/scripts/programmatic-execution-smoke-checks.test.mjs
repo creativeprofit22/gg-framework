@@ -42,6 +42,7 @@ import {
   familySeedFiles,
   familyWorkflowStep,
 } from "./programmatic-family-smoke.mjs";
+import { fixtureTextEvents } from "./fixture-provider.mjs";
 import { familyEvaluationFixtures } from "../../packages/gg-engine/src/test-support/programmatic-evaluation-fixtures.ts";
 
 it.each(["prepared", "reinspection-required"])(
@@ -875,8 +876,6 @@ describe("bounded family workflow provider sequence", () => {
         .filter((event) => event.type === "response.output_item.added")
         .map((event) => event.output_index),
     ).toEqual([0, 1]);
-    expect(familyResponseEvents("done")).toEqual([
-      { type: "response.output_text.delta", delta: "done" },
-    ]);
+    expect(familyResponseEvents("done")).toEqual(fixtureTextEvents("done"));
   });
 });

@@ -5,7 +5,6 @@ import { ModalDismissButton, useModalEmbedState } from "./modal-embed";
 import { getSettings, saveSettings, getPermissionsStatus, type PermissionsStatus } from "./agent";
 import { toast } from "./toast";
 import { formatBuildIdentity } from "./build-info";
-import { AzureConnectionSettings } from "./AzureConnectionSettings";
 import { AppearanceSettings } from "./AppearanceSettings";
 import { EditGatesRow, EffectsSection, FullDiskAccessRow, PowerSection } from "./GeneralPage";
 import { useSettingsPageReady } from "./settings-ready";
@@ -33,7 +32,7 @@ interface Props {
  * Settings → General, and the same panel as a dialog (tray, chat view).
  * Local Fork: the Settings screen shows this panel instead of upstream's
  * GeneralPage, so the page keeps the fork's explicit Save folder (with inline
- * confirmation and Retry), the reading controls, Azure and the build identity.
+ * confirmation and Retry), the reading controls and the build identity.
  */
 export function SettingsModal({ onClose, onSaved }: Props): React.ReactElement {
   const embedded = useModalEmbedState() === "embed";
@@ -204,7 +203,6 @@ export function SettingsModal({ onClose, onSaved }: Props): React.ReactElement {
         )}
         <EditGatesRow />
       </SetSection>
-      <AzureConnectionSettings />
       {buildIdentity && <p className="cs-note">{buildIdentity}</p>}
       {/* The page has Back instead; Close discards an unsaved folder edit,
           which the "Not saved yet." hint warns about. */}

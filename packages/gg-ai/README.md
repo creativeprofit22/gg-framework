@@ -93,7 +93,6 @@ gg-ai makes one model call. To run the tools and send results back until the mod
 | `opencode-go` | Kimi K3, GLM-5.3, GLM-5.3-Flash                                 | OpenCode Go subscription, Chat Completions models only. Ids are `opencode-go/<id>`        |
 | `opencode`    | Kimi K3, GLM-5.3, GLM-5.3-Flash                                 | OpenCode pay-as-you-go, Chat Completions models only. Ids are `opencode/<id>`             |
 | `local`       | Whatever your server runs                                       | Ollama, LM Studio, llama.cpp, vLLM or any OpenAI-compatible server. `baseUrl` is required |
-| `azure`       | Your Azure OpenAI deployments                                   | Local Fork: Azure OpenAI Responses API                                                    |
 | `qwen-cloud`  | Qwen Cloud models                                               | Local Fork: OpenAI-compatible                                                             |
 
 "Built-in models" are the ones GG Coder lists (from [`@kenkaiiii/gg-core`](https://www.npmjs.com/package/@kenkaiiii/gg-core)). `model` is passed straight to the provider, so any model id the provider accepts works. Every default endpoint can be changed with `baseUrl`, and `providerRegistry.register()` adds your own provider.

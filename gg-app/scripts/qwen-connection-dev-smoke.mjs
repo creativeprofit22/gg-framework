@@ -28,6 +28,7 @@ import {
 import { runSmokeLifecycle, trackOwnedProcess } from "./programmatic-smoke-lifecycle.mjs";
 import { readProcessTable, processTreeSnapshot } from "./workspace-shell-evidence.mjs";
 import { runQwenScenario, validateQwenEvidence } from "./qwen-connection-smoke-scenario.mjs";
+import { fixtureAuth, fixtureBaseUrl, fixtureEndpoint } from "./fixture-provider.mjs";
 
 const self = fileURLToPath(import.meta.url);
 const app = resolve(dirname(self), "..");
@@ -167,7 +168,7 @@ async function sidecar() {
   const provider = new URL(process.env.GG_QWEN_SMOKE_PROVIDER);
   assert.equal(provider.hostname, "127.0.0.1");
   assert.equal(provider.protocol, "http:");
-  assert.equal(provider.pathname, "/openai/v1/responses");
+  assert.equal(provider.pathname, "/v1/responses");
   const deniedPath = join(audit, `network-denied-${process.pid}.json`);
   const deny = () => {
     if (!existsSync(deniedPath)) json(deniedPath, { denied: true });
@@ -183,13 +184,6 @@ async function sidecar() {
     matchesInherited: value === synthetic("inherited", run),
   };
   json(join(audit, `daemon-${process.pid}.json`), observation);
-  for (const key of Object.keys(process.env)) if (/^AZURE_/i.test(key)) delete process.env[key];
-  const endpoint = "https://qwen-smoke.openai.azure.com/openai/v1/responses";
-  Object.assign(process.env, {
-    AZURE_OPENAI_API_KEY: "synthetic-local-fixture",
-    AZURE_OPENAI_BASE_URL: endpoint,
-    AZURE_OPENAI_DEPLOYMENT: "fixture",
-  });
   const realFetch = globalThis.fetch;
   globalThis.fetch = (input, init) => {
     const target = new URL(typeof input === "string" || input instanceof URL ? input : input.url);
@@ -203,7 +197,10 @@ async function sidecar() {
       if (!existsSync(path)) json(path, { blocked: true, kind: "default-local-model-metadata" });
       return Promise.reject(new Error("Local model discovery disabled by isolated fixture"));
     }
-    if (target.href !== endpoint || method !== "POST") return Promise.reject(deny());
+    // The daemon warms the provider's connection with a bodiless HEAD; nothing to serve it here.
+    if (target.href === fixtureBaseUrl && method === "HEAD")
+      return Promise.reject(new Error("Provider preconnect disabled by isolated fixture"));
+    if (target.href !== fixtureEndpoint || method !== "POST") return Promise.reject(deny());
     return realFetch(provider, init);
   };
   // Also deny alternate Node transports. The one local synthetic fetch is the
@@ -225,8 +222,11 @@ async function sidecar() {
     return connect.apply(this, args);
   };
   syncBuiltinESMExports();
+  const fixtureFetch = globalThis.fetch;
   // No loader hooks: reload handlers, auth/model discovery, sessions and IPC are real.
   await import(pathToFileURL(join(workspace, "packages/ggcoder/dist/app-sidecar.js")).href);
+  // gg-ai's providerFetch defers only to a replaced global, so give it a fresh identity after import.
+  globalThis.fetch = (input, init) => fixtureFetch(input, init);
 }
 
 export async function run() {
@@ -295,7 +295,7 @@ export async function run() {
       json(join(paths.audit, "input-hashes-before.json"), before);
       const agentDir = join(paths.home, ".gg/identities", identity);
       mkdirSync(agentDir, { recursive: true });
-      json(join(agentDir, "auth.json"), {});
+      json(join(agentDir, "auth.json"), fixtureAuth);
       // Recovery must resume durable sessions, not freshly-created blank targets
       // whose restore descriptor deliberately has no session path.
       const { SessionManager } = await import(
@@ -303,11 +303,11 @@ export async function run() {
       );
       const sessions = new SessionManager(join(agentDir, "sessions"));
       paths.sessions = await Promise.all(
-        [0, 1].map(() => sessions.create(paths.project, "azure", "azure:fixture")),
+        [0, 1].map(() => sessions.create(paths.project, "xai", "grok-4.7")),
       );
       json(join(agentDir, "settings.json"), {
-        defaultProvider: "azure",
-        defaultModel: "azure:fixture",
+        defaultProvider: "xai",
+        defaultModel: "grok-4.7",
         autoCompact: false,
         idealReviewEnabled: false,
         mcpServers: {},
@@ -409,7 +409,7 @@ export async function run() {
       providerServer = http.createServer(async (request, response) => {
         if (
           request.method !== "POST" ||
-          request.url !== "/openai/v1/responses" ||
+          request.url !== "/v1/responses" ||
           ++providerRequests !== 1
         ) {
           providerRejected = true;
@@ -434,10 +434,10 @@ export async function run() {
         providerServer.once("error", reject);
         providerServer.listen(0, "127.0.0.1", done);
       });
-      env.GG_QWEN_SMOKE_PROVIDER = `http://127.0.0.1:${providerServer.address().port}/openai/v1/responses`;
+      env.GG_QWEN_SMOKE_PROVIDER = `http://127.0.0.1:${providerServer.address().port}/v1/responses`;
       json(join(paths.audit, "runtime-configuration.json"), {
         providerTransport: env.GG_QWEN_SMOKE_PROVIDER,
-        providerBoundary: "synthetic Azure only",
+        providerBoundary: "synthetic model endpoint only",
         node: {
           path: process.execPath,
           sha256: digest(readFileSync(process.execPath)),

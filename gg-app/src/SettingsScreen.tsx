@@ -62,7 +62,7 @@ const GROUPS: readonly (readonly [string, readonly SettingsTabDef[]])[] = [
         icon: "cog",
         sub: `How ${PRODUCT_DISPLAY_NAME} looks and behaves`,
         keywords:
-          "appearance theme dark light reading text size spacing sound keep awake project folder disk access window azure openai build",
+          "appearance theme dark light reading text size spacing sound keep awake project folder disk access window build",
       },
       {
         id: "remote",
@@ -329,7 +329,7 @@ export function SettingsScreen({
               >
                 {tab === "general" && (
                   // Local Fork: the General panel keeps the fork's explicit Save
-                  // folder, reading controls and Azure (see SettingsModal).
+                  // folder and reading controls (see SettingsModal).
                   <EmbeddedModal>
                     <SettingsModal onClose={stayOnPage} />
                   </EmbeddedModal>

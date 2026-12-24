@@ -144,19 +144,6 @@ export {
   requireContinuationCommitResponse,
   requireContinuationHandoffResponse,
 } from "./agent-continuation";
-export {
-  AzureConnectionCommandError,
-  asAzureCommandError,
-  getAzureConnectionStatus,
-  removeAzureConnection,
-  saveAzureConnection,
-} from "./agent-azure-connection";
-export type {
-  AzureConnectionErrorField,
-  AzureConnectionSource,
-  AzureConnectionStatus,
-  SaveAzureConnection,
-} from "./agent-azure-connection";
 export { NewSessionError } from "./agent-new-session";
 export type { NewSessionFailureKind, NewSessionResult } from "./agent-new-session";
 export { PaneCopyError, copiedPaneRestoreTarget, copyPaneToNewWindow } from "./agent-pane-copy";

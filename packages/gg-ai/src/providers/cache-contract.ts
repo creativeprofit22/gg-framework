@@ -85,14 +85,8 @@ export const PROVIDER_CACHE_CONTRACTS = {
     requires: `stable x-opencode-session header; ${APPEND_ONLY}`,
     liveCheck: true,
   },
-  // Local Fork providers: not live-checked (Qwen Cloud needs a Token Plan key,
-  // Azure an endpoint and deployment that `cache:check` doesn't configure).
+  // Local Fork provider: not live-checked (needs a Token Plan key).
   "qwen-cloud": { caching: "implicit", requires: APPEND_ONLY, liveCheck: false },
-  azure: {
-    caching: "implicit",
-    requires: `Responses: prompt_cache_key; ${APPEND_ONLY}`,
-    liveCheck: false,
-  },
   local: {
     caching: "none",
     requires: "nothing: local servers bill no prompt cache and report no cache reads",

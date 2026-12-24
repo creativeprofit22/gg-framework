@@ -2,6 +2,7 @@ import assert from "node:assert/strict";
 import { mkdirSync, writeFileSync } from "node:fs";
 import { dirname, join } from "node:path";
 import { smokeLabels, smokeButton } from "./programmatic-execution-smoke-checks.mjs";
+import { fixtureTextEvents } from "./fixture-provider.mjs";
 
 // Python plugin family (non-JavaScript). Detection is path-shape only; folder names are neutral.
 const values = {
@@ -119,7 +120,7 @@ export function familySetupFacts(body) {
 
 /** One provider response per request; arrays become parallel tool calls. */
 export function familyResponseEvents(step) {
-  if (typeof step === "string") return [{ type: "response.output_text.delta", delta: step }];
+  if (typeof step === "string") return fixtureTextEvents(step);
   return (Array.isArray(step) ? step : [step]).flatMap((item, index) => [
     { type: "response.output_item.added", output_index: index, item },
     {
@@ -556,6 +557,6 @@ export async function runFamilySmoke({
       "generator creation, verification, preview and apply",
       "native approval cards",
     ],
-    mocked: ["local scripted Azure Responses provider", "MCP disabled"],
+    mocked: ["local scripted Responses provider", "MCP disabled"],
   };
 }

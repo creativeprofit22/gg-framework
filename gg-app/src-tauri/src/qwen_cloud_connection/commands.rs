@@ -2,19 +2,15 @@ use super::{
     preflight, storage::Vault, validate_key, ConnectionManager, ConnectionResult, ErrorCode,
     SaveConnection, Status,
 };
-use crate::azure_connection::{
-    commands::AzureConnectionMutations,
-    lifecycle::{DaemonReloadClient, NativeDaemonReloadClient},
+use crate::daemon_reload::{
+    ConnectionMutations, DaemonReloadClient, NativeDaemonReloadClient, ReloadError,
 };
 use tauri::Manager;
 
-// Reuse Azure's native-only reservation/restart/window notification mechanism, but
-// never serialize its provider-specific messages across the Qwen command boundary.
-fn preparation_error(error: crate::azure_connection::AzureConnectionError) -> ErrorCode {
-    if error.code == "active_runs" {
-        ErrorCode::ActiveRun
-    } else {
-        ErrorCode::PreparationFailed
+fn preparation_error(error: ReloadError) -> ErrorCode {
+    match error {
+        ReloadError::ActiveRuns => ErrorCode::ActiveRun,
+        ReloadError::Failed => ErrorCode::PreparationFailed,
     }
 }
 
@@ -98,8 +94,8 @@ pub(crate) async fn qwen_cloud_connection_save(
     if let Err(error) = validate_key(&connection.api_key) {
         return Err(error).into();
     }
-    // Same mutex as Azure: no overlapping reservations across providers/windows.
-    let mutations = app.state::<AzureConnectionMutations>();
+    // One mutex for all windows: no overlapping reload reservations.
+    let mutations = app.state::<ConnectionMutations>();
     let _guard = mutations.0.lock().await;
     mutate_and_notify(
         &NativeDaemonReloadClient::new(app.clone()),
@@ -118,7 +114,7 @@ pub(crate) async fn qwen_cloud_connection_remove(
     if let Err(error) = trusted(&window) {
         return Err(error).into();
     }
-    let mutations = app.state::<AzureConnectionMutations>();
+    let mutations = app.state::<ConnectionMutations>();
     let _guard = mutations.0.lock().await;
     mutate_and_notify(
         &NativeDaemonReloadClient::new(app.clone()),
@@ -140,7 +136,7 @@ pub(crate) async fn qwen_cloud_connection_test(
     }
     // Explicit, entered-key-only test. Never read back the saved key for the form.
     // Serialize with save/remove; verification applies to this test, not future status reads.
-    let mutations = app.state::<AzureConnectionMutations>();
+    let mutations = app.state::<ConnectionMutations>();
     let _guard = mutations.0.lock().await;
     let result = async {
         validate_key(&connection.api_key)?;

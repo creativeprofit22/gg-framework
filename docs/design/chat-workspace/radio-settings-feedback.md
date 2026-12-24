@@ -29,7 +29,7 @@ The station list has four outcomes, and each looks different:
 - A failed save keeps the panel open and keeps the typed folder. It marks the field invalid (red border), shows an inline error with **Retry**, and the toast still appears. Retry saves the kept value and returns focus to the field. Editing the folder clears the error.
 - A failed read shows "Couldn't read the saved folder" instead of a silently blank field.
 - The dialog's footer has **Close** only (the page uses Back). Close never claims to undo anything; it discards an unsaved folder edit, which the "Not saved yet." hint warns about. The footer stays pinned to the bottom of the scrolling dialog.
-- Page and dialog render the same `SettingsModal` with the same sections in the same order. The Effects and Project folder sentences each come from one constant (`EFFECTS_COPY`, `FOLDER_COPY`), so the page description and the dialog hint can't drift; Permissions shows its sentence on the page only, and Appearance and Azure own their copy in their own components.
+- Page and dialog render the same `SettingsModal` with the same sections in the same order. The Effects and Project folder sentences each come from one constant (`EFFECTS_COPY`, `FOLDER_COPY`), so the page description and the dialog hint can't drift; Permissions shows its sentence on the page only, and Appearance owns its copy in its own component.
 
 ## Ownership
 

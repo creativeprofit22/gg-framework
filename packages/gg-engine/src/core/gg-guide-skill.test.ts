@@ -342,10 +342,6 @@ const COVERAGE: Record<string, string> = {
   KeepAwakeButton: "settings.md",
   // Local Fork additions.
   AppearanceSettings: "settings.md",
-  AzureConnectionSettings: "settings.md",
-  AzureConnectionForm: "settings.md",
-  AzureConnectionStatusDisplay: "settings.md",
-  AzureRemoveConfirmation: "settings.md",
   // Local Fork: the General tab renders SettingsModal; Steroids has its own tab.
   SettingsModal: "settings.md",
   SteroidsPage: "settings.md",

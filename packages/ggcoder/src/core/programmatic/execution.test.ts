@@ -88,7 +88,8 @@ let sha256: string;
 let condition: string;
 let commandFile: string;
 let requests: Record<string, unknown>[];
-const providerUrl = "https://isolated-provider.invalid/openai/v1/responses";
+const providerBaseUrl = "https://isolated-provider.invalid/v1";
+const providerUrl = `${providerBaseUrl}/responses`;
 const body = "EXACT GLOBAL SPECIALIST $ARGUMENTS — inspect package.json, then report evidence.";
 
 async function state() {
@@ -111,9 +112,9 @@ function options(extra: Partial<ProgrammaticExecutionOptions> = {}): Programmati
     cwd: root,
     opportunityId: selected,
     configurationSha256: sha256,
-    provider: "azure",
-    model: "azure:fixture",
-    baseUrl: providerUrl,
+    provider: "xai",
+    model: "grok-4.7",
+    baseUrl: providerBaseUrl,
     signal: new AbortController().signal,
     ask: answer,
     cancelQuestions: vi.fn(),
@@ -205,7 +206,8 @@ function responseTool(name: string, args: unknown, id: string) {
 }
 function textResponse() {
   return sse([
-    { type: "response.output_text.delta", delta: "Fixture specialist finished." },
+    { type: "response.output_item.added", item: { type: "message", id: "msg" } },
+    { type: "response.output_text.delta", item_id: "msg", delta: "Fixture specialist finished." },
     { type: "response.completed", response: { usage: { input_tokens: 10, output_tokens: 3 } } },
   ]);
 }
@@ -237,10 +239,15 @@ beforeEach(async () => {
   home = await fs.mkdtemp(path.join(os.tmpdir(), "execution-home-"));
   root = await fs.mkdtemp(path.join(os.tmpdir(), "execution-project-"));
   restoreHome = useFakeHome(home);
-  vi.stubEnv("AZURE_OPENAI_API_KEY", "fixture-not-a-credential");
-  vi.stubEnv("AZURE_OPENAI_BASE_URL", providerUrl);
-  vi.stubEnv("AZURE_OPENAI_DEPLOYMENT", "fixture");
   await fs.mkdir(path.join(home, ".gg/commands"), { recursive: true });
+  await json(path.join(home, ".gg/auth.json"), {
+    xai: {
+      accessToken: "fixture-not-a-credential",
+      refreshToken: "",
+      expiresAt: 4_102_444_800_000,
+      baseUrl: providerBaseUrl,
+    },
+  });
   await json(path.join(home, ".gg/settings.json"), {
     autoCompact: false,
     idealReviewEnabled: false,
@@ -436,9 +443,9 @@ describe("real transient specialist execution (mocked provider HTTP only)", () =
 
   it("rejects an idle planning parent without a checkpoint before any execution side effects", async () => {
     const parent = new AgentSession({
-      provider: "azure",
-      model: "azure:fixture",
-      baseUrl: providerUrl,
+      provider: "xai",
+      model: "grok-4.7",
+      baseUrl: providerBaseUrl,
       cwd: root,
       transient: true,
       allowedTools: [],
@@ -516,9 +523,9 @@ describe("real transient specialist execution (mocked provider HTTP only)", () =
 
   it("isolates context, executes the pinned global body, records evidence and persists no child transcript", async () => {
     const parent = new AgentSession({
-      provider: "azure",
-      model: "azure:fixture",
-      baseUrl: providerUrl,
+      provider: "xai",
+      model: "grok-4.7",
+      baseUrl: providerBaseUrl,
       cwd: root,
       transient: true,
       systemPrompt: "PARENT HISTORY SENTINEL",
@@ -628,7 +635,8 @@ describe("real transient specialist execution (mocked provider HTTP only)", () =
           return textResponse();
         }
         return sse([
-          { type: "response.output_text.delta", delta: "Partial text" },
+          { type: "response.output_item.added", item: { type: "message", id: "msg" } },
+          { type: "response.output_text.delta", item_id: "msg", delta: "Partial text" },
           { type: "response.failed", response: { error: { message: "fixture-provider-failure" } } },
         ]);
       });
@@ -836,12 +844,14 @@ describe("real transient specialist execution (mocked provider HTTP only)", () =
     let shorten = false;
     let expire: (() => void) | undefined;
     vi.spyOn(globalThis, "setTimeout").mockImplementation((callback, delay, ...args) => {
-      if (delay === EXECUTION_DEADLINE_MS) expire = () => callback(...args);
+      // Armed first; the provider SDK later arms a timer of the same length.
+      if (delay === EXECUTION_DEADLINE_MS) expire ??= () => callback(...args);
       return original(callback, delay, ...args);
     });
     vi.stubGlobal(
       "fetch",
-      vi.fn(async (_url: unknown, init?: RequestInit) => {
+      vi.fn(async (url: unknown, init?: RequestInit) => {
+        if (String(url) !== providerUrl) throw new Error("Unexpected fixture network destination.");
         shorten = true;
         return new Promise<Response>((_resolve, reject) => {
           const fail = () => reject(new Error("Fixture provider aborted"));
@@ -1351,9 +1361,9 @@ describe("real transient specialist execution (mocked provider HTTP only)", () =
 
   it("excludes initial, deferred, late MCP and stale tool references", async () => {
     const session = new AgentSession({
-      provider: "azure",
-      model: "azure:fixture",
-      baseUrl: providerUrl,
+      provider: "xai",
+      model: "grok-4.7",
+      baseUrl: providerBaseUrl,
       cwd: root,
       transient: true,
       projectCustomization: false,

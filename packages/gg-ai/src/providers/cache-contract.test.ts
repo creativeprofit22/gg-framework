@@ -150,7 +150,6 @@ const MODELS: Partial<Record<Provider, string>> = {
 /** Local Fork providers refuse to send without their own route settings. */
 const ROUTE_OPTIONS: Partial<Record<Provider, Partial<StreamOptions>>> = {
   "qwen-cloud": { apiKey: "sk-sp-test" },
-  azure: { baseUrl: "https://fork-test.openai.azure.com/openai/v1/responses" },
 };
 
 const caching = Object.entries(PROVIDER_CACHE_CONTRACTS).filter(

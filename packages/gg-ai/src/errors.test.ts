@@ -72,7 +72,7 @@ describe("formatError transient reset guidance", () => {
   it("keeps diagnostics out of display text while exposing reset metadata", () => {
     const resetsAt = Math.floor(Date.now() / 1000) + 30;
     const formatted = formatError(
-      new ProviderError("azure", "Temporary capacity failure", {
+      new ProviderError("xai", "Temporary capacity failure", {
         statusCode: 429,
         requestId: "req_safe-123",
         resetsAt,
@@ -80,7 +80,7 @@ describe("formatError transient reset guidance", () => {
     );
 
     expect(formatted).toMatchObject({
-      headline: "Azure OpenAI returned an error.",
+      headline: "xAI (Grok) returned an error.",
       message: "Temporary capacity failure",
       requestId: "req_safe-123",
       resetsAt,

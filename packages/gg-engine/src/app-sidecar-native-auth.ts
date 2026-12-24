@@ -1,7 +1,7 @@
 import { statSync } from "node:fs";
 import path from "node:path";
 
-export const NATIVE_MANAGED_AUTH_PROVIDERS = new Set(["azure", "qwen-cloud"]);
+export const NATIVE_MANAGED_AUTH_PROVIDERS = new Set(["qwen-cloud"]);
 
 export function isNativeManagedAuthProvider(provider: string): boolean {
   return NATIVE_MANAGED_AUTH_PROVIDERS.has(provider);

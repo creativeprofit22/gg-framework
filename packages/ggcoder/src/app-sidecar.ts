@@ -2659,8 +2659,8 @@ async function createSession(
   // Local models are selected by restoreSavedLocalModel after discovery, not before probing.
   const { provider, model } = restored && restored.provider !== "local" ? restored : start;
   const thinkEnabled = restored?.thinkingEnabled ?? defaultThinking;
-  // Restore the endpoint-aware default, then clamp it against the resolved deployment
-  // identity so an Azure reload cannot retain an invalid level.
+  // Restore the endpoint-aware default, then clamp it against the resolved
+  // model so a reload cannot retain an invalid level.
   const restoredThinkingLevel: ThinkingLevel | undefined = thinkEnabled
     ? (restored?.thinkingLevel ??
       defaultLevel ??

@@ -12,7 +12,8 @@ import { inspectCommandCreation, publishReviewedCommand } from "./command-creati
 let root: string;
 let restore: () => void;
 let requests: Record<string, unknown>[];
-const url = "https://direct-fixture.invalid/openai/v1/responses";
+const baseUrl = "https://direct-fixture.invalid/v1";
+const url = `${baseUrl}/responses`;
 const answer = async (request: AskUserRequest): Promise<AskUserResult> => {
   const q = request.questions[0]!;
   return { action: "answer", answers: { [q.id]: q.options![0]!.value! } };
@@ -36,7 +37,10 @@ function response(name?: string, args?: unknown, id = "call") {
         },
         { type: "response.output_item.done", output_index: 0, item },
       ]
-    : [{ type: "response.output_text.delta", delta: "Finished" }];
+    : [
+        { type: "response.output_item.added", item: { type: "message", id: "msg" } },
+        { type: "response.output_text.delta", item_id: "msg", delta: "Finished" },
+      ];
   return new Response(
     [
       ...events,
@@ -52,9 +56,9 @@ function options(
 ): DirectCommandExecutionOptions {
   return {
     cwd: root,
-    provider: "azure",
-    model: "azure:fixture",
-    baseUrl: url,
+    provider: "xai",
+    model: "grok-4.7",
+    baseUrl,
     signal: new AbortController().signal,
     ask: answer,
     cancelQuestions: vi.fn(),
@@ -91,9 +95,17 @@ beforeEach(async () => {
     "---\nname: fixture-check\n---\nEXACT DIRECT PROMPT. Read package.json and report evidence.",
   );
   await fs.writeFile(path.join(root, "package.json"), "{}");
-  vi.stubEnv("AZURE_OPENAI_API_KEY", "fixture-not-a-credential");
-  vi.stubEnv("AZURE_OPENAI_BASE_URL", url);
-  vi.stubEnv("AZURE_OPENAI_DEPLOYMENT", "fixture");
+  await fs.writeFile(
+    path.join(root, "home/.gg/auth.json"),
+    JSON.stringify({
+      xai: {
+        accessToken: "fixture-not-a-credential",
+        refreshToken: "",
+        expiresAt: 4_102_444_800_000,
+        baseUrl,
+      },
+    }),
+  );
   requests = [];
   vi.stubGlobal(
     "fetch",
@@ -130,7 +142,7 @@ describe("direct execution through real AgentSession and tool dispatch", () => {
     expect(result.behavior).toBe("unverified");
     expect(result.evidence).toEqual([
       {
-        toolCallId: "read",
+        toolCallId: "read|fc_read",
         tool: "read",
         basis: "tool-completed",
         argumentsSha256: expect.stringMatching(/^[a-f0-9]{64}$/),
@@ -192,6 +204,32 @@ describe("direct execution through real AgentSession and tool dispatch", () => {
       expect(requests).toHaveLength(0);
     },
   );
+  it.each([
+    ["read", "completed"],
+    ["fc_read", "completed"],
+    ["read|fc_read", "completed"],
+    ["fc_invented", "failed"],
+  ])("matches the claimed tool call id %s to an observed call: %s", async (claimed, status) => {
+    vi.stubGlobal(
+      "fetch",
+      vi.fn(async () => {
+        requests.push({});
+        if (requests.length === 1) return response("read", { file_path: "package.json" }, "read");
+        if (requests.length === 2)
+          return response(
+            "programmatic_result",
+            {
+              summary: "Fixture inspected",
+              successCondition: "Fixture inspected",
+              toolCallIds: [claimed],
+            },
+            "complete",
+          );
+        return response();
+      }),
+    );
+    expect((await executeDirectCommand(options())).status).toBe(status);
+  });
   it("rejects replayed and cross-run answers", async () => {
     let saved: AskUserResult | undefined;
     const ask = async (request: AskUserRequest) => (saved ??= await answer(request));
@@ -282,9 +320,9 @@ describe("direct execution through real AgentSession and tool dispatch", () => {
     );
     const parent = new AgentSession({
       cwd: root,
-      provider: "azure",
-      model: "azure:fixture",
-      baseUrl: url,
+      provider: "xai",
+      model: "grok-4.7",
+      baseUrl,
       signal: new AbortController().signal,
       backgroundMcpConnect: true,
       executeReviewedCommand: execute,
@@ -401,7 +439,7 @@ describe("direct execution through real AgentSession and tool dispatch", () => {
     const result = await executeDirectCommand(input);
     expect(result.status, result.summary).toBe("completed");
     expect(result.behavior).toBe("unverified");
-    expect(result.evidence[0]).toMatchObject({ tool: "bash", toolCallId: "helper" });
+    expect(result.evidence[0]).toMatchObject({ tool: "bash", toolCallId: "helper|fc_helper" });
     expect(ask).toHaveBeenCalledTimes(2);
     expect(ask.mock.calls[1]![0].questions[0]!.detail).toContain(helper);
   });

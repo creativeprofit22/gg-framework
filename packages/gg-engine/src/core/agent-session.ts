@@ -156,9 +156,7 @@ import {
   getListedModels,
   getModel,
   getModelMedia,
-  getModelDisplayId,
   getToolResultCharLimit,
-  resolveTransportModel,
   type OpenAICodexContextProfile,
 } from "./model-registry.js";
 import {
@@ -4767,7 +4765,7 @@ export class AgentSession {
       const generator = agentLoop(loopMessages, {
         ...(streamRules.length > 0 ? { streamRules: { rules: streamRules } } : {}),
         provider: this.provider,
-        model: resolveTransportModel(this.provider, this.model),
+        model: this.model,
         tools: options.disableTools ? [] : this.tools,
         ...(options.disableTools ? {} : { deferredTools: this.deferredToolCatalog }),
         webSearch: options.disableTools ? false : () => this.nativeWebSearchOn(),
@@ -5741,7 +5739,6 @@ export class AgentSession {
       const output = await compact(this.messages, {
         provider: this.provider,
         model: this.model,
-        transportModel: resolveTransportModel(this.provider, this.model),
         apiKey: creds.accessToken,
         accountId: creds.accountId,
         baseUrl: this.baseUrl ?? creds.baseUrl,
@@ -8169,7 +8166,7 @@ export class AgentSession {
     }
     return enhancePrompt({
       provider,
-      model: resolveTransportModel(provider, model),
+      model,
       thinking: thinkingLevel,
       maxTokens,
       prompt: text,
@@ -9088,12 +9085,9 @@ export class AgentSession {
         );
       },
       getModelList: () => {
-        const current = `Current: ${this.provider}:${getModelDisplayId(this.model)}\n\nAvailable models:\n`;
+        const current = `Current: ${this.provider}:${this.model}\n\nAvailable models:\n`;
         const list = getListedModels()
-          .map(
-            (model) =>
-              `  ${model.provider}:${getModelDisplayId(model.id)} — ${model.name} (${model.costTier})`,
-          )
+          .map((model) => `  ${model.provider}:${model.id} — ${model.name} (${model.costTier})`)
           .join("\n");
         return current + list;
       },

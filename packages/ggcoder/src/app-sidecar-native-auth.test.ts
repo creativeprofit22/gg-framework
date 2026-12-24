@@ -7,9 +7,8 @@ import {
   nativeDevAuthFile,
 } from "@kenkaiiii/gg-engine/internal/app-sidecar-native-auth.js";
 
-it("keeps Qwen and Azure native managed and guards the generic API-key route before writing", () => {
+it("keeps Qwen native managed and guards the generic API-key route before writing", () => {
   expect(isNativeManagedAuthProvider("qwen-cloud")).toBe(true);
-  expect(isNativeManagedAuthProvider("azure")).toBe(true);
   expect(isNativeManagedAuthProvider("openai")).toBe(false);
   const source = readFileSync(new URL("./app-sidecar.ts", import.meta.url), "utf8");
   const route = source.slice(

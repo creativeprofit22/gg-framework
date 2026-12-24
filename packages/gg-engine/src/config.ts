@@ -94,7 +94,6 @@ const VALID_PROVIDERS = new Set<Provider>([
   "anthropic",
   "xiaomi",
   "openai",
-  "azure",
   "qwen-cloud",
   "gemini",
   "glm",

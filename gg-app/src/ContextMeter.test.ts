@@ -2,7 +2,7 @@ import { describe, expect, it } from "vitest";
 import { getContextPercent } from "./ContextMeter";
 
 describe("getContextPercent", () => {
-  it("uses the explicit Sol context window supplied for a custom Azure deployment", () => {
+  it("uses the supplied context window", () => {
     expect(getContextPercent(210_000, 1_050_000)).toBe(20);
   });
 

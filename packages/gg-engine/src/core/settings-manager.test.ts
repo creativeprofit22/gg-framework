@@ -170,6 +170,21 @@ const readFile = async (): Promise<Record<string, unknown>> =>
   JSON.parse(await fs.readFile(file, "utf8")) as Record<string, unknown>;
 
 describe("SettingsManager", () => {
+  it("falls back to the default provider when the saved one was removed", async () => {
+    await fs.writeFile(
+      file,
+      JSON.stringify({
+        theme: "dark",
+        defaultProvider: "azure",
+        defaultModel: "azure:gpt-5.6-sol",
+      }),
+    );
+    const settings = new SettingsManager(file);
+    await settings.load();
+    expect(settings.get("defaultProvider")).toBe("anthropic");
+    expect(settings.get("theme")).toBe("dark");
+  });
+
   it("keeps every other setting when a local model is saved as the default (#133)", async () => {
     await fs.writeFile(
       file,

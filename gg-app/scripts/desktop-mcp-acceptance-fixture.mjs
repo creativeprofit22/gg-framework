@@ -1,6 +1,7 @@
 import { createServer as createHttpServer } from "node:http";
 import { createServer as createHttpsServer } from "node:https";
 import { pathToFileURL } from "node:url";
+import { fixtureTextEvents } from "./fixture-provider.mjs";
 
 function sendJson(res, status, body, headers = {}) {
   res.writeHead(status, { "content-type": "application/json", ...headers });
@@ -39,7 +40,7 @@ export async function startDesktopMcpAcceptanceFixture({ port = 0, tls } = {}) {
       if (req.method === "GET" && url.pathname === "/control/state") {
         return sendJson(res, 200, { records, activeSessions: sessions.size });
       }
-      if (req.method === "POST" && url.pathname === "/openai/v1/responses") {
+      if (req.method === "POST" && url.pathname === "/v1/responses") {
         const body = await readJson(req);
         record({ kind: "provider", body });
         const inputItems = Array.isArray(body.input) ? body.input : [];
@@ -57,7 +58,7 @@ export async function startDesktopMcpAcceptanceFixture({ port = 0, tls } = {}) {
         const lastFunctionName = functionCalls.at(-1)?.name;
         if (outputs.length > 0 && lastFunctionName !== "tool_search") {
           return sendSse(res, [
-            { type: "response.output_text.delta", delta: "Fixture turn complete." },
+            ...fixtureTextEvents("Fixture turn complete."),
             {
               type: "response.completed",
               response: { usage: { input_tokens: 20, output_tokens: 4 } },
@@ -66,7 +67,7 @@ export async function startDesktopMcpAcceptanceFixture({ port = 0, tls } = {}) {
         }
         if (prompt.includes("NO_TOOL")) {
           return sendSse(res, [
-            { type: "response.output_text.delta", delta: "No tool requested." },
+            ...fixtureTextEvents("No tool requested."),
             {
               type: "response.completed",
               response: { usage: { input_tokens: 10, output_tokens: 3 } },

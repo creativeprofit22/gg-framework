@@ -144,11 +144,7 @@ fn qwen_windows_vault_smoke() {
     assert!(manager.0.get().unwrap().is_none());
     println!("PASS: initially absent, save, sanitized status, replace, fake idle/reload, remove, cleanup confirmed");
 }
-use crate::azure_connection::{
-    commands::AzureConnectionMutations,
-    lifecycle::{DaemonReloadClient, ReloadFuture},
-    AzureConnectionError,
-};
+use crate::daemon_reload::{ConnectionMutations, DaemonReloadClient, ReloadError, ReloadFuture};
 use std::sync::Mutex;
 
 const OLD: &str = "sk-sp-fake-prior-native-test";
@@ -373,12 +369,9 @@ impl DaemonReloadClient for FakeReload {
         Box::pin(async {
             self.events.lock().unwrap().push("prepare");
             if self.active {
-                Err(AzureConnectionError::general(
-                    "active_runs",
-                    "Azure-only message",
-                ))
+                Err(ReloadError::ActiveRuns)
             } else if self.fail_prepare {
-                Err(AzureConnectionError::general("prepare_failed", NEW))
+                Err(ReloadError::Failed)
             } else {
                 Ok(())
             }
@@ -394,10 +387,7 @@ impl DaemonReloadClient for FakeReload {
         Box::pin(async {
             self.events.lock().unwrap().push("reload");
             if self.fail_reload {
-                Err(AzureConnectionError::general(
-                    "models_refresh_failed",
-                    "Azure-only message",
-                ))
+                Err(ReloadError::Failed)
             } else {
                 Ok(())
             }
@@ -472,9 +462,10 @@ fn idle_reservation_failure_and_reload_failure_have_honest_qwen_results() {
             *reloader.events.lock().unwrap(),
             vec!["prepare", "reload", "cancel"]
         );
-        assert!(!serde_json::to_string(&ConnectionResult::from(result))
-            .unwrap()
-            .contains("Azure"));
+        assert_eq!(
+            serde_json::to_string(&ConnectionResult::from(result)).unwrap(),
+            r#"{"ok":false,"code":"reload-failed"}"#
+        );
     });
 }
 
@@ -526,9 +517,9 @@ fn reload_failure_commits_save_and_remove_with_secret_free_status() {
 }
 
 #[test]
-fn mutations_share_azure_lock_and_hold_it_through_reload() {
+fn mutations_share_one_lock_and_hold_it_through_reload() {
     tauri::async_runtime::block_on(async {
-        let mutations = AzureConnectionMutations::default();
+        let mutations = ConnectionMutations::default();
         let manager = ConnectionManager(FakeVault::prior(false));
         let reloader = FakeReload::default();
         let guard = mutations.0.lock().await;

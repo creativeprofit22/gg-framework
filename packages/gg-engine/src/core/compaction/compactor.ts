@@ -1197,8 +1197,6 @@ export async function compact(
     provider: Provider;
     /** Registry/session model ID used for capabilities and summary-model selection. */
     model: string;
-    /** Provider wire model when it differs from the internal registry ID. */
-    transportModel?: string;
     apiKey?: string;
     accountId?: string;
     claudeCode?: boolean;
@@ -1478,12 +1476,6 @@ export async function compact(
     options.signal?.addEventListener("abort", forwardAbort, { once: true });
 
     try {
-      // The active model may be addressed by a transport-specific id (e.g. an
-      // Azure deployment); this also applies after falling back to it.
-      const summaryTransportModel =
-        request.modelId === options.model
-          ? (options.transportModel ?? request.modelId)
-          : request.modelId;
       if (options.complete) {
         const complete = options.complete;
         const response = await awaitSummaryResponseWithTimeout(
@@ -1506,7 +1498,7 @@ export async function compact(
       }
       const result = stream({
         provider: options.provider,
-        model: summaryTransportModel,
+        model: request.modelId,
         messages: request.summaryMessages,
         maxTokens: request.outputTokens,
         apiKey: options.apiKey,

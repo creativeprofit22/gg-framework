@@ -1,6 +1,6 @@
 /* Local Fork: rules the fork carried in its pre-Studio App.css that neither
    upstream's base nor its Studio App.css has (settings additions, Notes and
-   Roadmap reviews, Tasks, pickers, What's new tabs, Azure/Qwen, and more).
+   Roadmap reviews, Tasks, pickers, What's new tabs, Qwen, and more).
    Moved here whole in the 0.124 sync so taking upstream's App.css wholesale
    loses no fork control. Loads after App.css and Studio.css and before the
    other fork sheets, which win where they restyle the same thing. */
@@ -45,20 +45,12 @@
 /* Inside a card the card's own gap spaces fields, so the dialog margins go —
    including whole dialog sections embedded as a card's body. */
 .settings-card
-  :is(
-    .modal-row,
-    .mcp-scope-toggle,
-    .modal-hint,
-    .modal-error,
-    .mcp-list,
-    .appearance-settings,
-    .azure-settings
-  ) {
+  :is(.modal-row, .mcp-scope-toggle, .modal-hint, .modal-error, .mcp-list, .appearance-settings) {
   margin: 0;
 }
 
 /* …and their dialog divider: the card's edge already separates them. */
-.settings-card :is(.appearance-settings, .azure-settings) {
+.settings-card .appearance-settings {
   padding-top: 0;
   border-top: 0;
 }
@@ -578,160 +570,32 @@
   overflow-y: auto;
 }
 
-.azure-settings {
-  margin-top: var(--space-12);
-  padding-top: var(--space-11);
-  border-top: 1px solid var(--border);
-}
-
-.azure-settings-heading {
-  display: flex;
-  align-items: flex-start;
-  justify-content: space-between;
-  gap: var(--space-10);
-}
-
-/* Muted like the other dialog labels; .settings-card h3.modal-label outranks
-   this and turns it into a card title on the Settings page. */
-.azure-settings-title {
-  margin: 0 0 var(--space-3);
-  color: var(--text-muted);
-}
-
-.azure-settings-description {
-  max-width: 410px;
-  margin: 0;
-  word-break: normal;
-  overflow-wrap: anywhere;
-}
-
-.azure-settings-state {
-  display: flex;
-  align-items: center;
-  justify-content: space-between;
-  gap: var(--space-8);
-  min-height: 54px;
-  margin-top: var(--space-7);
-  font-size: var(--fs-base);
-}
-
-.azure-settings-form {
+.connection-form {
   display: grid;
   margin-top: var(--space-9);
 }
 
-.azure-field-label {
+.connection-field-label {
   margin: var(--space-8) 0 var(--space-4);
   font-size: var(--fs-sm);
   font-weight: 600;
 }
 
-.azure-field-label:first-child {
+.connection-field-label:first-child {
   margin-top: 0;
 }
 
-.azure-key-hint {
+.connection-key-hint {
   margin-top: var(--space-3);
   word-break: normal;
 }
 
-.azure-general-error {
-  line-height: 1.5;
-}
-
-.azure-settings-summary {
-  margin-top: var(--space-8);
-}
-
-.azure-settings-summary dl {
-  display: grid;
-  gap: 1px;
-  margin: 0;
-  overflow: hidden;
-  border: 1px solid var(--border);
-  border-radius: var(--radius-card);
-  background: var(--border);
-}
-
-.azure-settings-summary dl > div {
-  display: grid;
-  grid-template-columns: minmax(96px, 0.32fr) minmax(0, 1fr);
-  gap: var(--space-8);
-  padding: var(--space-5) var(--space-6);
-  background: var(--surface-1);
-}
-
-.azure-settings-summary dt {
-  color: var(--text-muted);
-  font-size: var(--fs-sm);
-  font-weight: 600;
-}
-
-.azure-settings-summary dd {
-  min-width: 0;
-  margin: 0;
-  color: var(--text-secondary);
-  font-family: var(--mono);
-  font-size: var(--fs-sm);
-  overflow-wrap: anywhere;
-}
-
-.azure-settings-actions {
+.connection-actions {
   display: flex;
   justify-content: flex-end;
   flex-wrap: wrap;
   gap: var(--space-5);
   margin-top: var(--space-8);
-}
-
-.azure-settings .modal-btn {
-  min-height: 40px;
-}
-
-@media (pointer: coarse) {
-  .azure-settings .modal-btn {
-    min-height: 44px;
-  }
-}
-
-.azure-remove-btn {
-  color: var(--error);
-  border-color: color-mix(in srgb, var(--error) 45%, transparent);
-}
-
-.azure-remove-btn:hover:not(:disabled) {
-  color: #ffd6d4;
-  border-color: var(--error);
-}
-
-.azure-confirm {
-  margin-top: var(--space-8);
-  padding: var(--space-7);
-  border: 1px solid color-mix(in srgb, var(--error) 55%, var(--border));
-  border-radius: var(--radius-card);
-  background: color-mix(in srgb, var(--error) 8%, var(--surface-1));
-}
-
-.azure-confirm h4,
-.azure-confirm p {
-  margin: 0;
-}
-
-.azure-confirm h4 {
-  color: var(--text);
-  font-size: var(--fs-base);
-}
-
-.azure-confirm p {
-  margin-top: 7px;
-  font-size: var(--fs-sm);
-  line-height: 1.5;
-}
-
-.azure-live-status {
-  min-height: 18px;
-  margin: var(--space-6) 0 0;
-  font-size: var(--fs-sm);
 }
 
 .modal.settings-modal button:focus-visible,
@@ -751,20 +615,11 @@
     --modal-pad-inline: var(--settings-pad);
     --modal-pad-top: var(--settings-pad);
   }
-  .azure-settings-heading,
-  .azure-settings-state,
   .modal-row {
     align-items: stretch;
     flex-direction: column;
   }
-  .azure-settings-heading .badge {
-    align-self: flex-start;
-  }
-  .azure-settings-summary dl > div {
-    grid-template-columns: 1fr;
-    gap: var(--space-2);
-  }
-  .azure-settings-actions .modal-btn {
+  .connection-actions .modal-btn {
     flex: 1 1 100%;
     width: 100%;
     min-height: 44px;
@@ -1107,7 +962,7 @@
   justify-content: space-between;
 }
 
-/* ── Delete confirmation (inline, mirrors .azure-confirm) ── */
+/* ── Delete confirmation (inline) ── */
 .tasks-confirm {
   margin-top: var(--space-6);
   padding: var(--space-7);
@@ -3752,7 +3607,7 @@
 
 /* ── Local Fork: accessibility media rules carried from the pre-Studio App.css ──
    Reduced motion, forced colours and reduced transparency for fork surfaces
-   (Ken prompt cards, Roadmap review, What's New tabs, Azure settings, the
+   (Ken prompt cards, Roadmap review, What's New tabs, the
    command palette, update banner). The first carry missed these blocks. */
 @media (prefers-reduced-motion: reduce) {
   :is(
@@ -3828,11 +3683,6 @@
   .roadmap-draft-stale,
   .roadmap-draft-error,
   .roadmap-draft-references > ul > li {
-    border-color: CanvasText;
-  }
-  .azure-confirm,
-  .azure-remove-btn,
-  .azure-settings-summary dl {
     border-color: CanvasText;
   }
   .whatsnew-tab[aria-selected="true"] {

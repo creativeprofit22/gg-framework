@@ -2,7 +2,6 @@ import type { Provider } from "@kenkaiiii/gg-ai";
 import chalk from "chalk";
 import type { AuthStorage } from "./auth-storage.js";
 import { getDefaultModel, getModel } from "./model-registry.js";
-import { isStartableProvider } from "./resolve-start.js";
 
 export type ActiveProviderAuth = Pick<
   AuthStorage,
@@ -27,7 +26,6 @@ export async function resolveActiveProvider(
     "anthropic",
     "xiaomi",
     "openai",
-    "azure",
     "gemini",
     "glm",
     "moonshot",
@@ -59,9 +57,8 @@ export async function resolveActiveProvider(
     };
   }
   const loggedInProviders: Provider[] = [];
-  // Local Fork: an Azure key without a deployment has no model to start with.
   for (const p of allProviders) {
-    if (isStartableProvider(p) && (await authStorage.hasProviderAuth(p))) loggedInProviders.push(p);
+    if (await authStorage.hasProviderAuth(p)) loggedInProviders.push(p);
   }
 
   if (loggedInProviders.length === 0) {
@@ -79,8 +76,6 @@ export async function resolveActiveProvider(
   }
 
   if (providerWasExplicit) {
-    // Throws the clear "no Azure deployment" error instead of "not logged in".
-    if (!isStartableProvider(preferred)) getDefaultModel(preferred);
     throw new Error(`Not logged in to ${preferred}. Run "ggcoder login" to authenticate.`);
   }
 

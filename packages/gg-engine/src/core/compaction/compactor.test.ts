@@ -991,30 +991,6 @@ describe("compact", () => {
     expect(result.result.tokensAfterEstimate).toBeLessThan(result.result.targetTokens);
   });
 
-  it("uses the active transport alias only when the summary model is active", async () => {
-    const mockStream = vi.mocked(stream);
-    mockStream.mockReturnValue(
-      mockStreamResult(
-        Promise.resolve({
-          message: { role: "assistant", content: "Summary." },
-          stopReason: "end_turn",
-          usage: { inputTokens: 1000, outputTokens: 50 },
-        }),
-      ) as never,
-    );
-    const messages = buildConversation(30);
-
-    await compact(messages, { ...baseOptions, transportModel: "active-transport-alias" });
-    expect(mockStream.mock.calls.at(-1)?.[0].model).toBe("active-transport-alias");
-
-    await compact(messages, {
-      ...baseOptions,
-      model: "claude-opus-5",
-      transportModel: "active-transport-alias",
-    });
-    expect(mockStream.mock.calls.at(-1)?.[0].model).toBe("claude-sonnet-5-6");
-  });
-
   it.each([
     ["anthropic", "claude-opus-5-6", "claude-sonnet-5-6"],
     ["openai", "gpt-6.2-sol", "gpt-6-luna"],
@@ -1108,32 +1084,6 @@ describe("compact", () => {
       expect(result.messages[1]?.content as string).toContain(
         "Summary written by the active model.",
       );
-    });
-
-    it("addresses the active model by its transport alias after falling back", async () => {
-      const mockStream = vi.mocked(stream);
-      mockStream.mockReset();
-      mockStream
-        .mockReturnValueOnce(
-          mockStreamResult(
-            Promise.reject(
-              new ProviderError("anthropic", "model: claude-sonnet-5-6", { statusCode: 404 }),
-            ),
-          ) as never,
-        )
-        .mockReturnValueOnce(summaryReply("Summary."));
-
-      await compact(buildConversation(30), {
-        ...baseOptions,
-        provider: "anthropic",
-        model: "claude-opus-5-6",
-        transportModel: "active-transport-alias",
-      });
-
-      expect(mockStream.mock.calls.map(([request]) => request.model)).toEqual([
-        "claude-sonnet-5-6",
-        "active-transport-alias",
-      ]);
     });
 
     it("re-sizes the request for the active model's own context window", async () => {

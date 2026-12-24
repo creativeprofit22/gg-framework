@@ -63,11 +63,6 @@ General opens first. Most rows save as soon as you change them; only the project
 - Changing the folder doesn't affect your saved models, Autopilot choices, hidden projects or local endpoints.
 - **Project edit gates**: runs a project's own checks before the agent edits files it protects.
 
-### Azure OpenAI
-
-- The **Azure OpenAI** card in **General** connects one Azure deployment: enter the endpoint, the deployment name and an API key, then **Validate and connect**. The key is kept in your computer's credential vault.
-- A badge shows **Connected**, **Not connected**, or **Environment** when it comes from environment settings.
-
 ## AI Providers
 
 - Lists every AI provider you can connect, in sections: United States, Japan, Gateways and China (and Other if there are any). Each section heading shows how many are connected, for example "1 of 3".

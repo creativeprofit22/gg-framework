@@ -156,7 +156,6 @@ export class ProviderError extends GGAIError {
  */
 const PROVIDER_DISPLAY: Record<string, string> = {
   openai: "OpenAI",
-  azure: "Azure OpenAI",
   anthropic: "Anthropic",
   gemini: "Gemini",
   glm: "Z.AI (GLM)",

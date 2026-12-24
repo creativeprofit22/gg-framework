@@ -2,7 +2,6 @@ import type { Message, MessageProvenanceKind, StreamOptions, ToolResultContent }
 import { GGAIError, VideoUnsupportedError } from "./errors.js";
 import type { StreamResult } from "./utils/event-stream.js";
 import { streamAnthropic } from "./providers/anthropic.js";
-import { streamAzureOpenAIResponses } from "./providers/azure-openai-responses.js";
 import { streamOpenAI } from "./providers/openai.js";
 import { acceptsOpenAIMedia } from "./providers/openai-media.js";
 import { streamOpenAIResponses } from "./providers/openai-responses.js";
@@ -91,10 +90,6 @@ providerRegistry.register("openai", {
       baseUrl: request.baseUrl ?? "https://api.openai.com/v1",
     }),
   embedBatchSize: OPENAI_EMBED_BATCH_SIZE,
-});
-
-providerRegistry.register("azure", {
-  stream: (options) => streamAzureOpenAIResponses(options),
 });
 
 providerRegistry.register("gemini", {

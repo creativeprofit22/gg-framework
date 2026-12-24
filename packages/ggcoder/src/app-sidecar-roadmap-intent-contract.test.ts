@@ -7,6 +7,7 @@ import { AppSidecarRoadmapDraftToolHost } from "./app-sidecar-roadmap-draft-tool
 import { AppSidecarRoadmapDraftCoordinator } from "./app-sidecar-roadmap-drafts.js";
 import { APP_SIDECAR_ROADMAP_DRAFT_SYSTEM_PROMPT } from "./app-sidecar-roadmap-draft-tool-host.js";
 import { AgentSession } from "@kenkaiiii/gg-engine/internal/core/agent-session.js";
+import { AuthStorage } from "@kenkaiiii/gg-engine/internal/core/auth-storage.js";
 import { createAppSidecarCodingRoadmapSessionOptions } from "./app-sidecar-roadmap-session-options.js";
 import { AppSidecarRoadmapToolHost } from "./app-sidecar-roadmap-tool-host.js";
 import { AppSidecarRoadmapReconciliationCoordinator } from "./app-sidecar-roadmap-reconciliation.js";
@@ -156,23 +157,17 @@ const appIntentModelRoutes: IntentModelRoute[] = [
 ];
 
 const tempDirs: string[] = [];
-const originalAzureApiKey = process.env.AZURE_OPENAI_API_KEY;
-const originalAzureBaseUrl = process.env.AZURE_OPENAI_BASE_URL;
-const originalAzureDeployment = process.env.AZURE_OPENAI_DEPLOYMENT;
 
 beforeEach(() => {
-  process.env.AZURE_OPENAI_API_KEY = "intent-eval-key";
-  process.env.AZURE_OPENAI_BASE_URL = "https://intent.eval/openai/v1/responses";
-  process.env.AZURE_OPENAI_DEPLOYMENT = "intent-eval";
+  vi.spyOn(AuthStorage.prototype, "resolveCredentials").mockResolvedValue({
+    accessToken: "intent-eval-key",
+    refreshToken: "",
+    expiresAt: Number.POSITIVE_INFINITY,
+  });
 });
 
 afterEach(async () => {
-  if (originalAzureApiKey === undefined) delete process.env.AZURE_OPENAI_API_KEY;
-  else process.env.AZURE_OPENAI_API_KEY = originalAzureApiKey;
-  if (originalAzureBaseUrl === undefined) delete process.env.AZURE_OPENAI_BASE_URL;
-  else process.env.AZURE_OPENAI_BASE_URL = originalAzureBaseUrl;
-  if (originalAzureDeployment === undefined) delete process.env.AZURE_OPENAI_DEPLOYMENT;
-  else process.env.AZURE_OPENAI_DEPLOYMENT = originalAzureDeployment;
+  vi.restoreAllMocks();
   vi.unstubAllGlobals();
   await Promise.all(
     tempDirs.splice(0).map((directory) => fs.rm(directory, { recursive: true, force: true })),
@@ -221,7 +216,8 @@ function responseWithTool(step: ToolStep, index: number): Response {
 function responseWithText(text: string): Response {
   return new Response(
     [
-      `data: ${JSON.stringify({ type: "response.output_text.delta", delta: text })}\n\n`,
+      `data: ${JSON.stringify({ type: "response.output_item.added", item: { type: "message", id: "msg" } })}\n\n`,
+      `data: ${JSON.stringify({ type: "response.output_text.delta", item_id: "msg", delta: text })}\n\n`,
       `data: ${JSON.stringify({
         type: "response.completed",
         response: { usage: { input_tokens: 12, output_tokens: 4 } },
@@ -240,6 +236,12 @@ interface IntentPromptContext {
 
 function isRecord(value: unknown): value is Record<string, unknown> {
   return typeof value === "object" && value !== null && !Array.isArray(value);
+}
+
+function systemPromptOf(body: Record<string, unknown> | undefined): string | null {
+  const input = Array.isArray(body?.input) ? body.input.filter(isRecord) : [];
+  const system = input.find((item) => item.role === "system");
+  return typeof system?.content === "string" ? system.content : null;
 }
 
 function extractIntentPromptContext(body: Record<string, unknown>): IntentPromptContext {
@@ -277,7 +279,7 @@ function extractIntentPromptContext(body: Record<string, unknown>): IntentPrompt
 
   return {
     request: requestParts.length > 0 ? requestParts.join("\n") : null,
-    instructions: typeof body.instructions === "string" ? body.instructions : null,
+    instructions: systemPromptOf(body),
     declaredTools,
     consumedTools,
   };
@@ -399,9 +401,9 @@ async function runAppIntentEval(evaluation: IntentContractEval): Promise<{
   vi.stubGlobal("fetch", createIntentModelFetch(requestBodies));
 
   const session = new AgentSession({
-    provider: "azure",
-    model: "azure:intent-eval",
-    baseUrl: "https://intent.eval/openai/v1/responses",
+    provider: "xai",
+    model: "grok-4.7",
+    baseUrl: "https://intent.eval/v1",
     cwd: project,
     systemPrompt: APP_SIDECAR_ROADMAP_DRAFT_SYSTEM_PROMPT,
     maxTurns: 5,
@@ -586,9 +588,9 @@ describe("app Roadmap scripted real-host completion wiring", () => {
         }),
       );
       const session: AgentSession = new AgentSession({
-        provider: "azure",
-        model: "azure:intent-eval",
-        baseUrl: "https://intent.eval/openai/v1/responses",
+        provider: "xai",
+        model: "grok-4.7",
+        baseUrl: "https://intent.eval/v1",
         cwd: project,
         systemPrompt: "You are a coding assistant in a disposable synthetic project.",
         sessionRootDir: path.join(root, "sessions"),
@@ -678,7 +680,7 @@ describe("app Roadmap behavioral intent-contract evals", () => {
       expect(extractIntentPromptContext(result.requestBodies[0] ?? {}).request).toBe(
         evaluation.request,
       );
-      expect(result.requestBodies[0]?.instructions).toContain(
+      expect(systemPromptOf(result.requestBodies[0])).toContain(
         APP_SIDECAR_ROADMAP_DRAFT_SYSTEM_PROMPT,
       );
       expect(result.calledTools).toEqual(evaluation.expectedTools);
@@ -698,7 +700,8 @@ describe("app Roadmap behavioral intent-contract evals", () => {
       expect.unreachable("The prompt-aware mock should reject an unmatched request.");
     } catch (cause) {
       expect(cause).toBeInstanceOf(Error);
-      expect((cause as Error).cause).toMatchObject({
+      // The provider SDK wraps a failed fetch in its own connection error.
+      expect(((cause as Error).cause as Error).cause).toMatchObject({
         message: 'Unmatched intent-eval request: "Create our roadmap for the identity migration."',
       });
     }
@@ -716,9 +719,9 @@ describe("app Roadmap behavioral intent-contract evals", () => {
       }),
     );
     const session = new AgentSession({
-      provider: "azure",
-      model: "azure:intent-eval",
-      baseUrl: "https://intent.eval/openai/v1/responses",
+      provider: "xai",
+      model: "grok-4.7",
+      baseUrl: "https://intent.eval/v1",
       cwd: project,
       systemPrompt: "You are GG Coder in a CLI session.",
       transient: true,
@@ -734,7 +737,7 @@ describe("app Roadmap behavioral intent-contract evals", () => {
       await session.dispose();
     }
     expect(JSON.stringify(requestBody?.input)).toContain(request);
-    expect(requestBody?.instructions).not.toContain("## App Roadmap intent");
+    expect(systemPromptOf(requestBody)).not.toContain("## App Roadmap intent");
     expect(requestBody?.tools).not.toEqual(
       expect.arrayContaining([
         expect.objectContaining({ name: "roadmap_inspect" }),

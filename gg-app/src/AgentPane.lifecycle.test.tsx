@@ -81,7 +81,7 @@ installAgentPaneHooks();
 describe("AgentPane lifecycle", () => {
   it("rehydrates a durable accessible MCP failure transcript row", async () => {
     const pane = client("pane-1", 1);
-    vi.mocked(pane.getState).mockResolvedValue(agentState("azure:gpt-test"));
+    vi.mocked(pane.getState).mockResolvedValue(agentState("grok-test"));
     vi.mocked(pane.listHistory).mockResolvedValue([
       {
         role: "assistant",
@@ -626,7 +626,7 @@ describe("AgentPane lifecycle", () => {
       const session = { cwd: `/work/${mode}`, sessionPath: `/sessions/${mode}.jsonl` };
       vi.mocked(pane.selectWorkspace).mockResolvedValueOnce(4);
       vi.mocked(pane.getState).mockResolvedValue({
-        ...agentState("azure:gpt-test"),
+        ...agentState("grok-test"),
         ...session,
         mode,
         sessionTitle: "Trip ideas",
@@ -709,7 +709,7 @@ describe("AgentPane lifecycle", () => {
   it("presents the compatible general chat agent as Brainstorm", async () => {
     const pane = client("pane-brainstorm", 1);
     vi.mocked(pane.getState).mockResolvedValue({
-      ...agentState("azure:gpt-test"),
+      ...agentState("grok-test"),
       mode: "chat",
       chatAgent: "general",
     });
@@ -818,7 +818,7 @@ describe("AgentPane lifecycle", () => {
   it("reloads and replaces the pane model catalog after a native refresh", async () => {
     const pane = client("pane-1", 1);
     vi.mocked(pane.listModels).mockResolvedValue([
-      { id: "azure:gpt-old", name: "Azure old", provider: "azure" },
+      { id: "grok-old", name: "Grok old", provider: "xai" },
     ]);
     render(
       <AgentPane
@@ -849,8 +849,8 @@ describe("AgentPane lifecycle", () => {
 
   it("closes an open model menu even when the refreshed catalog compares equal", async () => {
     const pane = client("pane-1", 1);
-    const catalog = [{ id: "azure:gpt-old", name: "Azure old", provider: "azure" }];
-    vi.mocked(pane.getState).mockResolvedValue(agentState("azure:gpt-old"));
+    const catalog = [{ id: "grok-old", name: "Grok old", provider: "xai" }];
+    vi.mocked(pane.getState).mockResolvedValue(agentState("grok-old"));
     vi.mocked(pane.listModels).mockResolvedValue(catalog);
     const view = render(<AgentPane client={pane} />);
     fireEvent.click(await screen.findByRole("button", { name: "Open projects" }));
@@ -876,16 +876,16 @@ describe("AgentPane lifecycle", () => {
   it("adopts the recovered generation after daemon respawn", async () => {
     const pane = client("pane-1", 1);
     const onGenerationChange = vi.fn();
-    vi.mocked(pane.getState).mockResolvedValue(agentState("azure:gpt-old"));
+    vi.mocked(pane.getState).mockResolvedValue(agentState("grok-old"));
     vi.mocked(pane.listModels).mockResolvedValue([
-      { id: "azure:gpt-old", name: "Azure old", provider: "azure" },
+      { id: "grok-old", name: "Grok old", provider: "xai" },
     ]);
     render(<AgentPane client={pane} onGenerationChange={onGenerationChange} />);
     fireEvent.click(await screen.findByRole("button", { name: "Open projects" }));
     fireEvent.click(await screen.findByRole("button", { name: "Bind project" }));
     // 0.91 Deck: the title bar's model key names the current model.
     const modelButton = await screen.findByRole("button", { name: /^Model .*\. Change$/ });
-    await waitFor(() => expect(modelButton.textContent).toContain("Azure old"));
+    await waitFor(() => expect(modelButton.textContent).toContain("Grok old"));
     onGenerationChange.mockClear();
     vi.mocked(pane.waitForReady).mockResolvedValue({
       ready: true,
@@ -893,10 +893,10 @@ describe("AgentPane lifecycle", () => {
       generation: 2,
       sessionId: "pane-1",
     });
-    vi.mocked(pane.getState).mockReset().mockResolvedValue(agentState("azure:gpt-new"));
+    vi.mocked(pane.getState).mockReset().mockResolvedValue(agentState("grok-new"));
     vi.mocked(pane.listModels)
       .mockReset()
-      .mockResolvedValue([{ id: "azure:gpt-new", name: "Azure new", provider: "azure" }]);
+      .mockResolvedValue([{ id: "grok-new", name: "Grok new", provider: "xai" }]);
 
     await act(async () => {
       nativeMocks.modelsChanged?.();
@@ -905,7 +905,7 @@ describe("AgentPane lifecycle", () => {
 
     await waitFor(() => expect(onGenerationChange).toHaveBeenCalledWith(2));
     expect(screen.getByRole("button", { name: /^Model .*\. Change$/ }).textContent).toContain(
-      "Azure new",
+      "Grok new",
     );
   });
 
@@ -1305,7 +1305,7 @@ describe("AgentPane lifecycle", () => {
     async ({ source, rejected, stale }) => {
       const pane = client("prompt-certainty", 1);
       vi.mocked(pane.getState).mockResolvedValue({
-        ...agentState("azure:gpt-test"),
+        ...agentState("grok-test"),
         running: source === "queued",
         // The 0.91 title bar shows the commit key only with dirty files.
         gitDirtyFileCount: 1,
@@ -1380,7 +1380,7 @@ describe("AgentPane lifecycle", () => {
 
   it("reports a busy-session mutation conflict as not sent rather than uncertain", async () => {
     const pane = client("pane-mutation-conflict", 8);
-    vi.mocked(pane.getState).mockResolvedValue({ ...agentState("azure:gpt-test"), running: true });
+    vi.mocked(pane.getState).mockResolvedValue({ ...agentState("grok-test"), running: true });
     const submission = deferred<AgentModule.PromptSubmissionResult>();
     vi.mocked(pane.sendPrompt).mockReturnValueOnce(submission.promise);
     const view = render(<AgentPane client={pane} target={target} />);
@@ -1411,7 +1411,7 @@ describe("AgentPane lifecycle", () => {
     "retains rejected composer submissions while running=%s",
     async (running) => {
       const pane = client("pane-send-recovery", 8);
-      vi.mocked(pane.getState).mockResolvedValue({ ...agentState("azure:gpt-test"), running });
+      vi.mocked(pane.getState).mockResolvedValue({ ...agentState("grok-test"), running });
       vi.mocked(pane.searchFiles).mockResolvedValue([
         { path: "src/context.ts", name: "context.ts" },
       ]);
@@ -3360,7 +3360,7 @@ describe("AgentPane lifecycle", () => {
 
   it("keeps the active approval-resume prompt when later steering is queued", async () => {
     const pane = client("pane-1", 7);
-    vi.mocked(pane.getState).mockResolvedValue(agentState("azure:gpt-test"));
+    vi.mocked(pane.getState).mockResolvedValue(agentState("grok-test"));
     vi.mocked(pane.listHistory).mockResolvedValue([
       { role: "assistant", text: "```prompt\n/commit\n```", ken: true },
       { role: "assistant", text: "```prompt\nqueued steering\n```", ken: true },
@@ -3790,7 +3790,7 @@ describe("plan review recovery", () => {
     nativeMocks.realMentor = true;
     const pane = client("pane-plan", 3);
     const emit = liveEvents(pane);
-    vi.mocked(pane.getState).mockResolvedValue(agentState("azure:gpt-test"));
+    vi.mocked(pane.getState).mockResolvedValue(agentState("grok-test"));
     render(<AgentPane client={pane} target={target} workspaceOwnsSessionLifecycle />);
     await waitFor(() =>
       expect((screen.getByRole("textbox") as HTMLTextAreaElement).disabled).toBe(false),
@@ -3810,7 +3810,7 @@ describe("plan review recovery", () => {
     act(() => emit("plan_enter", { reason: "Plan Roadmap phase" }));
     act(() => emit("run_start", {}));
     vi.mocked(pane.getState).mockResolvedValue({
-      ...agentState("azure:gpt-test"),
+      ...agentState("grok-test"),
       pendingPlanReview: pending,
     });
     act(() => emit("run_end", { outcome: "completed" }));
@@ -3833,9 +3833,7 @@ describe("plan review recovery", () => {
       }),
     );
     expect(await screen.findByText("Newer plan")).toBeTruthy();
-    await act(async () =>
-      late.resolve({ ...agentState("azure:gpt-test"), pendingPlanReview: pending }),
-    );
+    await act(async () => late.resolve({ ...agentState("grok-test"), pendingPlanReview: pending }));
     expect(screen.getByText("Newer plan")).toBeTruthy();
     expect(screen.queryByText("Saved plan")).toBeNull();
   });

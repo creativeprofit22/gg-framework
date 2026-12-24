@@ -22,7 +22,7 @@ import {
 
 const PORT = 9333;
 const PID = 4242;
-const FAKE_URL = "http://127.0.0.1:5555/openai/v1/responses";
+const FAKE_URL = "http://127.0.0.1:5555/v1/responses";
 const TOKEN = "ggtok-fixture-7f3a9c2e1b5d";
 
 let dir: string;
@@ -1105,7 +1105,7 @@ describe("dev_app launch with the fake provider", () => {
         "utf8",
       ),
     ) as Record<string, unknown>;
-    expect(settings).toMatchObject({ defaultProvider: "azure", defaultModel: "azure:fixture" });
+    expect(settings).toMatchObject({ defaultProvider: "xai", defaultModel: "grok-4.7" });
 
     await h.call({ action: "close" });
     expect(h.state.terminated).toEqual([PID]);

@@ -18,6 +18,7 @@ import { smokeLabels, smokeStepWords, smokeButton, smokeDialHub, smokeDialShows,
 import { discoveryWorkflowStep, discoveryRequestCount, runDiscoverySmoke } from "./programmatic-discovery-smoke.mjs";
 import { createAreaProvider, runAreaSmoke, seedAreas } from "./programmatic-area-smoke.mjs";
 import { familyWorkflowStep, familyRequestCount, familyResponseEvents, runFamilySmoke, seedFamily } from "./programmatic-family-smoke.mjs";
+import { fixtureAuth, fixtureEndpoint, fixtureTextEvents } from "./fixture-provider.mjs";
 
 const app = resolve(dirname(fileURLToPath(import.meta.url)), "..");
 const workspace = resolve(app, "..");
@@ -25,11 +26,6 @@ const identity = "com.ggcoder.local-fork";
 const fixtureBody = "Harmless read-only research fixture. Read package.json, then report the selected success condition with tool evidence. FIXTURE EXACT SPECIALIST $ARGUMENTS";
 const completion = "Isolated fixture manifest inspected.";
 const mode = process.env.GG_PROGRAMMATIC_EXECUTION_FIXTURE_MODE;
-const providerEnvironment = {
-  AZURE_OPENAI_API_KEY: "fixture-not-a-credential",
-  AZURE_OPENAI_BASE_URL: "https://programmatic-provider.invalid/openai/v1/responses",
-  AZURE_OPENAI_DEPLOYMENT: "fixture",
-};
 const json = (file, value) => writeFileSync(file, `${JSON.stringify(value, null, 2)}\n`);
 async function waitFor(label, check, timeoutMs = 90_000) {
   const deadline = Date.now() + timeoutMs;
@@ -188,8 +184,8 @@ async function run() {
     const agentDir = join(paths.home, ".gg/identities", identity);
     mkdirSync(join(agentDir, "commands"), { recursive: true });
     writeFileSync(join(agentDir, "commands/research.md"), `---\nname: research\ndescription: Harmless fixture\n---\n${fixtureBody}\n`);
-    json(join(agentDir, "auth.json"), {});
-    json(join(agentDir, "settings.json"), { defaultProvider: "azure", defaultModel: "azure:fixture", autoCompact: false, idealReviewEnabled: false });
+    json(join(agentDir, "auth.json"), fixtureAuth);
+    json(join(agentDir, "settings.json"), { defaultProvider: "xai", defaultModel: "grok-4.7", autoCompact: false, idealReviewEnabled: false });
     const fixture = seed(paths, discoveryOnly, familyWorkflow, areaSearch);
     const areaProvider = areaSearch ? createAreaProvider() : undefined;
     const familyState = {};
@@ -203,7 +199,7 @@ async function run() {
       try {
         if (providerFailure) throw providerFailure;
         assert.equal(request.method, "POST");
-        assert.equal(request.url, "/openai/v1/responses");
+        assert.equal(request.url, "/v1/responses");
         const chunks = [];
         let size = 0;
         for await (const chunk of request) { size += chunk.length; assert.ok(size < 1_000_000); chunks.push(chunk); }
@@ -225,7 +221,7 @@ async function run() {
         } else if (pendingAssessment) {
           pendingAssessment.requests.push(body);
           const step = assessmentWorkflowStep(pendingAssessment.mode, pendingAssessment.requests.length, body, pendingAssessment.callId);
-          events = typeof step === "string" ? [{ type: "response.output_text.delta", delta: step }] : [
+          events = typeof step === "string" ? fixtureTextEvents(step) : [
             { type: "response.output_item.added", output_index: 0, item: step },
             { type: "response.function_call_arguments.done", output_index: 0, item_id: step.id, arguments: step.arguments },
             { type: "response.output_item.done", output_index: 0, item: step },
@@ -236,7 +232,7 @@ async function run() {
           if (familyWorkflow) events = familyResponseEvents(familyWorkflowStep(requests.length, body, familyState));
           else if (discoveryOnly || (extendedWorkflow && requests.length > 3)) {
             const step = discoveryOnly ? discoveryWorkflowStep(requests.length, body) : extendedWorkflowStep(requests.length, body);
-            events = typeof step === "string" ? [{ type: "response.output_text.delta", delta: step }] : [
+            events = typeof step === "string" ? fixtureTextEvents(step) : [
               { type: "response.output_item.added", output_index: 0, item: step },
               { type: "response.function_call_arguments.done", output_index: 0, item_id: step.id, arguments: step.arguments },
               { type: "response.output_item.done", output_index: 0, item: step },
@@ -249,7 +245,7 @@ async function run() {
             events = [{ type: "response.output_item.added", output_index: 0, item },
               { type: "response.function_call_arguments.done", output_index: 0, item_id: item.id, arguments: item.arguments },
               { type: "response.output_item.done", output_index: 0, item }];
-          } else events = [{ type: "response.output_text.delta", delta: "Harmless specialist finished." }];
+          } else events = fixtureTextEvents("Harmless specialist finished.");
         }
         events.push({ type: "response.completed", response: { usage: { input_tokens: 10, output_tokens: 4 } } });
         response.writeHead(200, { "content-type": "text/event-stream" });
@@ -261,7 +257,7 @@ async function run() {
       }
     });
     await new Promise((done) => server.listen(0, "127.0.0.1", done));
-    const providerUrl = `http://127.0.0.1:${server.address().port}/openai/v1/responses`;
+    const providerUrl = `http://127.0.0.1:${server.address().port}/v1/responses`;
     const reservation = await reserveHeldTcpPort();
     const cdpPort = reservation.port;
     await reservation.release();
@@ -313,11 +309,11 @@ async function run() {
     await waitFor("fresh fixture document", () => client.evaluate(`!window.fixtureBeforeReload && document.readyState === "complete"`));
     // The pane binds only after the daemon's cold source start; match the native budget (DAEMON_START_TIMEOUT 180 s + session startup 120 s).
     await waitFor("rendered project pane", () => client.evaluate(`!!document.querySelector('.agent-pane textarea')`), 300_000);
-    await waitFor("native session", () => client.evaluate(`window.__TAURI_INTERNALS__.invoke("agent_state", {paneId:"primary"}).then(s => s.ready && s.provider === "azure" && s)`));
+    await waitFor("native session", () => client.evaluate(`window.__TAURI_INTERNALS__.invoke("agent_state", {paneId:"primary"}).then(s => s.ready && s.provider === "xai" && s)`));
     await observeMinimized?.("native-ready");
     const parentState = await client.evaluate(`window.__TAURI_INTERNALS__.invoke("agent_state", {paneId:"primary"})`);
-    assert.equal(parentState.provider, "azure");
-    assert.equal(parentState.model, "azure:fixture");
+    assert.equal(parentState.provider, "xai");
+    assert.equal(parentState.model, "grok-4.7");
     const sessionsDir = join(agentDir, "sessions");
     const transcriptSnapshot = () => Object.fromEntries(Object.entries(snapshot(sessionsDir)).filter(([name]) => name.endsWith(".jsonl")));
     const transcriptsBefore = transcriptSnapshot();
@@ -730,7 +726,7 @@ async function run() {
     if (driftOnly) assert.deepEqual(events, [], "No task approval, execution output or completion events");
     else assert.ok(events.some((event) => event.type === "text_delta" && event.data.text.includes("[research] read")));
     const parentIsolation = { before: { provider: parentState.provider, model: parentState.model, sessionId: parentState.sessionId, messageCount: parentState.messageCount }, after: { provider: finalParent.provider, model: finalParent.model, sessionId: finalParent.sessionId, messageCount: finalParent.messageCount } };
-    return { passed: true, parentIsolation, driftOnly, integratedRecovery, extendedWorkflow, minimized: false, nativeInputSmoke: visual, real: [driftOnly ? "rendered initial approval, scan, dismissal, exact drift inspection, separate refresh approval and rescan" : "rendered setup, separate approval, scan, selection, run approval and rescan", "native action/prompt/question/event proxy", "fresh profile approval validation", ...(driftOnly ? [] : ["Node dispatcher", "AgentSession", "read tool"]), "lifecycle storage", ...(integratedRecovery ? ["completed-history drift and approved refresh", "previous-state inspection without writes, then explicit recovery scan"] : [])], mocked: ["staged detector route only: setup-tauri-package to research", "local Azure Responses provider fixture", "MCP disabled; no server approved"], requests: requests.length, assessmentRequests: assessments.map((entry) => ({ mode: entry.mode, requests: entry.requests.length, messageDelta: entry.messageDelta })), changedProjectFiles: changes, childTranscript: false };
+    return { passed: true, parentIsolation, driftOnly, integratedRecovery, extendedWorkflow, minimized: false, nativeInputSmoke: visual, real: [driftOnly ? "rendered initial approval, scan, dismissal, exact drift inspection, separate refresh approval and rescan" : "rendered setup, separate approval, scan, selection, run approval and rescan", "native action/prompt/question/event proxy", "fresh profile approval validation", ...(driftOnly ? [] : ["Node dispatcher", "AgentSession", "read tool"]), "lifecycle storage", ...(integratedRecovery ? ["completed-history drift and approved refresh", "previous-state inspection without writes, then explicit recovery scan"] : [])], mocked: ["staged detector route only: setup-tauri-package to research", "local Responses provider fixture", "MCP disabled; no server approved"], requests: requests.length, assessmentRequests: assessments.map((entry) => ({ mode: entry.mode, requests: entry.requests.length, messageDelta: entry.messageDelta })), changedProjectFiles: changes, childTranscript: false };
   }
   const result = await runSmokeLifecycle({
     audit,
@@ -786,13 +782,10 @@ if (mode === "sidecar") {
   const url = new URL(process.env.GG_PROGRAMMATIC_EXECUTION_FIXTURE_PROVIDER);
   assert.equal(url.hostname, "127.0.0.1");
   assert.equal(url.protocol, "http:");
-  for (const key of Object.keys(process.env)) if (/^AZURE_/.test(key)) delete process.env[key];
-  Object.assign(process.env, providerEnvironment);
   const realFetch = globalThis.fetch;
   const fixtureFetch = (input, init) => {
     const target = new URL(typeof input === "string" || input instanceof URL ? input : input.url);
-    if (target.href !== providerEnvironment.AZURE_OPENAI_BASE_URL) return Promise.reject(new Error("External network unavailable in fixture"));
-    // Mock only the provider transport; preserve the real Azure configuration validator.
+    if (target.href !== fixtureEndpoint) return Promise.reject(new Error("External network unavailable in fixture"));
     return realFetch(url, init);
   };
   globalThis.fetch = fixtureFetch;
@@ -832,7 +825,7 @@ if (mode === "sidecar") {
   // a fresh identity after import keeps provider calls on the fixture instead of undici's network path.
   globalThis.fetch = (input, init) => fixtureFetch(input, init);
 } else if (process.argv[2] === "--preflight") {
-  const { resolveAzureOpenAIConfig } = await import(pathToFileURL(join(workspace, "packages/gg-engine/dist/core/auth-storage.js")));
-  assert.ok(resolveAzureOpenAIConfig(providerEnvironment), "Fixture provider must satisfy real daemon startup validation");
+  const { getModel } = await import(pathToFileURL(join(workspace, "packages/gg-core/dist/model-registry.js")));
+  assert.equal(getModel("grok-4.7")?.provider, "xai", "Fixture model must exist in the real registry");
   console.log("Fixture provider configuration preflight passed; no native app launched.");
 } else await run();

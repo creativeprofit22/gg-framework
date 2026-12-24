@@ -148,7 +148,7 @@ describe("empty session starting points", () => {
 
   it("splits the starters between the dark workbench's cards and the dock row", async () => {
     const pane = client("empty-workbench", 1);
-    vi.mocked(pane.getState).mockResolvedValue(agentState("azure:gpt-test"));
+    vi.mocked(pane.getState).mockResolvedValue(agentState("grok-test"));
     render(<AgentPane client={pane} target={target} />);
 
     // Waited for by name: the unbound page's own cards show until the session attaches.
@@ -170,7 +170,7 @@ describe("empty session starting points", () => {
 
   it("keeps a typed draft when a dark workbench starter is clicked", async () => {
     const pane = client("empty-workbench-draft", 1);
-    vi.mocked(pane.getState).mockResolvedValue(agentState("azure:gpt-test"));
+    vi.mocked(pane.getState).mockResolvedValue(agentState("grok-test"));
     render(<AgentPane client={pane} target={target} />);
 
     const fix = await screen.findByRole("button", { name: "Fix a bug" });
@@ -187,7 +187,7 @@ describe("empty session starting points", () => {
     // The dock row: in dark the workbench cards offer the same starters instead.
     document.documentElement.dataset.theme = "light";
     const pane = client("empty-starters", 1);
-    vi.mocked(pane.getState).mockResolvedValue(agentState("azure:gpt-test"));
+    vi.mocked(pane.getState).mockResolvedValue(agentState("grok-test"));
     render(<AgentPane client={pane} target={target} />);
 
     const group = await screen.findByRole("group", { name: "Ways to start" });
@@ -211,7 +211,7 @@ describe("empty session starting points", () => {
 
   it("moves the home suggestions aside once the message box is full", async () => {
     const pane = client("empty-full-composer", 1);
-    vi.mocked(pane.getState).mockResolvedValue(agentState("azure:gpt-test"));
+    vi.mocked(pane.getState).mockResolvedValue(agentState("grok-test"));
     render(<AgentPane client={pane} target={target} />);
     await screen.findByRole("button", { name: "Fix a bug" });
     const input = screen.getByRole("textbox") as HTMLTextAreaElement;
@@ -228,7 +228,7 @@ describe("empty session starting points", () => {
 
   it("offers chat starters in a chat session", async () => {
     const pane = client("empty-chat-starters", 1);
-    vi.mocked(pane.getState).mockResolvedValue({ ...agentState("azure:gpt-test"), mode: "chat" });
+    vi.mocked(pane.getState).mockResolvedValue({ ...agentState("grok-test"), mode: "chat" });
     render(<AgentPane client={pane} target={chatTarget} />);
 
     const group = await screen.findByRole("group", { name: "Ways to start" });
@@ -239,7 +239,7 @@ describe("empty session starting points", () => {
   // Upstream: Motion's starters are the empty video page's cards, under its own phrases.
   it("offers video ideas as a motion session's page cards that fill the composer", async () => {
     const pane = client("empty-motion-starters", 1);
-    vi.mocked(pane.getState).mockResolvedValue({ ...agentState("azure:gpt-test"), mode: "motion" });
+    vi.mocked(pane.getState).mockResolvedValue({ ...agentState("grok-test"), mode: "motion" });
     render(<AgentPane client={pane} target={motionTarget} />);
 
     const [first] = MOTION_STARTERS;
@@ -264,7 +264,7 @@ describe("empty session starting points", () => {
     const pane = client("starters-history", 1);
     const history = deferred<AgentModule.HistoryEntry[]>();
     vi.mocked(pane.listHistory).mockReturnValue(history.promise);
-    vi.mocked(pane.getState).mockResolvedValue(agentState("azure:gpt-test"));
+    vi.mocked(pane.getState).mockResolvedValue(agentState("grok-test"));
     render(<AgentPane client={pane} target={target} />);
 
     await waitFor(() => expect(pane.listHistory).toHaveBeenCalled());
@@ -281,7 +281,7 @@ describe("empty session starting points", () => {
     const pane = client("starters-empty-history", 1);
     const history = deferred<AgentModule.HistoryEntry[]>();
     vi.mocked(pane.listHistory).mockReturnValue(history.promise);
-    vi.mocked(pane.getState).mockResolvedValue(agentState("azure:gpt-test"));
+    vi.mocked(pane.getState).mockResolvedValue(agentState("grok-test"));
     render(<AgentPane client={pane} target={target} />);
 
     await waitFor(() => expect(pane.listHistory).toHaveBeenCalled());
@@ -292,7 +292,7 @@ describe("empty session starting points", () => {
 
   it("drafts a task request from empty Tasks without creating, running or sending anything", async () => {
     const pane = client("empty-tasks-draft", 1);
-    vi.mocked(pane.getState).mockResolvedValue(agentState("azure:gpt-test"));
+    vi.mocked(pane.getState).mockResolvedValue(agentState("grok-test"));
     render(<AgentPane client={pane} target={target} />);
 
     fireEvent.click(await screen.findByRole("button", { name: "Tasks" }));
@@ -312,7 +312,7 @@ describe("empty session starting points", () => {
 
   it("keeps unsent composer text when drafting a task request from empty Tasks", async () => {
     const pane = client("empty-tasks-draft-keep", 1);
-    vi.mocked(pane.getState).mockResolvedValue(agentState("azure:gpt-test"));
+    vi.mocked(pane.getState).mockResolvedValue(agentState("grok-test"));
     render(<AgentPane client={pane} target={target} />);
 
     const tasksButton = await screen.findByRole("button", { name: "Tasks" });
@@ -335,7 +335,7 @@ describe("empty session starting points", () => {
   it("says the task list failed to load instead of showing an empty list", async () => {
     const pane = client("empty-tasks-load-failure", 1);
     vi.mocked(pane.listTasks).mockRejectedValue(new Error("session not ready"));
-    vi.mocked(pane.getState).mockResolvedValue(agentState("azure:gpt-test"));
+    vi.mocked(pane.getState).mockResolvedValue(agentState("grok-test"));
     render(<AgentPane client={pane} target={target} />);
 
     fireEvent.click(await screen.findByRole("button", { name: "Tasks" }));
@@ -421,7 +421,7 @@ describe("command refresh ordering (mocked native transport)", () => {
     vi.mocked(pane.listCommands).mockResolvedValue(rows);
     // The 0.91 title bar shows the commit key only for a dirty tree.
     vi.mocked(pane.getState).mockResolvedValue({
-      ...agentState("azure:gpt-test"),
+      ...agentState("grok-test"),
       gitDirtyFileCount: 2,
     });
     render(<AgentPane client={pane} target={target} />);
@@ -457,7 +457,7 @@ describe("command refresh ordering (mocked native transport)", () => {
       },
     ]);
     vi.mocked(pane.getState).mockResolvedValue({
-      ...agentState("azure:gpt-test"),
+      ...agentState("grok-test"),
       gitDirtyFileCount: 2,
     });
     const { container } = render(<AgentPane client={pane} target={target} />);
@@ -485,7 +485,7 @@ describe("command refresh ordering (mocked native transport)", () => {
     const catalog = deferred<AgentModule.SlashCommand[] | null>();
     vi.mocked(pane.listCommands).mockReturnValue(catalog.promise);
     vi.mocked(pane.getState).mockResolvedValue({
-      ...agentState("azure:gpt-test"),
+      ...agentState("grok-test"),
       gitDirtyFileCount: 2,
     });
     render(<AgentPane client={pane} target={target} />);
@@ -554,17 +554,17 @@ describe("AgentPane question acknowledgement", () => {
         ],
       };
       vi.mocked(pane.getState).mockResolvedValue({
-        ...agentState("azure:gpt-test"),
+        ...agentState("grok-test"),
         ...(source === "state" ? { pendingAsks: [prompt] } : {}),
       });
       render(<AgentPane client={pane} target={target} />);
       await waitFor(() => expect(pane.subscribe).toHaveBeenCalled());
       await waitFor(() => expect(pane.listHistory).toHaveBeenCalled());
       if (source === "ready")
-        act(() => emit("ready", { ...agentState("azure:gpt-test"), pendingAsks: [prompt] }));
+        act(() => emit("ready", { ...agentState("grok-test"), pendingAsks: [prompt] }));
       await screen.findByRole("radio", { name: /Create reviewed files/ });
       act(() => {
-        emit("ready", { ...agentState("azure:gpt-test"), pendingAsks: [structuredClone(prompt)] });
+        emit("ready", { ...agentState("grok-test"), pendingAsks: [structuredClone(prompt)] });
         emit("ask_user", prompt);
       });
       expect(screen.getAllByRole("group", PANEL)).toHaveLength(1);
@@ -589,7 +589,7 @@ describe("AgentPane question acknowledgement", () => {
     const advice =
       "## What AI found: 1 idea, nothing you need to do\n\nMissing fixture count command. Creation and execution need separate approval.";
     vi.mocked(pane.listHistory).mockResolvedValue([{ role: "assistant", text: advice }]);
-    vi.mocked(pane.getState).mockResolvedValue(agentState("azure:gpt-test"));
+    vi.mocked(pane.getState).mockResolvedValue(agentState("grok-test"));
     const { container } = render(<AgentPane client={pane} target={target} />);
     await screen.findByRole("heading", { name: "What AI found: 1 idea, nothing you need to do" });
     expect(pane.sendPrompt).not.toHaveBeenCalled();
@@ -662,7 +662,7 @@ describe("AgentPane question acknowledgement", () => {
     act(() => emit("ask_user", run));
     await screen.findByRole("radio", { name: /Run reviewed command/ });
     act(() => {
-      emit("ready", { ...agentState("azure:gpt-test"), pendingAsks: [structuredClone(run)] });
+      emit("ready", { ...agentState("grok-test"), pendingAsks: [structuredClone(run)] });
       emit("ask_user_answered", {
         id: creation.id,
         action: "answer",
@@ -704,20 +704,20 @@ describe("AgentPane question acknowledgement", () => {
         },
       ],
     };
-    vi.mocked(pane.getState).mockResolvedValue(agentState("azure:gpt-test"));
+    vi.mocked(pane.getState).mockResolvedValue(agentState("grok-test"));
     render(<AgentPane client={pane} target={target} />);
     await waitFor(() => expect(pane.subscribe).toHaveBeenCalled());
     act(() => emit("ask_user", prompt));
     fireEvent.click(await screen.findByRole("checkbox", { name: /Typecheck/ }));
     act(() =>
-      emit("ready", { ...agentState("azure:gpt-test"), pendingAsks: [structuredClone(prompt)] }),
+      emit("ready", { ...agentState("grok-test"), pendingAsks: [structuredClone(prompt)] }),
     );
     expect(screen.getByRole("checkbox", { name: /Typecheck/ }).getAttribute("aria-checked")).toBe(
       "true",
     );
     expect(screen.getByRole("button", { name: "Submit" })).toHaveProperty("disabled", false);
     expect(pane.answerAskUser).not.toHaveBeenCalled();
-    act(() => emit("ready", { ...agentState("azure:gpt-test"), pendingAsks: [] }));
+    act(() => emit("ready", { ...agentState("grok-test"), pendingAsks: [] }));
     expect(screen.queryByRole("button", { name: "Submit" })).toBeNull();
     expect(pane.answerAskUser).not.toHaveBeenCalled();
   });
@@ -730,7 +730,7 @@ describe("AgentPane question acknowledgement", () => {
       const emit = liveEvents(pane);
       const acknowledgement = deferred<void>();
       vi.mocked(pane.answerAskUser).mockReturnValueOnce(acknowledgement.promise);
-      vi.mocked(pane.getState).mockResolvedValue(agentState("azure:gpt-test"));
+      vi.mocked(pane.getState).mockResolvedValue(agentState("grok-test"));
       const { container } = render(<AgentPane client={pane} target={target} />);
       await waitFor(() => expect(pane.subscribe).toHaveBeenCalled());
       act(() =>
@@ -787,7 +787,7 @@ describe("AgentPane question acknowledgement", () => {
     const emit = liveEvents(pane);
     const acknowledgement = deferred<void>();
     vi.mocked(pane.answerAskUser).mockReturnValueOnce(acknowledgement.promise);
-    vi.mocked(pane.getState).mockResolvedValue(agentState("azure:gpt-test"));
+    vi.mocked(pane.getState).mockResolvedValue(agentState("grok-test"));
     const { container } = render(<AgentPane client={pane} target={target} />);
     await waitFor(() => expect(pane.subscribe).toHaveBeenCalled());
     act(() => emit("ask_user", { id: "ask-1", questions: [question] }));
@@ -813,7 +813,7 @@ describe("AgentPane question acknowledgement", () => {
     vi.mocked(pane.answerAskUser).mockRejectedValueOnce(
       new Error("no question is awaiting an answer"),
     );
-    vi.mocked(pane.getState).mockResolvedValue(agentState("azure:gpt-test"));
+    vi.mocked(pane.getState).mockResolvedValue(agentState("grok-test"));
     const { container } = render(<AgentPane client={pane} target={target} />);
     await waitFor(() => expect(pane.subscribe).toHaveBeenCalled());
     act(() => emit("ask_user", { id: "ask-1", questions: [question] }));
@@ -831,7 +831,7 @@ describe("AgentPane question acknowledgement", () => {
     nativeMocks.realMentor = true;
     const pane = client("ask-after-abort", 1);
     const emit = liveEvents(pane);
-    vi.mocked(pane.getState).mockResolvedValue(agentState("azure:gpt-test"));
+    vi.mocked(pane.getState).mockResolvedValue(agentState("grok-test"));
     const { container } = render(<AgentPane client={pane} target={target} />);
     await waitFor(() => expect(pane.subscribe).toHaveBeenCalled());
     act(() => {
@@ -840,7 +840,7 @@ describe("AgentPane question acknowledgement", () => {
       emit("run_end", { cancelled: true });
       // A reconnect while the user was in another pane re-announces it.
       emit("ready", {
-        ...agentState("azure:gpt-test"),
+        ...agentState("grok-test"),
         pendingAsks: [],
         deferredAsks: [{ id: "ask-1", questions: [question] }],
       });
@@ -860,7 +860,7 @@ describe("AgentPane question acknowledgement", () => {
     nativeMocks.realMentor = true;
     const pane = client("ask-after-abort-supersede", 1);
     const emit = liveEvents(pane);
-    vi.mocked(pane.getState).mockResolvedValue(agentState("azure:gpt-test"));
+    vi.mocked(pane.getState).mockResolvedValue(agentState("grok-test"));
     render(<AgentPane client={pane} target={target} />);
     await waitFor(() => expect(pane.subscribe).toHaveBeenCalled());
     act(() => {
@@ -880,7 +880,7 @@ describe("AgentPane question acknowledgement", () => {
     nativeMocks.realMentor = true;
     const pane = client("ask-partial", 1);
     const emit = liveEvents(pane);
-    vi.mocked(pane.getState).mockResolvedValue(agentState("azure:gpt-test"));
+    vi.mocked(pane.getState).mockResolvedValue(agentState("grok-test"));
     const { container } = render(<AgentPane client={pane} target={target} />);
     await waitFor(() => expect(pane.subscribe).toHaveBeenCalled());
     act(() =>
@@ -934,7 +934,7 @@ describe("AgentPane question acknowledgement", () => {
       vi.mocked(pane.sendPrompt).mockReturnValueOnce(submission.promise);
       // Toolbar sends can race the running-state event from the host.
       vi.mocked(pane.getState).mockResolvedValue({
-        ...agentState("azure:gpt-test"),
+        ...agentState("grok-test"),
         running: false,
         runState: "idle",
         // The 0.91 title bar shows the commit key only with dirty files.
@@ -992,7 +992,7 @@ describe("AgentPane question acknowledgement", () => {
     const pane = client("ask-typed-answer", 1);
     const emit = liveEvents(pane);
     vi.mocked(pane.getState).mockResolvedValue({
-      ...agentState("azure:gpt-test"),
+      ...agentState("grok-test"),
       running: true,
       runState: "running",
     });
@@ -1022,7 +1022,7 @@ describe("AgentPane question acknowledgement", () => {
         const logicalId = await open(saved.path, "chat");
         const pane = client(logicalId, 1);
         const emit = liveEvents(pane);
-        vi.mocked(pane.getState).mockResolvedValue(agentState("azure:gpt-test"));
+        vi.mocked(pane.getState).mockResolvedValue(agentState("grok-test"));
         vi.mocked(pane.answerAskUser).mockImplementation(async (id, action, answers) => {
           const response = await request(`/ask/${id}`, logicalId, { action, answers });
           if (!response.ok) throw new Error(`HTTP ${response.status}`);
@@ -1086,12 +1086,12 @@ describe("AgentPane question acknowledgement", () => {
     nativeMocks.realMentor = true;
     const pane = client("ask-expiry", 1);
     const emit = liveEvents(pane);
-    vi.mocked(pane.getState).mockResolvedValue(agentState("azure:gpt-test"));
+    vi.mocked(pane.getState).mockResolvedValue(agentState("grok-test"));
     const { container } = render(<AgentPane client={pane} target={target} />);
     // Exercise live expiry after initial hydration, not merely listener setup.
     // 0.91 Deck: the hydrated model shows on the title bar's model key.
     await waitFor(() =>
-      expect(container.querySelector(".model-key")?.textContent).toContain("gpt-test"),
+      expect(container.querySelector(".model-key")?.textContent).toContain("grok-test"),
     );
     act(() => {
       emit("ask_user", { id: "ask-1", questions: [question] });
@@ -1300,7 +1300,7 @@ describe("AgentPane task request failures", () => {
       if (rejectRefresh) throw new Error("task list unavailable");
       return [projectTask];
     });
-    vi.mocked(pane.getState).mockResolvedValue(agentState("azure:gpt-test"));
+    vi.mocked(pane.getState).mockResolvedValue(agentState("grok-test"));
     render(<AgentPane client={pane} target={target} />);
     const tasksButton = await screen.findByRole("button", { name: "Tasks, 1 pending" });
 
@@ -1372,7 +1372,7 @@ describe("AgentPane automatic update footer banner", () => {
   it("hides local-patched updates while showing official releases", async () => {
     nativeMocks.appUpdate.phase = "available";
     const localPane = client("pane-local-update", 1);
-    vi.mocked(localPane.getState).mockResolvedValue(agentState("azure:gpt-test"));
+    vi.mocked(localPane.getState).mockResolvedValue(agentState("grok-test"));
     render(<AgentPane client={localPane} target={target} />);
     await screen.findByRole("textbox");
 
@@ -1381,7 +1381,7 @@ describe("AgentPane automatic update footer banner", () => {
     cleanup();
     nativeMocks.appUpdate.localPatched = false;
     const officialPane = client("pane-official-update", 1);
-    vi.mocked(officialPane.getState).mockResolvedValue(agentState("azure:gpt-test"));
+    vi.mocked(officialPane.getState).mockResolvedValue(agentState("grok-test"));
     render(<AgentPane client={officialPane} target={target} />);
 
     expect(await screen.findByRole("button", { name: /just updated/u })).toBeTruthy();
@@ -1394,7 +1394,7 @@ describe("AgentPane swap reading anchors", () => {
     async (kind) => {
       const pane = client("pane-reading-anchor", 1);
       const prose = "Reading this long paragraph should survive either width exchange. ".repeat(80);
-      vi.mocked(pane.getState).mockResolvedValue(agentState("azure:gpt-test"));
+      vi.mocked(pane.getState).mockResolvedValue(agentState("grok-test"));
       vi.mocked(pane.listHistory).mockResolvedValue([
         {
           role: "assistant",
@@ -1744,7 +1744,7 @@ describe("command palette (Ctrl/Cmd+K)", () => {
   it("queues Shift+Enter through the existing queue while the agent is busy, without interrupting", async () => {
     const { pane, input } = await renderPane(tagged, {}, (p) => {
       vi.mocked(p.getState).mockResolvedValue({
-        ...agentState("azure:gpt-test"),
+        ...agentState("grok-test"),
         running: true,
         runState: "running",
       });
@@ -1844,8 +1844,8 @@ describe("session preview while a pane opens", () => {
   const runningPreview = () => ({
     history: [{ role: "user", text: "Ship the preview fix" }],
     readout: {
-      provider: "azure",
-      model: "azure:preview-model",
+      provider: "xai",
+      model: "grok-preview-model",
       modelName: "Preview Model",
       thinkingLevel: null,
       supportedThinkingLevels: [],
@@ -1877,7 +1877,7 @@ describe("session preview while a pane opens", () => {
     expect(pane.getState).toHaveBeenCalled();
 
     // The live session finished meanwhile: its /state wins over the preview.
-    await act(async () => state.resolve(agentState("azure:gpt-test")));
+    await act(async () => state.resolve(agentState("grok-test")));
     await waitFor(() => expect(phase()).not.toBe("working"));
     expect(screen.queryByText(/Preview Model/)).toBeNull();
   });
@@ -1886,7 +1886,7 @@ describe("session preview while a pane opens", () => {
     clearPreviews();
     const pane = client("preview-late", 1);
     const late = deferred<unknown>();
-    vi.mocked(pane.getState).mockResolvedValue(agentState("azure:gpt-test"));
+    vi.mocked(pane.getState).mockResolvedValue(agentState("grok-test"));
     nativeMocks.invoke.mockImplementation(async (command) =>
       command === "agent_history_preview" ? late.promise : undefined,
     );

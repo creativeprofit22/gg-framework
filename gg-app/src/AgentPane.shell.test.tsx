@@ -64,7 +64,7 @@ async function renderPane(id: string, opts: { trusted?: boolean } = {}) {
   const pane = client(id, 1);
   vi.mocked(pane.getShellTrust).mockResolvedValue(opts.trusted ?? false);
   const emit = liveEvents(pane);
-  vi.mocked(pane.getState).mockResolvedValue(agentState("azure:gpt-test"));
+  vi.mocked(pane.getState).mockResolvedValue(agentState("grok-test"));
   vi.mocked(pane.listShellSuggestions).mockResolvedValue([
     { command: "git status", count: 3 },
     { command: "pnpm test", count: 0, source: "package.json" },
@@ -201,7 +201,7 @@ describe("AgentPane `!` commands", () => {
           nativeMocks.realMentor = true;
           const pane = client(logicalId, 1);
           const emit = liveEvents(pane);
-          vi.mocked(pane.getState).mockResolvedValue(agentState("azure:gpt-test"));
+          vi.mocked(pane.getState).mockResolvedValue(agentState("grok-test"));
           vi.mocked(pane.runShellCommand).mockImplementation(async (id, command, confirmed) => {
             const res = await request("/shell/run", logicalId, { id, command, confirmed });
             if (res.ok) return { ok: true };

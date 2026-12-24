@@ -82,15 +82,7 @@ function resolvedModelIdentity(model: string): string {
 }
 
 function isOpenAIGptModel(provider: Provider, model: string): boolean {
-  const identity = resolvedModelIdentity(model);
-  return (
-    (provider === "openai" && identity.startsWith("gpt-")) ||
-    // Azure deployments mapped to a GPT-5.6 or GPT-6.x identity share its effort ladder.
-    (provider === "azure" &&
-      (identity.startsWith("gpt-5.6-") ||
-        identity.startsWith("gpt-6-") ||
-        identity.startsWith("gpt-6.")))
-  );
+  return provider === "openai" && model.startsWith("gpt-");
 }
 
 function isSakanaModel(provider: Provider): boolean {

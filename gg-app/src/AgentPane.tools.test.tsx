@@ -61,7 +61,7 @@ afterEach(() => setDoubleCheck(false));
 describe("pane Tools popover", () => {
   async function openTools(paneId: string) {
     const pane = client(paneId, 1);
-    vi.mocked(pane.getState).mockResolvedValue(agentState("azure:gpt-test"));
+    vi.mocked(pane.getState).mockResolvedValue(agentState("grok-test"));
     render(<AgentPane client={pane} target={target} paneId={paneId} kind="auxiliary" />);
     fireEvent.click(await screen.findByRole("button", { name: "Tools" }));
     const popover = await screen.findByRole("dialog", { name: "Tools" });

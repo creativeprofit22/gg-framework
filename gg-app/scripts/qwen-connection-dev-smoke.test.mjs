@@ -18,8 +18,8 @@ import { validateWorkspaceLayoutCandidate } from "../src/workspace-layout.ts";
 
 function complete() {
   const baseline = (i) => ({
-    provider: "azure",
-    model: "azure:fixture",
+    provider: "xai",
+    model: "grok-4.7",
     sessionId: `session-${i}`,
     sessionPath: `C:/fixture/session-${i}.jsonl`,
   });

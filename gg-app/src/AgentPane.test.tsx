@@ -93,7 +93,7 @@ describe("Qwen Cloud thinking labels", () => {
     ["qwen-cloud", "qwen-cloud/glm-5.3", null, "Thinking high", "End", "max"],
     ["qwen-cloud", "qwen-cloud/glm-5.3", "max", "Thinking max", "Home", "high"],
     // Non-Qwen providers use the Deck's standard level names.
-    ["azure", "azure:gpt-test", "high", "Thinking High", "End", "max"],
+    ["xai", "grok-test", "high", "Thinking High", "End", "max"],
   ] as const)(
     "renders %s %s %s as %s",
     async (provider, model, thinkingLevel, label, key, sent) => {
@@ -801,7 +801,7 @@ describe("completed verification task (mocked native transport)", () => {
       nativeMocks.realMentor = true;
       const pane = client("completed-verification-task", 1);
       const emit = liveEvents(pane);
-      vi.mocked(pane.getState).mockResolvedValue(agentState("azure:gpt-test"));
+      vi.mocked(pane.getState).mockResolvedValue(agentState("grok-test"));
       const history = completedVerificationTask.history as AgentModule.HistoryEntry[];
       vi.mocked(pane.listHistory).mockResolvedValue(history.slice(0, 2));
       const view = render(<AgentPane client={pane} />);
@@ -905,7 +905,7 @@ describe("queued cancellation ordering (mocked native transport)", () => {
       const pending = deferred<boolean | null>();
       pane.cancelQueued = vi.fn(() => pending.promise);
       vi.mocked(pane.getState).mockResolvedValue({
-        ...agentState("azure:gpt-test"),
+        ...agentState("grok-test"),
         running: true,
         runState: "running",
       });
@@ -946,7 +946,7 @@ describe("queued cancellation ordering (mocked native transport)", () => {
       steers: false,
     });
     vi.mocked(pane.getState).mockResolvedValue({
-      ...agentState("azure:gpt-test"),
+      ...agentState("grok-test"),
       running: true,
       runState: "running",
     });
@@ -1036,7 +1036,7 @@ describe("ask panel in the pane's message box (mocked native transport)", () => 
     const pane = client(paneId, 1);
     const emit = liveEvents(pane);
     vi.mocked(pane.getState).mockResolvedValue({
-      ...agentState("azure:gpt-test"),
+      ...agentState("grok-test"),
       running: true,
       runState: "running",
     });
@@ -1154,7 +1154,7 @@ describe("slash menu keyboard (mocked native transport)", () => {
     vi.mocked(pane.listCommands).mockResolvedValue(SLASH_COMMANDS);
     if (running) {
       vi.mocked(pane.getState).mockResolvedValue({
-        ...agentState("azure:gpt-test"),
+        ...agentState("grok-test"),
         running: true,
         runState: "running",
       });
@@ -1318,7 +1318,7 @@ describe("enhancement composer outcomes (mocked native transport)", () => {
 
   async function renderHydratedComposer(pane: PaneAgentClient, running = false): Promise<void> {
     vi.mocked(pane.getState).mockResolvedValue({
-      ...agentState("azure:gpt-test"),
+      ...agentState("grok-test"),
       running,
       runState: running ? "running" : "idle",
     });

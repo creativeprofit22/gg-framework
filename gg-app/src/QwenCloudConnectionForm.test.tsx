@@ -326,7 +326,7 @@ it("ignores unrelated auth events and stale status reads", async () => {
     <ProviderLoginModal provider={provider} onClose={vi.fn()} onChanged={vi.fn()} />,
   );
   act(() => {
-    for (const data of [null, {}, { provider: "azure" }]) {
+    for (const data of [null, {}, { provider: "openai" }]) {
       for (const listener of listeners) listener({ type: "auth_change", data });
     }
   });

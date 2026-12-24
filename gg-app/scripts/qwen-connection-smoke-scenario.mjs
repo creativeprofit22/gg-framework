@@ -78,8 +78,8 @@ async function prepare(client, windowIdentity, paths, waitFor) {
       const value = await state(client);
       return (
         value.ready &&
-        value.provider === "azure" &&
-        value.model === "azure:fixture" &&
+        value.provider === "xai" &&
+        value.model === "grok-4.7" &&
         value.sessionId === paths.session.id &&
         value.sessionPath === paths.session.path
       );
@@ -426,8 +426,8 @@ export function validateQwenEvidence(e, secretBearing) {
       assert.equal(w.auth, d.present);
       for (const flag of ["unverified", "liveForm", "liveHub", "uiModels", "inputEmpty", "masked"])
         assert.equal(w[flag], true, flag);
-      assert.equal(baseline.provider, "azure");
-      assert.equal(baseline.model, "azure:fixture");
+      assert.equal(baseline.provider, "xai");
+      assert.equal(baseline.model, "grok-4.7");
       assert.ok(baseline.sessionId);
       assert.equal(w.provider, baseline.provider);
       assert.equal(w.model, baseline.model);

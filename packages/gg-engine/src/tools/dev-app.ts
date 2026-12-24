@@ -73,7 +73,7 @@ const LAUNCH_LOG_TAIL_CHARS = 4_000;
 const SCROLL_DEFAULT_MS = 1_500;
 const WHEEL_STEP_PX = 600;
 const LOCAL_FORK_IDENTITY = "com.ggcoder.local-fork";
-// The replay smoke's daemon wrapper: the real daemon with only Azure traffic sent to a loopback URL.
+// The replay smoke's daemon wrapper: the real daemon with only model traffic sent to a loopback URL.
 const FAKE_PROVIDER_SIDECAR = path.join("scripts", "dev-app-replay-dev-smoke.mjs");
 // Below the default call deadline, so one stuck request never outlives the call that sent it.
 const REQUEST_TIMEOUT_MS = 4_500;

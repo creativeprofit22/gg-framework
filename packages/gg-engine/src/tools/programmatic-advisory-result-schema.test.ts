@@ -1,28 +1,39 @@
 import { expect, it } from "vitest";
-import type { Tool } from "@kenkaiiii/gg-ai";
+import { z } from "zod";
+import { stream, type Tool } from "@kenkaiiii/gg-ai";
 import { programmaticAssessmentResultV2Schema } from "../core/programmatic/contracts.js";
 import { createProgrammaticAdvisoryResultTool } from "./programmatic-advisory-result.js";
+
+async function wireTools(tools: Tool[]): Promise<unknown[]> {
+  let body: { tools?: unknown[] } = {};
+  const fetchMock: typeof fetch = async (_url, init) => {
+    body = JSON.parse(String(init?.body)) as typeof body;
+    const done = { type: "response.completed", response: { usage: {} } };
+    return new Response(`data: ${JSON.stringify(done)}\n\n`);
+  };
+  await stream({
+    provider: "openai",
+    model: "gpt-6.3-astra",
+    apiKey: "test-key",
+    messages: [{ role: "user", content: "Hello" }],
+    tools,
+    fetch: fetchMock,
+  });
+  return body.tools ?? [];
+}
 
 it("preserves V2 validation hints through the existing Responses strict-mode fallback", async () => {
   const tool = createProgrammaticAdvisoryResultTool(() => undefined);
   expect(tool.parameters).toBe(programmaticAssessmentResultV2Schema);
-  const serializerUrl = new URL(
-    "../../../gg-ai/src/providers/openai-responses-core.ts",
-    import.meta.url,
-  ).href;
-  const { serializeResponsesTools } = (await import(serializerUrl)) as {
-    serializeResponsesTools: (tools: Tool[], options: { strict: boolean | null }) => unknown[];
-  };
-  const tools = serializeResponsesTools([tool], { strict: true });
+  const tools = await wireTools([tool]);
   expect(tools).toHaveLength(1);
   // Nested choices use the provider's existing fallback; host Zod validation remains strict.
   expect(tools[0]).toMatchObject({
     type: "function",
     name: "programmatic_advisory_result",
-    strict: null,
+    strict: false,
     parameters: {
       type: "object",
-      additionalProperties: false,
       required: ["version", "kind", "recommendations", "coverage"],
       properties: {
         version: { const: 2 },
@@ -84,12 +95,12 @@ it("preserves V2 validation hints through the existing Responses strict-mode fal
   });
   const patterns: string[] = [];
   let objectCount = 0;
-  function visit(value: unknown): void {
+  function visit(value: unknown, closed: boolean): void {
     if (!value || typeof value !== "object") return;
     const node = value as Record<string, unknown>;
     if (node.type === "object") {
       objectCount++;
-      expect(node.additionalProperties).toBe(false);
+      if (closed) expect(node.additionalProperties).toBe(false);
       expect(node.properties).toBeDefined();
       for (const key of (node.required ?? []) as string[]) {
         expect(node.properties).toHaveProperty(key);
@@ -97,10 +108,12 @@ it("preserves V2 validation hints through the existing Responses strict-mode fal
     }
     for (const [key, child] of Object.entries(node)) {
       if (key === "pattern" && typeof child === "string") patterns.push(child);
-      visit(child);
+      visit(child, closed);
     }
   }
-  visit(tools);
+  // The wire omits the closed-object flag to save tokens; the host schema must keep it.
+  visit(tools, false);
+  visit(z.toJSONSchema(programmaticAssessmentResultV2Schema), true);
   expect(objectCount).toBeGreaterThan(10);
   expect(patterns.length).toBeGreaterThan(0);
   for (const pattern of patterns) {

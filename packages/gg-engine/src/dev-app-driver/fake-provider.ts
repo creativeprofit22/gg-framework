@@ -4,13 +4,15 @@ import { join } from "node:path";
 import type { IsolatedProfile } from "./profile.js";
 
 /** The model the daemon picks when the fake provider is configured. */
-export const FAKE_PROVIDER_MODEL = "azure:fixture";
-const FAKE_PROVIDER_PATH = "/openai/v1/responses";
+export const FAKE_PROVIDER_MODEL = "grok-4.7";
+/** Never resolves: the daemon wrapper redirects it. Keep in step with gg-app/scripts/fixture-provider.mjs. */
+export const FAKE_PROVIDER_BASE_URL = "https://fixture-provider.invalid/v1";
+const FAKE_PROVIDER_PATH = "/v1/responses";
 const MAX_BODY_BYTES = 2_000_000;
 const ECHO_CHARS = 80;
 
 export interface FakeProvider {
-  /** Loopback Responses endpoint the daemon wrapper redirects Azure traffic to. */
+  /** Loopback Responses endpoint the daemon wrapper redirects model traffic to. */
   readonly url: string;
   /** Model requests answered so far. */
   requests(): number;
@@ -66,7 +68,7 @@ export function fakeReply(count: number, userText: string): string {
   return `Fake reply ${count}: ${echo || "(no message)"}`;
 }
 
-/** A local stand-in for the Azure Responses API: every request streams one canned reply. */
+/** A local stand-in for the xAI Responses API: every request streams one canned reply. */
 export function startFakeProvider(): Promise<FakeProvider> {
   let count = 0;
   const server = createServer((request, response) => {
@@ -79,7 +81,12 @@ export function startFakeProvider(): Promise<FakeProvider> {
         const body = await readBody(request);
         count += 1;
         const events = [
-          { type: "response.output_text.delta", delta: fakeReply(count, lastUserText(body)) },
+          { type: "response.output_item.added", item: { type: "message", id: "msg" } },
+          {
+            type: "response.output_text.delta",
+            item_id: "msg",
+            delta: fakeReply(count, lastUserText(body)),
+          },
           {
             type: "response.completed",
             response: { usage: { input_tokens: 10, output_tokens: 4 } },
@@ -122,12 +129,20 @@ export function startFakeProvider(): Promise<FakeProvider> {
 export function configureFakeProvider(profile: IsolatedProfile, identity: string): void {
   const agentDir = join(profile.home, ".gg", "identities", identity);
   mkdirSync(agentDir, { recursive: true });
-  writeFileSync(join(agentDir, "auth.json"), "{}\n");
+  const auth = {
+    xai: {
+      accessToken: "fixture-not-a-credential",
+      refreshToken: "",
+      expiresAt: 4_102_444_800_000,
+      baseUrl: FAKE_PROVIDER_BASE_URL,
+    },
+  };
+  writeFileSync(join(agentDir, "auth.json"), `${JSON.stringify(auth, null, 2)}\n`);
   writeFileSync(
     join(agentDir, "settings.json"),
     `${JSON.stringify(
       {
-        defaultProvider: "azure",
+        defaultProvider: "xai",
         defaultModel: FAKE_PROVIDER_MODEL,
         autoCompact: false,
         idealReviewEnabled: false,

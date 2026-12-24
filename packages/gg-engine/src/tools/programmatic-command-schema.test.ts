@@ -1,27 +1,33 @@
 import { expect, it } from "vitest";
-import type { Tool } from "@kenkaiiii/gg-ai";
+import { stream, type Tool } from "@kenkaiiii/gg-ai";
 import { ProgrammaticCommandParams } from "./programmatic-command.js";
 
-it("serializes programmatic commands without unsupported regex lookarounds in strict mode", async () => {
-  // Exercise current provider source without adding a public export or compiling
-  // another package's implementation into ggcoder's TypeScript root.
-  const serializerUrl = new URL(
-    "../../../gg-ai/src/providers/openai-responses-core.ts",
-    import.meta.url,
-  ).href;
-  const { serializeResponsesTools } = (await import(serializerUrl)) as {
-    serializeResponsesTools: (tools: Tool[], options: { strict: boolean | null }) => unknown[];
+async function wireTools(tools: Tool[]): Promise<unknown[]> {
+  let body: { tools?: unknown[] } = {};
+  const fetchMock: typeof fetch = async (_url, init) => {
+    body = JSON.parse(String(init?.body)) as typeof body;
+    const done = { type: "response.completed", response: { usage: {} } };
+    return new Response(`data: ${JSON.stringify(done)}\n\n`);
   };
-  const tools = serializeResponsesTools(
-    [
-      {
-        name: "programmatic_command",
-        description: "Regression fixture",
-        parameters: ProgrammaticCommandParams,
-      },
-    ],
-    { strict: true },
-  );
+  await stream({
+    provider: "openai",
+    model: "gpt-6.3-astra",
+    apiKey: "test-key",
+    messages: [{ role: "user", content: "Hello" }],
+    tools,
+    fetch: fetchMock,
+  });
+  return body.tools ?? [];
+}
+
+it("serializes programmatic commands without unsupported regex lookarounds in strict mode", async () => {
+  const tools = await wireTools([
+    {
+      name: "programmatic_command",
+      description: "Regression fixture",
+      parameters: ProgrammaticCommandParams,
+    },
+  ]);
   expect(tools[0]).toMatchObject({ name: "programmatic_command", strict: true });
   const patterns: string[] = [];
   function visit(value: unknown): void {

@@ -2,11 +2,11 @@
   "version": 1,
   "pack": {
     "id": "clockwork",
-    "version": "0.45.0"
+    "version": "0.45.1"
   },
   "source": {
     "commit": "f6e8a91f1e2e96148fb984ffc4a976f5dcfc9708",
-    "dirty": false
+    "dirty": true
   },
   "light": {
     "azimuth": 0,
@@ -18,8 +18,8 @@
   "files": [
     {
       "path": "README.md",
-      "sha256": "973a0ae00ea5b2a092fa3f2a3dccb2d1dc20ad0a2657f27ee10bedf1e3efb6ff",
-      "bytes": 219795,
+      "sha256": "71b873bc2709e31019b7cd1f0fe70db222a5c55b7b33aa15a0fafef3f99ed0d3",
+      "bytes": 220035,
       "from": "pack"
     },
     {
@@ -30,8 +30,8 @@
     },
     {
       "path": "cabinet-label.webp",
-      "sha256": "3fca5416f867f03c14b38ad53b60f1ed66da212277936228bfadfcd2fc8256e4",
-      "bytes": 10056,
+      "sha256": "f2ada3f6040d0b73408f309db037b0287a81ffdc98f1a8c260a0e37c8ec75873",
+      "bytes": 9802,
       "from": "pack"
     },
     {
@@ -462,7 +462,7 @@
     },
     {
       "path": "pack.json",
-      "sha256": "c6784e56ff62e04222bd91ac6aebeb8cfc77b47bf3ac6a16d749318a5ca97457",
+      "sha256": "471605080f6f7f5e23b4614254247c354edf0d185bb294643103def93b248186",
       "bytes": 640094,
       "from": "pack"
     },

@@ -22,6 +22,7 @@ export {
   createIsolatedProfile,
   devAppEnvironment,
   sanitizedSmokeEnvironment,
+  skipFirstRunSetup,
   type DevAppEnvironmentOptions,
   type DevAppWindow,
   type IsolatedProfile,

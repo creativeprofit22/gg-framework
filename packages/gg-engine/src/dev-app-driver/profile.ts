@@ -1,4 +1,4 @@
-import { mkdirSync } from "node:fs";
+import { mkdirSync, writeFileSync } from "node:fs";
 import { join } from "node:path";
 
 export interface IsolatedProfile {
@@ -31,6 +31,16 @@ export function createIsolatedProfile(
   };
   for (const directory of Object.values(paths)) mkdirSync(directory, { recursive: true });
   return paths;
+}
+
+/** Without a projects folder the app opens its first-run setup instead of a workspace. */
+export function skipFirstRunSetup(profile: IsolatedProfile, identity: string): void {
+  const dir = join(profile.home, ".gg", "identities", identity);
+  mkdirSync(dir, { recursive: true });
+  writeFileSync(
+    join(dir, "gg-app.json"),
+    `${JSON.stringify({ projectsRoot: profile.project }, null, 2)}\n`,
+  );
 }
 
 export type SmokeEnvironment = Record<string, string>;

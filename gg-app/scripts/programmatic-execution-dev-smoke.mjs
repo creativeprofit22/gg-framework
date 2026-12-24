@@ -186,6 +186,8 @@ async function run() {
     writeFileSync(join(agentDir, "commands/research.md"), `---\nname: research\ndescription: Harmless fixture\n---\n${fixtureBody}\n`);
     json(join(agentDir, "auth.json"), fixtureAuth);
     json(join(agentDir, "settings.json"), { defaultProvider: "xai", defaultModel: "grok-4.7", autoCompact: false, idealReviewEnabled: false });
+    // Without a projects folder the app opens its first-run setup instead of a workspace.
+    json(join(agentDir, "gg-app.json"), { projectsRoot: paths.project });
     const fixture = seed(paths, discoveryOnly, familyWorkflow, areaSearch);
     const areaProvider = areaSearch ? createAreaProvider() : undefined;
     const familyState = {};

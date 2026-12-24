@@ -312,6 +312,8 @@ export async function run() {
         idealReviewEnabled: false,
         mcpServers: {},
       });
+      // Without a projects folder the app opens its first-run setup instead of a workspace.
+      json(join(agentDir, "gg-app.json"), { projectsRoot: paths.project });
       json(join(paths.project, "package.json"), { name: "qwen-harmless-fixture", private: true });
       env = sanitizedSmokeEnvironment(process.env, paths);
       for (const name of Object.keys(env))

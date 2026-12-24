@@ -1050,6 +1050,13 @@ export async function runRoadmapReliabilityDevSmoke(options) {
     throw new Error("Only the Local Fork identity may run this smoke");
   const root = mkdtempSync(join(tmpdir(), "gg-roadmap-reliability-"));
   const paths = createIsolatedProfile(root);
+  // Without a projects folder the app opens its first-run setup instead of a workspace.
+  const agentDir = join(paths.home, ".gg", "identities", options.identity);
+  mkdirSync(agentDir, { recursive: true });
+  writeFileSync(
+    join(agentDir, "gg-app.json"),
+    `${JSON.stringify({ projectsRoot: paths.project }, null, 2)}\n`,
+  );
   const fixtureToken = randomUUID();
   const auditFile = join(paths.audit, "roadmap-reliability.jsonl");
   const devLog = join(paths.audit, "tauri-dev.log");

@@ -1091,6 +1091,20 @@ describe("dev_app window", () => {
 });
 
 describe("dev_app launch with the fake provider", () => {
+  function expectWorkspaceProfile(root: string): void {
+    const file = path.join(
+      root,
+      "home",
+      ".gg",
+      "identities",
+      "com.ggcoder.local-fork",
+      "gg-app.json",
+    );
+    expect(JSON.parse(readFileSync(file, "utf8"))).toEqual({
+      projectsRoot: path.join(root, "project"),
+    });
+  }
+
   it("routes the daemon to the fake provider and makes it the default model", async () => {
     const h = harness();
     const out = await h.call({ action: "open", mode: "launch", provider: "fake" });
@@ -1106,6 +1120,7 @@ describe("dev_app launch with the fake provider", () => {
       ),
     ) as Record<string, unknown>;
     expect(settings).toMatchObject({ defaultProvider: "xai", defaultModel: "grok-4.7" });
+    expectWorkspaceProfile(h.root);
 
     await h.call({ action: "close" });
     expect(h.state.terminated).toEqual([PID]);
@@ -1117,6 +1132,7 @@ describe("dev_app launch with the fake provider", () => {
     const out = await h.call({ action: "open", mode: "launch" });
     expect(out).not.toContain("fake");
     expect(h.state.spawned[0]?.options.env?.GG_SIDECAR_PATH).toBeUndefined();
+    expectWorkspaceProfile(h.root);
   });
 
   it("stops the fake provider when the start fails", async () => {

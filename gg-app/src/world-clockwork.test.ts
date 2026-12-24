@@ -404,4 +404,26 @@ describe("clockwork world pack", () => {
     // The plate climbs about 75px up the side; the rail's own foot is 12px.
     expect(rail?.[2]).toMatch(/padding-bottom:\s*calc\(var\(--space-6\) \+ 20px\);/);
   });
+
+  it("keeps the right-hand panes' keys clear of the corner gears when macOS keeps the title strip", () => {
+    const css = read("WorkspaceShell.css").replace(/\/\*[\s\S]*?\*\//g, "");
+    const selectors = [...css.matchAll(/([^{}]+)\{([^{}]*)\}/g)]
+      .filter(([, , body]) => body.includes("var(--ws-corner-plate)"))
+      .map(([, selector]) => selector.replace(/\s+/g, " ").trim());
+    const bottom = selectors.filter((s) => s.includes('[data-corner~="bottom"]'));
+    const top = selectors.filter((s) => !bottom.includes(s));
+    expect(top).toHaveLength(3);
+    expect(bottom).toHaveLength(1);
+    const root = ".world-clockwork .studio-win.workspace-studio";
+    for (const selector of top) {
+      expect(selector.startsWith(`${root}:is([data-stripless], [data-layout="open"])`)).toBe(true);
+    }
+    expect(bottom[0].startsWith(`${root}:is([data-layout="open"], [data-layout="rail"])`)).toBe(
+      true,
+    );
+    // The plate's size is set whether or not the strip is there.
+    expect(css).toMatch(
+      /\.world-clockwork \.studio-win\.workspace-studio \{\s*--ws-corner-plate:\s*48px;/,
+    );
+  });
 });

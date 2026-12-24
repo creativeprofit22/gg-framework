@@ -2101,26 +2101,27 @@
   padding-bottom: calc(var(--space-6) + 20px);
 }
 
-/* With no title strip the panes reach the case's top edge, and its corner gears
-   lie about 49px over the right-hand panes: their header keys, floating pane
-   keys, side panel keys and the paperclip row stay clear of the metal. */
-.world-clockwork .studio-win.workspace-studio[data-stripless] {
+/* The case's corner gears lie about 49px over the right-hand panes: their header
+   keys, floating pane keys, side panel keys and the paperclip row stay clear of
+   the metal. Panes reach the top corner with no title strip, or with the sidebar
+   open: macOS keeps the strip, but there it only covers the left column. */
+.world-clockwork .studio-win.workspace-studio {
   --ws-corner-plate: 48px;
 }
 .world-clockwork
-  .studio-win.workspace-studio[data-stripless]:not([data-aside])
+  .studio-win.workspace-studio:is([data-stripless], [data-layout="open"]):not([data-aside])
   .workspace-pane-slot[data-corner~="top"]
   .chat-head-strip {
   padding-inline-end: var(--ws-corner-plate);
 }
 .world-clockwork
-  .studio-win.workspace-studio[data-stripless]:not([data-aside])
+  .studio-win.workspace-studio:is([data-stripless], [data-layout="open"]):not([data-aside])
   .workspace-pane-slot[data-corner~="top"]:not(.has-header-chrome)
   > :is(.workspace-pane-actions, .workspace-pane-close) {
   translate: calc(-1 * var(--ws-corner-plate)) 0;
 }
 .world-clockwork
-  .studio-win.workspace-studio[data-stripless]
+  .studio-win.workspace-studio:is([data-stripless], [data-layout="open"])
   :is(.workspace-preview-host, .workspace-pane-slot[data-corner~="top"] > .workspace-pane-map-host)
   > .pv
   > :is(.sp-tabs, .sp-tools) {
@@ -2130,7 +2131,7 @@
 @container conversation-pane (max-width: 900px) {
   @container deck (min-width: 560.02px) {
     .world-clockwork
-      .studio-win.workspace-studio[data-stripless]:not([data-aside])
+      .studio-win.workspace-studio:is([data-layout="open"], [data-layout="rail"]):not([data-aside])
       .workspace-pane-slot[data-corner~="bottom"]
       .inputrow
       > :is(.dispatch-attach, .dispatch-extras) {

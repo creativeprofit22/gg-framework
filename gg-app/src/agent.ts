@@ -4294,7 +4294,6 @@ export interface PaneAgentClient extends NotesClient {
   runTask(id: string): Promise<void>;
   runAllTasks(): Promise<void>;
   deleteTask(id: string): Promise<ProjectTask[]>;
-  killTask(id: string): Promise<string | null>;
   cycleThinking(): Promise<ThinkingState | null>;
   listCommands(): Promise<SlashCommand[] | null>;
   /** Commands plus files that could not be listed; optional so older clients keep working. */
@@ -4880,13 +4879,6 @@ export function createPaneAgentClient(paneId: string): PaneAgentClient {
     runAllTasks: () => call("agent_run_tasks", { id: null, all: true }),
     deleteTask: async (id) =>
       (await call<{ tasks: ProjectTask[] }>("agent_delete_task", { id })).tasks ?? [],
-    async killTask(id) {
-      try {
-        return (await call<{ message?: string }>("agent_kill_task", { id })).message ?? null;
-      } catch {
-        return null;
-      }
-    },
     async cycleThinking() {
       try {
         return await call("agent_cycle_thinking");

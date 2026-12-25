@@ -86,7 +86,6 @@ export function fakePaneClient(
     runTask: vi.fn(),
     runAllTasks: vi.fn(),
     deleteTask: vi.fn(),
-    killTask: vi.fn(),
     cycleThinking: vi.fn(),
     switchModel: vi.fn(),
     setOpenAICodexContextProfile: vi.fn(),

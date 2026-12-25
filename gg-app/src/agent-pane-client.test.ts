@@ -379,7 +379,6 @@ describe("pane agent client", () => {
     await c.runTask("t");
     await c.runAllTasks();
     await c.deleteTask("t");
-    await c.killTask("bg");
     await c.cycleThinking();
     await c.listCommands();
     await c.listModels();

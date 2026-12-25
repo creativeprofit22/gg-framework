@@ -53,10 +53,21 @@ export const CURRENT_LOCAL_RELEASE_NOTES = requireCurrentReleaseNotes(releaseNot
 /** Newest first. Maintained only by the Local Fork release flow. */
 export const LOCAL_CHANGELOG: LocalChangelogEntry[] = [
   {
-    id: "local-2026-12-24-azure-removed-saved-models",
+    id: "local-2026-12-25-stop-tasks-fix-all-checks",
     label: CURRENT_LOCAL_RELEASE_NOTES.label,
     date: CURRENT_LOCAL_RELEASE_NOTES.date,
     items: CURRENT_LOCAL_RELEASE_NOTES.sections.flatMap(({ items }) => items),
+  },
+  {
+    id: "local-2026-12-24-azure-removed-saved-models",
+    label: "Azure OpenAI is gone, and your Qwen Cloud default sticks",
+    date: "2026-12-24",
+    items: [
+      "`Azure OpenAI` is no longer a connection you can add. If you had set it up, GG clears the saved key and settings from this computer when the app starts. Your other connections stay as they are.",
+      "Pick a `Qwen Cloud` model and it stays your default. GG used to forget the choice and go back to `Anthropic` the next time it read your settings.",
+      "Helper agents can pick up where they left off, even if they were using a connection that's since been removed. They carry on with the model your chat is using.",
+      "In the terminal, `ggcoder` now accepts `OpenCode` as a provider and notices when `Hugging Face` is the one you're signed in to.",
+    ],
   },
   {
     id: "local-2026-12-23-dark-workbench-status-strip",

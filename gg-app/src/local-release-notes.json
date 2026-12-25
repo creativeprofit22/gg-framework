@@ -1,15 +1,15 @@
 {
   "schemaVersion": 1,
-  "date": "2026-12-24",
-  "label": "Azure OpenAI is gone, and your Qwen Cloud default sticks",
+  "date": "2026-12-25",
+  "label": "Stop really stops your tasks, and Fix all checks more of your code",
   "sections": [
     {
       "title": "New in your Local Fork",
       "items": [
-        "`Azure OpenAI` is no longer a connection you can add. If you had set it up, GG clears the saved key and settings from this computer when the app starts. Your other connections stay as they are.",
-        "Pick a `Qwen Cloud` model and it stays your default. GG used to forget the choice and go back to `Anthropic` the next time it read your settings.",
-        "Helper agents can pick up where they left off, even if they were using a connection that's since been removed. They carry on with the model your chat is using.",
-        "In the terminal, `ggcoder` now accepts `OpenCode` as a provider and notices when `Hugging Face` is the one you're signed in to."
+        "`Stop` in the `Tasks` panel now ends everything a task started. A dev server used to be able to keep running after the command that launched it had closed, or when your Windows PC was busy.",
+        "You can trust what the `Tasks` panel tells you. The key reads `Stopping…` until the task has ended, a task that couldn't be stopped no longer claims it was, and one you or GG stopped on purpose shows as `Stopped` instead of failed. In split panes, `Stop` always reaches the task in the pane you clicked.",
+        "`Fix all` now works in more projects. It can use the lint and test commands in your `Makefile` or `justfile`. Where code has no lint or tests, it can check just the syntax, and it tells you how many fixes to look over before you merge.",
+        "`Fix all` keeps stray edits out of its commits. A check that changes your files is undone and left out of the run, and a fix that no check covers is set aside for you instead of being committed."
       ]
     }
   ]

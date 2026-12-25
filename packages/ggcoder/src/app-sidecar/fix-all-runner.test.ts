@@ -8,7 +8,7 @@ import type {
   FixAllState,
 } from "@kenkaiiii/gg-protocol";
 import { afterEach, beforeEach, describe, expect, it } from "vitest";
-import type { CheckResult, FixCheck } from "./fix-all-checks.js";
+import { scopeFixChecks, type CheckResult, type FixCheck } from "./fix-all-checks.js";
 import { FixAllGuardError, type RollbackRequest } from "./fix-all-git.js";
 import {
   fixAllJournalPath,
@@ -1037,6 +1037,52 @@ describe("FixAllRunner coverage", () => {
     );
   });
 
+  it("keeps the note under the app's limit when many subproject checks fail", async () => {
+    const h = harness([["errors", "a"]]);
+    h.deps.checks.resolve = async () => [
+      { label: "test", command: "pnpm test", language: "typescript" },
+      ...Array.from({ length: 40 }, (_, i): FixCheck => ({
+        label: "test",
+        command: "cargo test",
+        language: "rust",
+        dir: `packages/${"long-folder-name-".repeat(5)}${i}`,
+      })),
+    ];
+    h.deps.checks.run = async (_root, c) => (c.some((x) => x.dir) ? fail("rust broke") : ok);
+    const end = await run(h);
+    expect(end.status).toBe("done");
+    expect(end.unchecked?.length).toBeLessThan(2000);
+    expect(end.unchecked).toMatch(
+      /-3\)` and 36 more already fail before any fix, so they aren't run\.$/,
+    );
+  });
+
+  it("caps the note even when the named checks are very long, or an older journal held it", async () => {
+    const h = harness([["errors", "a"]]);
+    h.deps.checks.resolve = async () => [
+      { label: "test", command: "pnpm test", language: "typescript" },
+      ...Array.from({ length: 4 }, (_, i): FixCheck => ({
+        label: "test",
+        command: "cargo test",
+        language: "rust",
+        dir: `${"deep/".repeat(200)}${i}`,
+      })),
+    ];
+    h.deps.checks.run = async (_root, c) => (c.some((x) => x.dir) ? fail("rust broke") : ok);
+    const end = await run(h);
+    expect(end.unchecked?.length).toBeLessThan(2000);
+    expect(end.unchecked).toMatch(/…$/);
+
+    const old = harness([["errors", "a"]]);
+    await saveFixAllJournal(fixAllJournalPath(stateDir, ROOT), {
+      ...pausedJournal([]),
+      unchecked: "x".repeat(5000),
+    });
+    const s = await old.runner.state();
+    expect(s.status).toBe("paused");
+    expect(s.unchecked?.length).toBeLessThan(2000);
+  });
+
   it("goes on without a task file's check that fails before any fix, on a syntax check", async () => {
     const h = harness([["errors", "a"]]);
     h.deps.checks.resolve = async () => [
@@ -1052,6 +1098,67 @@ describe("FixAllRunner coverage", () => {
     expect(end.unchecked).toBe(
       "`make test` already fails before any fix, so it isn't run. 1 fix is in code with no lint or tests, so only its syntax is checked: look it over before merging.",
     );
+  });
+
+  describe("with only a syntax check", () => {
+    const syntax: FixCheck = {
+      label: "syntax",
+      command: "syntax",
+      language: "typescript",
+      syntaxOnly: true,
+    };
+    const syntaxHarness = (
+      findings: Parameters<typeof harness>[0],
+      changes: string[],
+      checks: FixCheck[] = [syntax],
+    ) => {
+      const h = harness(findings);
+      h.deps.checks.resolve = async () => checks;
+      h.deps.checks.scope = scopeFixChecks;
+      const prompt = h.deps.session.prompt;
+      h.deps.session.prompt = async (text, title) => {
+        const result = await prompt(text, title);
+        h.git.dirty = [...changes];
+        return result;
+      };
+      return h;
+    };
+
+    it("leaves a CSS finding for the user and says nothing checks it", async () => {
+      const h = syntaxHarness([["errors", "a"], at("offtheme", "css", "src/a.css")], ["src/a.ts"]);
+      const end = await run(h);
+      expect(end.done.map((d) => d.group.id)).toEqual(["errors:a"]);
+      expect(end.needsYou.map((f) => f.actionId)).toEqual(["offtheme:css"]);
+      expect(end.unchecked).toMatch(/1 fix is in files no check runs on, so it's left for you\.$/);
+    });
+
+    it("sets aside a fix that changed only files no check runs on", async () => {
+      const h = syntaxHarness([["errors", "a"]], ["src/a.css"]);
+      const end = await run(h);
+      expect(h.git.commits).toEqual([]);
+      expect(h.git.rollbacks).toEqual(["base0"]);
+      expect(end.setAside.map((s) => [s.group.id, s.reason])).toEqual([
+        ["errors:a", "No check runs on the files it changed, so it needs you."],
+      ]);
+    });
+
+    it("commits a fix with at least one checked file", async () => {
+      const h = syntaxHarness([["errors", "a"]], ["src/a.ts", "src/a.css"]);
+      const end = await run(h);
+      expect(end.done.map((d) => d.group.id)).toEqual(["errors:a"]);
+      expect(end.setAside).toEqual([]);
+    });
+
+    it("commits when a slow check of the change waits for the full checks", async () => {
+      const h = syntaxHarness(
+        [["errors", "a"]],
+        ["src/a.css"],
+        [{ label: "test", command: "make test", language: "typescript", slow: true }],
+      );
+      h.deps.checks.scope = () => [];
+      const end = await run(h);
+      expect(end.done.map((d) => d.group.id)).toEqual(["errors:a"]);
+    });
   });
 
   it("undoes and leaves out a task file's check that edits the project", async () => {
@@ -1073,6 +1180,54 @@ describe("FixAllRunner coverage", () => {
     expect(end.unchecked).toBe("`make test` changes files in the project, so it isn't run.");
   });
 
+  it("undoes and leaves out a subproject's check that edits the project", async () => {
+    const h = harness([["errors", "a"]]);
+    h.deps.checks.resolve = async () => [
+      { label: "test", command: "pnpm test", language: "typescript" },
+      { label: "lint", command: "npm run lint", language: "typescript", dir: "app" },
+    ];
+    const runs: string[] = [];
+    h.deps.checks.run = async (_root, c) => {
+      runs.push(...c.map((x) => x.command));
+      if (c.some((x) => x.dir)) h.git.dirty.push("app/src/a.ts");
+      return ok;
+    };
+    const end = await run(h);
+    expect(end.status).toBe("done");
+    expect(h.git.rollbacks).toEqual(["base0"]);
+    expect(end.done.map((d) => d.group.id)).toEqual(["errors:a"]);
+    expect(runs.filter((r) => r === "npm run lint")).toHaveLength(1);
+    expect(end.unchecked).toBe(
+      "`npm run lint (in app)` changes files in the project, so it isn't run.",
+    );
+  });
+
+  it("undoes what a subproject's build leaves behind and leaves its check out", async () => {
+    const h = harness([["errors", "a"]]);
+    h.deps.checks.resolve = async () => [
+      { label: "test", command: "pnpm test", language: "typescript" },
+      { label: "test", command: "npm test", language: "typescript", dir: "app" },
+    ];
+    h.deps.checks.build = (_root, dir) =>
+      dir ? { label: "build", command: "npm run build", language: "typescript", dir } : null;
+    let built = false;
+    h.deps.checks.run = async (_root, c) => {
+      if (c.some((x) => x.command === "npm run build")) {
+        built = true;
+        h.git.dirty.push("app/out.js");
+      }
+      return c.some((x) => x.command === "npm test") && !built ? fail("no build") : ok;
+    };
+    const end = await run(h);
+    expect(built).toBe(true);
+    expect(end.status).toBe("done");
+    expect(h.git.rollbacks).toEqual(["base0"]);
+    expect(end.done.map((d) => d.group.id)).toEqual(["errors:a"]);
+    expect(end.unchecked).toBe(
+      "`npm test (in app)` changes files in the project, so it isn't run.",
+    );
+  });
+
   it("marks a task file's check that takes minutes as slow", async () => {
     const h = harness([["errors", "a"]]);
     let ms = Date.parse("2026-12-25T00:00:00Z");
@@ -1089,6 +1244,35 @@ describe("FixAllRunner coverage", () => {
     h.deps.checks.scope = (_root, c) => ((seen = c.map((x) => x.slow)), [...c]);
     await run(h);
     expect(seen).toEqual([undefined, true]);
+  });
+
+  it("tells the agent to run only the quick checks that passed at the start", async () => {
+    const h = harness([["errors", "a"]]);
+    let ms = Date.parse("2026-12-25T00:00:00Z");
+    Object.assign(h.deps, { now: () => new Date(ms) });
+    h.deps.checks.resolve = async () => [
+      { label: "lint", command: "make lint", language: "typescript", optional: true },
+      { label: "test", command: "npm test", language: "typescript", dir: "app" },
+      { label: "slow", command: "make slow", language: "typescript", optional: true },
+      { label: "broken", command: "make broken", language: "typescript", optional: true },
+      { label: "edits", command: "make edits", language: "typescript", optional: true },
+    ];
+    h.deps.checks.syntax = async () => [
+      { label: "syntax", command: "syntax", language: "typescript", syntaxOnly: true },
+    ];
+    h.deps.checks.run = async (_root, c) => {
+      const has = (command: string): boolean => c.some((x) => x.command === command);
+      if (has("make slow")) ms += 5 * 60_000;
+      if (has("make edits")) h.git.dirty.push("package.json");
+      return has("make broken") ? fail("broke") : ok;
+    };
+    const prompts: string[] = [];
+    const prompt = h.deps.session.prompt;
+    h.deps.session.prompt = (text, title) => (prompts.push(text), prompt(text, title));
+    await run(h);
+    expect(prompts).toHaveLength(1);
+    expect(prompts[0]).toContain("  - `make lint`\n  - `npm test (in app)`\n- Don't run any other");
+    expect(prompts[0]).not.toMatch(/make (slow|broken|edits)|`syntax`/);
   });
 
   it("keeps a subproject's check that only needed its folder built", async () => {
@@ -1110,6 +1294,83 @@ describe("FixAllRunner coverage", () => {
     expect(end.status).toBe("done");
     expect(end.unchecked).toBeNull();
     expect(end.done.map((d) => d.group.id).sort()).toEqual(["errors:a", "errors:ui"]);
+  });
+
+  /** A root `build` script beside task-file checks; the build takes 5 minutes. */
+  const rootBuildHarness = (checks: FixCheck[], needsBuild: string[]) => {
+    const h = harness([["errors", "a"]]);
+    let ms = Date.parse("2026-12-25T00:00:00Z");
+    Object.assign(h.deps, { now: () => new Date(ms) });
+    h.deps.checks.resolve = async () => checks;
+    h.deps.checks.build = (_root, dir) =>
+      dir ? null : { label: "build", command: "pnpm build", language: "typescript" };
+    const seen = { builds: 0, slow: [] as (boolean | undefined)[], retryMs: 0 };
+    h.deps.checks.run = async (_root, c) => {
+      if (c.some((x) => x.label === "build")) {
+        seen.builds++;
+        ms += 5 * 60_000;
+        return ok;
+      }
+      if (!c.some((x) => needsBuild.includes(x.command))) return ok;
+      if (seen.builds === 0) return fail("no dist");
+      ms += seen.retryMs;
+      return ok;
+    };
+    h.deps.checks.scope = (_root, c) => ((seen.slow = c.map((x) => x.slow)), [...c]);
+    return { h, seen };
+  };
+  const makeTest: FixCheck = {
+    label: "test",
+    command: "make test",
+    language: "typescript",
+    optional: true,
+  };
+
+  it("keeps a root task file's check that only needed the build, without calling it slow", async () => {
+    const { h, seen } = rootBuildHarness([makeTest], ["make test"]);
+    const end = await run(h);
+    expect(end.status).toBe("done");
+    expect(end.unchecked).toBeNull();
+    expect(end.done.map((d) => d.group.id)).toEqual(["errors:a"]);
+    expect(seen.builds).toBe(1);
+    expect(seen.slow).toEqual([undefined]);
+  });
+
+  it("marks a root task file's check slow when its run after the build takes minutes", async () => {
+    const { h, seen } = rootBuildHarness([makeTest], ["make test"]);
+    seen.retryMs = 3 * 60_000;
+    await run(h);
+    expect(seen.slow).toEqual([true]);
+  });
+
+  it("builds the root only once across its required and task file checks", async () => {
+    const { h, seen } = rootBuildHarness(
+      [
+        { label: "test", command: "pnpm test", language: "typescript" },
+        makeTest,
+        { ...makeTest, label: "lint", command: "make lint" },
+      ],
+      ["pnpm test"],
+    );
+    const base = h.deps.checks.run;
+    h.deps.checks.run = async (root, c, signal, onCommand) =>
+      c.some((x) => x.optional) ? fail("broke") : base(root, c, signal, onCommand);
+    const end = await run(h);
+    expect(seen.builds).toBe(1);
+    expect(end.status).toBe("done");
+    expect(end.unchecked).toMatch(/`make test`.*`make lint`/);
+  });
+
+  it("never builds for a root check that only parses", async () => {
+    const { h, seen } = rootBuildHarness(
+      [
+        { label: "test", command: "pnpm test", language: "typescript" },
+        { ...makeTest, label: "syntax", command: "syntax", syntaxOnly: true },
+      ],
+      ["syntax"],
+    );
+    await run(h);
+    expect(seen.builds).toBe(0);
   });
 
   it("refuses when every check a fix needs fails before any fix", async () => {
@@ -1139,8 +1400,12 @@ describe("FixAllRunner coverage", () => {
     h.deps.checks.resolve = async () => {
       throw new Error("resolved again");
     };
+    const prompts: string[] = [];
+    const prompt = h.deps.session.prompt;
+    h.deps.session.prompt = (text, title) => (prompts.push(text), prompt(text, title));
     await h.runner.resume({});
     await h.runner.settled();
+    expect(prompts[0]).toContain("  - `pnpm test`\n- Don't run any other");
     const done = h.log.filter((l) => l === "checks" || l.startsWith("commit"));
     expect(done[0]).toBe("checks");
     expect(h.git.commits).toHaveLength(1);

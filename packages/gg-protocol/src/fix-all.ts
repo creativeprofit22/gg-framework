@@ -56,7 +56,7 @@ export interface FixAllPreview {
   readonly needsYou: readonly FixAllFinding[];
   /** The branch a run started now would create. */
   readonly branch: string;
-  /** Findings only a syntax check covers, and those no check does (left for the user), in words. */
+  /** Findings only a syntax check covers, and those no check does (left for the user), in words. At most 2000 characters: the app rejects a longer one. */
   readonly unchecked?: string | null;
 }
 
@@ -99,7 +99,7 @@ export interface FixAllState {
   readonly updatedAt: string | null;
   /** Only when idle: what Fix all would do on the current map. */
   readonly preview: FixAllPreview | null;
-  /** Checks the run doesn't run (they failed before any fix), and code it only parses or leaves for the user. */
+  /** Checks the run leaves out (they fail before any fix, or edit the project), and code it only parses or leaves for the user. At most 2000 characters: the app rejects a longer one. */
   readonly unchecked?: string | null;
 }
 

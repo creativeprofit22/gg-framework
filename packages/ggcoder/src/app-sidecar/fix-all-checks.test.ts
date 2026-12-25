@@ -195,6 +195,22 @@ describe("fixChecksCover", () => {
     expect(fixChecksCover(checks.slice(1), ["README.md"])).toBe(false);
   });
 
+  it("doesn't count a syntax check for other files, only a real one", () => {
+    const syntax: FixCheck = {
+      label: "syntax",
+      command: "syntax",
+      language: "typescript",
+      syntaxOnly: true,
+    };
+    const lint: FixCheck = { label: "lint", command: "pnpm lint", language: "typescript" };
+    for (const file of ["a.css", "index.html", "data.json"]) {
+      expect(fixChecksCover([syntax], [file])).toBe(false);
+      expect(fixChecksCover([syntax, lint], [file])).toBe(true);
+    }
+    expect(fixChecksCover([syntax], ["a.ts"])).toBe(true);
+    expect(fixChecksCover([syntax], ["a.ts", "a.css"])).toBe(false);
+  });
+
   it("names what's uncovered", () => {
     expect(uncheckedKinds(checks, ["Sources/A.swift", "app/x.mjs"])).toBe("Swift");
     expect(uncheckedKinds(checks, ["A.swift", "B.kt", "main.go"])).toBe("Go, Kotlin and Swift");

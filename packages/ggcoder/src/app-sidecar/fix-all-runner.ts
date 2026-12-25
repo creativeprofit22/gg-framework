@@ -209,6 +209,20 @@ const IDLE: FixAllState = {
 type Mutable<T> = { -readonly [K in keyof T]: T[K] };
 
 const short = (sha: string): string => sha.slice(0, 7);
+/** Left-out checks named in a sentence before "and N more". */
+const CHECKS_NAMED = 4;
+/** The app rejects a whole state whose `unchecked` is over 2000 characters. */
+const NOTE_MAX = 1_900;
+const nameChecks = (labels: readonly string[]): string => {
+  const named = labels
+    .slice(0, CHECKS_NAMED)
+    .map((l) => `\`${l}\``)
+    .join(", ");
+  const more = labels.length - CHECKS_NAMED;
+  return more > 0 ? `${named} and ${more} more` : named;
+};
+const capNote = (note: string): string =>
+  note.length > NOTE_MAX ? `${note.slice(0, NOTE_MAX - 1)}…` : note;
 const errText = (e: unknown): string => (e instanceof Error ? e.message : String(e));
 
 /** The reason while a pause takes effect; the app keys its "Pausing…" off it. */
@@ -397,7 +411,8 @@ export function createFixAllRunner(deps: FixAllRunnerDeps): FixAllRunner {
       startedAt: j.startedAt,
       updatedAt: j.updatedAt,
       preview: null,
-      unchecked: j.unchecked ?? null,
+      // A journal saved by an older version may hold a longer note.
+      unchecked: j.unchecked ? capNote(j.unchecked) : null,
     };
   }
 
@@ -457,12 +472,12 @@ export function createFixAllRunner(deps: FixAllRunnerDeps): FixAllRunner {
     if (rewrites.length > 0) {
       const one = rewrites.length === 1;
       parts.push(
-        `${rewrites.map((d) => `\`${d}\``).join(", ")} ${one ? "changes" : "change"} files in the project, so ${one ? "it isn't" : "they aren't"} run.`,
+        `${nameChecks(rewrites)} ${one ? "changes" : "change"} files in the project, so ${one ? "it isn't" : "they aren't"} run.`,
       );
     }
     if (dropped.length > 0) {
       parts.push(
-        `${dropped.map((d) => `\`${d}\``).join(", ")} already ${dropped.length === 1 ? "fails" : "fail"} before any fix, so ${dropped.length === 1 ? "it isn't" : "they aren't"} run.`,
+        `${nameChecks(dropped)} already ${dropped.length === 1 ? "fails" : "fail"} before any fix, so ${dropped.length === 1 ? "it isn't" : "they aren't"} run.`,
       );
     }
     const fixes = collectFixFindings(snap).filter((c) => FIX_PHASE[c.kind] !== "needs-you");
@@ -486,7 +501,7 @@ export function createFixAllRunner(deps: FixAllRunnerDeps): FixAllRunner {
         `${left.length} ${left.length === 1 ? "fix is" : "fixes are"} in ${where} no check runs on, so ${left.length === 1 ? "it's" : "they're"} left for you.`,
       );
     }
-    return parts.length > 0 ? parts.join(" ") : null;
+    return parts.length > 0 ? capNote(parts.join(" ")) : null;
   }
 
   // ── start ──────────────────────────────────────────────────
@@ -629,6 +644,8 @@ export function createFixAllRunner(deps: FixAllRunnerDeps): FixAllRunner {
         const r = await recheck();
         return { r, build: b, cancelled: stopRequested || (!r.ok && !!r.aborted) };
       };
+      // Folders already built once ("" is the root).
+      const builtDirs = new Set<string>();
       doing("running your checks");
       const all = commands.length;
       const rootChecks = (): Promise<CheckResult> =>
@@ -641,6 +658,7 @@ export function createFixAllRunner(deps: FixAllRunnerDeps): FixAllRunner {
       let r = await rootChecks();
       if (stopRequested || (!r.ok && r.aborted)) return cancelled();
       if (!r.ok) {
+        builtDirs.add("");
         const again = await buildThenRecheck(undefined, rootChecks);
         if (again.cancelled) return cancelled();
         if (again.build && !again.build.ok) {
@@ -658,7 +676,6 @@ export function createFixAllRunner(deps: FixAllRunnerDeps): FixAllRunner {
       // A subproject's or task file's check that already fails (or whose setup failed) is left out:
       // what it alone covered gets a syntax check, or is left for you.
       const dropped: FixCheck[] = [];
-      const builtDirs = new Set<string>();
       const nested = commands.filter((c) => c.dir || c.optional);
       const slow = new Set<FixCheck>();
       const rewrites = new Set<FixCheck>();
@@ -668,23 +685,27 @@ export function createFixAllRunner(deps: FixAllRunnerDeps): FixAllRunner {
           continue;
         }
         const offset = all - nested.length + i;
-        const runNested = (): Promise<CheckResult> =>
-          deps.checks.run(pre.root, [check], checksAbort.signal, (_, c) =>
+        let took = 0;
+        const runNested = async (): Promise<CheckResult> => {
+          const began = now().getTime();
+          const result = await deps.checks.run(pre.root, [check], checksAbort.signal, (_, c) =>
             doing(`check ${offset + 1} of ${all} · ${checkLabel(c)}`),
           );
-        const cleanBefore =
-          check.optional === true && (await deps.git.changedPaths(pre.root)).length === 0;
-        const began = now().getTime();
+          took = now().getTime() - began;
+          return result;
+        };
+        const cleanBefore = (await deps.git.changedPaths(pre.root)).length === 0;
         let n = await runNested();
-        if (n.ok && check.optional && now().getTime() - began > SLOW_CHECK_MS) slow.add(check);
         if (stopRequested || (!n.ok && n.aborted)) return cancelled();
-        if (!n.ok && check.dir && !builtDirs.has(check.dir)) {
-          builtDirs.add(check.dir);
+        const buildDir = check.dir ?? "";
+        if (!n.ok && (check.dir || !check.syntaxOnly) && !builtDirs.has(buildDir)) {
+          builtDirs.add(buildDir);
           const again = await buildThenRecheck(check.dir, runNested);
           if (again.cancelled) return cancelled();
           if (again.r) n = again.r;
         }
-        // What a check edits would be committed with a fix, so undo it and leave the check out.
+        if (n.ok && check.optional && took > SLOW_CHECK_MS) slow.add(check);
+        // What a check (or the build it needed) edits would be committed with a fix, so undo it and leave the check out.
         if (cleanBefore && (await deps.git.changedPaths(pre.root)).length > 0) {
           await deps.git.rollback({
             dir: pre.root,
@@ -711,7 +732,7 @@ export function createFixAllRunner(deps: FixAllRunnerDeps): FixAllRunner {
         });
         if (planFixQueue(snap, new Set(), checkedBy(commands)).groups.length === 0) {
           return giveUp(
-            `The checks for every fix fail before any fix (${dropped.map((c) => `\`${checkLabel(c)}\``).join(", ")}), so nothing could be checked. Fix those first.`,
+            `The checks for every fix fail before any fix (${nameChecks(dropped.map(checkLabel))}), so nothing could be checked. Fix those first.`,
           );
         }
       }
@@ -937,7 +958,9 @@ export function createFixAllRunner(deps: FixAllRunnerDeps): FixAllRunner {
     for (const f of group.findings) await deps.map.act(f.featureId, f.actionId);
     if (stopRequested || pauseRequested) return halt();
 
-    let result = await deps.session.prompt(fixGroupPrompt(group), group.title);
+    // Only these: a check left out at the start may edit files, which would be committed with the fix.
+    const agentChecks = commands.filter((c) => !c.slow && !c.syntaxOnly).map(checkLabel);
+    let result = await deps.session.prompt(fixGroupPrompt(group, agentChecks), group.title);
     for (let attempt = 1; ; attempt++) {
       if (stopRequested || pauseRequested) return halt();
       if (result.planSubmitted) {
@@ -969,7 +992,17 @@ export function createFixAllRunner(deps: FixAllRunnerDeps): FixAllRunner {
       await setStep("checking");
       let failure: { command: string; tail: string };
       // Only what the fix touched (and what uses it); the full checks run every few fixes.
-      const scoped = deps.checks.scope(j.root, commands, await deps.git.changedPaths(j.root));
+      const changed = await deps.git.changedPaths(j.root);
+      const scoped = deps.checks.scope(j.root, commands, changed);
+      // A slow check that covers the change still runs with the full checks.
+      const deferred = commands.some(
+        (c) => c.slow && changed.some((f) => fixChecksCover([c], [f])),
+      );
+      if (changed.length > 0 && scoped.length === 0 && !deferred) {
+        return rollbackAnd(() =>
+          setAside(group, "No check runs on the files it changed, so it needs you."),
+        );
+      }
       const fullSet =
         scoped.length === commands.length &&
         scoped.every((c, i) => c.command === commands[i]?.command && c.dir === commands[i]?.dir);

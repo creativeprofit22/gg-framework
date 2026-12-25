@@ -38,7 +38,7 @@ export interface FixCheck extends VerifyCommand {
   readonly dir?: string;
   /** Every language it checks, when that's more than `language`. */
   readonly covers?: readonly LanguageId[];
-  /** Found by reading a task file: when it fails before any fix it's left out, not fatal. */
+  /** Found by reading a task file, or a syntax check: when it fails or edits the project before any fix it's left out, not fatal. */
   readonly optional?: boolean;
   /** Took long before the first fix, so it runs with the full checks instead of after each fix. */
   readonly slow?: boolean;

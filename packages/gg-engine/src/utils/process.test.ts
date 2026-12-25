@@ -264,6 +264,48 @@ describe("Windows MSYS process-tree cleanup", () => {
     },
   );
 
+  it.each([
+    { requireSettlement: false, killed: true },
+    { requireSettlement: true, killed: false },
+  ])(
+    "waits out a slow process list for a stop, not for shutdown (%o)",
+    async ({ requireSettlement, killed }) => {
+      vi.useFakeTimers();
+      const alive = new Set([123, 124, 125]);
+      const kill = vi.fn((pid: number, signal?: string | number): true => {
+        if (!alive.has(pid)) throw errno("ESRCH");
+        if (signal === "SIGKILL") alive.delete(pid);
+        return true;
+      });
+      const helper = createPsHelper();
+      const killer = createKiller();
+      const spawnProcess = vi.fn((file: string) => {
+        if (file.endsWith("powershell.exe")) {
+          setTimeout(() => {
+            helper.stdout.write(table);
+            helper.events.emit("close", 0);
+          }, 9_000);
+          return helper.child;
+        }
+        queueMicrotask(() => {
+          alive.delete(123);
+          alive.delete(124);
+          killer.events.emit("close", 0, null);
+        });
+        return killer.child;
+      }) as unknown as typeof spawn;
+      const cleanup = killProcessTreeAsync(target, {
+        platform: "win32",
+        requireSettlement,
+        kill,
+        spawn: spawnProcess,
+      }).catch(() => {});
+      await vi.runAllTimersAsync();
+      await cleanup;
+      expect(alive.has(125)).toBe(!killed);
+    },
+  );
+
   it("rejects MSYS survivors even when taskkill reports success", async () => {
     vi.useFakeTimers();
     const helper = createPsHelper();

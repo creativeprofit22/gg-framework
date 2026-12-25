@@ -7,6 +7,8 @@ import { log } from "../core/logger.js";
 const TASKKILL_TREE_ARGUMENTS = (pid: number): string[] => ["/PID", String(pid), "/T", "/F"];
 const TASKKILL_PROCESS_ARGUMENTS = (pid: number): string[] => ["/PID", String(pid), "/F"];
 const DEFAULT_TASKKILL_TIMEOUT_MS = 5_000;
+/** A busy PC can take over 5s to list processes; giving up leaves children running. */
+const PATIENT_SNAPSHOT_TIMEOUT_MS = 15_000;
 const POSIX_PS_PATH = "/bin/ps";
 const POSIX_PS_ARGUMENTS = ["-A", "-o", "pid=,ppid="];
 const DEFAULT_POSIX_PS_TIMEOUT_MS = 150;
@@ -592,7 +594,14 @@ export async function killProcessTreeAsync(
     try {
       descendants = await snapshotDescendantsAsync(
         pid,
-        { ...options, requireSettlement: true },
+        {
+          ...options,
+          requireSettlement: true,
+          // Shutdown (requireSettlement) keeps the short bound so the app can exit.
+          taskkillTimeoutMs:
+            options.taskkillTimeoutMs ??
+            (options.requireSettlement ? undefined : PATIENT_SNAPSHOT_TIMEOUT_MS),
+        },
         target.msysPsPath,
       );
     } catch (error) {

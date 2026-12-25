@@ -21,6 +21,19 @@ export interface ProcessTarget {
   isExited?: () => boolean;
   /** Captured from the exact locally spawned Bash installation, never from PATH. */
   msysPsPath?: string;
+  /** The root's own MSYS group; undefined once its output closed or if it was never proven. */
+  msysGroup?: () => MsysProcessGroup | undefined;
+  /** POSIX: the root led its own group and its output has not closed yet. */
+  ownsPosixGroup?: () => boolean;
+}
+
+/** Reported by the shell itself, so it still identifies orphans after the root exits. */
+export interface MsysProcessGroup {
+  pgid: number;
+  /** Native PID of the group's leading shell. */
+  leaderPid: number;
+  /** `Date.now()` just before the root was spawned. */
+  spawnedAt: number;
 }
 
 export type ProcessTargetInput = number | ProcessTarget;
@@ -170,11 +183,18 @@ function msysSnapshotCommand(
   };
 }
 
-function parseMsysDescendants(output: string, rootPid: number, maximum: number): number[] {
+interface MsysSnapshot {
+  msys: Map<number, { parent: number; group: number; native: number }>;
+  windows: Map<number, { parent: number; created: bigint }>;
+  /** `child parent` native PID pairs, joined across both tables. */
+  pairs: string[];
+}
+
+function parseMsysSnapshot(output: string): MsysSnapshot {
   if (!/^\s*PID\s+PPID\s+PGID\s+WINPID\s/m.test(output))
     throw new Error("MSYS process table header is missing");
-  const msys = new Map<number, { parent: number; native: number }>();
-  const windows = new Map<number, { parent: number; created: bigint }>();
+  const msys: MsysSnapshot["msys"] = new Map();
+  const windows: MsysSnapshot["windows"] = new Map();
   const pairs: string[] = [];
   for (const line of output.split(/\r?\n/)) {
     const native = /^WIN (\d+) (\d+) (\d+)$/.exec(line);
@@ -185,16 +205,15 @@ function parseMsysDescendants(output: string, rootPid: number, maximum: number):
       windows.set(pid, { parent: Number(native[2]), created: BigInt(native[3]) });
       continue;
     }
-    const match = /^\s*[SIO]?\s*(\d+)\s+(\d+)\s+\d+\s+(\d+)\s/.exec(line);
+    const match = /^\s*[SIO]?\s*(\d+)\s+(\d+)\s+(\d+)\s+(\d+)\s/.exec(line);
     if (match) {
-      const [pid, parent, winpid] = match.slice(1).map(Number);
+      const [pid, parent, group, winpid] = match.slice(1).map(Number);
       if (!validPid(pid) || !validPid(parent) || !validPid(winpid) || msys.has(pid)) {
         throw new Error("Invalid MSYS process identity");
       }
-      msys.set(pid, { parent, native: winpid });
+      msys.set(pid, { parent, group, native: winpid });
     }
   }
-  if (!windows.has(rootPid)) throw new Error("Owned Windows process is absent from snapshot");
   const addEdge = (pid: number, parentPid: number): void => {
     const child = windows.get(pid);
     const parent = windows.get(parentPid);
@@ -206,13 +225,56 @@ function parseMsysDescendants(output: string, rootPid: number, maximum: number):
     const parent = msys.get(child.parent);
     if (parent) addEdge(child.native, parent.native);
   }
+  return { msys, windows, pairs };
+}
+
+function parseMsysDescendants(output: string, rootPid: number, maximum: number): number[] {
+  const { windows, pairs } = parseMsysSnapshot(output);
+  if (!windows.has(rootPid)) throw new Error("Owned Windows process is absent from snapshot");
   return parseDescendants(pairs.join("\n"), rootPid, maximum, true);
+}
+
+const UNIX_EPOCH_FILETIME_MS = 11_644_473_600_000;
+/** `Date.now()` and Windows process creation times tick on different clocks. */
+const CREATION_CLOCK_TOLERANCE_MS = 100;
+
+/** Live members of an exited root's MSYS group, plus their native descendants. */
+function parseMsysGroup(output: string, group: MsysProcessGroup, maximum: number): number[] {
+  const { msys, windows, pairs } = parseMsysSnapshot(output);
+  const oldest =
+    BigInt(Math.floor(group.spawnedAt) - CREATION_CLOCK_TOLERANCE_MS + UNIX_EPOCH_FILETIME_MS) *
+    10_000n;
+  const leader = msys.get(group.pgid);
+  // A different leader means the group ID was recycled. `exec` also changes the
+  // native PID, but then the original leader is the parent.
+  if (
+    leader &&
+    leader.native !== group.leaderPid &&
+    windows.get(leader.native)?.parent !== group.leaderPid
+  )
+    throw new Error("MSYS process group no longer belongs to the exited process");
+  const virtualRoot = Number.MAX_SAFE_INTEGER;
+  for (const member of msys.values()) {
+    const native = windows.get(member.native);
+    if (member.group === group.pgid && native && native.created >= oldest)
+      pairs.push(`${member.native} ${virtualRoot}`);
+  }
+  return parseDescendants(pairs.join("\n"), virtualRoot, maximum, true);
+}
+
+function snapshotParser(
+  msysPsPath: string | undefined,
+  group: MsysProcessGroup | undefined,
+): typeof parseDescendants {
+  if (group) return (output, _rootPid, maximum) => parseMsysGroup(output, group, maximum);
+  return msysPsPath ? parseMsysDescendants : parseDescendants;
 }
 
 function snapshotDescendantsSync(
   pid: number,
   options: ProcessTreeKillOptions,
   msysPsPath?: string,
+  group?: MsysProcessGroup,
 ): number[] {
   try {
     const source = msysPsPath
@@ -230,7 +292,7 @@ function snapshotDescendantsSync(
     if (result.error !== undefined || result.status !== 0) {
       throw result.error ?? new Error(`ps exited with status ${String(result.status)}`);
     }
-    return (msysPsPath ? parseMsysDescendants : parseDescendants)(
+    return snapshotParser(msysPsPath, group)(
       typeof result.stdout === "string" ? result.stdout : "",
       pid,
       options.posixMaxDescendants ?? DEFAULT_POSIX_MAX_DESCENDANTS,
@@ -245,6 +307,7 @@ async function snapshotDescendantsAsync(
   pid: number,
   options: AsyncProcessTreeKillOptions,
   msysPsPath?: string,
+  group?: MsysProcessGroup,
 ): Promise<number[]> {
   let helper: ChildProcess;
   try {
@@ -324,7 +387,7 @@ async function snapshotDescendantsAsync(
     if (options.requireSettlement) throw result.error;
     return [];
   }
-  return (msysPsPath ? parseMsysDescendants : parseDescendants)(
+  return snapshotParser(msysPsPath, group)(
     result.output ?? "",
     pid,
     options.posixMaxDescendants ?? DEFAULT_POSIX_MAX_DESCENDANTS,
@@ -412,6 +475,112 @@ function posixTargetsAlive(
   return descendants.some((targetPid) => isPidAlive(targetPid, kill)) || isPidAlive(pid, kill);
 }
 
+function signalExitedPosixGroup(
+  target: ProcessTarget,
+  signal: NodeJS.Signals,
+  kill: typeof process.kill,
+): void {
+  try {
+    kill(-target.pid, signal);
+  } catch (error) {
+    if (errorCode(error) === "ESRCH") return;
+    warnPosix("POSIX orphaned-group cleanup failed", target.pid, {
+      signal,
+      error: errorDetail(error),
+    });
+  }
+}
+
+/** The root is reaped, so a live process with its PID means the ID was recycled. */
+function ownsExitedPosixGroup(target: ProcessTarget, kill: typeof process.kill): boolean {
+  return (
+    target.ownsPosixGroup?.() === true &&
+    !isPidAlive(target.pid, kill) &&
+    isPidAlive(-target.pid, kill)
+  );
+}
+
+async function waitUntilGone(isAlive: () => boolean, timeoutMs: number): Promise<boolean> {
+  const deadline = Date.now() + timeoutMs;
+  while (isAlive()) {
+    if (Date.now() >= deadline) return false;
+    await new Promise<void>((resolve) => setTimeout(resolve, 25));
+  }
+  return true;
+}
+
+/** Kill what an exited root left behind. False means nothing was provably its own. */
+async function killExitedRootOrphans(
+  target: ProcessTarget,
+  platform: NodeJS.Platform,
+  kill: typeof process.kill,
+  options: AsyncProcessTreeKillOptions,
+): Promise<boolean> {
+  const settleMs = options.taskkillTimeoutMs ?? DEFAULT_TASKKILL_TIMEOUT_MS;
+  if (platform !== "win32") {
+    if (!ownsExitedPosixGroup(target, kill)) return false;
+    const groupAlive = (): boolean =>
+      !isPidAlive(target.pid, kill) && isPidAlive(-target.pid, kill);
+    signalExitedPosixGroup(target, "SIGTERM", kill);
+    if (await waitUntilGone(groupAlive, options.posixGraceMs ?? DEFAULT_POSIX_TERM_GRACE_MS))
+      return true;
+    signalExitedPosixGroup(target, "SIGKILL", kill);
+    if (options.requireSettlement && !(await waitUntilGone(groupAlive, settleMs)))
+      throw new Error("Process tree cleanup has live or unverified survivors");
+    return true;
+  }
+
+  const group = target.msysGroup?.();
+  if (!group || !target.msysPsPath) return false;
+  let orphans: number[];
+  try {
+    orphans = await snapshotDescendantsAsync(
+      target.pid,
+      {
+        ...options,
+        requireSettlement: true,
+        taskkillTimeoutMs:
+          options.taskkillTimeoutMs ??
+          (options.requireSettlement ? undefined : PATIENT_SNAPSHOT_TIMEOUT_MS),
+      },
+      target.msysPsPath,
+      group,
+    );
+  } catch (error) {
+    if (options.requireSettlement) throw error;
+    log("WARN", "process", "Orphaned MSYS group cleanup failed", {
+      pid: String(target.pid),
+      error: errorDetail(error),
+    });
+    return false;
+  }
+  // The output may have closed during the snapshot: the task then ended by itself.
+  if (orphans.length === 0 || !target.msysGroup?.()) return false;
+  signalCapturedDescendants(target.pid, orphans, "SIGKILL", kill);
+  if (
+    options.requireSettlement &&
+    !(await waitUntilGone(() => orphans.some((pid) => isPidAlive(pid, kill)), settleMs))
+  )
+    throw new Error("MSYS process cleanup has live or unverified survivors");
+  return true;
+}
+
+function killExitedRootOrphansSync(
+  target: ProcessTarget,
+  platform: NodeJS.Platform,
+  kill: typeof process.kill,
+  options: ProcessTreeKillOptions,
+): void {
+  if (platform !== "win32") {
+    if (ownsExitedPosixGroup(target, kill)) signalExitedPosixGroup(target, "SIGKILL", kill);
+    return;
+  }
+  const group = target.msysGroup?.();
+  if (!group || !target.msysPsPath) return;
+  const orphans = snapshotDescendantsSync(target.pid, options, target.msysPsPath, group);
+  signalCapturedDescendants(target.pid, orphans, "SIGKILL", kill);
+}
+
 function warnTaskkillFailure(
   pid: number,
   executable: string,
@@ -484,7 +653,10 @@ export function killProcessTree(
       warnPosix("Refusing to clean up an invalid POSIX PID", pid);
       return;
     }
-    if (originalProcessExited(target)) return;
+    if (originalProcessExited(target)) {
+      killExitedRootOrphansSync(target, platform, kill, options);
+      return;
+    }
     const descendants = snapshotDescendantsSync(pid, options);
     if (originalProcessExited(target)) return;
     const groupResult = signalPosixGroup(target, descendants, "SIGKILL", kill);
@@ -494,7 +666,10 @@ export function killProcessTree(
     return;
   }
 
-  if (originalProcessExited(target) || !isPidAlive(pid, kill)) return;
+  if (originalProcessExited(target) || !isPidAlive(pid, kill)) {
+    killExitedRootOrphansSync(target, platform, kill, options);
+    return;
+  }
   const descendants = target.msysPsPath
     ? snapshotDescendantsSync(pid, options, target.msysPsPath)
     : [];
@@ -535,6 +710,7 @@ export async function killProcessTreeAsync(
       return;
     }
     if (originalProcessExited(target)) {
+      if (await killExitedRootOrphans(target, platform, kill, options)) return;
       if (options.requireSettlement)
         throw new Error("Process tree cleanup was not confirmed before parent exit");
       return;
@@ -557,6 +733,7 @@ export async function killProcessTreeAsync(
       }
     };
     if (originalProcessExited(target)) {
+      await killExitedRootOrphans(target, platform, kill, options);
       await verify();
       return;
     }
@@ -584,6 +761,7 @@ export async function killProcessTreeAsync(
   }
 
   if (originalProcessExited(target) || !isPidAlive(pid, kill)) {
+    if (await killExitedRootOrphans(target, platform, kill, options)) return;
     if (options.requireSettlement)
       throw new Error("Process tree cleanup was not confirmed before parent exit");
     return;
@@ -611,6 +789,7 @@ export async function killProcessTreeAsync(
   const executable = resolveWindowsTaskkillPath(options.env);
   if (originalProcessExited(target)) {
     signalCapturedDescendants(pid, descendants, "SIGKILL", kill);
+    if (await killExitedRootOrphans(target, platform, kill, options)) return;
     if (options.requireSettlement)
       throw new Error("Process tree cleanup was not confirmed before parent exit");
     return;

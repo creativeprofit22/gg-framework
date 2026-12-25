@@ -2,6 +2,8 @@ import { afterEach, describe, expect, it, vi } from "vitest";
 import fs from "node:fs/promises";
 import os from "node:os";
 import path from "node:path";
+import type { ChildProcess } from "node:child_process";
+import { localProcessLifecycle } from "../tools/operations.js";
 import { ProcessManager } from "./process-manager.js";
 import { keepAliveWhileOwnerLives } from "../test-support/keep-alive.js";
 
@@ -146,6 +148,46 @@ describe("ProcessManager dev-server lifecycle repro", () => {
     }
     // stop() waits out its full 5s grace window before reporting failure.
   }, 45_000);
+
+  it.each(["stop", "shutdownAllAndWait", "shutdownAll"] as const)(
+    "%s kills a server that outlived its shell",
+    async (method) => {
+      manager = new ProcessManager({ bgDir: await bgTempDir() });
+      const tmpDir = await fs.mkdtemp(path.join(os.tmpdir(), "gg-orphan-server-"));
+      const fixture = path.join(tmpDir, "server.mjs");
+      await fs.writeFile(
+        fixture,
+        `console.log('GRANDCHILD_READY ' + process.pid);\n${keepAliveWhileOwnerLives()}\n`,
+      );
+      const spawned = vi.spyOn(localProcessLifecycle, "spawn");
+      let serverPid: number | undefined;
+      try {
+        const started = await manager.start(
+          `${JSON.stringify(process.execPath)} ${JSON.stringify(fixture)} & sleep 1`,
+          tmpDir,
+        );
+        const shell = spawned.mock.results[0]!.value as ChildProcess;
+        serverPid = parseGrandchildPid(
+          await waitForOutput(manager, started.id, (text) => /GRANDCHILD_READY \d+\s/.test(text)),
+        );
+        await vi.waitFor(() => expect(shell.exitCode).toBe(0), { timeout: 20_000, interval: 50 });
+        expect(isProcessAlive(serverPid)).toBe(true);
+        expect(manager.list()[0]?.isRunning).toBe(true);
+
+        if (method === "stop") {
+          expect(await manager.stop(started.id)).toContain("after process-tree cleanup");
+        } else await manager[method]();
+
+        await waitForProcessExit(serverPid);
+        await waitForManagerExit(manager, started.id);
+      } finally {
+        spawned.mockRestore();
+        if (serverPid !== undefined && isProcessAlive(serverPid))
+          process.kill(serverPid, "SIGKILL");
+      }
+    },
+    60_000,
+  );
 
   it("starts, reads, and stops a long-running Node HTTP server through the worker background path", async () => {
     manager = new ProcessManager({ bgDir: await bgTempDir() });

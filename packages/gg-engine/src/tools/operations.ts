@@ -1,13 +1,24 @@
 import fs from "node:fs/promises";
 import { withoutQwenRuntimeSecret } from "./safe-env.js";
 import { spawn, type ChildProcess } from "node:child_process";
-import { constants as fsConstants, createReadStream, existsSync, type ReadStream } from "node:fs";
+import {
+  constants as fsConstants,
+  createReadStream,
+  existsSync,
+  readFileSync,
+  rmSync,
+  type ReadStream,
+} from "node:fs";
+import { randomUUID } from "node:crypto";
+import os from "node:os";
 import path from "node:path";
+import { SHELL_COMMAND_ENV } from "../core/shell.js";
 import type { Dirent, Stats } from "node:fs";
 import {
   killProcessTree,
   killProcessTreeAsync,
   reapProcessWrapper,
+  type MsysProcessGroup,
   type ProcessTarget,
 } from "../utils/process.js";
 
@@ -156,14 +167,62 @@ export interface ToolOperations {
  * Default local filesystem + process operations.
  * This is what tools use when running on the local machine.
  */
-const msysProcesses = new Map<number, { child: ChildProcess; psPath: string }>();
+interface MsysProcess {
+  child: ChildProcess;
+  psPath: string;
+  spawnedAt: number;
+  groupFile?: string;
+  group?: MsysProcessGroup;
+}
+
+const msysProcesses = new Map<number, MsysProcess>();
+/** POSIX children leading their own process group, until their output closes. */
+const posixGroupLeaders = new Map<number, ChildProcess>();
+
+/**
+ * Have the shell record its MSYS group before it runs the command. Scanning from
+ * outside is too slow: `server &` can lose its shell before a process list returns,
+ * and Git's bash.exe launcher hides which MSYS shell belongs to our PID.
+ */
+function reportMsysGroup(command: string, groupFile: string): string {
+  const file = groupFile.replace(/\\/g, "/").replace(/'/g, "'\\''");
+  return (
+    `{ read -r GG_SHELL_GROUP </proc/$$/winpid && echo "$$ $GG_SHELL_GROUP" >'${file}'; ` +
+    `unset GG_SHELL_GROUP; } 2>/dev/null; ${command}`
+  );
+}
+
+function takeMsysGroup(owned: MsysProcess): MsysProcessGroup | undefined {
+  if (!owned.groupFile) return owned.group;
+  try {
+    const match = /^([1-9]\d*) ([1-9]\d*)\s*$/.exec(readFileSync(owned.groupFile, "utf8"));
+    // Not written completely yet: leave it for the next call.
+    if (!match) return undefined;
+    owned.group = {
+      pgid: Number(match[1]),
+      leaderPid: Number(match[2]),
+      spawnedAt: owned.spawnedAt,
+    };
+    rmSync(owned.groupFile, { force: true });
+    owned.groupFile = undefined;
+  } catch {
+    // Without the shell's own report nothing is provably ours.
+  }
+  return owned.group;
+}
 
 function localProcessTarget(target: ProcessTarget): ProcessTarget {
+  const leader = posixGroupLeaders.get(target.pid);
+  if (leader)
+    return { ...target, ownsPosixGroup: () => posixGroupLeaders.get(target.pid) === leader };
   const owned = msysProcesses.get(target.pid);
+  if (owned) takeMsysGroup(owned);
   return owned
     ? {
         ...target,
         msysPsPath: owned.psPath,
+        msysGroup: () =>
+          msysProcesses.get(target.pid) === owned ? takeMsysGroup(owned) : undefined,
         isExited: () =>
           owned.child.exitCode !== null ||
           owned.child.signalCode !== null ||
@@ -172,33 +231,53 @@ function localProcessTarget(target: ProcessTarget): ProcessTarget {
     : target;
 }
 
+/** The `ps.exe` shipped with this exact Git Bash, when `command` is one. */
+function msysPsPath(command: string): string | undefined {
+  if (
+    process.platform !== "win32" ||
+    !path.win32.isAbsolute(command) ||
+    !/^bash\.exe$/i.test(path.win32.basename(command))
+  )
+    return undefined;
+  const dir = path.win32.dirname(command);
+  return [path.win32.join(dir, "ps.exe"), path.win32.join(dir, "..", "usr", "bin", "ps.exe")].find(
+    existsSync,
+  );
+}
+
 export const localProcessLifecycle: ProcessLifecycleAdapter = {
   spawn: (command, args, options) => {
+    const psPath = msysPsPath(command);
+    const shellCommand = options.env?.[SHELL_COMMAND_ENV];
+    const groupFile =
+      psPath && shellCommand !== undefined
+        ? path.join(os.tmpdir(), `gg-shell-group-${randomUUID()}`)
+        : undefined;
+    const env =
+      groupFile && shellCommand !== undefined
+        ? { ...options.env, [SHELL_COMMAND_ENV]: reportMsysGroup(shellCommand, groupFile) }
+        : options.env;
+    const spawnedAt = Date.now();
     const child = spawn(command, args, {
       cwd: options.cwd,
-      env: withoutQwenRuntimeSecret(options.env),
+      env: withoutQwenRuntimeSecret(env),
       detached: options.detached,
       windowsVerbatimArguments: options.windowsVerbatimArguments,
       stdio: options.stdio as Parameters<typeof spawn>[2] extends { stdio: infer S } ? S : never,
     });
-    if (
-      process.platform === "win32" &&
-      child.pid !== undefined &&
-      path.win32.isAbsolute(command) &&
-      /^bash\.exe$/i.test(path.win32.basename(command))
-    ) {
-      const dir = path.win32.dirname(command);
-      const psPath = [
-        path.win32.join(dir, "ps.exe"),
-        path.win32.join(dir, "..", "usr", "bin", "ps.exe"),
-      ].find(existsSync);
-      if (psPath) {
-        const pid = child.pid;
-        msysProcesses.set(pid, { child, psPath });
-        child.once("close", () => {
-          if (msysProcesses.get(pid)?.child === child) msysProcesses.delete(pid);
-        });
-      }
+    const pid = child.pid;
+    if (pid !== undefined && psPath) {
+      const owned: MsysProcess = { child, psPath, spawnedAt, groupFile };
+      msysProcesses.set(pid, owned);
+      if (groupFile) child.once("exit", () => takeMsysGroup(owned));
+      child.once("close", () => {
+        if (msysProcesses.get(pid) === owned) msysProcesses.delete(pid);
+      });
+    } else if (pid !== undefined && options.detached && process.platform !== "win32") {
+      posixGroupLeaders.set(pid, child);
+      child.once("close", () => {
+        if (posixGroupLeaders.get(pid) === child) posixGroupLeaders.delete(pid);
+      });
     }
     return child;
   },

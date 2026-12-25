@@ -364,6 +364,158 @@ describe("Windows MSYS process-tree cleanup", () => {
   });
 });
 
+describe("cleanup after the root exited", () => {
+  const spawnedAt = 1_800_000_000_000;
+  const created = (offsetMs: number): string =>
+    String(BigInt(spawnedAt + offsetMs + 11_644_473_600_000) * 10_000n);
+  const table = [
+    "PID PPID PGID WINPID TTY UID STIME COMMAND",
+    "13 1 12 125 ? 100 12:00 /e/nodejs/node",
+    "14 1 12 126 ? 100 12:00 /usr/bin/older",
+    "20 1 20 127 ? 100 12:00 /usr/bin/bash",
+    "21 20 20 128 ? 100 12:00 /e/nodejs/node",
+    `WIN 125 900 ${created(300)}`,
+    `WIN 126 900 ${created(-60_000)}`,
+    `WIN 127 1 ${created(400)}`,
+    `WIN 128 127 ${created(500)}`,
+    `WIN 129 125 ${created(600)}`,
+    `WIN 130 125 ${created(-90_000)}`,
+    `WIN 131 1 ${created(700)}`,
+  ].join("\n");
+  const group = { pgid: 12, leaderPid: 124, spawnedAt };
+  const windowsTarget = {
+    pid: 123,
+    isExited: () => true,
+    msysPsPath: "E:\\Git\\usr\\bin\\ps.exe",
+    msysGroup: (): typeof group | undefined => group,
+  };
+
+  function world(pids: number[], output = table) {
+    const alive = new Set(pids);
+    const kill = vi.fn((pid: number, signal?: string | number): true => {
+      if (!alive.has(pid)) throw errno("ESRCH");
+      if (signal === "SIGKILL") alive.delete(pid);
+      return true;
+    });
+    const spawnProcess = vi.fn((_file: string) => {
+      const helper = createPsHelper();
+      queueMicrotask(() => {
+        helper.stdout.write(output);
+        helper.events.emit("close", 0);
+      });
+      return helper.child;
+    });
+    return {
+      alive,
+      kill,
+      spawnProcess,
+      options: {
+        platform: "win32" as const,
+        kill,
+        spawn: spawnProcess as unknown as typeof spawn,
+        spawnSync: successfulPsSync(output),
+      },
+    };
+  }
+  const everyone = [123, 125, 126, 127, 128, 129, 130, 131];
+
+  it.each(["sync", "async", "settled"])(
+    "kills only the exited shell's own group and its descendants on Windows (%s)",
+    async (mode) => {
+      // 123 is live again: its numeric PID now belongs to someone else.
+      const { alive, options } = world(everyone);
+      if (mode === "sync") killProcessTree(windowsTarget, options);
+      else
+        await killProcessTreeAsync(windowsTarget, {
+          ...options,
+          requireSettlement: mode === "settled",
+        });
+      expect([...alive]).toEqual([123, 126, 127, 128, 130, 131]);
+    },
+  );
+
+  it("kills nothing when the group ID was recycled by another shell", async () => {
+    const recycled = `${table}\n12 1 12 131 ? 100 12:00 /usr/bin/bash`;
+    const { alive, options } = world(everyone, recycled);
+    vi.spyOn(logger, "log").mockImplementation(() => {});
+    killProcessTree(windowsTarget, options);
+    await killProcessTreeAsync(windowsTarget, options);
+    await expect(
+      killProcessTreeAsync(windowsTarget, { ...options, requireSettlement: true }),
+    ).rejects.toThrow("no longer belongs");
+    expect([...alive]).toEqual(everyone);
+  });
+
+  it.each([
+    { native: 124, parent: 1 },
+    { native: 132, parent: 124 },
+  ])("still kills the original leader, exec'd or not (%o)", async ({ native, parent }) => {
+    const output = `${table}\n12 1 12 ${native} ? 100 12:00 x\nWIN ${native} ${parent} ${created(50)}`;
+    const { alive, options } = world([...everyone, native], output);
+    await killProcessTreeAsync(windowsTarget, options);
+    expect(alive.has(native)).toBe(false);
+  });
+
+  it("kills nothing when the output closes during the snapshot", async () => {
+    const { alive, options, spawnProcess } = world(everyone);
+    const target = {
+      ...windowsTarget,
+      msysGroup: () => (spawnProcess.mock.calls.length === 0 ? group : undefined),
+    };
+    await killProcessTreeAsync(target, options);
+    expect([...alive]).toEqual(everyone);
+  });
+
+  it("rejects an exited Windows root whose group has no survivors", async () => {
+    const { alive, options } = world(everyone);
+    await expect(
+      killProcessTreeAsync(
+        { ...windowsTarget, msysGroup: () => ({ ...group, pgid: 99 }) },
+        { ...options, requireSettlement: true },
+      ),
+    ).rejects.toThrow("not confirmed");
+    expect([...alive]).toEqual(everyone);
+  });
+
+  const posixTarget = { pid: 123, isExited: () => true, ownsPosixGroup: () => true };
+
+  it("signals the surviving POSIX group, escalating from TERM to KILL", async () => {
+    const { alive, kill, options } = world([-123, 124]);
+    await killProcessTreeAsync(posixTarget, {
+      ...options,
+      platform: "linux",
+      posixGraceMs: 0,
+      requireSettlement: true,
+    });
+    expect(kill.mock.calls.filter(([, signal]) => signal !== 0)).toEqual([
+      [-123, "SIGTERM"],
+      [-123, "SIGKILL"],
+    ]);
+    expect([...alive]).toEqual([124]);
+  });
+
+  it("kills the surviving POSIX group synchronously", () => {
+    const { alive, options } = world([-123, 124]);
+    killProcessTree(posixTarget, { ...options, platform: "linux" });
+    expect([...alive]).toEqual([124]);
+  });
+
+  it.each([
+    { why: "PID recycled", target: posixTarget, pids: [-123, 123] },
+    { why: "output closed", target: { ...posixTarget, ownsPosixGroup: () => false }, pids: [-123] },
+    { why: "group gone", target: posixTarget, pids: [124] },
+  ])("signals no POSIX group without proof ($why)", async ({ target, pids }) => {
+    const { alive, kill, options } = world(pids);
+    const linux = { ...options, platform: "linux" as const };
+    killProcessTree(target, linux);
+    await expect(
+      killProcessTreeAsync(target, { ...linux, requireSettlement: true }),
+    ).rejects.toThrow("not confirmed");
+    expect(kill.mock.calls.every(([, signal]) => signal === 0)).toBe(true);
+    expect([...alive]).toEqual(pids);
+  });
+});
+
 describe("POSIX process-tree cleanup", () => {
   it.each([0, -1, Number.NaN, 1.5])(
     "rejects invalid PID %s without constructing a PGID",

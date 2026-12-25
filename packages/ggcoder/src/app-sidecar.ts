@@ -59,6 +59,7 @@ import type {
 } from "@kenkaiiii/gg-core";
 import { getAgentSessionContextSnapshot } from "./app-sidecar-context.js";
 import { applyDesktopMcpMutation } from "./app-sidecar-mcp-lifecycle.js";
+import { stopBackgroundTask } from "./app-sidecar/stop-task.js";
 import { handleMcpImportRoutes } from "./app-sidecar/mcp-import-routes.js";
 import { saveMcpServers, syncListedMcpServers } from "./app-sidecar/mcp-save.js";
 import { mcpManagementRouteFailure } from "./app-sidecar-mcp-management.js";
@@ -8404,10 +8405,10 @@ async function createSession(
           json(res, 400, { error: "missing task id" });
           return;
         }
-        const message = await session.killBackgroundProcess(id);
+        const result = await stopBackgroundTask(session, id);
         // Push the updated task list right away rather than waiting for the poll.
         broadcast("tasks", { tasks: session.listBackgroundProcesses() });
-        json(res, 200, { message });
+        json(res, result.status, result.body);
       });
       return;
     }

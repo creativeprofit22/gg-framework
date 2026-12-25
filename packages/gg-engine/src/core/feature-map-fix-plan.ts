@@ -232,17 +232,36 @@ export function fixPhaseCounts(plan: FixPlan): Record<FixAllPhase, number> {
 const cap = (text: string, max: number): string =>
   text.length > max ? `${text.slice(0, max - 1)}…` : text;
 
-const RULES = [
-  "Rules for this step:",
-  "- Change only what the request above needs. Leave unrelated code, formatting and files alone.",
-  "- Don't commit, don't create or switch branches, and don't push: the app checks your work and commits it.",
-  "- Nobody is watching this run. Don't ask questions or write a plan; where a request says to propose or show something first, put it in your reply and go ahead.",
-  "- If it needs a decision only the user can make, or is much bigger than described, change nothing and reply with one line: `SET_ASIDE: <the reason, in one short sentence of plain words>`.",
-  "- Run the project's checks before you finish; the app runs them again afterwards.",
-].join("\n");
+const rules = (checksRule: string): string =>
+  [
+    "Rules for this step:",
+    "- Change only what the request above needs. Leave unrelated code, formatting and files alone.",
+    "- Don't commit, don't create or switch branches, and don't push: the app checks your work and commits it.",
+    "- Nobody is watching this run. Don't ask questions or write a plan; where a request says to propose or show something first, put it in your reply and go ahead.",
+    "- If it needs a decision only the user can make, or is much bigger than described, change nothing and reply with one line: `SET_ASIDE: <the reason, in one short sentence of plain words>`.",
+    checksRule,
+  ].join("\n");
 
-/** The one prompt a fresh session gets for a group: every ask, then the rules. */
-export function fixGroupPrompt(group: FixGroup): string {
+function checksRule(checks: readonly string[] | undefined): string {
+  if (!checks) {
+    return "- Run the project's checks before you finish; the app runs them again afterwards.";
+  }
+  if (checks.length === 0) {
+    return "- The app checks your work afterwards. Don't run project-wide test, lint or format commands: some change files or are slow.";
+  }
+  return [
+    "- Before you finish, run these checks; the app runs its checks again afterwards:",
+    ...checks.map((c) => `  - \`${c}\``),
+    "- Don't run any other test, lint or format commands: some change files or are slow.",
+  ].join("\n");
+}
+
+/**
+ * The one prompt a fresh session gets for a group: every ask, then the rules. `checks` are the only
+ * check commands the agent may run; without it, the project's checks in general.
+ */
+export function fixGroupPrompt(group: FixGroup, checks?: readonly string[]): string {
+  const ruleText = rules(checksRule(checks));
   const asks = group.findings.map((f, i) =>
     group.findings.length === 1
       ? cap(f.ask, ASK_MAX)
@@ -252,8 +271,8 @@ export function fixGroupPrompt(group: FixGroup): string {
     group.findings.length === 1
       ? "Fix this finding from the Feature map:"
       : `Fix these ${group.findings.length} findings from the Feature map together:`;
-  const body = cap(`${head}\n\n${asks.join("\n\n")}`, FIX_PROMPT_MAX - RULES.length - 2);
-  return `${body}\n\n${RULES}`;
+  const body = cap(`${head}\n\n${asks.join("\n\n")}`, FIX_PROMPT_MAX - ruleText.length - 2);
+  return `${body}\n\n${ruleText}`;
 }
 
 /** The second (last) try after the project's checks failed. */

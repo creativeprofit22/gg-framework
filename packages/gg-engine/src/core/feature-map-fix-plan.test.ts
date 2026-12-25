@@ -282,6 +282,35 @@ describe("fixGroupPrompt", () => {
     }
   });
 
+  it("names the only checks to run, or says to run none", () => {
+    const group = planFixQueue(snap([feature("a", [act("errors", "a")])])).groups[0]!;
+    const generic = "Run the project's checks before you finish";
+    expect(fixGroupPrompt(group)).toContain(generic);
+
+    const listed = fixGroupPrompt(group, ["pnpm lint", "cargo test (in app)"]);
+    expect(listed).toContain("  - `pnpm lint`\n  - `cargo test (in app)`\n");
+    expect(listed).toMatch(/Don't run any other test, lint or format commands/);
+    expect(listed).not.toContain(generic);
+
+    const none = fixGroupPrompt(group, []);
+    expect(none).toMatch(/The app checks your work afterwards\. Don't run project-wide/);
+    expect(none).not.toContain(generic);
+  });
+
+  it("stays within the cap with a long list of checks", () => {
+    const huge = { ...act("errors", "big"), ask: "x".repeat(50_000) };
+    const many = Array.from({ length: 5 }, (_, i) => ({
+      ...act("unused", `u${i}`),
+      ask: "y".repeat(9_000),
+    }));
+    const checks = Array.from({ length: 40 }, (_, i) => `pnpm test (in packages/p${i})`);
+    for (const s of [snap([feature("a", [huge])]), snap([feature("a", many)])]) {
+      const p = fixGroupPrompt(planFixQueue(s).groups[0]!, checks);
+      expect(p.length).toBeLessThanOrEqual(FIX_PROMPT_MAX);
+      expect(p).toContain("`pnpm test (in packages/p39)`");
+    }
+  });
+
   it("the retry prompt carries the failing output", () => {
     expect(fixRetryPrompt("pnpm test", "1 failed")).toMatch(/`pnpm test`[\s\S]*1 failed/);
   });

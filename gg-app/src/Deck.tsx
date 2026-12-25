@@ -1,4 +1,11 @@
-import { useEffect, useLayoutEffect, useRef, type ReactNode, type RefObject } from "react";
+import {
+  useEffect,
+  useLayoutEffect,
+  useRef,
+  useState,
+  type ReactNode,
+  type RefObject,
+} from "react";
 import { createPortal } from "react-dom";
 import {
   killTask,
@@ -635,7 +642,9 @@ function PanelBody(
         />
       );
     case "bg":
-      return <TasksPanel tasks={props.tasks} onEmpty={close} onClose={close} />;
+      return (
+        <TasksPanel paneId={props.paneId} tasks={props.tasks} onEmpty={close} onClose={close} />
+      );
     case "radio":
       return <RadioPanel radio={props.radio} onClose={close} />;
     case "more":
@@ -719,10 +728,13 @@ function finishedTaskLabel(task: BackgroundTask): string {
 }
 
 export function TasksPanel({
+  paneId,
   tasks,
   onEmpty,
   onClose,
 }: {
+  /** The pane whose session owns these tasks; Stop must reach that one. */
+  paneId: string;
   tasks: BackgroundTask[];
   onEmpty: () => void;
   onClose: () => void;
@@ -740,6 +752,7 @@ export function TasksPanel({
   // Nothing to list, or a Stop here just ended the last one going: back to the
   // message box. One that ends by itself leaves its result on show.
   const stopping = useRef(new Set<string>());
+  const [pending, setPending] = useState<ReadonlySet<string>>(new Set());
   useEffect(() => {
     let landed = false;
     for (const id of [...stopping.current]) {
@@ -750,11 +763,14 @@ export function TasksPanel({
     if (tasks.length === 0 || (landed && !tasks.some(isBackgroundTaskRunning))) onEmpty();
   }, [tasks, onEmpty]);
   const stop = (task: BackgroundTask): void => {
+    if (pending.has(task.id)) return;
     stopping.current.add(task.id);
     stoppedByUser.add(task.id);
-    void killTask(task.id).then((res) => {
+    setPending((ids) => new Set(ids).add(task.id));
+    void killTask(task.id, paneId).then((res) => {
       if (res.ok) return;
       stopping.current.delete(task.id);
+      setPending((ids) => new Set([...ids].filter((id) => id !== task.id)));
       stoppedByUser.delete(task.id);
       toast(`Couldn't stop the task: ${res.error}`, "error");
     });
@@ -809,10 +825,11 @@ export function TasksPanel({
                 <button
                   type="button"
                   className="key key-sm"
-                  aria-label={`Stop ${first}`}
+                  aria-label={`${pending.has(task.id) ? "Stopping" : "Stop"} ${first}`}
+                  aria-disabled={pending.has(task.id) || undefined}
                   onClick={() => stop(task)}
                 >
-                  Stop
+                  {pending.has(task.id) ? "Stopping\u2026" : "Stop"}
                 </button>
               ) : (
                 <span />

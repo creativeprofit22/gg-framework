@@ -2448,9 +2448,9 @@ export async function cancelQueued(id: string): Promise<boolean | null> {
 export type KillTaskResult = { ok: true; message: string | null } | { ok: false; error: string };
 
 /** Stop a background task by id. */
-export async function killTask(id: string): Promise<KillTaskResult> {
+export async function killTask(id: string, paneId = "primary"): Promise<KillTaskResult> {
   try {
-    const res = await invoke<{ message?: string }>("agent_kill_task", { paneId: "primary", id });
+    const res = await invoke<{ message?: string }>("agent_kill_task", { paneId, id });
     return { ok: true, message: res.message ?? null };
   } catch (e) {
     await logError(`agent_kill_task failed: ${String(e)}`);

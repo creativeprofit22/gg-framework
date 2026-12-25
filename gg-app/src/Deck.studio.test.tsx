@@ -182,6 +182,13 @@ describe("Deck — background tasks", () => {
     expect(kill.mock.calls.map(([id]) => id)).toEqual(["dev", "w"]);
   });
 
+  it("stops the task in the pane that owns it, not the first one", () => {
+    const kill = vi.spyOn(agent, "killTask").mockResolvedValue({ ok: true, message: null });
+    render(<Deck {...props} paneId="pane-8" panel="bg" tasks={[dev]} />);
+    fireEvent.click(screen.getByRole("button", { name: "Stop npm run dev" }));
+    expect(kill).toHaveBeenCalledWith("dev", "pane-8");
+  });
+
   it("goes back to the message box when Stop ends the last running task", async () => {
     const kill = vi.spyOn(agent, "killTask").mockResolvedValue({ ok: true, message: null });
     const onPanelChange = vi.fn();
@@ -190,7 +197,7 @@ describe("Deck — background tasks", () => {
       <Deck {...props} panel="bg" tasks={[dev, built]} onPanelChange={onPanelChange} />,
     );
     fireEvent.click(screen.getByRole("button", { name: "Stop npm run dev" }));
-    expect(kill).toHaveBeenCalledWith("dev");
+    expect(kill).toHaveBeenCalledWith("dev", props.paneId);
     expect(onPanelChange).not.toHaveBeenCalled();
     rerender(
       <Deck

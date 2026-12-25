@@ -35,6 +35,12 @@ describe("killTask bridge", () => {
     expect(invoke).toHaveBeenLastCalledWith("agent_kill_task", { paneId: "primary", id: "t1" });
   });
 
+  it("targets the pane it is given", async () => {
+    paneReady({ message: "Stopped" });
+    await killTask("t1", "pane-8");
+    expect(invoke).toHaveBeenLastCalledWith("agent_kill_task", { paneId: "pane-8", id: "t1" });
+  });
+
   it("reports a sidecar failure as not stopped", async () => {
     paneFailed();
     await expect(killTask("t1")).resolves.toEqual({

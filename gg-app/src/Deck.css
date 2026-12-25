@@ -1462,9 +1462,15 @@
   color: var(--text-muted);
   line-height: 1.3;
 }
-.deck .bg-tasks .key:hover:not(:disabled) {
+.deck .bg-tasks .key:hover:not(:disabled, [aria-disabled="true"]) {
   background: var(--wash);
   color: var(--text);
+}
+/* Stopping: stays focusable, so the keyboard keeps its place. */
+.deck .bg-tasks .key[aria-disabled="true"] {
+  background: transparent;
+  color: var(--text-muted);
+  cursor: default;
 }
 
 /* Radio player. */

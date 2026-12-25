@@ -72,7 +72,7 @@ describe("Deck TasksPanel", () => {
       }),
       task({ id: "bad", command: "failed cmd", isRunning: false, exitCode: 2, completedAt: 2 }),
     ];
-    render(<TasksPanel tasks={tasks} onEmpty={vi.fn()} onClose={vi.fn()} />);
+    render(<TasksPanel paneId="primary" tasks={tasks} onEmpty={vi.fn()} onClose={vi.fn()} />);
 
     expect(
       screen.getByText("1 running \u00b7 1 finished \u00b7 2 stopped \u00b7 1 failed"),
@@ -88,13 +88,27 @@ describe("Deck TasksPanel", () => {
 
   it("says so when stopping a task fails", async () => {
     vi.mocked(killTask).mockResolvedValueOnce({ ok: false, error: "process not found" });
-    render(<TasksPanel tasks={[task()]} onEmpty={vi.fn()} onClose={vi.fn()} />);
+    render(<TasksPanel paneId="primary" tasks={[task()]} onEmpty={vi.fn()} onClose={vi.fn()} />);
 
     fireEvent.click(screen.getByRole("button", { name: /^Stop / }));
 
     await waitFor(() =>
       expect(toast).toHaveBeenCalledWith("Couldn't stop the task: process not found", "error"),
     );
+    expect(screen.getByRole("button", { name: "Stop pnpm dev" }).textContent).toBe("Stop");
+  });
+
+  it("shows Stopping while the stop is under way and ignores repeat clicks", () => {
+    vi.mocked(killTask).mockClear();
+    vi.mocked(killTask).mockReturnValueOnce(new Promise(() => {}));
+    render(<TasksPanel paneId="primary" tasks={[task()]} onEmpty={vi.fn()} onClose={vi.fn()} />);
+
+    fireEvent.click(screen.getByRole("button", { name: "Stop pnpm dev" }));
+    const key = screen.getByRole("button", { name: "Stopping pnpm dev" });
+    expect(key.textContent).toBe("Stopping\u2026");
+    expect(key.getAttribute("aria-disabled")).toBe("true");
+    fireEvent.click(key);
+    expect(killTask).toHaveBeenCalledTimes(1);
   });
 });
 

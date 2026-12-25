@@ -4,7 +4,7 @@ import os from "node:os";
 import path from "node:path";
 import type { AddressInfo } from "node:net";
 import { afterEach, beforeEach, describe, expect, it, vi } from "vitest";
-import type { BackgroundProcess } from "@kenkaiiii/gg-engine/internal/core/process-manager.js";
+import type { BackgroundTaskSnapshot } from "@kenkaiiii/gg-engine/internal/core/process-manager.js";
 import type { SessionContext, SseClient } from "../session-types.js";
 import type { DeviceDriver } from "./devices.js";
 import type { CommandRun, Spawner } from "./refresh.js";
@@ -25,10 +25,26 @@ let closed: string[];
 let dev: http.Server;
 let devUrl: string;
 
+const proc = (over: Partial<BackgroundTaskSnapshot>): BackgroundTaskSnapshot => ({
+  id: "b1",
+  pid: 1,
+  command: "pnpm dev",
+  logFile: "/dev/null",
+  startedAt: 0,
+  completedAt: null,
+  exitCode: null,
+  signal: null,
+  lastReadOffset: 0,
+  logSize: 0,
+  stopReason: null,
+  isRunning: true,
+  ...over,
+});
+
 function fakeCtx(
   id: string,
   cwd: string,
-  processes: BackgroundProcess[] = [],
+  processes: BackgroundTaskSnapshot[] = [],
   opts: { busy?: boolean; notes?: string[]; inputs?: Array<[string, string]> } = {},
 ): SessionContext {
   const clients = new Set<SseClient>();
@@ -178,16 +194,7 @@ describe("live preview manager", () => {
   it("finds the dev server in the window's background process logs", async () => {
     const log = path.join(dir, "dev.log");
     await fs.writeFile(log, `  Local:   ${devUrl}\n`);
-    const window = fakeCtx("w1", "/proj", [
-      {
-        id: "b1",
-        pid: 1,
-        command: "pnpm dev",
-        logFile: log,
-        startedAt: 1,
-        exitCode: null,
-      } as BackgroundProcess,
-    ]);
+    const window = fakeCtx("w1", "/proj", [proc({ logFile: log, startedAt: 1 })]);
     const status = await manager.start(window);
     expect(status.target).toBe(devUrl.replace("127.0.0.1", "localhost"));
   });
@@ -352,14 +359,7 @@ describe("live preview with many windows open", () => {
         const log = path.join(dir, `${id}.log`);
         await fs.writeFile(log, `  Local:   ${url}\n`);
         return fakeCtx(id, cwd, [
-          {
-            id: `${id}-dev`,
-            pid: 1,
-            command: "npm run dev",
-            logFile: log,
-            startedAt: 1,
-            exitCode: null,
-          } as BackgroundProcess,
+          proc({ id: `${id}-dev`, command: "npm run dev", logFile: log, startedAt: 1 }),
         ]);
       };
       const shop = await windowFor("w-shop", "/work/shop", devUrl);
@@ -749,14 +749,7 @@ describe("live preview of apps that aren't web pages", () => {
     await fs.writeFile(path.join(project, "pubspec.yaml"), "name: app\nflutter:\n");
     devices = [{ platform: "ios", id: "U1", name: "iPhone 17 Pro" }];
     const inputs: Array<[string, string]> = [];
-    const flutter = {
-      id: "b1",
-      pid: 1,
-      command: "flutter run -d U1",
-      logFile: "/dev/null",
-      startedAt: 1,
-      exitCode: null,
-    } as BackgroundProcess;
+    const flutter = proc({ command: "flutter run -d U1", startedAt: 1 });
     const window = fakeCtx("w1", project, [flutter], { inputs });
     const status = await live.start(window, { device: true, inApp: true });
     const port = Number(new URL(status.url!).port);
@@ -774,5 +767,25 @@ describe("live preview of apps that aren't web pages", () => {
     await fs.writeFile(path.join(project, "lib", "notes.md"), "x");
     await new Promise((r) => setTimeout(r, 300));
     expect(inputs).toHaveLength(sent);
+  });
+
+  it("hot reloads the running flutter run, not one ended by a signal", async () => {
+    await fs.writeFile(path.join(project, "pubspec.yaml"), "name: app\nflutter:\n");
+    devices = [{ platform: "ios", id: "U1", name: "iPhone 17 Pro" }];
+    const inputs: Array<[string, string]> = [];
+    const command = "flutter run -d U1";
+    const killed = proc({
+      id: "killed",
+      command,
+      completedAt: 2,
+      signal: "SIGTERM",
+      isRunning: false,
+    });
+    const window = fakeCtx("w1", project, [killed, proc({ id: "running", command })], { inputs });
+    await live.start(window, { device: true, inApp: true });
+
+    await fs.writeFile(path.join(project, "lib", "main.dart"), "void main() {}");
+    await vi.waitFor(() => expect(inputs.length).toBeGreaterThan(0), WAIT);
+    expect(inputs.every(([id]) => id === "running")).toBe(true);
   });
 });

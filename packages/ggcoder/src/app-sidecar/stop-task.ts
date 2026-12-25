@@ -11,7 +11,7 @@ export async function stopBackgroundTask(
   if (!known) return { status: 404, body: { error: "this session has no such task" } };
   const message = await session.killBackgroundProcess(id);
   const task = session.listBackgroundProcesses().find((entry) => entry.id === id);
-  if (task && task.completedAt === null)
+  if (task?.isRunning)
     return { status: 500, body: { error: "it didn't stop in time and may still be running" } };
   return { status: 200, body: { message } };
 }

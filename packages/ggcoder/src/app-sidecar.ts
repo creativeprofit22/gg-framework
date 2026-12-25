@@ -1303,8 +1303,7 @@ async function main(): Promise<void> {
           ggWorktreeOf: () => ctx.ggWorktreeOf?.() ?? null,
           play: () => !!ctx.playChannelId,
           title: () => ctx.session.getSessionPreview(),
-          hasLiveProcesses: () =>
-            ctx.session.listBackgroundProcesses().some((p) => p.exitCode === null),
+          hasLiveProcesses: () => ctx.session.listBackgroundProcesses().some((p) => p.isRunning),
         }
       );
     },

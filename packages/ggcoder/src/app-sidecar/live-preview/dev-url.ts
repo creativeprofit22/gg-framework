@@ -2,8 +2,10 @@
 // (Vite's "Local:", Next's "- Local:", etc.), or a server the user started in
 // the project themselves; one serving a web page beats an API.
 import fs from "node:fs/promises";
-import type { BackgroundProcess } from "@kenkaiiii/gg-engine/internal/core/process-manager.js";
+import type { BackgroundTaskSnapshot } from "@kenkaiiii/gg-engine/internal/core/process-manager.js";
 import type { Probe } from "./servers.js";
+
+type DevProcess = Pick<BackgroundTaskSnapshot, "command" | "logFile" | "startedAt" | "isRunning">;
 
 export type DevUrlResult =
   | { kind: "found"; url: string; command: string }
@@ -57,18 +59,17 @@ interface Candidate {
 
 /** One local URL per background process that printed one: running first, newest first. */
 async function logCandidates(
-  processes: readonly BackgroundProcess[],
+  processes: readonly DevProcess[],
   read: (file: string) => Promise<string>,
 ): Promise<Candidate[]> {
   const ordered = [...processes].sort(
-    (a, b) =>
-      Number(a.exitCode !== null) - Number(b.exitCode !== null) || b.startedAt - a.startedAt,
+    (a, b) => Number(b.isRunning) - Number(a.isRunning) || b.startedAt - a.startedAt,
   );
   const found: Candidate[] = [];
   for (const p of ordered) {
     const text = await read(p.logFile).catch(() => "");
     const url = lastLocalUrl(text);
-    if (url) found.push({ ...url, command: p.command, live: p.exitCode === null, printed: true });
+    if (url) found.push({ ...url, command: p.command, live: p.isRunning, printed: true });
   }
   return found;
 }
@@ -93,7 +94,7 @@ const RANK: Record<Probe | "https", number> = { html: 0, https: 1, slow: 2, http
  * probe, only one serving a web page counts (a frontend, never its API).
  */
 export async function detectDevUrl(
-  processes: readonly BackgroundProcess[],
+  processes: readonly DevProcess[],
   read: (file: string) => Promise<string> = readTail,
   opts: DetectOptions = {},
 ): Promise<DevUrlResult> {

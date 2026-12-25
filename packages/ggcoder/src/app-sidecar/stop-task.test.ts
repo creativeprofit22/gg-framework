@@ -6,10 +6,7 @@ type Tasks = ReturnType<AgentSession["listBackgroundProcesses"]>;
 
 function owner(before: boolean[], after = before) {
   const list = (running: boolean[]) =>
-    running.map((isRunning) => ({
-      id: "dev",
-      completedAt: isRunning ? null : 1,
-    })) as unknown as Tasks;
+    running.map((isRunning) => ({ id: "dev", isRunning })) as unknown as Tasks;
   return {
     listBackgroundProcesses: vi.fn(() => list(after)).mockReturnValueOnce(list(before)),
     killBackgroundProcess: vi.fn(async () => "manager message"),

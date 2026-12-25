@@ -2,20 +2,24 @@ import fs from "node:fs/promises";
 import os from "node:os";
 import path from "node:path";
 import { afterEach, describe, expect, it } from "vitest";
-import type { BackgroundProcess } from "@kenkaiiii/gg-engine/internal/core/process-manager.js";
+import type { BackgroundTaskSnapshot } from "@kenkaiiii/gg-engine/internal/core/process-manager.js";
 import { detectDevUrl, lastLocalUrl } from "./dev-url.js";
 
-const proc = (over: Partial<BackgroundProcess>): BackgroundProcess =>
-  ({
-    id: "p",
-    pid: 1,
-    command: "npm run dev",
-    logFile: "/x.log",
-    startedAt: 0,
-    exitCode: null,
-    lastReadOffset: 0,
-    ...over,
-  }) as BackgroundProcess;
+const proc = (over: Partial<BackgroundTaskSnapshot>): BackgroundTaskSnapshot => ({
+  id: "p",
+  pid: 1,
+  command: "npm run dev",
+  logFile: "/x.log",
+  startedAt: 0,
+  completedAt: null,
+  exitCode: null,
+  signal: null,
+  lastReadOffset: 0,
+  logSize: 0,
+  stopReason: null,
+  isRunning: true,
+  ...over,
+});
 
 describe("lastLocalUrl", () => {
   it("reads Vite's banner through its colour codes", () => {
@@ -55,7 +59,7 @@ describe("detectDevUrl", () => {
     const result = await detectDevUrl(
       [
         proc({ logFile: "/old.log", startedAt: 1 }),
-        proc({ logFile: "/dead.log", startedAt: 9, exitCode: 1 }),
+        proc({ logFile: "/dead.log", startedAt: 9, exitCode: 1, isRunning: false }),
         proc({ logFile: "/quiet.log", startedAt: 8 }),
         proc({ logFile: "/new.log", startedAt: 5, command: "pnpm dev" }),
       ],
@@ -123,12 +127,34 @@ describe("detectDevUrl with a probe and the project's own servers", () => {
   it("doesn't trust an exited server's old port, but still points at what it printed", async () => {
     const probed: number[] = [];
     const result = await detectDevUrl(
-      [proc({ logFile: "/dead.log", exitCode: 1 })],
+      [proc({ logFile: "/dead.log", exitCode: 1, isRunning: false })],
       async () => "http://localhost:6000",
       { probe: async (p) => (probed.push(p), "html") },
     );
     expect(probed).toEqual([]);
     expect(result).toMatchObject({ kind: "found", url: "http://localhost:6000/" });
+  });
+
+  it("treats a server ended by a signal as dead, though its exit code stays null", async () => {
+    const killed = proc({
+      logFile: "/killed.log",
+      startedAt: 9,
+      completedAt: 10,
+      signal: "SIGTERM",
+      isRunning: false,
+    });
+    const running = proc({ logFile: "/running.log", startedAt: 1 });
+    const read = async (f: string) =>
+      f === "/killed.log" ? "http://localhost:6000" : "http://localhost:5173";
+    expect(await detectDevUrl([killed, running], read)).toMatchObject({
+      url: "http://localhost:5173/",
+    });
+    const probed: number[] = [];
+    const result = await detectDevUrl([killed, running], read, {
+      probe: async (p) => (probed.push(p), "html"),
+    });
+    expect(probed).toEqual([5173]);
+    expect(result).toMatchObject({ url: "http://localhost:5173/" });
   });
 
   it("skips what doesn't answer and keeps the window's own server first on a tie", async () => {

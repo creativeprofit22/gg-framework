@@ -190,7 +190,7 @@ import type { AreaSearchCache } from "./programmatic/area-progress.js";
 import type { ProgrammaticChatRetryArea } from "@kenkaiiii/gg-core/programmatic-chat-contract";
 import type { ProgrammaticSetupInspection } from "./programmatic/setup-inspection.js";
 import type { DirectCommandExecutor } from "./programmatic/execution.js";
-import type { BackgroundProcess } from "./process-manager.js";
+import type { BackgroundTaskSnapshot } from "./process-manager.js";
 import type { DebugManager } from "../tools/debug.js";
 import type { DevAppManager } from "../tools/dev-app.js";
 import type { BrowserManager } from "../tools/browser.js";
@@ -6852,7 +6852,7 @@ export class AgentSession {
   }
 
   /** Snapshot of background processes (bash run_in_background), newest-state. */
-  listBackgroundProcesses(): BackgroundProcess[] {
+  listBackgroundProcesses(): BackgroundTaskSnapshot[] {
     return this.processManager?.list() ?? [];
   }
 

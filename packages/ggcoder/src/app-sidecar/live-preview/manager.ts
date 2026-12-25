@@ -404,7 +404,7 @@ export function createLivePreviewManager(deps: LivePreviewManagerDeps): LivePrev
   async function flutterReload(p: Preview): Promise<string | null> {
     const proc = p.window.session
       .listBackgroundProcesses()
-      .find((b) => b.exitCode === null && /\bflutter\b[^\n]*\brun\b/.test(b.command));
+      .find((b) => b.isRunning && /\bflutter\b[^\n]*\brun\b/.test(b.command));
     if (!proc)
       return "No `flutter run` is running in the background, so the change wasn't hot reloaded.";
     const result = await p.window.session.sendBackgroundInput(proc.id, "r");

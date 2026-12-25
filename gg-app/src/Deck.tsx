@@ -710,8 +710,10 @@ function ToolPanel({ tool, onClose }: { tool: DeckTool; onClose: () => void }): 
   );
 }
 
-// Tasks stopped from the panel: they exit non-zero, but they didn't fail.
+// Fallback for older daemons that omit `stopRequested`: tasks stopped from this panel.
 const stoppedByUser = new Set<string>();
+const stoppedOnPurpose = (task: BackgroundTask): boolean =>
+  task.stopRequested === true || stoppedByUser.has(task.id);
 const TASK_MARK = { running: "run", finished: "ok", stopped: "stop", failed: "bad" } as const;
 
 /**
@@ -721,8 +723,8 @@ const TASK_MARK = { running: "run", finished: "ok", stopped: "stop", failed: "ba
 function finishedTaskLabel(task: BackgroundTask): string {
   if (task.stopReason || task.signal) return formatBackgroundTaskStatus(task);
   if (task.exitCode === 0) return "Finished";
-  // Stopped from the panel: its non-zero exit is the kill, not a failure.
-  if (stoppedByUser.has(task.id)) return "Stopped";
+  // Stopped on purpose: its non-zero exit is the kill, not a failure.
+  if (stoppedOnPurpose(task)) return "Stopped";
   if (task.exitCode !== null) return `Exit ${task.exitCode}`;
   return formatBackgroundTaskStatus(task);
 }
@@ -745,7 +747,7 @@ export function TasksPanel({
   const running = tasks.filter(isBackgroundTaskRunning);
   const ended = tasks.filter((t) => !isBackgroundTaskRunning(t));
   const wasStopped = (t: BackgroundTask): boolean =>
-    t.exitCode !== 0 && (stoppedByUser.has(t.id) || Boolean(t.stopReason || t.signal));
+    t.exitCode !== 0 && (stoppedOnPurpose(t) || Boolean(t.stopReason || t.signal));
   const stopped = ended.filter(wasStopped).length;
   const failed = ended.filter((t) => t.exitCode !== 0).length - stopped;
   const finished = ended.length - failed - stopped;

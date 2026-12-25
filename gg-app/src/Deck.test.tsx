@@ -49,6 +49,35 @@ afterEach(cleanup);
 // Moved from the Fork's BackgroundTasksButton suite: the Deck's tasks panel
 // replaced that footer popover, so its daemon-liveness rules live here now.
 describe("Deck TasksPanel", () => {
+  it("labels a task the daemon says was stopped on purpose as stopped, not failed", () => {
+    const panel = (over: Partial<BackgroundTask>) => (
+      <TasksPanel
+        paneId="primary"
+        tasks={[task({ isRunning: false, exitCode: 1, completedAt: 2, ...over })]}
+        onEmpty={vi.fn()}
+        onClose={vi.fn()}
+      />
+    );
+    const row = () => document.querySelector(".deck-row");
+    const { container, rerender } = render(panel({ stopRequested: true }));
+    expect(screen.getByText("Stopped")).toBeTruthy();
+    expect(container.textContent).toContain("1 stopped");
+    expect(container.textContent).not.toContain("failed");
+    expect(row()?.getAttribute("data-state")).toBe("stopped");
+
+    rerender(panel({}));
+    expect(screen.getByText("Exit 1")).toBeTruthy();
+    expect(container.textContent).toContain("1 failed");
+    expect(row()?.getAttribute("data-state")).toBe("failed");
+
+    rerender(panel({ stopRequested: true, exitCode: 0 }));
+    expect(screen.getByText("Finished")).toBeTruthy();
+    expect(row()?.getAttribute("data-state")).toBe("finished");
+
+    rerender(panel({ stopRequested: true, exitCode: null, signal: "SIGTERM" }));
+    expect(screen.getByText("signal SIGTERM")).toBeTruthy();
+  });
+
   it("counts only daemon-live tasks and offers Stop only for them", () => {
     const tasks = [
       task({ id: "run", command: "running cmd", pid: 11 }),

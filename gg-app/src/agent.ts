@@ -554,6 +554,8 @@ export interface BackgroundTask {
   signal?: string | null;
   /** Set when the daemon stopped the task itself: silence or hard time limit. */
   stopReason?: "inactive" | "timedOut" | null;
+  /** Someone (user or agent) stopped it on purpose, so a non-zero exit is no failure. */
+  stopRequested?: boolean;
   completedAt?: number | null;
 }
 

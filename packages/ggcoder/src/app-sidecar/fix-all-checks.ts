@@ -7,6 +7,7 @@ import {
   LANGUAGE_DISPLAY_NAMES,
   type LanguageId,
 } from "@kenkaiiii/gg-engine/internal/core/language-detector.js";
+import { typescript } from "@kenkaiiii/gg-engine/internal/core/lazy-typescript.js";
 import { stripAnsi } from "@kenkaiiii/gg-engine/internal/core/process-manager.js";
 import {
   resolveShell,
@@ -21,6 +22,7 @@ import {
 } from "@kenkaiiii/gg-engine/internal/core/verify-commands.js";
 import { killProcessTree } from "@kenkaiiii/gg-engine/internal/utils/process.js";
 import { FixAllGuardError } from "./fix-all-git.js";
+import { taskFileChecks } from "./fix-all-task-files.js";
 import { lockfileSetup, resolveSetupCommand } from "./worktrees.js";
 
 // Fix all runs the project's own checks itself after each fix: the agent saying they pass isn't
@@ -34,7 +36,20 @@ const KEEP_BYTES = 64 * 1024;
 /** A check, run in `dir` (relative to the root, forward slashes) when it belongs to a subproject. */
 export interface FixCheck extends VerifyCommand {
   readonly dir?: string;
+  /** Every language it checks, when that's more than `language`. */
+  readonly covers?: readonly LanguageId[];
+  /** Found by reading a task file: when it fails before any fix it's left out, not fatal. */
+  readonly optional?: boolean;
+  /** Took long before the first fix, so it runs with the full checks instead of after each fix. */
+  readonly slow?: boolean;
+  /** Only that changed files still parse, for code no other check runs on. */
+  readonly syntaxOnly?: boolean;
+  /** syntaxOnly: the changed files to parse, relative to the root. */
+  readonly files?: readonly string[];
 }
+
+/** An `optional` check slower than this is `slow`. */
+export const SLOW_CHECK_MS = 2 * 60_000;
 
 /** The command as shown and reported: where it runs, when that isn't the root. */
 export const checkLabel = (c: FixCheck): string =>
@@ -95,6 +110,8 @@ const EXT_LANGUAGE: ReadonlyMap<string, LanguageId> = new Map(
 const family = (l: LanguageId | string): string => (l === "javascript" ? "typescript" : l);
 const languageOf = (file: string): LanguageId | null =>
   EXT_LANGUAGE.get(path.extname(file).toLowerCase()) ?? null;
+const coversLanguage = (c: FixCheck, lang: LanguageId): boolean =>
+  (c.covers ?? [c.language]).some((l) => family(l) === family(lang));
 const within = (file: string, dir: string | undefined): boolean =>
   !dir || file === dir || file.startsWith(`${dir}/`);
 
@@ -115,11 +132,13 @@ async function trackedFiles(root: string): Promise<string[]> {
  * The project's checks: the root's, then each subproject's (a tracked manifest in a subfolder) for
  * the languages nothing above it checks yet. A package.json outside the root's workspace is a
  * project of its own: the root's JavaScript checks don't reach it, so it runs its own.
+ * Code still unchecked gets the root's Makefile or justfile targets, then a syntax check.
  * Throws a FixAllGuardError when there are none at all.
  */
 export async function resolveFixChecks(cwd: string): Promise<FixCheck[]> {
   const commands: FixCheck[] = detectVerifyCommands(cwd, detectLanguages(cwd));
-  const manifests = (await trackedFiles(cwd)).filter(
+  const tracked = await trackedFiles(cwd);
+  const manifests = tracked.filter(
     (f) => f.includes("/") && SUBPROJECT_MANIFESTS.has(path.posix.basename(f)),
   );
   const dirs = [
@@ -145,12 +164,60 @@ export async function resolveFixChecks(cwd: string): Promise<FixCheck[]> {
     commands.push(...own);
     subprojects++;
   }
+  const missing = uncheckedLanguages(commands, tracked);
+  if (missing.length > 0) {
+    commands.push(
+      ...taskFileChecks(cwd)
+        .map((c): FixCheck => ({
+          label: c.label,
+          command: c.command,
+          language: c.covers[0] ?? "bash",
+          covers: c.covers,
+          optional: true,
+        }))
+        .filter((c) => missing.some((l) => coversLanguage(c, l))),
+    );
+    commands.push(...syntaxChecksFor(commands, tracked));
+  }
   if (commands.length === 0) {
     throw new FixAllGuardError(
       "No checks found for this project (no lint, typecheck or test command), so a fix couldn't be checked before it's committed.",
     );
   }
   return commands;
+}
+
+/** Languages of tracked files that no check runs on. */
+function uncheckedLanguages(checks: readonly FixCheck[], tracked: readonly string[]): LanguageId[] {
+  const out = new Set<LanguageId>();
+  for (const f of tracked) {
+    const lang = languageOf(f);
+    if (lang && !out.has(lang) && !NOT_SUBPROJECTS.test(f) && !fixChecksCover(checks, [f])) {
+      out.add(lang);
+    }
+  }
+  return [...out];
+}
+
+function syntaxChecksFor(checks: readonly FixCheck[], tracked: readonly string[]): FixCheck[] {
+  const families = new Set(uncheckedLanguages(checks, tracked).map(family));
+  return (["typescript", "python"] as const)
+    .filter((language) => families.has(language))
+    .map((language) => ({
+      label: "syntax",
+      command: `${language === "python" ? "Python" : "JavaScript and TypeScript"} syntax check`,
+      language,
+      optional: true,
+      syntaxOnly: true,
+    }));
+}
+
+/** Syntax checks for the code `checks` leave out (after some failed before any fix). */
+export async function resolveSyntaxChecks(
+  root: string,
+  checks: readonly FixCheck[],
+): Promise<FixCheck[]> {
+  return syntaxChecksFor(checks, await trackedFiles(root));
 }
 
 /**
@@ -187,14 +254,14 @@ export function resolveBuildStep(root: string, dir?: string): FixCheck | null {
 
 /**
  * Whether the checks run on every one of these files: a source file needs a check for its language
- * in its folder or above; any other file, any check there.
+ * in its folder or above; any other file, any check there that does more than parse.
  */
 export function fixChecksCover(checks: readonly FixCheck[], files: readonly string[]): boolean {
   return files.every((raw) => {
     const file = raw.replace(/\\/g, "/");
     const lang = languageOf(file);
     return checks.some(
-      (c) => within(file, c.dir) && (lang === null || family(c.language) === family(lang)),
+      (c) => within(file, c.dir) && (lang === null ? !c.syntaxOnly : coversLanguage(c, lang)),
     );
   });
 }
@@ -375,7 +442,17 @@ export function scopeFixChecks(
     }
     return [...hit];
   };
+  const quick = commands.filter((c) => !c.slow && !c.syntaxOnly);
   return commands.flatMap((cmd): FixCheck[] => {
+    if (cmd.syntaxOnly) {
+      const files = changed.filter((f) => {
+        const lang = languageOf(f);
+        return lang !== null && coversLanguage(cmd, lang);
+      });
+      return files.length > 0 ? [{ ...cmd, files }] : [];
+    }
+    // Kept when it's the only real check on what changed.
+    if (cmd.slow && fixChecksCover(quick, changed)) return [];
     // A subproject's checks run when the fix changed something in it.
     if (cmd.dir) {
       const dir = cmd.dir;
@@ -484,6 +561,57 @@ function runOne(
   });
 }
 
+const PYTHON_PARSE = 'import ast,sys; [ast.parse(open(f,"rb").read(),f) for f in sys.argv[1:]]';
+
+/** Parse the changed files; with none (before the first fix) only that the parser is there. */
+async function runSyntax(
+  cwd: string,
+  check: FixCheck,
+  opts: RunChecksOptions,
+): Promise<Awaited<ReturnType<typeof runOne>>> {
+  // A deleted file has nothing to parse.
+  const files = (check.files ?? []).filter((f) => fs.existsSync(path.join(cwd, f)));
+  if (check.language === "python") {
+    // On Windows `python3` can be the Store's stub, which only fails.
+    const find = "py=python3; $py -c '' >/dev/null 2>&1 || py=python";
+    return runOne(
+      cwd,
+      `${find}; $py -c ${quote(PYTHON_PARSE)} ${files.map(quote).join(" ")}`,
+      opts,
+    );
+  }
+  const ts = typescript();
+  const errors: string[] = [];
+  for (const file of files) {
+    const text = fs.readFileSync(path.join(cwd, file), "utf8");
+    const { diagnostics = [] } = ts.transpileModule(text, {
+      // Only the extension matters, and a `.d.ts` name makes transpileModule throw.
+      fileName: `file${path.extname(file).toLowerCase()}`,
+      reportDiagnostics: true,
+      compilerOptions: {
+        allowJs: true,
+        jsx: ts.JsxEmit.Preserve,
+        target: ts.ScriptTarget.ESNext,
+        module: ts.ModuleKind.ESNext,
+      },
+    });
+    for (const d of diagnostics) {
+      if (d.category !== ts.DiagnosticCategory.Error) continue;
+      const line =
+        d.file && d.start !== undefined
+          ? d.file.getLineAndCharacterOfPosition(d.start).line + 1
+          : 1;
+      errors.push(`${file}:${line}: ${ts.flattenDiagnosticMessageText(d.messageText, "\n")}`);
+    }
+  }
+  return {
+    code: errors.length ? 1 : 0,
+    output: errors.join("\n"),
+    timedOut: false,
+    aborted: false,
+  };
+}
+
 /** Run each check in order; the first failure ends it. */
 export async function runFixChecks(
   cwd: string,
@@ -496,7 +624,9 @@ export async function runFixChecks(
       return { ok: false, command, tail: "", timedOut: false, aborted: true };
     }
     opts.onCommand?.(index, check);
-    const r = await runOne(check.dir ? path.join(cwd, check.dir) : cwd, check.command, opts);
+    const r = check.syntaxOnly
+      ? await runSyntax(cwd, check, opts)
+      : await runOne(check.dir ? path.join(cwd, check.dir) : cwd, check.command, opts);
     if (r.code === 0 && !r.timedOut && !r.aborted) continue;
     const note = r.timedOut
       ? `\n(stopped after ${Math.round((opts.timeoutMs ?? CHECK_TIMEOUT_MS) / 1000)}s)`

@@ -224,6 +224,7 @@ function harness(kinds: Array<[FeatureMapKind, string] | FeatureMapAction>) {
     },
     checks: {
       resolve: async () => [{ label: "test", command: "pnpm test", language: "typescript" }],
+      syntax: async () => [],
       setup: async () => [],
       build: () => null,
       scope: (_root, c) => [...c],
@@ -1034,6 +1035,60 @@ describe("FixAllRunner coverage", () => {
     expect(end.unchecked).toBe(
       "`cargo test (in app)` already fails before any fix, so it isn't run. 1 fix is in Rust code no check runs on, so it's left for you.",
     );
+  });
+
+  it("goes on without a task file's check that fails before any fix, on a syntax check", async () => {
+    const h = harness([["errors", "a"]]);
+    h.deps.checks.resolve = async () => [
+      { label: "test", command: "make test", language: "typescript", optional: true },
+    ];
+    h.deps.checks.syntax = async () => [
+      { label: "syntax", command: "syntax", language: "typescript", syntaxOnly: true },
+    ];
+    h.deps.checks.run = async (_root, c) =>
+      c.some((x) => x.command === "make test") ? fail("broke") : ok;
+    const end = await run(h);
+    expect(end.done.map((d) => d.group.id)).toEqual(["errors:a"]);
+    expect(end.unchecked).toBe(
+      "`make test` already fails before any fix, so it isn't run. 1 fix is in code with no lint or tests, so only its syntax is checked: look it over before merging.",
+    );
+  });
+
+  it("undoes and leaves out a task file's check that edits the project", async () => {
+    const h = harness([["errors", "a"]]);
+    h.deps.checks.resolve = async () => [
+      { label: "lint", command: "make lint", language: "typescript", optional: true },
+      { label: "test", command: "make test", language: "typescript", optional: true },
+    ];
+    const runs: string[] = [];
+    h.deps.checks.run = async (_root, c) => {
+      runs.push(...c.map((x) => x.command));
+      if (c.some((x) => x.command === "make test")) h.git.dirty.push("package.json");
+      return ok;
+    };
+    const end = await run(h);
+    expect(h.git.rollbacks).toEqual(["base0"]);
+    expect(end.done.map((d) => d.group.id)).toEqual(["errors:a"]);
+    expect(runs.filter((r) => r === "make test")).toHaveLength(1);
+    expect(end.unchecked).toBe("`make test` changes files in the project, so it isn't run.");
+  });
+
+  it("marks a task file's check that takes minutes as slow", async () => {
+    const h = harness([["errors", "a"]]);
+    let ms = Date.parse("2026-12-25T00:00:00Z");
+    Object.assign(h.deps, { now: () => new Date(ms) });
+    h.deps.checks.resolve = async () => [
+      { label: "lint", command: "make lint", language: "typescript", optional: true },
+      { label: "test", command: "make test", language: "typescript", optional: true },
+    ];
+    h.deps.checks.run = async (_root, c) => {
+      if (c.some((x) => x.command === "make test")) ms += 5 * 60_000;
+      return ok;
+    };
+    let seen: (boolean | undefined)[] = [];
+    h.deps.checks.scope = (_root, c) => ((seen = c.map((x) => x.slow)), [...c]);
+    await run(h);
+    expect(seen).toEqual([undefined, true]);
   });
 
   it("keeps a subproject's check that only needed its folder built", async () => {

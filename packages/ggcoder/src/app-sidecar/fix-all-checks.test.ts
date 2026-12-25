@@ -111,6 +111,21 @@ describe("resolveFixChecks", () => {
     expect(all).toContain("server: npm run test");
   });
 
+  it("falls back to a syntax check for code nothing checks", async () => {
+    put("a.mjs", "1;\n");
+    put("tool.py", "x = 1\n");
+    put("App.swift", "let a = 1\n");
+    track();
+    const checks = await resolveFixChecks(dir);
+    expect(checks.map((c) => [c.command, c.syntaxOnly, c.optional])).toEqual([
+      ["JavaScript and TypeScript syntax check", true, true],
+      ["Python syntax check", true, true],
+    ]);
+    expect(fixChecksCover(checks, ["a.mjs", "tool.py"])).toBe(true);
+    expect(fixChecksCover(checks, ["App.swift"])).toBe(false);
+    expect(fixChecksCover(checks, ["a.css"])).toBe(false);
+  });
+
   it("counts a subproject's checks when the root has none", async () => {
     put("tool/package.json", JSON.stringify({ scripts: { lint: "eslint ." } }));
     put("tool/a.js", "1;\n");
@@ -394,5 +409,52 @@ describe("resolveBuildStep", () => {
     pkg(".", { test: "vitest run" });
     expect(resolveBuildStep(dir)).toBeNull();
     expect(resolveBuildStep(dir, "missing")).toBeNull();
+  });
+});
+
+describe("syntax checks", () => {
+  const syntax: FixCheck = {
+    label: "syntax",
+    command: "syntax",
+    language: "typescript",
+    optional: true,
+    syntaxOnly: true,
+  };
+
+  it("parses only the changed files of its language, and says where one breaks", async () => {
+    fs.writeFileSync(path.join(dir, "good.jsx"), "export const A = () => <b>hi</b>;\n");
+    fs.writeFileSync(path.join(dir, "bad.mjs"), "export const a = 1;\nconst = 2;\n");
+    const scope = (files: string[]): FixCheck[] => scopeFixChecks(dir, [syntax], files);
+    expect(await runFixChecks(dir, [syntax])).toEqual({ ok: true });
+    expect(scope(["a.css"])).toEqual([]);
+    expect(await runFixChecks(dir, scope(["good.jsx", "deleted.ts", "a.css"]))).toEqual({
+      ok: true,
+    });
+    const r = await runFixChecks(dir, scope(["good.jsx", "bad.mjs"]));
+    expect(r).toMatchObject({ ok: false, command: "syntax" });
+    expect(r.ok ? "" : r.tail).toMatch(/^bad\.mjs:2: /);
+  });
+
+  it("parses declaration files", async () => {
+    fs.writeFileSync(path.join(dir, "ok.d.ts"), "export declare const a: number;\n");
+    fs.writeFileSync(path.join(dir, "bad.d.mts"), "export declare const = 2;\n");
+    expect(await runFixChecks(dir, [{ ...syntax, files: ["ok.d.ts"] }])).toEqual({ ok: true });
+    const r = await runFixChecks(dir, [{ ...syntax, files: ["bad.d.mts"] }]);
+    expect(r.ok ? "" : r.tail).toMatch(/^bad\.d\.mts:1: /);
+  });
+
+  it("leaves a slow check to the full checks, unless nothing else checks the change", () => {
+    const lint: FixCheck = { label: "lint", command: "make lint", language: "typescript" };
+    const slow: FixCheck = {
+      label: "test",
+      command: "make test",
+      language: "typescript",
+      covers: ["typescript", "python"],
+      slow: true,
+    };
+    const names = (files: string[]): string[] =>
+      scopeFixChecks(dir, [lint, slow], files).map((c) => c.command);
+    expect(names(["a.mjs"])).toEqual(["make lint"]);
+    expect(names(["a.py"])).toEqual(["make lint", "make test"]);
   });
 });

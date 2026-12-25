@@ -25,6 +25,7 @@ import {
 import {
   checkLabel,
   fixChecksCover,
+  SLOW_CHECK_MS,
   uncheckedKinds,
   type CheckResult,
   type FixCheck,
@@ -123,6 +124,8 @@ export interface FixAllRunnerDeps {
   };
   readonly checks: {
     resolve(root: string): Promise<FixCheck[]>;
+    /** Syntax checks for the code these checks don't reach. */
+    syntax(root: string, checks: readonly FixCheck[]): Promise<FixCheck[]>;
     /** What a fresh folder runs before its first checks (installs), each like a check. */
     setup(root: string, checks: readonly FixCheck[]): Promise<FixCheck[]>;
     /** A folder's build (its `build` script), for checks that need its output; null without one. */
@@ -448,16 +451,31 @@ export function createFixAllRunner(deps: FixAllRunnerDeps): FixAllRunner {
     checks: readonly FixCheck[],
     snap: FeatureMapSnapshot,
     dropped: readonly string[],
+    rewrites: readonly string[] = [],
   ): string | null {
     const parts: string[] = [];
+    if (rewrites.length > 0) {
+      const one = rewrites.length === 1;
+      parts.push(
+        `${rewrites.map((d) => `\`${d}\``).join(", ")} ${one ? "changes" : "change"} files in the project, so ${one ? "it isn't" : "they aren't"} run.`,
+      );
+    }
     if (dropped.length > 0) {
       parts.push(
         `${dropped.map((d) => `\`${d}\``).join(", ")} already ${dropped.length === 1 ? "fails" : "fail"} before any fix, so ${dropped.length === 1 ? "it isn't" : "they aren't"} run.`,
       );
     }
-    const left = collectFixFindings(snap).filter(
-      (c) => FIX_PHASE[c.kind] !== "needs-you" && !fixChecksCover(checks, c.files),
-    );
+    const fixes = collectFixFindings(snap).filter((c) => FIX_PHASE[c.kind] !== "needs-you");
+    const real = checks.filter((c) => !c.syntaxOnly);
+    const weak = fixes.filter(
+      (c) => fixChecksCover(checks, c.files) && !fixChecksCover(real, c.files),
+    ).length;
+    if (weak > 0) {
+      parts.push(
+        `${weak} ${weak === 1 ? "fix is" : "fixes are"} in code with no lint or tests, so only its syntax is checked: look ${weak === 1 ? "it" : "them"} over before merging.`,
+      );
+    }
+    const left = fixes.filter((c) => !fixChecksCover(checks, c.files));
     if (left.length > 0) {
       const kinds = uncheckedKinds(
         checks,
@@ -616,7 +634,7 @@ export function createFixAllRunner(deps: FixAllRunnerDeps): FixAllRunner {
       const rootChecks = (): Promise<CheckResult> =>
         deps.checks.run(
           pre.root,
-          commands.filter((c) => !c.dir),
+          commands.filter((c) => !c.dir && !c.optional),
           checksAbort.signal,
           onCheck(all),
         );
@@ -637,11 +655,13 @@ export function createFixAllRunner(deps: FixAllRunnerDeps): FixAllRunner {
           `The project's checks fail before any fix (\`${r.command}\`), so every fix would be rolled back. Fix that first.\n\n${tail(r.tail)}`,
         );
       }
-      // A subproject's check that already fails (or whose setup failed) is left out: what it
-      // alone covered is left for you.
+      // A subproject's or task file's check that already fails (or whose setup failed) is left out:
+      // what it alone covered gets a syntax check, or is left for you.
       const dropped: FixCheck[] = [];
       const builtDirs = new Set<string>();
-      const nested = commands.filter((c) => c.dir);
+      const nested = commands.filter((c) => c.dir || c.optional);
+      const slow = new Set<FixCheck>();
+      const rewrites = new Set<FixCheck>();
       for (const [i, check] of nested.entries()) {
         if (check.dir && unready.has(check.dir)) {
           dropped.push(check);
@@ -652,7 +672,11 @@ export function createFixAllRunner(deps: FixAllRunnerDeps): FixAllRunner {
           deps.checks.run(pre.root, [check], checksAbort.signal, (_, c) =>
             doing(`check ${offset + 1} of ${all} · ${checkLabel(c)}`),
           );
+        const cleanBefore =
+          check.optional === true && (await deps.git.changedPaths(pre.root)).length === 0;
+        const began = now().getTime();
         let n = await runNested();
+        if (n.ok && check.optional && now().getTime() - began > SLOW_CHECK_MS) slow.add(check);
         if (stopRequested || (!n.ok && n.aborted)) return cancelled();
         if (!n.ok && check.dir && !builtDirs.has(check.dir)) {
           builtDirs.add(check.dir);
@@ -660,11 +684,29 @@ export function createFixAllRunner(deps: FixAllRunnerDeps): FixAllRunner {
           if (again.cancelled) return cancelled();
           if (again.r) n = again.r;
         }
+        // What a check edits would be committed with a fix, so undo it and leave the check out.
+        if (cleanBefore && (await deps.git.changedPaths(pre.root)).length > 0) {
+          await deps.git.rollback({
+            dir: pre.root,
+            branch: opts.branch,
+            checkpoint: pre.head,
+            allowed: new Set([pre.head]),
+            othersOnCheckout: async () => ((await deps.othersOnCheckout(pre.root)).busy ? 1 : 0),
+          });
+          if (n.ok) rewrites.add(check);
+          dropped.push(check);
+          continue;
+        }
         if (!n.ok) dropped.push(check);
       }
       if (dropped.length > 0) {
         commands = commands.filter((c) => !dropped.includes(c));
-        deps.log("INFO", "fix-all: left out checks that fail before any fix", {
+        for (const c of await deps.checks.syntax(pre.root, commands)) {
+          const r = await deps.checks.run(pre.root, [c], checksAbort.signal);
+          if (stopRequested || (!r.ok && r.aborted)) return cancelled();
+          if (r.ok) commands.push(c);
+        }
+        deps.log("INFO", "fix-all: left out checks that fail or edit files before any fix", {
           checks: dropped.map(checkLabel).join(", "),
         });
         if (planFixQueue(snap, new Set(), checkedBy(commands)).groups.length === 0) {
@@ -673,7 +715,13 @@ export function createFixAllRunner(deps: FixAllRunnerDeps): FixAllRunner {
           );
         }
       }
-      const unchecked = uncheckedNote(commands, snap, dropped.map(checkLabel));
+      commands = commands.map((c) => (slow.has(c) ? { ...c, slow: true } : c));
+      const unchecked = uncheckedNote(
+        commands,
+        snap,
+        dropped.filter((c) => !rewrites.has(c)).map(checkLabel),
+        [...rewrites].map(checkLabel),
+      );
       // Setup and checks must have left the folder clean and on the run's branch.
       let ready: Preflight;
       try {

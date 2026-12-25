@@ -491,6 +491,7 @@ import {
 } from "./app-sidecar/worktrees.js";
 import {
   resolveFixChecks,
+  resolveSyntaxChecks,
   resolveSetupSteps,
   resolveBuildStep,
   runFixChecks,
@@ -5905,6 +5906,7 @@ async function createSession(
       },
       checks: {
         resolve: resolveFixChecks,
+        syntax: resolveSyntaxChecks,
         setup: resolveSetupSteps,
         build: resolveBuildStep,
         scope: scopeFixChecks,

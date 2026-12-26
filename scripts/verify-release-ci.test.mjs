@@ -60,6 +60,17 @@ test("required check name stays synchronized with the aggregate CI job", () => {
   assert.match(workflow, /needs: \[changes, lint, test, app\]/);
 });
 
+test("lint job checks out full history for the format check's base commit", () => {
+  const workflow = readFileSync(new URL("../.github/workflows/ci.yml", import.meta.url), "utf8");
+  const lintJob = workflow.split("\n  lint:")[1].split("\n  test:")[0];
+  assert.match(lintJob, /^          pnpm format:check\r?$/m);
+  const checkout = lintJob.match(
+    /      - uses: actions\/checkout@[^\r\n]+\r?\n[\s\S]*?(?=\r?\n      - )/,
+  )?.[0];
+  assert.ok(checkout);
+  assert.match(checkout, /^        with:\r?\n          fetch-depth: 0\r?$/m);
+});
+
 test("engine programmatic lint remains a non-mutating CI gate", () => {
   const packageJson = JSON.parse(
     readFileSync(new URL("../packages/gg-engine/package.json", import.meta.url), "utf8"),

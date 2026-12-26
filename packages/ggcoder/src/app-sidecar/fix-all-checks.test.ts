@@ -329,8 +329,39 @@ describe("runFixChecks", () => {
     const stopped = Date.now();
     ac.abort();
     expect(await running).toMatchObject({ ok: false, aborted: true });
-    expect(Date.now() - stopped).toBeLessThan(8_000);
-  }, 30_000);
+    // Windows may spend up to 15s more looking for it.
+    expect(Date.now() - stopped).toBeLessThan(23_000);
+  }, 40_000);
+
+  // In the background of the check's own shell, and of a shell inside it that the tree kill misses.
+  it.each(["cd made && node ../left.js &", "bash -c 'cd made && node ../left.js & sleep 60'"])(
+    "ends a program a stopped check left in the run's folder: %s",
+    async (command) => {
+      const pidFile = path.join(dir, "pid");
+      const made = path.join(dir, "made");
+      fs.mkdirSync(made);
+      fs.writeFileSync(
+        path.join(dir, "left.js"),
+        "require('fs').writeFileSync('../pid', String(process.pid)); console.log('up'); setTimeout(() => {}, 60000);\n",
+      );
+      const ac = new AbortController();
+      const running = runFixChecks(dir, [cmd(command)], { signal: ac.signal });
+      await vi.waitFor(() => expect(fs.readFileSync(pidFile, "utf8")).not.toBe(""), 15_000);
+      const pid = Number(fs.readFileSync(pidFile, "utf8"));
+      try {
+        // Long enough for the outer shell to have exited.
+        await new Promise((res) => setTimeout(res, 500));
+        ac.abort();
+        expect(await running).toMatchObject({ ok: false, aborted: true });
+        await vi.waitFor(() => expect(alive(pid)).toBe(false), 1_000);
+        // Windows frees a dead program's folder a few milliseconds later.
+        await vi.waitFor(() => fs.rmdirSync(made), 1_000);
+      } finally {
+        if (alive(pid)) process.kill(pid, "SIGKILL");
+      }
+    },
+    45_000,
+  );
 
   it("stops at once when aborted", async () => {
     const ac = new AbortController();

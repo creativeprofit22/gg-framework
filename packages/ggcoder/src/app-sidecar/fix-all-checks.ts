@@ -8,6 +8,7 @@ import {
   type LanguageId,
 } from "@kenkaiiii/gg-engine/internal/core/language-detector.js";
 import { typescript } from "@kenkaiiii/gg-engine/internal/core/lazy-typescript.js";
+import { log } from "@kenkaiiii/gg-engine/internal/core/logger.js";
 import { stripAnsi } from "@kenkaiiii/gg-engine/internal/core/process-manager.js";
 import {
   resolveShell,
@@ -21,7 +22,11 @@ import {
   type VerifyCommand,
 } from "@kenkaiiii/gg-engine/internal/core/verify-commands.js";
 import { withoutQwenRuntimeSecret } from "@kenkaiiii/gg-engine/internal/tools/safe-env.js";
-import { killProcessTree } from "@kenkaiiii/gg-engine/internal/utils/process.js";
+import { recordMsysGroup, takeMsysGroup } from "@kenkaiiii/gg-engine/internal/tools/operations.js";
+import {
+  killProcessTree,
+  killProcessTreeAsync,
+} from "@kenkaiiii/gg-engine/internal/utils/process.js";
 import { FixAllGuardError } from "./fix-all-git.js";
 import { withoutDaemonEnv } from "./shell-runs.js";
 import { taskFileChecks } from "./fix-all-task-files.js";
@@ -35,6 +40,8 @@ export const CHECK_TIMEOUT_MS = 2 * 60 * 60_000;
 /** A check this long without output is stuck. */
 export const CHECK_IDLE_MS = 15 * 60_000;
 const KILL_GRACE_MS = 5_000;
+/** Windows: the longest the one search for leftovers may hold a stopped check up. */
+const LEFTOVER_CLEANUP_MS = 15_000;
 export const CHECK_TAIL_BYTES = 8 * 1024;
 /** Raw output kept while a command runs; the tail is cut from this. */
 const KEEP_BYTES = 64 * 1024;
@@ -534,21 +541,28 @@ function runOne(
     let timedOut = false;
     let note: string | undefined;
     let aborted = false;
+    let settled = false;
+    const { env, record } = recordMsysGroup(
+      shell.file,
+      // Watch-mode runners (vitest, jest) exit under CI; colour only adds noise.
+      // Local Fork: Windows bash takes the command from the env the shell launch adds.
+      shellSpawnEnv(shell, {
+        ...withoutDaemonEnv(withoutQwenRuntimeSecret()),
+        CI: "1",
+        FORCE_COLOR: "0",
+        NO_COLOR: "1",
+      }),
+    );
     const child = spawn(shell.file, shell.args, {
       cwd,
       // Its own process group, so a timeout or Stop takes the whole tree down.
       detached: process.platform !== "win32",
       windowsHide: true,
       stdio: ["ignore", "pipe", "pipe"],
-      // Watch-mode runners (vitest, jest) exit under CI; colour only adds noise.
-      // Local Fork: Windows bash takes the command from the env the shell launch adds.
-      env: shellSpawnEnv(shell, {
-        ...withoutDaemonEnv(withoutQwenRuntimeSecret()),
-        CI: "1",
-        FORCE_COLOR: "0",
-        NO_COLOR: "1",
-      }),
+      env,
     });
+    // The shell's own report still says which programs are its, once it has gone.
+    if (record) child.once("exit", () => takeMsysGroup(record));
     const take = (chunk: Buffer): void => {
       idle.refresh();
       output += chunk.toString("utf8");
@@ -558,13 +572,42 @@ function runOne(
     child.stderr?.on("data", take);
     let giveUp: NodeJS.Timeout | undefined;
     const kill = (): void => {
-      if (child.pid !== undefined && child.exitCode === null) killProcessTree(child.pid);
-      // A program the kill missed can hold the output open; never wait on it.
-      giveUp ??= setTimeout(() => {
-        child.stdout.destroy();
-        child.stderr.destroy();
-        done(null);
-      }, KILL_GRACE_MS);
+      if (child.pid !== undefined) {
+        killProcessTree({
+          pid: child.pid,
+          isExited: () => child.exitCode !== null || child.signalCode !== null,
+          ownsPosixGroup: () => process.platform !== "win32" && !settled,
+        });
+      }
+      giveUp ??= setTimeout(endLeftovers, KILL_GRACE_MS);
+    };
+    const abandon = (): void => {
+      if (settled) return;
+      child.stdout.destroy();
+      child.stderr.destroy();
+      done(null);
+    };
+    /** A program the kill missed holds the output open: try once to end it, never wait on it. */
+    const endLeftovers = (): void => {
+      if (child.pid === undefined || !record || !takeMsysGroup(record)) return abandon();
+      giveUp = setTimeout(abandon, LEFTOVER_CLEANUP_MS);
+      // Listing processes is slow and starts PowerShell, so only here, and never synchronously.
+      void killProcessTreeAsync(
+        {
+          pid: child.pid,
+          isExited: () => true,
+          msysPsPath: record.psPath,
+          msysGroup: () => (settled ? undefined : takeMsysGroup(record)),
+        },
+        { requireSettlement: true, taskkillTimeoutMs: LEFTOVER_CLEANUP_MS },
+      )
+        .catch((error: unknown) => {
+          if (settled) return;
+          log("WARN", "fix-all", "A stopped check may have left a program running", {
+            error: error instanceof Error ? error.message : String(error),
+          });
+        })
+        .finally(abandon);
     };
     const stopAfter = (ms: number, why: string): NodeJS.Timeout =>
       setTimeout(() => {
@@ -582,6 +625,8 @@ function runOne(
     if (opts.signal?.aborted) onAbort();
     else opts.signal?.addEventListener("abort", onAbort, { once: true });
     const done = (code: number | null): void => {
+      settled = true;
+      if (record?.groupFile) fs.rmSync(record.groupFile, { force: true });
       clearTimeout(timer);
       clearTimeout(idle);
       clearTimeout(giveUp);

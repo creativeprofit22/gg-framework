@@ -167,8 +167,12 @@ export interface ToolOperations {
  * Default local filesystem + process operations.
  * This is what tools use when running on the local machine.
  */
-interface MsysProcess {
+interface MsysProcess extends MsysGroupRecord {
   child: ChildProcess;
+}
+
+/** Where a Git Bash launch reports its own MSYS group. */
+export interface MsysGroupRecord {
   psPath: string;
   spawnedAt: number;
   groupFile?: string;
@@ -192,7 +196,7 @@ function reportMsysGroup(command: string, groupFile: string): string {
   );
 }
 
-function takeMsysGroup(owned: MsysProcess): MsysProcessGroup | undefined {
+export function takeMsysGroup(owned: MsysGroupRecord): MsysProcessGroup | undefined {
   if (!owned.groupFile) return owned.group;
   try {
     const match = /^([1-9]\d*) ([1-9]\d*)\s*$/.exec(readFileSync(owned.groupFile, "utf8"));
@@ -245,19 +249,25 @@ function msysPsPath(command: string): string | undefined {
   );
 }
 
+/** Call just before spawning `command`: the env that makes a Git Bash launch report its group. */
+export function recordMsysGroup(
+  command: string,
+  env: NodeJS.ProcessEnv | undefined,
+): { env: NodeJS.ProcessEnv | undefined; record?: MsysGroupRecord } {
+  const psPath = msysPsPath(command);
+  if (!psPath) return { env };
+  const shellCommand = env?.[SHELL_COMMAND_ENV];
+  if (shellCommand === undefined) return { env, record: { psPath, spawnedAt: Date.now() } };
+  const groupFile = path.join(os.tmpdir(), `gg-shell-group-${randomUUID()}`);
+  return {
+    env: { ...env, [SHELL_COMMAND_ENV]: reportMsysGroup(shellCommand, groupFile) },
+    record: { psPath, spawnedAt: Date.now(), groupFile },
+  };
+}
+
 export const localProcessLifecycle: ProcessLifecycleAdapter = {
   spawn: (command, args, options) => {
-    const psPath = msysPsPath(command);
-    const shellCommand = options.env?.[SHELL_COMMAND_ENV];
-    const groupFile =
-      psPath && shellCommand !== undefined
-        ? path.join(os.tmpdir(), `gg-shell-group-${randomUUID()}`)
-        : undefined;
-    const env =
-      groupFile && shellCommand !== undefined
-        ? { ...options.env, [SHELL_COMMAND_ENV]: reportMsysGroup(shellCommand, groupFile) }
-        : options.env;
-    const spawnedAt = Date.now();
+    const { env, record } = recordMsysGroup(command, options.env);
     const child = spawn(command, args, {
       cwd: options.cwd,
       env: withoutQwenRuntimeSecret(env),
@@ -266,10 +276,10 @@ export const localProcessLifecycle: ProcessLifecycleAdapter = {
       stdio: options.stdio as Parameters<typeof spawn>[2] extends { stdio: infer S } ? S : never,
     });
     const pid = child.pid;
-    if (pid !== undefined && psPath) {
-      const owned: MsysProcess = { child, psPath, spawnedAt, groupFile };
+    if (pid !== undefined && record) {
+      const owned: MsysProcess = { ...record, child };
       msysProcesses.set(pid, owned);
-      if (groupFile) child.once("exit", () => takeMsysGroup(owned));
+      if (owned.groupFile) child.once("exit", () => takeMsysGroup(owned));
       child.once("close", () => {
         if (msysProcesses.get(pid) === owned) msysProcesses.delete(pid);
       });

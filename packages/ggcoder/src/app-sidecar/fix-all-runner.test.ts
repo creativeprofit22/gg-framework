@@ -59,6 +59,10 @@ const fail = (tail = "1 test failed"): CheckResult => ({
   timedOut: false,
   aborted: false,
 });
+const timedOut = (tail = "(stopped after 900s without output)"): CheckResult => ({
+  ...(fail(tail) as Extract<CheckResult, { ok: false }>),
+  timedOut: true,
+});
 
 interface Deferred<T> {
   promise: Promise<T>;
@@ -814,6 +818,37 @@ describe("Fix all runner", () => {
     expect(h.git.commits).toEqual(["c1"]);
   });
 
+  it.each([
+    { when: "the first run", results: [timedOut()], runs: ["pnpm test"] },
+    {
+      when: "the run after a build",
+      results: [fail("no dist"), ok, timedOut()],
+      runs: ["pnpm test", "npm run build", "pnpm test"],
+    },
+  ])("says a check took too long when $when times out, without repeating it", async (c) => {
+    const h = harness([["errors", "a"]]);
+    let builds = 0;
+    h.deps.checks.build = () => {
+      builds++;
+      return { label: "build", command: "npm run build", language: "typescript" };
+    };
+    const runs: string[] = [];
+    const results = [...c.results];
+    h.deps.checks.run = async (_root, checks) => {
+      runs.push(checks.map((x) => x.command).join("+"));
+      return results.shift() ?? ok;
+    };
+    const end = await run(h);
+    expect(end.status).toBe("stopped");
+    expect(end.reason).toMatch(
+      /stopped for taking too long before any fix \(`pnpm test`\)[\s\S]*\(stopped after 900s without output\)/,
+    );
+    expect(end.reason).not.toMatch(/checks fail/);
+    expect(runs).toEqual(c.runs);
+    expect(builds).toBe(c.runs.length > 1 ? 1 : 0);
+    expect(h.git.commits).toEqual([]);
+  });
+
   it("says the build failed too when building doesn't let the checks run", async () => {
     const h = harness([["errors", "a"]]);
     h.deps.checks.build = () => ({
@@ -1294,6 +1329,31 @@ describe("FixAllRunner coverage", () => {
     expect(end.status).toBe("done");
     expect(end.unchecked).toBeNull();
     expect(end.done.map((d) => d.group.id).sort()).toEqual(["errors:a", "errors:ui"]);
+  });
+
+  it("leaves out a subproject's check that times out, without building or repeating it", async () => {
+    const h = harness([["errors", "a"], at("errors", "ui", "app/src/ui.rs")]);
+    h.deps.checks.resolve = async () => [
+      { label: "test", command: "pnpm test", language: "typescript" },
+      { label: "test", command: "cargo test", language: "rust", dir: "app" },
+    ];
+    let builds = 0;
+    h.deps.checks.build = (_root, dir) => {
+      builds++;
+      return { label: "build", command: "cargo build", language: "rust", dir };
+    };
+    let nestedRuns = 0;
+    h.deps.checks.run = async (_root, c) => {
+      if (!c.some((x) => x.dir)) return ok;
+      nestedRuns++;
+      return timedOut();
+    };
+    const end = await run(h);
+    expect(end.status).toBe("done");
+    expect(end.unchecked).toMatch(/`cargo test \(in app\)`/);
+    expect(end.done.map((d) => d.group.id)).toEqual(["errors:a"]);
+    expect(nestedRuns).toBe(1);
+    expect(builds).toBe(0);
   });
 
   /** A root `build` script beside task-file checks; the build takes 5 minutes. */

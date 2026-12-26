@@ -657,7 +657,8 @@ export function createFixAllRunner(deps: FixAllRunnerDeps): FixAllRunner {
         );
       let r = await rootChecks();
       if (stopRequested || (!r.ok && r.aborted)) return cancelled();
-      if (!r.ok) {
+      // Building can't help a check that hung, and running it again could take hours.
+      if (!r.ok && !r.timedOut) {
         builtDirs.add("");
         const again = await buildThenRecheck(undefined, rootChecks);
         if (again.cancelled) return cancelled();
@@ -667,6 +668,11 @@ export function createFixAllRunner(deps: FixAllRunnerDeps): FixAllRunner {
           );
         }
         if (again.r) r = again.r;
+      }
+      if (!r.ok && r.timedOut) {
+        return giveUp(
+          `One of the project's checks was stopped for taking too long before any fix (\`${r.command}\`), so no fix could be checked. Fix that first.\n\n${tail(r.tail)}`,
+        );
       }
       if (!r.ok) {
         return giveUp(
@@ -698,7 +704,7 @@ export function createFixAllRunner(deps: FixAllRunnerDeps): FixAllRunner {
         let n = await runNested();
         if (stopRequested || (!n.ok && n.aborted)) return cancelled();
         const buildDir = check.dir ?? "";
-        if (!n.ok && (check.dir || !check.syntaxOnly) && !builtDirs.has(buildDir)) {
+        if (!n.ok && !n.timedOut && (check.dir || !check.syntaxOnly) && !builtDirs.has(buildDir)) {
           builtDirs.add(buildDir);
           const again = await buildThenRecheck(check.dir, runNested);
           if (again.cancelled) return cancelled();

@@ -1,4 +1,4 @@
-import { withoutQwenRuntimeSecret } from "../tools/safe-env.js";
+import { withoutDaemonEnv, withoutQwenRuntimeSecret } from "../tools/safe-env.js";
 import { execFile } from "node:child_process";
 import { realpath, statSync } from "node:fs";
 import { access, stat } from "node:fs/promises";
@@ -174,7 +174,7 @@ export interface BackgroundGitOptions {
   /** Written to stdin, which is then closed. */
   input?: string;
   signal?: AbortSignal;
-  /** Extra environment on top of `process.env` and the hardening env. */
+  /** Extra environment on top of `process.env` (minus the app's private variables) and the hardening env. */
   env?: Readonly<Record<string, string>>;
   /**
    * Repo-selecting global options (`--git-dir=…`, `--work-tree=…`) placed
@@ -247,7 +247,8 @@ function spawnGit(
   options: BackgroundGitOptions,
 ): Promise<BackgroundGitResult> {
   const env = {
-    ...process.env,
+    // A checkout runs the project's hooks, which must not see the app's private variables.
+    ...withoutDaemonEnv(process.env),
     GIT_TERMINAL_PROMPT: "0",
     GIT_OPTIONAL_LOCKS: "0",
     GIT_PAGER: "cat",

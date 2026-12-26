@@ -5,7 +5,7 @@ import os from "node:os";
 import path from "node:path";
 import { afterEach, beforeEach, describe, expect, it, vi } from "vitest";
 import { resolveGitBinary } from "@kenkaiiii/gg-engine/internal/utils/git.js";
-import { BranchSwitchError, listBranches, switchBranch } from "./git-branches.js";
+import { BranchSwitchError, listBranches, runUserGit, switchBranch } from "./git-branches.js";
 
 // Spy on execFile (calls through) to see how the user's own git action is spawned.
 vi.mock("node:child_process", async (importOriginal) => {
@@ -43,6 +43,7 @@ beforeEach(() => {
 });
 
 afterEach(() => {
+  vi.unstubAllEnvs();
   fs.rmSync(root, { recursive: true, force: true });
 });
 
@@ -66,6 +67,29 @@ describe("listBranches", () => {
     const fromThere = await listBranches(elsewhere);
     expect(fromThere.current).toBe("feature/login");
     expect(fromThere.branches.find((b) => b.name === "trunk")?.worktree).toBe(repo);
+  });
+});
+
+describe("runUserGit", () => {
+  it("gives the project's hooks the user's variables but none of the app's private ones", async () => {
+    const hooks = path.join(repo, ".git", "hooks");
+    fs.mkdirSync(hooks, { recursive: true });
+    fs.writeFileSync(
+      path.join(hooks, "pre-commit"),
+      '#!/bin/sh\nprintf "%s|" "$GG_AGENT_DIR" "$GG_APP_AUTH_TOKEN" "$QWEN_CLOUD_TOKEN_PLAN_KEY" "$PROJECT_SETTING" > hook-env.txt\n',
+      { mode: 0o755 },
+    );
+    git(repo, "config", "core.hooksPath", hooks);
+    vi.stubEnv("GG_AGENT_DIR", "leaked-dir");
+    vi.stubEnv("GG_APP_AUTH_TOKEN", "leaked-token");
+    vi.stubEnv("QWEN_CLOUD_TOKEN_PLAN_KEY", "leaked-key");
+    vi.stubEnv("PROJECT_SETTING", "kept");
+    const identity = ["-c", "user.name=T", "-c", "user.email=t@example.com"];
+    await runUserGit(
+      [...identity, "-c", "commit.gpgsign=false", "commit", "--allow-empty", "-m", "hooked"],
+      repo,
+    );
+    expect(fs.readFileSync(path.join(repo, "hook-env.txt"), "utf8")).toBe("|||kept|");
   });
 });
 

@@ -7,7 +7,10 @@ import {
   shellSpawnEnv,
   type ShellResolution,
 } from "@kenkaiiii/gg-engine/internal/core/shell.js";
+import { withoutDaemonEnv } from "@kenkaiiii/gg-engine/internal/tools/safe-env.js";
 import { killProcessTree } from "@kenkaiiii/gg-engine/internal/utils/process.js";
+
+export { withoutDaemonEnv };
 
 /**
  * Commands the user runs themselves from the app's input (`!git status`).
@@ -88,20 +91,6 @@ export function parseShellRunBody(raw: string): ParsedShellRun {
   if (typeof command !== "string" || !command.trim()) return { ok: false, error: "empty command" };
   if (command.length > SHELL_COMMAND_MAX_CHARS) return { ok: false, error: "command too long" };
   return { ok: true, runId: id, command: command.trim(), confirmed: confirmed === true };
-}
-
-/** Set by daemon.rs for the daemon alone: its tokens, and its data folder. */
-const DAEMON_ENV =
-  /^(GG_APP_.*|GG_DAEMON_.*|GG_PROCESS_START_TOKEN|GG_AGENT_DIR|ERROR_MOM_RELEASE)$/i;
-
-/** The environment for the project's own commands: everything but the app's private variables. */
-export function withoutDaemonEnv(env: NodeJS.ProcessEnv): Record<string, string> {
-  const out: Record<string, string> = {};
-  for (const [key, value] of Object.entries(env)) {
-    if (value === undefined || DAEMON_ENV.test(key)) continue;
-    out[key] = value;
-  }
-  return out;
 }
 
 /** The user's own environment, minus the app's private daemon variables. */

@@ -85,6 +85,7 @@ beforeEach(async () => {
 
 afterEach(async () => {
   failReflog.on = false;
+  vi.unstubAllEnvs();
   await rm(base, { recursive: true, force: true });
 });
 
@@ -613,5 +614,30 @@ describe("listGitBranches when the reflog read fails", { timeout: 60_000 }, () =
     expect(result.local.map((branch) => branch.name)).toEqual(["main", "feature"]);
     expect(errors).toHaveLength(1);
     expect(errors[0]).toBeInstanceOf(BackgroundGitError);
+  });
+});
+
+describe("the project's hooks", () => {
+  it("get the user's variables but none of the app's private ones on switch and create", async () => {
+    commit("init", T0);
+    git(repo, ["branch", "other"]);
+    const hooks = path.join(repo, ".git", "hooks");
+    await mkdir(hooks, { recursive: true });
+    await writeFile(
+      path.join(hooks, "post-checkout"),
+      '#!/bin/sh\nprintf "%s|" "$GG_AGENT_DIR" "$GG_APP_AUTH_TOKEN" "$QWEN_CLOUD_TOKEN_PLAN_KEY" "$PROJECT_SETTING" > hook-env.txt\n',
+      { mode: 0o755 },
+    );
+    git(repo, ["config", "core.hooksPath", hooks]);
+    vi.stubEnv("GG_AGENT_DIR", "leaked-dir");
+    vi.stubEnv("GG_APP_AUTH_TOKEN", "leaked-token");
+    vi.stubEnv("QWEN_CLOUD_TOKEN_PLAN_KEY", "leaked-key");
+    vi.stubEnv("PROJECT_SETTING", "kept");
+    const seen = path.join(repo, "hook-env.txt");
+    await switchGitBranch(repo, "other");
+    expect(await readFile(seen, "utf8")).toBe("|||kept|");
+    await rm(seen);
+    await createGitBranch(repo, "fresh");
+    expect(await readFile(seen, "utf8")).toBe("|||kept|");
   });
 });

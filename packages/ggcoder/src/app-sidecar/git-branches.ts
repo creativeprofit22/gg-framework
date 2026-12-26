@@ -3,11 +3,13 @@ import crypto from "node:crypto";
 import { existsSync } from "node:fs";
 import fs from "node:fs/promises";
 import path from "node:path";
+import { withoutQwenRuntimeSecret } from "@kenkaiiii/gg-engine/internal/tools/safe-env.js";
 import {
   realpathNative,
   resolveGitBinary,
   runBackgroundGit,
 } from "@kenkaiiii/gg-engine/internal/utils/git.js";
+import { withoutDaemonEnv } from "./shell-runs.js";
 
 /**
  * The git the ship key runs as the user: local branches, and an in-place switch
@@ -118,7 +120,7 @@ export class UserGitError extends Error {
 export interface UserGitOptions {
   /** Written to stdin, which is then closed. */
   input?: string;
-  /** Extra environment on top of `process.env`. */
+  /** Extra environment on top of `process.env`, minus the app's private variables. */
   env?: Readonly<Record<string, string>>;
   timeoutMs?: number;
 }
@@ -141,7 +143,7 @@ export function runUserGit(
         cwd,
         timeout: opts.timeoutMs ?? WRITE_TIMEOUT_MS,
         maxBuffer: 8 * 1024 * 1024,
-        env: opts.env ? { ...process.env, ...opts.env } : process.env,
+        env: { ...withoutDaemonEnv(withoutQwenRuntimeSecret()), ...opts.env },
         windowsHide: true,
       },
       (error, stdout, stderr) => {

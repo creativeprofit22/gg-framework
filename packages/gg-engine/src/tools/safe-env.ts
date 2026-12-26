@@ -81,6 +81,20 @@ export function withoutQwenRuntimeSecret(
   );
 }
 
+/** Set by daemon.rs for the daemon alone: its tokens, and its data folder. */
+const DAEMON_ENV =
+  /^(GG_APP_.*|GG_DAEMON_.*|GG_PROCESS_START_TOKEN|GG_AGENT_DIR|ERROR_MOM_RELEASE)$/i;
+
+/** The environment for the project's own commands: everything but the app's private variables. */
+export function withoutDaemonEnv(env: NodeJS.ProcessEnv): Record<string, string> {
+  const out: Record<string, string> = {};
+  for (const [key, value] of Object.entries(env)) {
+    if (value === undefined || DAEMON_ENV.test(key)) continue;
+    out[key] = value;
+  }
+  return out;
+}
+
 /** Only trusted ggcoder agent workers may inherit the dedicated inference credential. */
 export function getTrustedAgentEnv(sourceEnv: NodeJS.ProcessEnv = process.env): NodeJS.ProcessEnv {
   const env = withoutQwenRuntimeSecret(sourceEnv);

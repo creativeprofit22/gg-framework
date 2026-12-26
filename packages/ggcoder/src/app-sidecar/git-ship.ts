@@ -5,9 +5,11 @@ import type {
   GitShipResult,
   GitShipState,
 } from "@kenkaiiii/gg-protocol";
+import { withoutQwenRuntimeSecret } from "@kenkaiiii/gg-engine/internal/tools/safe-env.js";
 import { runBackgroundGit } from "@kenkaiiii/gg-engine/internal/utils/git.js";
 import { getGitHubRepoSlug } from "@kenkaiiii/gg-engine/internal/utils/github.js";
 import { BranchSwitchError, UserGitError, runUserGit, switchBranch } from "./git-branches.js";
+import { withoutDaemonEnv } from "./shell-runs.js";
 
 /**
  * The Git panel's ship button: read where the repo stands, pick the one next
@@ -67,7 +69,11 @@ export const runGh: GhRunner = (args, cwd) =>
         timeout: GH_TIMEOUT_MS,
         maxBuffer: 2 * 1024 * 1024,
         windowsHide: true,
-        env: { ...process.env, GH_PROMPT_DISABLED: "1", NO_COLOR: "1" },
+        env: {
+          ...withoutDaemonEnv(withoutQwenRuntimeSecret()),
+          GH_PROMPT_DISABLED: "1",
+          NO_COLOR: "1",
+        },
       },
       (error, stdout, stderr) => {
         if (!error) return resolve(stdout);

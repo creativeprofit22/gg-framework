@@ -1,15 +1,16 @@
 {
   "schemaVersion": 1,
-  "date": "2026-12-25",
-  "label": "Stop really stops your tasks, and Fix all checks more of your code",
+  "date": "2026-12-26",
+  "label": "Fix all waits for your long tests, and the live preview keeps up",
   "sections": [
     {
       "title": "New in your Local Fork",
       "items": [
-        "`Stop` in the `Tasks` panel now ends everything a task started. A dev server used to be able to keep running after the command that launched it had closed, or when your Windows PC was busy.",
-        "You can trust what the `Tasks` panel tells you. The key reads `Stopping…` until the task has ended, a task that couldn't be stopped no longer claims it was, and one you or GG stopped on purpose shows as `Stopped` instead of failed. In split panes, `Stop` always reaches the task in the pane you clicked.",
-        "`Fix all` now works in more projects. It can use the lint and test commands in your `Makefile` or `justfile`. Where code has no lint or tests, it can check just the syntax, and it tells you how many fixes to look over before you merge.",
-        "`Fix all` keeps stray edits out of its commits. A check that changes your files is undone and left out of the run, and a fix that no check covers is set aside for you instead of being committed."
+        "`Fix all` now gives big test suites time to finish. A check can run for up to `2 hours` instead of `15 minutes`, as long as it keeps printing something. One that goes quiet for `15 minutes` is treated as stuck and stopped.",
+        "When a check gets stuck before the first fix, `Fix all` stops there and names it, so you know what to sort out first. It used to run the same check again. It also closes the programs a stopped check started in the background.",
+        "The live preview no longer waits forever when your command opens an app and leaves it running. It shows the result a couple of seconds after the command ends, and your app stays open.",
+        "GG keeps its own private settings to itself. Your project's checks, preview commands, git hooks and GitHub commands no longer see them.",
+        "GG's design check now spots two more tired looks: a heading with one word in bold or colour, and an orange-red accent on a near-black page."
       ]
     }
   ]

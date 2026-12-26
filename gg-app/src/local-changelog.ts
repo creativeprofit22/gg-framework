@@ -53,10 +53,21 @@ export const CURRENT_LOCAL_RELEASE_NOTES = requireCurrentReleaseNotes(releaseNot
 /** Newest first. Maintained only by the Local Fork release flow. */
 export const LOCAL_CHANGELOG: LocalChangelogEntry[] = [
   {
-    id: "local-2026-12-25-stop-tasks-fix-all-checks",
+    id: "local-2026-12-26-fix-all-long-checks-live-preview",
     label: CURRENT_LOCAL_RELEASE_NOTES.label,
     date: CURRENT_LOCAL_RELEASE_NOTES.date,
     items: CURRENT_LOCAL_RELEASE_NOTES.sections.flatMap(({ items }) => items),
+  },
+  {
+    id: "local-2026-12-25-stop-tasks-fix-all-checks",
+    label: "Stop really stops your tasks, and Fix all checks more of your code",
+    date: "2026-12-25",
+    items: [
+      "`Stop` in the `Tasks` panel now ends everything a task started. A dev server used to be able to keep running after the command that launched it had closed, or when your Windows PC was busy.",
+      "You can trust what the `Tasks` panel tells you. The key reads `Stopping…` until the task has ended, a task that couldn't be stopped no longer claims it was, and one you or GG stopped on purpose shows as `Stopped` instead of failed. In split panes, `Stop` always reaches the task in the pane you clicked.",
+      "`Fix all` now works in more projects. It can use the lint and test commands in your `Makefile` or `justfile`. Where code has no lint or tests, it can check just the syntax, and it tells you how many fixes to look over before you merge.",
+      "`Fix all` keeps stray edits out of its commits. A check that changes your files is undone and left out of the run, and a fix that no check covers is set aside for you instead of being committed.",
+    ],
   },
   {
     id: "local-2026-12-24-azure-removed-saved-models",

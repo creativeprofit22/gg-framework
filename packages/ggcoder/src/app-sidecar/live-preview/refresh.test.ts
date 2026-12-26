@@ -1,3 +1,6 @@
+import { mkdtempSync, rmSync, writeFileSync } from "node:fs";
+import os from "node:os";
+import path from "node:path";
 import { afterEach, beforeEach, describe, expect, it, vi } from "vitest";
 import type { HmrActivity } from "./proxy.js";
 import {
@@ -239,6 +242,48 @@ describe("createRebuild", () => {
 });
 
 describe("createRerun", () => {
+  it("shows output that arrives after the command ended without calling it running", async () => {
+    const { spawner, runs } = fakeSpawner();
+    const shown: TerminalState[] = [];
+    const ctl = createRerun({
+      command: "build && app &",
+      cwd: "/p",
+      isWriting: () => false,
+      onState: () => {},
+      onTerminal: (t) => shown.push(t),
+      spawn: spawner,
+    });
+    await vi.waitFor(() => expect(runs).toHaveLength(1));
+    runs[0]!.finish(0);
+    await vi.waitFor(() => expect(shown.at(-1)).toMatchObject({ running: false, exitCode: 0 }));
+    runs[0]!.output("late\n");
+    await vi.waitFor(() => expect(shown.at(-1)?.output).toBe("late\n"));
+    expect(shown.at(-1)).toMatchObject({ running: false, exitCode: 0 });
+    ctl.close();
+  });
+
+  it("doesn't show an ended run's late output over the next run", async () => {
+    const { spawner, runs } = fakeSpawner();
+    const shown: TerminalState[] = [];
+    const ctl = createRerun({
+      command: "build && app &",
+      cwd: "/p",
+      isWriting: () => false,
+      onState: () => {},
+      onTerminal: (t) => shown.push(t),
+      spawn: spawner,
+    });
+    await vi.waitFor(() => expect(runs).toHaveLength(1));
+    runs[0]!.finish(0);
+    await vi.waitFor(() => expect(shown.at(-1)).toMatchObject({ running: false }));
+    runs[0]!.output("late\n");
+    ctl.onChange([], Date.now());
+    await vi.waitFor(() => expect(runs).toHaveLength(2));
+    await new Promise((r) => setTimeout(r, 200));
+    expect(shown.at(-1)).toMatchObject({ running: true, output: "" });
+    ctl.close();
+  });
+
   it("runs at once, streams output, and starts over after a change", async () => {
     const { spawner, runs } = fakeSpawner();
     const shown: TerminalState[] = [];
@@ -274,4 +319,71 @@ describe("spawnCommand", () => {
     const r = await slow.done;
     expect(r.cancelled).toBe(true);
   }, 15_000);
+
+  describe("with a child that outlives the shell", () => {
+    let dir: string;
+    let out: string;
+    const take = (c: string) => (out += c);
+    const script = (name: string, body: string) => {
+      const file = path.join(dir, name);
+      writeFileSync(file, body);
+      return `"${file}"`;
+    };
+    // Prints its pid, then "late" after 4 s; leaves the temp folder so it can be removed.
+    const app = () =>
+      script(
+        "app.mjs",
+        `process.chdir(${JSON.stringify(os.homedir())});
+console.log("pid=" + process.pid);
+setTimeout(() => console.log("late"), 4000);
+setTimeout(() => process.exit(0), 15000);
+`,
+      );
+    const appPid = () => Number(/pid=(\d+)/.exec(out)?.[1]);
+
+    beforeEach(() => {
+      dir = mkdtempSync(path.join(os.tmpdir(), "refresh-"));
+      out = "";
+    });
+    afterEach(() => {
+      const pid = appPid();
+      try {
+        if (pid) process.kill(pid);
+      } catch {
+        // Already gone.
+      }
+      rmSync(dir, { recursive: true, force: true, maxRetries: 10, retryDelay: 100 });
+    });
+
+    it("finishes when the shell exits, and leaves the app running", async () => {
+      const file = app();
+      const command = process.platform === "win32" ? `start /b "" node ${file}` : `node ${file} &`;
+      const run = spawnCommand(command, os.homedir(), take);
+      const r = await run.done;
+      expect(r).toMatchObject({ code: 0, cancelled: false });
+      expect(out).not.toContain("late");
+      run.cancel();
+      await vi.waitFor(() => expect(out).toContain("late"), { timeout: 8000 });
+      expect(() => process.kill(appPid(), 0)).not.toThrow();
+    }, 30_000);
+
+    it("settles a cancelled command when the kill misses a process", async () => {
+      const file = app();
+      // The launcher's own exit cuts the app loose from the shell's process tree.
+      const launcher = script(
+        "launcher.mjs",
+        `import { spawn } from "node:child_process";
+spawn(process.execPath, [${file.replaceAll("\\", "\\\\")}], { detached: true, windowsHide: true, stdio: "inherit" }).unref();
+`,
+      );
+      const wait = script("wait.mjs", "setTimeout(() => {}, 20000);\n");
+      const run = spawnCommand(`node ${launcher} && node ${wait}`, os.homedir(), take);
+      await vi.waitFor(() => expect(appPid()).toBeGreaterThan(0), { timeout: 8000 });
+      await new Promise((r) => setTimeout(r, 500));
+      const at = Date.now();
+      run.cancel();
+      expect((await run.done).cancelled).toBe(true);
+      expect(Date.now() - at).toBeLessThan(9000);
+    }, 30_000);
+  });
 });

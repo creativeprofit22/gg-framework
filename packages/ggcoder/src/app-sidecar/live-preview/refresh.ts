@@ -116,6 +116,10 @@ export const FAILED_LINES = 20;
 export const WRITE_WAIT_MS = 300;
 /** Terminal output reaches the mirror at most this often. */
 const OUTPUT_EVERY_MS = 100;
+/** After a cancel, how long the command gets to close its output. */
+const KILL_GRACE_MS = 5_000;
+/** After the shell exits by itself, how long to wait for the rest of its output. */
+const EXIT_GRACE_MS = 2_000;
 
 export type RefreshState = "reloaded" | "rebuilding" | "failed";
 
@@ -151,6 +155,9 @@ export const spawnCommand: Spawner = (command, cwd, onOutput) => {
   });
   let output = "";
   let cancelled = false;
+  let settled = false;
+  let exitTimer: NodeJS.Timeout | undefined;
+  let killTimer: NodeJS.Timeout | undefined;
   const take = (c: Buffer) => {
     const text = c.toString("utf8");
     output += text;
@@ -159,21 +166,38 @@ export const spawnCommand: Spawner = (command, cwd, onOutput) => {
   };
   child.stdout?.on("data", take);
   child.stderr?.on("data", take);
-  const done = new Promise<{ code: number | null; output: string; cancelled: boolean }>(
-    (resolve) => {
-      child.once("error", (err) => {
-        output += `\n${err.message}`;
-        resolve({ code: null, output, cancelled });
-      });
-      child.once("close", (code) => resolve({ code, output, cancelled }));
-    },
-  );
+  let resolveDone!: (result: Awaited<CommandRun["done"]>) => void;
+  const done: CommandRun["done"] = new Promise((resolve) => (resolveDone = resolve));
+  const settle = (code: number | null) => {
+    clearTimeout(exitTimer);
+    clearTimeout(killTimer);
+    if (settled) return;
+    settled = true;
+    resolveDone({ code, output, cancelled });
+  };
+  child.once("error", (err) => {
+    output += `\n${err.message}`;
+    settle(null);
+  });
+  child.once("close", settle);
+  child.once("exit", (code) => {
+    // An app the command relaunched keeps the output open: leave it running, but don't wait for it.
+    if (!cancelled && !settled) exitTimer = setTimeout(() => settle(code), EXIT_GRACE_MS);
+  });
   return {
     done,
     cancel: () => {
-      if (cancelled) return;
+      if (cancelled || settled) return;
       cancelled = true;
-      if (child.pid && child.exitCode === null) killProcessTree(child.pid);
+      // The shell already exited by itself: the exit grace settles this run.
+      if (child.exitCode !== null) return;
+      if (child.pid) killProcessTree(child.pid);
+      // A program the kill missed can hold the output open; never wait on it.
+      killTimer = setTimeout(() => {
+        child.stdout?.destroy();
+        child.stderr?.destroy();
+        settle(null);
+      }, KILL_GRACE_MS);
     },
   };
 };
@@ -253,6 +277,7 @@ function createCommandRefresh(
     if (closed || gen !== generation) return;
     if (kind === "rebuild") deps.onState("rebuilding");
     let output = "";
+    let ended: { code: number | null } | null = null;
     let pushTimer: ReturnType<typeof setTimeout> | null = null;
     const push = (running: boolean, exitCode: number | null) => {
       if (pushTimer) clearTimeout(pushTimer);
@@ -264,12 +289,16 @@ function createCommandRefresh(
     const started = run(deps.command, deps.cwd, (chunk) => {
       output += chunk;
       if (deps.onTerminal && !pushTimer && !closed && gen === generation) {
-        pushTimer = setTimeout(() => push(true, null), OUTPUT_EVERY_MS);
+        pushTimer = setTimeout(() => {
+          // A newer run may have started since.
+          if (gen === generation) push(!ended, ended?.code ?? null);
+        }, OUTPUT_EVERY_MS);
         pushTimer.unref?.();
       }
     });
     current = started;
     const result = await started.done;
+    ended = result;
     if (pushTimer) clearTimeout(pushTimer);
     if (closed || gen !== generation || result.cancelled) return;
     current = null;

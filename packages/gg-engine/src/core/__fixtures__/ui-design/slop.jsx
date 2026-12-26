@@ -13,9 +13,15 @@ export function Landing() {
       <h2 className="text-4xl font-bold">
         Build <span className="italic">faster</span> with us
       </h2>
-      <p className="bg-gradient-to-r from-indigo-500 to-purple-600 bg-clip-text text-transparent">Gradient words</p>
-      <p>{"Fast"} · {"Private"}</p>
-      <div className="rounded-xl bg-white shadow transition-all hover:-translate-y-1 animate-bounce">✨ New</div>
+      <p className="bg-gradient-to-r from-indigo-500 to-purple-600 bg-clip-text text-transparent">
+        Gradient words
+      </p>
+      <p>
+        {"Fast"} · {"Private"}
+      </p>
+      <div className="rounded-xl bg-white shadow transition-all hover:-translate-y-1 animate-bounce">
+        ✨ New
+      </div>
       <span className="bg-red-50 text-red-600 text-[#123456]">Error</span>
     </main>
   );

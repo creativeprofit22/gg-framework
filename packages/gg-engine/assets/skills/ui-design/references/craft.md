@@ -64,10 +64,10 @@ Buttons, inputs, selects, chips, badges, tabs and table cells set `line-height` 
 
 ## 8. Starting measurements
 
-| Token | Value |
-|---|---|
-| Spacing | 4 · 8 · 12 · 16 · 24 · 32 · 48 · 64 · 96 |
-| Radius | one or two steps, chosen for the subject; rails and tables usually square |
-| Border | 1px hairline at the rule token; 2px only for focus and selection |
-| Elevation | light: two soft shadows at 6–10% alpha; dark: lighter surface instead |
-| Hit target | 44px on touch |
+| Token      | Value                                                                     |
+| ---------- | ------------------------------------------------------------------------- |
+| Spacing    | 4 · 8 · 12 · 16 · 24 · 32 · 48 · 64 · 96                                  |
+| Radius     | one or two steps, chosen for the subject; rails and tables usually square |
+| Border     | 1px hairline at the rule token; 2px only for focus and selection          |
+| Elevation  | light: two soft shadows at 6–10% alpha; dark: lighter surface instead     |
+| Hit target | 44px on touch                                                             |

@@ -66,6 +66,12 @@ function renderSwitcher(over: Partial<Parameters<typeof BranchSwitcher>[0]> = {}
 async function openSwitcher(trigger: HTMLElement) {
   fireEvent.click(trigger);
   await screen.findByRole("listbox", { name: "Branches" });
+  // Focus lands a frame after the menu opens; before that it would steal focus from later steps.
+  await waitFor(() =>
+    expect(document.activeElement).toBe(
+      screen.getByRole("combobox", { name: "Search or create branch" }),
+    ),
+  );
 }
 
 beforeEach(() => {

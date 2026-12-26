@@ -1,4 +1,4 @@
-import { useEffect, useId, useMemo, useRef, useState } from "react";
+import { useEffect, useId, useLayoutEffect, useMemo, useRef, useState } from "react";
 import {
   GIT_BRANCH_LIST_DEFAULT_LIMIT,
   type GitBranchCreateResponse,
@@ -311,7 +311,8 @@ export function BranchSwitcher({
     };
   }, [open]);
 
-  useEffect(() => {
+  // Before paint: run later, it could take focus back after a quick click closed the menu.
+  useLayoutEffect(() => {
     if (
       outcome.kind === "conflict" ||
       outcome.kind === "busy" ||

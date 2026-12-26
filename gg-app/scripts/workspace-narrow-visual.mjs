@@ -56,23 +56,36 @@ function assertContained(metrics, containerName, childName) {
   );
 }
 
+// Clockwork parts whose ::before is a baked contact shadow: it spills past its host by design.
+const contactShadows =
+  ".world-clockwork :is(.clk-knob, .clk-new-lever, .clk-title-plate, .clk-lever, .clk-selector, .clk-selector-plate, .clk-dispatch-field, .clk-ticker-tape, .clk-code-plate-rim, .clk-order-slip)::before";
+
 async function elementMetrics(page, selectors) {
-  return page.evaluate((entries) => {
-    const measured = {};
-    for (const [name, selector] of Object.entries(entries)) {
-      const element = document.querySelector(selector);
-      if (!(element instanceof HTMLElement)) continue;
-      const rect = element.getBoundingClientRect();
-      measured[name] = {
-        clientWidth: element.clientWidth,
-        scrollWidth: element.scrollWidth,
-        left: Math.round(rect.left * 100) / 100,
-        right: Math.round(rect.right * 100) / 100,
-        width: Math.round(rect.width * 100) / 100,
-      };
-    }
-    return measured;
-  }, selectors);
+  return page.evaluate(
+    ({ entries, shadows }) => {
+      const measured = {};
+      // The page itself is measured with the shadows: they must never make it scroll.
+      const pageScrollWidth = document.documentElement.scrollWidth;
+      const sheet = new CSSStyleSheet();
+      sheet.replaceSync(`${shadows} { display: none !important; }`);
+      document.adoptedStyleSheets = [...document.adoptedStyleSheets, sheet];
+      for (const [name, selector] of Object.entries(entries)) {
+        const element = document.querySelector(selector);
+        if (!(element instanceof HTMLElement)) continue;
+        const rect = element.getBoundingClientRect();
+        measured[name] = {
+          clientWidth: element.clientWidth,
+          scrollWidth: element === document.documentElement ? pageScrollWidth : element.scrollWidth,
+          left: Math.round(rect.left * 100) / 100,
+          right: Math.round(rect.right * 100) / 100,
+          width: Math.round(rect.width * 100) / 100,
+        };
+      }
+      document.adoptedStyleSheets = document.adoptedStyleSheets.filter((s) => s !== sheet);
+      return measured;
+    },
+    { entries: selectors, shadows: contactShadows },
+  );
 }
 
 // Geometry alone misses overlays, opacity and clipping that never changes document width.

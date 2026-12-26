@@ -113,6 +113,12 @@ describe("ui-design slop-lint", () => {
     expect(rulesOf(lint("dark-neon.css"))).toEqual(new Set(["dark-neon"]));
   });
 
+  it("counts vermilion as a near-black neon accent, but not an error red", () => {
+    expect(rulesOf(lint("dark-vermilion.css"))).toContain("dark-neon");
+    expect(rulesOf(lint("dark-neon-warning.css"))).toContain("dark-neon");
+    expect(rulesOf(lint("dark-error-red.css"))).not.toContain("dark-neon");
+  });
+
   it("reports nothing on a clean file and exits 0", () => {
     const { status, stdout } = run("slop-lint.mjs", ["clean.html"]);
     expect(stdout.trim()).toBe("slop-lint: 0 fail · 0 reflex (0 kept) · 1 files");

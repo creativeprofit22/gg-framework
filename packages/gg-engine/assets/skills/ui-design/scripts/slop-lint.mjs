@@ -219,6 +219,9 @@ function walk(path, out) {
   return out;
 }
 
+// Hue 29 and the chroma cap keep out error reds (#ef4444, #dc2626, #f44336, #ff0000).
+const isVermilion = ({ L, C, h }) => h >= 29 && h <= 50 && L >= 0.58 && C >= 0.17 && C <= 0.24;
+
 export function lint(inputs, read = (f) => readFileSync(f, "utf8")) {
   const files = inputs.flatMap((p) => (read === lint.defaultRead ? walk(p, []) : [p]));
   const groups = new Map();
@@ -486,7 +489,9 @@ export function lint(inputs, read = (f) => readFileSync(f, "utf8")) {
     )
       at("grey-white-blue", `${toHex(c)} + white + ${spentHits[0].color}`);
     if (L <= 0.22) {
-      const neon = accents.filter((a) => a.lch.L >= 0.72 && a.lch.C >= 0.13);
+      const bright = accents.filter((a) => a.lch.L >= 0.72 && a.lch.C >= 0.13);
+      // Vermilion counts only alone, so an orange warning colour can't hide a neon accent.
+      const neon = bright.length ? bright : accents.filter((a) => isVermilion(a.lch));
       if (neon.length && neon.every((n) => hueDistance(n.lch.h, neon[0].lch.h) <= 40))
         at("dark-neon", `${toHex(c)} + ${neon[0].color}`);
     }

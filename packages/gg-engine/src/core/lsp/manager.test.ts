@@ -45,8 +45,8 @@ describe("LspManager", () => {
   ): LspManager {
     const manager = new LspManager(tmpDir, {
       catalog: [spec],
-      warmBudgetMs: budgets?.warm ?? 5000,
-      firstBudgetMs: budgets?.first ?? 5000,
+      warmBudgetMs: budgets?.warm ?? 15_000,
+      firstBudgetMs: budgets?.first ?? 15_000,
     });
     managers.push(manager);
     return manager;

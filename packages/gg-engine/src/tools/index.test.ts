@@ -1,5 +1,5 @@
 import { afterEach, describe, expect, it } from "vitest";
-import { mkdtempSync, mkdirSync, readFileSync, rmSync, writeFileSync } from "node:fs";
+import { mkdtempSync, mkdirSync, readFileSync, writeFileSync } from "node:fs";
 import { tmpdir } from "node:os";
 import path from "node:path";
 import type { AgentDefinition } from "../core/agents.js";
@@ -9,6 +9,7 @@ import { createTools } from "./index.js";
 import { localOperations } from "./operations.js";
 import { REVIEW_SKIPPED_NOTE } from "./bash.js";
 import type { VerifyPlan } from "@kenkaiiii/gg-core/verify-plan";
+import { removeWhenReleased } from "../core/lsp/test-support.js";
 import { useFakeHome } from "../test-support/fake-home.js";
 
 const agent: AgentDefinition = {
@@ -33,7 +34,7 @@ afterEach(async () => {
     }),
   );
   for (const dir of dirs.splice(0)) {
-    rmSync(dir, { recursive: true, force: true, maxRetries: 10, retryDelay: 100 });
+    await removeWhenReleased(dir, { attempts: 300 });
   }
 });
 

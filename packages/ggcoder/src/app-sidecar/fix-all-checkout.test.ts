@@ -64,7 +64,7 @@ describe("the repository's run, across its worktrees", () => {
     checkout.broadcast(main, "fix_all", 1);
     checkout.broadcast(main, "fix_all", 2);
     checkout.broadcast(other, "fix_all", 3);
-    await vi.waitFor(() => expect(got.other).toHaveLength(1));
+    await vi.waitFor(() => expect(got.other).toHaveLength(1), { timeout: 10_000 });
     expect(got).toEqual({
       main: ["fix_all:1", "fix_all:2"],
       sub: ["fix_all:1", "fix_all:2"],

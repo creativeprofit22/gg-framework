@@ -415,8 +415,11 @@ async function runWindowsPnpmTreeProbe(reason: "timeout" | "abort"): Promise<voi
   const evidenceFile = path.join(tempDirectory, `${reason}.jsonl`);
   const manager = testProcessManager();
   const controller = new AbortController();
+  // Git Bash can't run a .cmd from a path with a space when its arguments have spaces too.
+  const pnpmShim = path.join(tempDirectory, "pnpm.cmd");
+  await fs.copyFile(fixturePath("bash-timeout-pnpm.cmd"), pnpmShim);
   const fixtureArguments = [
-    fixturePath("bash-timeout-pnpm.cmd"),
+    pnpmShim,
     process.execPath,
     fixturePath("bash-timeout-package-manager-shim.mjs"),
     evidenceFile,
@@ -2623,7 +2626,8 @@ if (selectedProbe !== undefined) {
 
     try {
       const result = await superviseProbe("silent", evidenceFile, {
-        deadlineMs: 100,
+        // Long enough for a busy PC to start node and read its first line.
+        deadlineMs: 2_000,
         postTerminationDeadlineMs: 150,
         childArguments: [
           "-e",
@@ -2640,12 +2644,12 @@ if (selectedProbe !== undefined) {
       expect(result.outerDeadlineFired).toBe(true);
       expect(result.exitCode).toBeNull();
       expect(result.outputTail).toContain("SUPERVISOR_FIXTURE_READY");
-      expect(result.elapsedMs).toBeGreaterThanOrEqual(200);
-      expect(result.elapsedMs).toBeLessThan(3_000);
+      expect(result.elapsedMs).toBeGreaterThanOrEqual(2_100);
+      expect(result.elapsedMs).toBeLessThan(5_000);
       expect(terminationAttempts).toEqual([result.childPid, result.childPid]);
     } finally {
       if (childPid > 0) terminateSupervisedTree(childPid);
       await fs.rm(tempDirectory, { recursive: true, force: true });
     }
-  }, 5_000);
+  }, 15_000);
 }

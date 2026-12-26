@@ -143,14 +143,18 @@ d("PersistentShell", () => {
     expect(res.output).toBe("[set]\n");
   });
 
-  it("stops a silent command as inactive; the next call gets a fresh shell", async () => {
-    const sh = make();
-    await sh.run("export GG_PSH_STATE=set", 10_000, signal());
-    const inactive = await sh.run("sleep 30", 10_000, signal(), undefined, undefined, 300);
-    expect(inactive).toMatchObject({ reason: "inactive", exitCode: null, signal: null });
-    const res = await sh.run('echo "[$GG_PSH_STATE]"', 10_000, signal());
-    expect(res.output).toBe("[set]\n");
-  });
+  it(
+    "stops a silent command as inactive; the next call gets a fresh shell",
+    { tags: ["alone"] },
+    async () => {
+      const sh = make();
+      await sh.run("export GG_PSH_STATE=set", 10_000, signal());
+      const inactive = await sh.run("sleep 30", 10_000, signal(), undefined, undefined, 300);
+      expect(inactive).toMatchObject({ reason: "inactive", exitCode: null, signal: null });
+      const res = await sh.run('echo "[$GG_PSH_STATE]"', 10_000, signal());
+      expect(res.output).toBe("[set]\n");
+    },
+  );
 
   it("restores the working directory in the shell started after a kill", async () => {
     const dir = mkdtempSync(path.join(os.tmpdir(), "gg-psh-cwd-"));

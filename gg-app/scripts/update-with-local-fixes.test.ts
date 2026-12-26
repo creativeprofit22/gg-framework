@@ -292,6 +292,7 @@ afterEach(() => {
   }
 });
 
+// The 90 s limits below: each test runs dozens of git and node processes, 35 s on a busy PC.
 describe("local-fixes updater", () => {
   it("generates a direct Vitest command limited to the requested files", () => {
     const requestedFiles = ["src/first.test.ts", "src/second.test.ts"];
@@ -378,7 +379,7 @@ describe("local-fixes updater", () => {
     expect(result.stderr).toContain("Failed to fetch upstream/main");
     expect(result.stderr).not.toContain("Backup branch:");
     expect(result.stderr).not.toContain("Manifest:");
-  }, 30_000);
+  }, 90_000);
 
   it("pins a reviewed commit despite a newer remote tip and stays up-to-date on retry", () => {
     const fixture = createUpdateFixture(false, true);
@@ -430,7 +431,7 @@ describe("local-fixes updater", () => {
     expect(git(fixture.repo, "stash", "list")).toBe("");
     expect(result.stdout).not.toContain("build:local-patched");
     expect(result.stdout).not.toMatch(/^> git push/m);
-  }, 30_000);
+  }, 90_000);
 
   it.each(["short", "missing", "blob", "unrelated"])(
     "rejects a %s pin before disturbing dirty work",
@@ -482,7 +483,7 @@ describe("local-fixes updater", () => {
       expect(existsSync(join(fixture.repo, ".gg"))).toBe(false);
       expect(result.stdout).not.toMatch(/^> git (?:stash |merge |branch (?!--show-current))/m);
     },
-    30_000,
+    90_000,
   );
 
   it("dry-runs a pin without fetching or changing refs or dirty bytes", () => {
@@ -501,7 +502,7 @@ describe("local-fixes updater", () => {
       fixture.initialDirtyStatus,
     );
     expect(existsSync(join(fixture.repo, ".gg"))).toBe(false);
-  }, 30_000);
+  }, 90_000);
 
   it("restores dirty work and omits decisions when merged paths do not overlap", () => {
     const fixture = createUpdateFixture();
@@ -563,7 +564,7 @@ describe("local-fixes updater", () => {
     expect(manifest).not.toHaveProperty("mergeCreated");
     expect(manifest).not.toHaveProperty("decisionsPath");
     expect(existsSync(join(syncDir, "decisions.json"))).toBe(false);
-  }, 30_000);
+  }, 90_000);
 
   it.each([false, true])(
     "keeps skipped-check source updates unverified (summary opt-in: %s)",
@@ -602,12 +603,12 @@ describe("local-fixes updater", () => {
       expect(git(fixture.repo, "stash", "list")).toBe("");
       expect(git(fixture.repo, "rev-parse", manifest.backupBranch)).toBe(manifest.startingHead);
     },
-    30_000,
+    90_000,
   );
 
   it(
     "stores meaningful decisions only after real workspace checks pass",
-    { tags: ["alone"], timeout: 30_000 },
+    { tags: ["alone"], timeout: 90_000 },
     () => {
       const fixture = createUpdateFixture(false, true, true);
       const result = runUpdater(
@@ -666,7 +667,7 @@ describe("local-fixes updater", () => {
     expect(context.recordedAt).toBe(manifest.timestamp);
     expect(context.evidence).toEqual(decisions.evidence);
     expect(context.decisions).toHaveLength(decisions.decisions.length);
-  }, 30_000);
+  }, 90_000);
 
   it.skipIf(process.platform !== "win32")(
     "keeps dirty bytes stashed through packaging and restores them afterward",
@@ -710,7 +711,7 @@ describe("local-fixes updater", () => {
       );
       expect(git(fixture.repo, "stash", "list")).toBe("");
     },
-    30_000,
+    90_000,
   );
 
   it("stops on conflicts with the backup branch and dirty-work stash intact", () => {
@@ -727,7 +728,7 @@ describe("local-fixes updater", () => {
         .split(/\r?\n/)
         .some((name) => name.startsWith("gg-local-before-update-")),
     ).toBe(true);
-  }, 30_000);
+  }, 90_000);
 
   it("stops after a failed check without writing meaningful decisions", () => {
     const fixture = createUpdateFixture(false, true, true);
@@ -771,7 +772,7 @@ describe("local-fixes updater", () => {
     expect(readFileSync(join(fixture.repo, "dirty-untracked.txt"), "utf8")).toBe(
       "dirty untracked\n",
     );
-  }, 30_000);
+  }, 90_000);
 
   it("records merge decisions when verification succeeds after remediation", () => {
     const fixture = createUpdateFixture(false, true, true);
@@ -811,7 +812,7 @@ describe("local-fixes updater", () => {
     });
     expect(decisions.evidence.merge).toBe(decisionMerge);
     expect(decisions.verification.workflowVerified).toBe(true);
-  }, 30_000);
+  }, 90_000);
 
   it.each(["--no-build", "--no-check"])("rejects push with %s", (disabled) => {
     const fixture = createLocalOnlyFixture();

@@ -62,7 +62,7 @@ describe("openSessionReadStream fd hygiene", () => {
       }
       gzip.end();
     });
-  });
+  }, 60_000);
 
   afterAll(async () => {
     await fs.rm(dir, { recursive: true, force: true });

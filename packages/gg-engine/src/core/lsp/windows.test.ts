@@ -3,7 +3,7 @@ import fsSync from "node:fs";
 import fs from "node:fs/promises";
 import os from "node:os";
 import path from "node:path";
-import { pathToFileURL } from "node:url";
+import { fileURLToPath, pathToFileURL } from "node:url";
 
 import { spawnSync } from "node:child_process";
 
@@ -265,8 +265,7 @@ async function serverStderr(manager: LspManager): Promise<string> {
 
 /** Nearest `node_modules/<name>` walking up from this test file. */
 function findUpNodeModulesDir(name: string): string | null {
-  let dir = path.dirname(new URL(import.meta.url).pathname);
-  if (process.platform === "win32" && /^\/[A-Za-z]:/.test(dir)) dir = dir.slice(1);
+  let dir = path.dirname(fileURLToPath(import.meta.url));
   for (;;) {
     const candidate = path.join(dir, "node_modules", name);
     if (fsSync.existsSync(candidate)) return fsSync.realpathSync.native(candidate);

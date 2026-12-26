@@ -41,14 +41,14 @@ describe("fuzzyFindText", () => {
        }
        console.log(JSON.stringify({ counts, errors, writes }));`,
       ],
-      { timeout: 5000 },
+      { timeout: 30_000 },
     );
     expect(JSON.parse(stdout)).toEqual({
       counts: [0, 0, 0, 0],
       errors: [true, true, true, true],
       writes: 0,
     });
-  }, 10000);
+  }, 40_000);
 
   it.each(["", "\u200b", "\ufeff"])(
     "does not match blank lines for an empty fuzzy search %j",

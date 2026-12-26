@@ -145,6 +145,9 @@ jobs:
       - name: Release CI gate fixtures
         run: pnpm test:release-ci-gate
 
+      - name: Format check script tests
+        run: pnpm test:format-check
+
       # Bundled slash-command assets and the shared Audit family rules. These
       # node:test suites are offline and import only node builtins plus their
       # sibling installers. The glob keeps new *.test.mjs files covered; the

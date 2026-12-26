@@ -2,7 +2,7 @@ import { execFileSync } from "node:child_process";
 import fs from "node:fs";
 import os from "node:os";
 import path from "node:path";
-import { afterEach, beforeEach, describe, expect, it } from "vitest";
+import { afterEach, beforeEach, describe, expect, it, vi } from "vitest";
 import type { VerifyCommand } from "@kenkaiiii/gg-engine/internal/core/verify-commands.js";
 import {
   CHECK_TAIL_BYTES,
@@ -283,6 +283,54 @@ describe("runFixChecks", () => {
       await new Promise((res) => setTimeout(res, 50));
     expect(alive(grandchild)).toBe(false);
   });
+
+  it("lets a check that keeps printing run past the silence limit, and stops a silent one", async () => {
+    fs.writeFileSync(
+      path.join(dir, "chatty.js"),
+      "let n = 0; const t = setInterval(() => { console.log(n); if (++n === 12) clearInterval(t); }, 500);\n",
+    );
+    expect(await runFixChecks(dir, [cmd("node chatty.js")], { idleMs: 3_000 })).toEqual({
+      ok: true,
+    });
+    const r = await runFixChecks(dir, [node("setTimeout(()=>{},60000)")], { idleMs: 1_000 });
+    expect(r).toMatchObject({
+      ok: false,
+      timedOut: true,
+      tail: "(stopped after 1s without output)",
+    });
+  }, 30_000);
+
+  it("keeps the app's tokens and data folder out of the project's checks", async () => {
+    vi.stubEnv("GG_AGENT_DIR", dir);
+    vi.stubEnv("GG_APP_TOKEN", "secret");
+    vi.stubEnv("GG_PROCESS_START_TOKEN", "secret");
+    vi.stubEnv("QWEN_CLOUD_TOKEN_PLAN_KEY", "secret");
+    vi.stubEnv("PROJECT_SETTING", "kept");
+    try {
+      fs.writeFileSync(
+        path.join(dir, "env.js"),
+        "const e = process.env; console.log([e.GG_AGENT_DIR, e.GG_APP_TOKEN, e.GG_PROCESS_START_TOKEN, e.QWEN_CLOUD_TOKEN_PLAN_KEY, e.PROJECT_SETTING, e.CI].join('|')); process.exit(1);\n",
+      );
+      const r = await runFixChecks(dir, [cmd("node env.js")]);
+      expect(r).toMatchObject({ ok: false, tail: "||||kept|1" });
+    } finally {
+      vi.unstubAllEnvs();
+    }
+  });
+
+  it("does not wait for a program a check left running after its own shell ended", async () => {
+    fs.writeFileSync(
+      path.join(dir, "bg.js"),
+      "process.chdir(require('os').homedir()); console.log('up'); setTimeout(() => {}, 15000);\n",
+    );
+    const ac = new AbortController();
+    const running = runFixChecks(dir, [cmd("node bg.js &")], { signal: ac.signal });
+    await new Promise((res) => setTimeout(res, 2_000));
+    const stopped = Date.now();
+    ac.abort();
+    expect(await running).toMatchObject({ ok: false, aborted: true });
+    expect(Date.now() - stopped).toBeLessThan(8_000);
+  }, 30_000);
 
   it("stops at once when aborted", async () => {
     const ac = new AbortController();

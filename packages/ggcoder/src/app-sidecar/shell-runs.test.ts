@@ -151,8 +151,14 @@ describe("reopenStderr", () => {
 
 describe("the user's shell", () => {
   it("keeps the app's private daemon variables out", () => {
-    const env = userShellEnv({ PATH: "/bin", GG_APP_TOKEN: "secret", HOME: "/h" });
-    expect(env.GG_APP_TOKEN).toBeUndefined();
+    const env = userShellEnv({
+      PATH: "/bin",
+      GG_APP_TOKEN: "secret",
+      GG_AGENT_DIR: "/app-data",
+      HOME: "/h",
+    });
+    expect(env).not.toHaveProperty("GG_APP_TOKEN");
+    expect(env).not.toHaveProperty("GG_AGENT_DIR");
     expect(env).toMatchObject({ PATH: "/bin", HOME: "/h", TERM: "dumb" });
   });
 

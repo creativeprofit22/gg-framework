@@ -2,9 +2,11 @@
 // reload usually updates the page itself; when it doesn't (no hot reload,
 // a static folder, a server-rendered template), GG reloads the page.
 import { spawn } from "node:child_process";
+import { withoutQwenRuntimeSecret } from "@kenkaiiii/gg-engine/internal/tools/safe-env.js";
 import { killProcessTree } from "@kenkaiiii/gg-engine/internal/utils/process.js";
 import type { TerminalState } from "./mirror.js";
 import type { HmrActivity } from "./proxy.js";
+import { withoutDaemonEnv } from "../shell-runs.js";
 
 /** How long a hot-reload server gets to react before GG reloads the page itself. */
 export const HMR_GRACE_MS = 2000;
@@ -145,7 +147,7 @@ export const spawnCommand: Spawner = (command, cwd, onOutput) => {
     detached: process.platform !== "win32",
     windowsHide: true,
     stdio: ["ignore", "pipe", "pipe"],
-    env: { ...process.env, FORCE_COLOR: "1", CLICOLOR_FORCE: "1" },
+    env: { ...withoutDaemonEnv(withoutQwenRuntimeSecret()), FORCE_COLOR: "1", CLICOLOR_FORCE: "1" },
   });
   let output = "";
   let cancelled = false;

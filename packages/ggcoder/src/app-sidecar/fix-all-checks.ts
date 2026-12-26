@@ -20,15 +20,21 @@ import {
   detectVerifyCommands,
   type VerifyCommand,
 } from "@kenkaiiii/gg-engine/internal/core/verify-commands.js";
+import { withoutQwenRuntimeSecret } from "@kenkaiiii/gg-engine/internal/tools/safe-env.js";
 import { killProcessTree } from "@kenkaiiii/gg-engine/internal/utils/process.js";
 import { FixAllGuardError } from "./fix-all-git.js";
+import { withoutDaemonEnv } from "./shell-runs.js";
 import { taskFileChecks } from "./fix-all-task-files.js";
 import { lockfileSetup, resolveSetupCommand } from "./worktrees.js";
 
 // Fix all runs the project's own checks itself after each fix: the agent saying they pass isn't
 // enough to commit on. One command at a time, stopping at the first failure.
 
-export const CHECK_TIMEOUT_MS = 15 * 60_000;
+/** A big project's full tests can take an hour on a busy PC; a stuck check goes quiet and ends sooner. */
+export const CHECK_TIMEOUT_MS = 2 * 60 * 60_000;
+/** A check this long without output is stuck. */
+export const CHECK_IDLE_MS = 15 * 60_000;
+const KILL_GRACE_MS = 5_000;
 export const CHECK_TAIL_BYTES = 8 * 1024;
 /** Raw output kept while a command runs; the tail is cut from this. */
 const KEEP_BYTES = 64 * 1024;
@@ -489,6 +495,7 @@ export type CheckResult =
 
 export interface RunChecksOptions {
   readonly timeoutMs?: number;
+  readonly idleMs?: number;
   readonly signal?: AbortSignal;
   /** Told before each command starts: its place in the list, and the command. */
   readonly onCommand?: (index: number, command: VerifyCommand) => void;
@@ -513,11 +520,19 @@ function runOne(
   cwd: string,
   command: string,
   opts: RunChecksOptions,
-): Promise<{ code: number | null; output: string; timedOut: boolean; aborted: boolean }> {
+): Promise<{
+  code: number | null;
+  output: string;
+  timedOut: boolean;
+  aborted: boolean;
+  /** Why it was stopped, when `timedOut`. */
+  note?: string;
+}> {
   return new Promise((resolve) => {
     const shell = checkSpawn(command, opts.shell);
     let output = "";
     let timedOut = false;
+    let note: string | undefined;
     let aborted = false;
     const child = spawn(shell.file, shell.args, {
       cwd,
@@ -527,21 +542,39 @@ function runOne(
       stdio: ["ignore", "pipe", "pipe"],
       // Watch-mode runners (vitest, jest) exit under CI; colour only adds noise.
       // Local Fork: Windows bash takes the command from the env the shell launch adds.
-      env: shellSpawnEnv(shell, { ...process.env, CI: "1", FORCE_COLOR: "0", NO_COLOR: "1" }),
+      env: shellSpawnEnv(shell, {
+        ...withoutDaemonEnv(withoutQwenRuntimeSecret()),
+        CI: "1",
+        FORCE_COLOR: "0",
+        NO_COLOR: "1",
+      }),
     });
     const take = (chunk: Buffer): void => {
+      idle.refresh();
       output += chunk.toString("utf8");
       if (output.length > KEEP_BYTES * 2) output = output.slice(-KEEP_BYTES);
     };
     child.stdout?.on("data", take);
     child.stderr?.on("data", take);
+    let giveUp: NodeJS.Timeout | undefined;
     const kill = (): void => {
       if (child.pid !== undefined && child.exitCode === null) killProcessTree(child.pid);
+      // A program the kill missed can hold the output open; never wait on it.
+      giveUp ??= setTimeout(() => {
+        child.stdout.destroy();
+        child.stderr.destroy();
+        done(null);
+      }, KILL_GRACE_MS);
     };
-    const timer = setTimeout(() => {
-      timedOut = true;
-      kill();
-    }, opts.timeoutMs ?? CHECK_TIMEOUT_MS);
+    const stopAfter = (ms: number, why: string): NodeJS.Timeout =>
+      setTimeout(() => {
+        if (timedOut) return;
+        timedOut = true;
+        note = `(stopped after ${Math.round(ms / 1000)}s${why})`;
+        kill();
+      }, ms);
+    const timer = stopAfter(opts.timeoutMs ?? CHECK_TIMEOUT_MS, "");
+    const idle = stopAfter(opts.idleMs ?? CHECK_IDLE_MS, " without output");
     const onAbort = (): void => {
       aborted = true;
       kill();
@@ -550,8 +583,10 @@ function runOne(
     else opts.signal?.addEventListener("abort", onAbort, { once: true });
     const done = (code: number | null): void => {
       clearTimeout(timer);
+      clearTimeout(idle);
+      clearTimeout(giveUp);
       opts.signal?.removeEventListener("abort", onAbort);
-      resolve({ code, output, timedOut, aborted });
+      resolve({ code, output, timedOut, aborted, note });
     };
     child.on("error", (error) => {
       output += `\n${error.message}`;
@@ -628,13 +663,10 @@ export async function runFixChecks(
       ? await runSyntax(cwd, check, opts)
       : await runOne(check.dir ? path.join(cwd, check.dir) : cwd, check.command, opts);
     if (r.code === 0 && !r.timedOut && !r.aborted) continue;
-    const note = r.timedOut
-      ? `\n(stopped after ${Math.round((opts.timeoutMs ?? CHECK_TIMEOUT_MS) / 1000)}s)`
-      : "";
     return {
       ok: false,
       command,
-      tail: outputTail(r.output + note),
+      tail: outputTail([r.output, r.note].filter(Boolean).join("\n")),
       timedOut: r.timedOut,
       aborted: r.aborted,
     };

@@ -51,7 +51,7 @@ export const RULES = {
   "emoji-icon": ["REFLEX", "emoji used as an icon or decoration"],
   "middot-join": ["REFLEX", "phrases joined with a middle dot or bullet"],
   "arrow-link": ["REFLEX", "arrow glued to a link or button label"],
-  "italic-heading": ["REFLEX", "one italic word inside a heading"],
+  "italic-heading": ["REFLEX", "one italic, bold or coloured word inside a heading"],
   "hover-lift": ["REFLEX", "hover moves or scales the element"],
   "transition-all": ["REFLEX", "transition on all properties"],
   "default-font": ["REFLEX", "default font"],
@@ -139,6 +139,50 @@ function blankMarkupNoise(text) {
     .replace(/<!--[\s\S]*?-->/g, blank)
     .replace(/\/\*[\s\S]*?\*\//g, blank)
     .replace(/(^|[^:"'\\])\/\/[^\n]*/g, (m, pre) => pre + blank(m.slice(pre.length)));
+}
+
+// Quoted and braced attribute values may contain ">", so they are consumed whole.
+const TAG =
+  /<(\/?)([a-z][\w.-]*)(?=[\s/>])((?:"[^"]*"|'[^']*'|\{(?:[^{}]|\{[^{}]*\})*\}|[^>"'{])*)>/gi;
+
+const hasText = (html) =>
+  /\S/.test(html.replace(TAG, "").replace(/<\/?>|\{\s*(["'`])\s*\1\s*\}|&nbsp;|&#160;/g, ""));
+
+function emphasisClass(cls) {
+  if (/hover|focus|active/.test(variantsOf(cls))) return false;
+  const name = stripVariants(cls).replace(/^!|!$/g, "");
+  if (/^font-(?:medium|semibold|bold|extrabold|black)$/.test(name)) return true;
+  if (/^text-\[#[\da-f]{3,8}\]/i.test(name)) return true;
+  return /^text-[a-z]+-\d/.test(name) && twColor(name.slice(5)) !== null;
+}
+
+function isEmphasis(name, attrs) {
+  if (/^(?:em|i|b|strong)$/i.test(name) || /font-style:\s*["']?italic/.test(attrs)) return true;
+  if (!/^span$/i.test(name)) return false;
+  if (/\bitalic\b/.test(attrs)) return true;
+  if (classStrings(attrs).some((s) => s.value.split(/\s+/).some(emphasisClass))) return true;
+  const style = attrs.match(/\bstyle\s*=\s*(?:"([^"]*)"|'([^']*)'|\{\{([\s\S]*?)\}\})/);
+  return /(?:^|[;,{\s"'])(?:color["']?\s*:(?!\s*["']?(?:inherit|currentcolor)\b)|font-?weight["']?\s*:\s*["']?(?:bold(?:er)?|[5-9]\d\d|1000)\b)/i.test(
+    style?.[1] ?? style?.[2] ?? style?.[3] ?? "",
+  );
+}
+
+/** True when an emphasised element holds some, but not all, of a heading's text. */
+function emphasisedPart(html) {
+  const tags = [...html.matchAll(TAG)];
+  return tags.some((open, i) => {
+    const [, slash, name, attrs] = open;
+    if (slash || attrs.endsWith("/") || !isEmphasis(name, attrs)) return false;
+    let depth = 1;
+    const close = tags.slice(i + 1).find((t) => {
+      if (t[2] === name && !t[3].endsWith("/")) depth += t[1] ? -1 : 1;
+      return depth === 0;
+    });
+    if (!close) return false;
+    const inner = html.slice(open.index + open[0].length, close.index);
+    const outer = html.slice(0, open.index) + html.slice(close.index + close[0].length);
+    return hasText(inner) && hasText(outer);
+  });
 }
 
 function letterSpacingPositive(value) {
@@ -328,8 +372,10 @@ export function lint(inputs, read = (f) => readFileSync(f, "utf8")) {
       )
         add(file, upper.line, "eyebrow");
       if (
-        /\b(?:h[1-6]|title|heading|headline|hero)\b[^,]*\s(?:em|i|span)\s*$/.test(sel) &&
-        /italic/.test(decl(rule, "font-style")?.value ?? "")
+        /\b(?:h[1-6]|title|heading|headline|hero)\b[^,]*\s(?:em|i|b|strong|span)\s*$/.test(sel) &&
+        (/italic/.test(decl(rule, "font-style")?.value ?? "") ||
+          /^(?!inherit\b|currentcolor\b)./i.test(decl(rule, "color")?.value ?? "") ||
+          /^(?:bold(?:er)?|[5-9]\d\d|1000)\b/i.test(decl(rule, "font-weight")?.value ?? ""))
       )
         add(file, rule.line, "italic-heading");
       tintOnTint(rule, vars, theme, (line) => add(file, line, "tint-on-tint"));
@@ -363,8 +409,7 @@ export function lint(inputs, read = (f) => readFileSync(f, "utf8")) {
       "arrow-link",
     );
     for (const m of content.matchAll(/<h([1-6])\b[^>]*>((?:(?!<\/h\1>)[\s\S]){0,600}?)<\/h\1>/gi))
-      if (/<(?:em|i)\b|<span[^>]*\bitalic\b|font-style:\s*["']?italic/.test(m[2]))
-        add(file, lineAt(content, m.index), "italic-heading");
+      if (emphasisedPart(m[2])) add(file, lineAt(content, m.index), "italic-heading");
     for (const m of content.matchAll(/fonts\.googleapis\.com\/css2?\?[^"'\s>]*/g))
       for (const f of m[0].matchAll(/family=([A-Za-z+]+)/g)) {
         const name = f[1].replace(/\+/g, " ").toLowerCase();

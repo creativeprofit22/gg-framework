@@ -1,0 +1,53 @@
+<!doctype html>
+<html lang="en">
+  <head>
+    <title>Headings: only lines naming "flag" plus a dash are findings</title>
+    <style>
+      :root {
+        --hot: oklch(60% 0.2 30);
+      }
+      .flag-title span {
+        color: var(--hot);
+      }
+      .flag-title strong {
+        font-weight: 800;
+      }
+      .flag-title b {
+        color: var(--hot);
+      }
+      .ok-title span {
+        color: inherit;
+        font-weight: inherit;
+      }
+      .ok-title strong {
+        font-weight: 400;
+      }
+      .ok-title b {
+        color: currentColor;
+      }
+    </style>
+  </head>
+  <body>
+    <h1 id="flag-em">Ship <em>faster</em> today</h1>
+    <h1 id="flag-b">Ship <b>faster</b> today</h1>
+    <h1 id="flag-strong">Ship <strong>faster</strong> today</h1>
+    <h1 id="flag-both">Ship <span class="text-emerald-600 font-bold">faster</span> today</h1>
+    <h2 id="flag-hue">Ship <span class="text-emerald-600">faster</span></h2>
+    <h2 id="flag-hex">Ship <span class="text-[#e11d48]">faster</span></h2>
+    <h2 id="flag-weight">Ship <span class="md:font-medium">faster</span></h2>
+    <h2 id="flag-style">Ship <span style="color: var(--hot)">faster</span></h2>
+    <h2 id="flag-style-w">Ship <span style="font-weight: 800">faster</span></h2>
+    <h1>Ship faster today</h1>
+    <h1><b>Ship faster today</b></h1>
+    <h1><em>Ship faster today</em></h1>
+    <h1>
+      <span class="font-bold text-emerald-600">Ship <span>faster</span> today</span>
+    </h1>
+    <h2>Ship <span class="text-4xl">faster</span> today</h2>
+    <h2>Ship <span class="font-normal text-balance">faster</span> today</h2>
+    <h2>Ship <span style="background-color: var(--hot)">faster</span> today</h2>
+    <h2>Ship <span style="color: inherit">faster</span> today</h2>
+    <h2>Ship <span style="font-weight: normal">faster</span> today</h2>
+    <h2><i class="icon-boat"></i> Ship faster today</h2>
+  </body>
+</html>

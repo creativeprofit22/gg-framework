@@ -4,6 +4,7 @@
  * contrast exactly, or the skill's verify step reports a pass it never earned.
  */
 import { spawnSync } from "node:child_process";
+import { readFileSync } from "node:fs";
 import path from "node:path";
 import { fileURLToPath } from "node:url";
 import { describe, expect, it } from "vitest";
@@ -16,6 +17,8 @@ interface Finding {
   rule: string;
   tier: "FAIL" | "REFLEX";
   kept: boolean;
+  lines: number[];
+  message: string;
 }
 interface LintResult {
   findings: Finding[];
@@ -91,6 +94,19 @@ describe("ui-design slop-lint", () => {
       expect(rulesOf(result), rule).toContain(rule);
     }
   });
+
+  it.each(["heading-emphasis.html", "heading-emphasis.jsx"])(
+    "flags one bold or coloured word in a heading, not a plain or fully wrapped one: %s",
+    (file) => {
+      const expected = readFileSync(path.join(FIXTURES, file), "utf8")
+        .split("\n")
+        .flatMap((line, i) => (/flag-/.test(line) ? [i + 1] : []));
+      const hits = lint(file).findings.filter((f) => f.rule === "italic-heading");
+      expect(hits).toHaveLength(1);
+      expect(hits[0]?.lines).toEqual(expected);
+      expect(hits[0]?.message).toBe("one italic, bold or coloured word inside a heading");
+    },
+  );
 
   it("names the cream-and-terracotta and near-black-with-neon palettes", () => {
     expect(rulesOf(lint("cream.css"))).toEqual(new Set(["cream-terracotta"]));

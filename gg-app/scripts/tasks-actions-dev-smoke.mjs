@@ -24,6 +24,11 @@ const { values: args } = parseArgs({
 });
 const evidence = args.evidence ? resolve(args.evidence) : null;
 
+// The script's own server uses the fixture config's cacheDir; an --origin dev server uses Vite's default.
+const depsBase = args.origin
+  ? "/node_modules/.vite/deps"
+  : "/node_modules/.vite-browser-fixture/deps";
+
 const LONG_TITLE =
   "Blocked task with a deliberately long title that must wrap to two lines instead of being ellipsised away";
 const VIEWPORTS = [
@@ -35,11 +40,11 @@ const VIEWPORTS = [
 async function mount(page, origin) {
   // Loading the real entry first keeps the app's own stylesheet in <head>.
   await page.goto(origin);
-  await page.evaluate(async () => {
-    const { default: React } = await import("/node_modules/.vite/deps/react.js");
+  await page.evaluate(async (depsBase) => {
+    const { default: React } = await import(`${depsBase}/react.js`);
     const {
       default: { createRoot },
-    } = await import("/node_modules/.vite/deps/react-dom_client.js");
+    } = await import(`${depsBase}/react-dom_client.js`);
     const { TasksModal } = await import("/src/TasksModal.tsx");
     const now = "2026-09-21T12:00:00.000Z";
     const tasks = [
@@ -101,7 +106,7 @@ async function mount(page, origin) {
         }),
       );
     render(tasks);
-  });
+  }, depsBase);
   await page.getByRole("button", { name: /^Inspect task: Restore the transcript/ }).waitFor();
 }
 
@@ -279,6 +284,7 @@ try {
   if (!origin) {
     server = await createServer({
       root: appRoot,
+      configFile: resolve(appRoot, "scripts/browser-fixture.vite.config.mjs"),
       logLevel: "warn",
       server: { host: "127.0.0.1", port: 0, strictPort: false },
     });

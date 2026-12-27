@@ -8,6 +8,7 @@ import { initScript, responses } from "./capture-screenshots.mjs";
 const root = resolve(dirname(fileURLToPath(import.meta.url)), "..");
 const server = await createServer({
   root,
+  configFile: resolve(root, "scripts/browser-fixture.vite.config.mjs"),
   define: { "import.meta.env.VITE_GG_LOCAL_PATCHED": JSON.stringify("1") },
   server: { host: "127.0.0.1", port: 0, strictPort: false },
 });

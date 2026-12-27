@@ -10,9 +10,10 @@ const here = dirname(fileURLToPath(import.meta.url));
 const appRoot = resolve(here, "..");
 const url = "http://127.0.0.1:1422";
 const viteCli = resolve(appRoot, "node_modules/vite/bin/vite.js");
+const viteConfig = resolve(here, "browser-fixture.vite.config.mjs");
 const server = spawn(
   process.execPath,
-  [viteCli, "--host", "127.0.0.1", "--port", "1422", "--strictPort"],
+  [viteCli, "--config", viteConfig, "--host", "127.0.0.1", "--port", "1422", "--strictPort"],
   { cwd: appRoot, stdio: ["ignore", "pipe", "pipe"] },
 );
 let serverOutput = "";

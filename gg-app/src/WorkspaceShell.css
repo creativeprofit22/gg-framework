@@ -1872,6 +1872,21 @@
   outline-offset: 2px;
   border-radius: var(--radius-sm);
 }
+/* Run and delete sit side by side, so both take the 32px mouse floor. */
+.tasks-item .cs-pill {
+  min-height: 32px;
+}
+.tasks-item .cs-pill.icon {
+  min-width: 32px;
+}
+@media (pointer: coarse) {
+  .tasks-modal .cs-pill {
+    min-height: 44px;
+  }
+  .tasks-modal .cs-pill.icon {
+    min-width: 44px;
+  }
+}
 .tasks-detail {
   display: flex;
   flex-direction: column;

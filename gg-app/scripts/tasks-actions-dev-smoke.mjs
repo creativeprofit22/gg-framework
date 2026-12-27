@@ -190,7 +190,7 @@ async function journey(browser, origin, [label, width, height, touch], report) {
       `${label}: long prompt must scroll inside the detail panel`,
     );
     const actions = await page
-      .locator(".tasks-detail .tasks-actions")
+      .locator(".tasks-detail > .cs-form-actions")
       .evaluate((element) => element.getBoundingClientRect().toJSON());
     assert.ok(
       actions.top >= 0 && actions.bottom <= height,

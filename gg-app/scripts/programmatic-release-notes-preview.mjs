@@ -8,13 +8,14 @@ import { initScript, responses, requireVisualFixtureUrl } from "./capture-screen
 // Browser-only verification. Native window APIs and Decisions IPC are mocked;
 // records below are actual retained workflow evidence, not synthetic verification.
 const root = resolve(dirname(fileURLToPath(import.meta.url)), "../..");
-const output = resolve(root, ".gg/screenshots/upstream-0690-release-notes");
 const baseUrl = requireVisualFixtureUrl(
   process.env.GG_RELEASE_PREVIEW_URL ?? "http://127.0.0.1:1436/",
 );
 const readJson = async (path) => JSON.parse(await readFile(resolve(root, path), "utf8"));
 const notes = await readJson("gg-app/src/local-release-notes.json");
 const app = await readJson("gg-app/package.json");
+assert.match(notes.date, /^\d{4}-\d{2}-\d{2}$/);
+const output = resolve(root, `.gg/screenshots/local-release-notes-${notes.date}`);
 const recordPaths = [
   ".gg/local-fixes/backups/2026-09-22T06-31-25-214Z/decisions.json",
   ".gg/local-fixes/backups/2026-09-15T14-59-43-648Z/decisions.json",
@@ -30,10 +31,6 @@ for (const record of records) {
 assert.equal(records[0].evidence.merge, "04991d1277beb6eae7dfa7fb9177832cfdcbc4a9");
 assert.equal(records[0].evidence.upstreamParent, "ec29187fabda3767663e0ff815423307ed3420a6");
 assert.equal(records[0].verification.installer, null);
-// The newest verified Decisions record is still the 0.66.4 integration: the
-// 0.69.0 merge resolved conflicts by hand, so the workflow never recorded one.
-// Its evidence stays pinned above; only the app version moves forward.
-assert.equal(app.version, "0.69.0");
 assert.equal(records[0].verification.checks, "passed");
 const plain = (text) => text.replaceAll("`", "");
 const browser = await chromium.launch({
@@ -78,14 +75,16 @@ try {
       assert.equal(await note.count(), 1);
       await note.scrollIntoViewIfNeeded();
       assert.ok(await note.isVisible());
+      const highlights = await note.locator(".whatsnew-highlight").allTextContents();
+      for (const [, term] of item.matchAll(/`([^`]+)`/g)) {
+        assert.ok(highlights.includes(term), `"${term}" is not highlighted`);
+      }
       await assertLayout();
     }
-    assert.ok(
-      await page.locator(".whatsnew-highlight").filter({ hasText: "Opportunities" }).count(),
-    );
-    await page
-      .getByText("Upstream 0.63.4, with reviews that stay in reach", { exact: true })
-      .scrollIntoViewIfNeeded();
+    // Every tab's panel stays mounted, so scope to the Local Fork one.
+    const earlier = page.locator("#whatsnew-panel-local .wn-history-release").first();
+    await earlier.scrollIntoViewIfNeeded();
+    assert.ok(await earlier.isVisible());
     await assertLayout();
     await page.screenshot({ path: resolve(output, `local-history-${width}.png`) });
     await page.getByText(notes.label, { exact: true }).scrollIntoViewIfNeeded();

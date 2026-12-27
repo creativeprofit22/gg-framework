@@ -262,8 +262,14 @@ function buildIndexes(ctx: CheckContext): Indexes {
   const mapped = (rel: string): boolean => assignment.owners.has(rel);
 
   const stems = new Map<string, Set<string>>();
+  // A root `tests/` folder often covers nested packages: an import of the exact file counts anywhere.
+  const importedByTests = new Set<string>();
   for (const [rel, f] of files) {
     if (!f.testStems.length && !(f.lang === "js" && isTestPath(rel))) continue;
+    for (const spec of f.imports) {
+      const to = resolveImport(rel, spec, model.files);
+      if (to) importedByTests.add(to);
+    }
     const set = stems.get(pkgOf(rel)) ?? new Set();
     for (const s of f.testStems) set.add(s);
     // `gate.test.ts` covers `gate.ts` even when it reaches it through another module or as text.
@@ -279,6 +285,7 @@ function buildIndexes(ctx: CheckContext): Indexes {
     const f = model.files.get(rel);
     if (!f || f.lang === "css" || f.lang === "other") return null;
     if (f.lang === "rs") return f.hasTestModule;
+    if (importedByTests.has(rel)) return true;
     const stem = base(rel).replace(/\.[^.]+$/, "");
     return stems.get(pkgOf(rel))?.has(stem) ?? false;
   };

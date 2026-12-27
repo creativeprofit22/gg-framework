@@ -306,6 +306,29 @@ describe("untested files", () => {
     expect(ids).not.toContain("untested:src/main.ts");
     expect(ids).toContain("untested:src/start.ts");
   });
+
+  it(
+    "counts a test in another package only for the exact file it imports",
+    async () => {
+      const lib = (n: number): Record<string, string> => ({
+        "tools/logo/trace/index.mjs": `export const trace = ${n};`,
+        "tools/logo/export/index.mjs": `export const write = ${n};`,
+      });
+      await commit("one", {
+        "tools/logo/package.json": "{}",
+        "tools/logo/main.mjs": 'import "./trace/index.mjs";\nimport "./export/index.mjs";',
+        "tests/logo-trace-index.test.mjs":
+          'import { trace } from "../tools/logo/trace/index.mjs";\ntrace;',
+        ...lib(0),
+      });
+      for (let i = 1; i < 4; i++) await commit(`c${i}`, lib(i));
+      const all = { features: [{ id: "logo", name: "Logo", files: ["tools/logo/"] }] };
+      const ids = untested(await snapshot(manifest(all)));
+      expect(ids).not.toContain("untested:tools/logo/trace/index.mjs");
+      expect(ids).toContain("untested:tools/logo/export/index.mjs");
+    },
+    HISTORY_TIMEOUT_MS,
+  );
 });
 
 describe("hidden focus rings", () => {

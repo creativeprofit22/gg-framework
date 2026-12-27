@@ -53,10 +53,22 @@ export const CURRENT_LOCAL_RELEASE_NOTES = requireCurrentReleaseNotes(releaseNot
 /** Newest first. Maintained only by the Local Fork release flow. */
 export const LOCAL_CHANGELOG: LocalChangelogEntry[] = [
   {
-    id: "local-2026-12-26-fix-all-long-checks-live-preview",
+    id: "local-2026-12-27-feature-map-tested-files",
     label: CURRENT_LOCAL_RELEASE_NOTES.label,
     date: CURRENT_LOCAL_RELEASE_NOTES.date,
     items: CURRENT_LOCAL_RELEASE_NOTES.sections.flatMap(({ items }) => items),
+  },
+  {
+    id: "local-2026-12-26-fix-all-long-checks-live-preview",
+    label: "Fix all waits for your long tests, and the live preview keeps up",
+    date: "2026-12-26",
+    items: [
+      "`Fix all` now gives big test suites time to finish. A check can run for up to `2 hours` instead of `15 minutes`, as long as it keeps printing something. One that goes quiet for `15 minutes` is treated as stuck and stopped.",
+      "When a check gets stuck before the first fix, `Fix all` stops there and names it, so you know what to sort out first. It used to run the same check again. It also closes the programs a stopped check started in the background.",
+      "The live preview no longer waits forever when your command opens an app and leaves it running. It shows the result a couple of seconds after the command ends, and your app stays open.",
+      "GG keeps its own private settings to itself. Your project's checks, preview commands, git hooks and GitHub commands no longer see them.",
+      "GG's design check now spots two more tired looks: a heading with one word in bold or colour, and an orange-red accent on a near-black page.",
+    ],
   },
   {
     id: "local-2026-12-25-stop-tasks-fix-all-checks",

@@ -4,6 +4,7 @@ export interface LocalReleaseNotes {
   schemaVersion: 1;
   date: string;
   label: string;
+  // Titles go into the installer manifest only; the What's New window shows a flat list.
   sections: Array<{ title: string; items: string[] }>;
 }
 

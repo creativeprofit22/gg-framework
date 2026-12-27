@@ -71,7 +71,7 @@ Follow the manifest's `phase` and `dirtyWorkApplied` fields before touching the 
 
 ## Build a local-patched installer
 
-The current user-facing release entry lives in `src/local-release-notes.json`. Keep schema version 1, use only `date`, `label`, and bounded `sections` with `title` and `items`, and commit the file before building. `src/local-changelog.ts` validates and prepends that object to the immutable Local Fork history.
+The current user-facing release entry lives in `src/local-release-notes.json`. Keep schema version 1, use only `date`, `label`, and bounded `sections` with `title` and `items`, and commit the file before building. Section titles are required and kept in the installer manifest, but the What's New window shows all items as one list under `label` and does not display the titles. `src/local-changelog.ts` validates and prepends that object to the immutable Local Fork history.
 
 ```bash
 pnpm --filter gg-app build:local-patched

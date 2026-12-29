@@ -22,6 +22,7 @@ import {
   type RoadmapPhaseEditRequest,
   type RoadmapPhaseNotEditableReason,
 } from "@kenkaiiii/gg-core/roadmap-workflow";
+import { withoutNullPlaceholders } from "./roadmap-null-placeholders.js";
 import { DoneWhen, PHASE_ID_MAX_LENGTH, boundedText } from "./roadmap-phase-draft.js";
 
 const phaseFieldSchemas: Record<string, unknown> = {
@@ -89,9 +90,10 @@ const phaseFields = {
     .optional(),
 };
 
-const RoadmapPhaseEditItem = z
-  .object({ phase_id: boundedText(PHASE_ID_MAX_LENGTH, "phase_id"), ...phaseFields })
-  .strict();
+const RoadmapPhaseEditItem = withoutNullPlaceholders(
+  Object.keys(phaseFields),
+  z.object({ phase_id: boundedText(PHASE_ID_MAX_LENGTH, "phase_id"), ...phaseFields }).strict(),
+);
 
 const RoadmapPhaseEditParamsBase = z
   .object({
@@ -114,7 +116,7 @@ const SINGLE_FORM_KEYS = [
   "depends_on",
 ] as const;
 
-export const RoadmapPhaseEditParams = RoadmapPhaseEditParamsBase.superRefine((input, context) => {
+const RoadmapPhaseEditParamsChecked = RoadmapPhaseEditParamsBase.superRefine((input, context) => {
   if (input.edits !== undefined && SINGLE_FORM_KEYS.some((key) => input[key] !== undefined)) {
     context.addIssue({
       code: "custom",
@@ -145,6 +147,11 @@ export const RoadmapPhaseEditParams = RoadmapPhaseEditParamsBase.superRefine((in
     });
   }
 });
+
+export const RoadmapPhaseEditParams = withoutNullPlaceholders(
+  [...SINGLE_FORM_KEYS, "edits"],
+  RoadmapPhaseEditParamsChecked,
+);
 
 export type RoadmapPhaseEditInput = z.infer<typeof RoadmapPhaseEditParams>;
 

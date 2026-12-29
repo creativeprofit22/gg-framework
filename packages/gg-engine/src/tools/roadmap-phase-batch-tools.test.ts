@@ -167,3 +167,55 @@ describe("roadmap_phase_move batch form", () => {
     expect(tool.description).toContain("each relative to the order left by the previous step");
   });
 });
+
+/** What a strict provider sends: every declared field, null when not given. */
+function strictArguments(schema: unknown, values: Record<string, unknown>) {
+  const { properties } = schema as { properties: Record<string, unknown> };
+  return { ...Object.fromEntries(Object.keys(properties).map((key) => [key, null])), ...values };
+}
+
+describe("roadmap_phase_move strict null placeholders", () => {
+  const base = { expected_revision: 4, summary: "Reorder" };
+
+  it("drops null fields in both forms", async () => {
+    const move = vi.fn(async (_request: RoadmapPhaseMoveToolRequest) => pending);
+    const tool = createRoadmapPhaseMoveTool(move);
+    const schema = tool.rawInputSchema as { properties: { moves: { items: unknown } } };
+    const step = (values: Record<string, unknown>) =>
+      strictArguments(schema.properties.moves.items, values);
+    for (const values of [
+      { phase_id: "c", before_phase_id: "a" },
+      {
+        moves: [
+          step({ phase_id: "c", before_phase_id: "a" }),
+          step({ phase_id: "d", after_phase_id: "b" }),
+        ],
+      },
+    ]) {
+      const args = strictArguments(schema, { ...base, ...values });
+      await tool.execute(tool.parameters.parse(args), {} as never);
+    }
+    const request = { expectedRevision: 4, summary: "Reorder" };
+    expect(move.mock.calls.map((call) => call[0])).toStrictEqual([
+      { ...request, phaseId: "c", beforePhaseId: "a" },
+      {
+        ...request,
+        moves: [
+          { phaseId: "c", beforePhaseId: "a" },
+          { phaseId: "d", afterPhaseId: "b" },
+        ],
+      },
+    ]);
+  });
+
+  it("still rejects unknown nulls, null required fields and a missing placement", () => {
+    for (const invalid of [
+      { ...base, phase_id: "c", before_phase_id: "a", unexpected: null },
+      { ...base, phase_id: "c", before_phase_id: null, after_phase_id: null },
+      { ...base, moves: [{ phase_id: null, before_phase_id: "a" }] },
+      { ...base, moves: [{ phase_id: "c", before_phase_id: "a", unexpected: null }] },
+    ]) {
+      expect(RoadmapPhaseMoveParams.safeParse(invalid).success).toBe(false);
+    }
+  });
+});

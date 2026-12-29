@@ -428,3 +428,32 @@ describe("roadmap_phase_draft dependency links", () => {
     expect(tool.description).toContain("depends_on_draft_phases");
   });
 });
+
+/** What a strict provider sends: every declared field, null when not given. */
+function strictArguments(schema: unknown, values: Record<string, unknown>) {
+  const { properties } = schema as { properties: Record<string, unknown> };
+  return { ...Object.fromEntries(Object.keys(properties).map((key) => [key, null])), ...values };
+}
+
+describe("roadmap_phase_draft strict null placeholders", () => {
+  const schema = createRoadmapPhaseDraftTool(vi.fn()).rawInputSchema as {
+    properties: { phases: { items: unknown } };
+  };
+
+  it("parses null optional fields as omitted, at the top level and per phase", () => {
+    const phases = [strictArguments(schema.properties.phases.items, phase)];
+    const parsed = RoadmapPhaseDraftParams.parse(strictArguments(schema, { ...input, phases }));
+    expect(parsed).toStrictEqual(RoadmapPhaseDraftParams.parse(input));
+  });
+
+  it("still rejects unknown nulls and null required fields", () => {
+    for (const invalid of [
+      { ...input, unexpected: null },
+      { ...input, summary: null },
+      { ...input, phases: [{ ...phase, unexpected: null }] },
+      { ...input, phases: [{ ...phase, goal: null }] },
+    ]) {
+      expect(RoadmapPhaseDraftParams.safeParse(invalid).success).toBe(false);
+    }
+  });
+});

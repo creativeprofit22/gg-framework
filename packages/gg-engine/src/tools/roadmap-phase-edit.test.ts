@@ -79,7 +79,9 @@ describe("RoadmapPhaseEditParams", () => {
     expect(() => RoadmapPhaseEditParams.parse({ ...input, phase_id: " " })).toThrow();
     expect(() => RoadmapPhaseEditParams.parse({ ...input, expected_revision: -1 })).toThrow();
     expect(() => RoadmapPhaseEditParams.parse({ ...input, expected_revision: 1.5 })).toThrow();
-    expect(() => RoadmapPhaseEditParams.parse({ ...input, title: null })).toThrow();
+    expect(RoadmapPhaseEditParams.parse({ ...input, title: null })).toStrictEqual(
+      RoadmapPhaseEditParams.parse(input),
+    );
   });
 });
 
@@ -173,5 +175,57 @@ describe("roadmap_phase_edit dependency links", () => {
     const tool = createRoadmapPhaseEditTool(pendingEdit());
     expect(tool.rawInputSchema).toMatchObject({ properties: { depends_on: { type: "array" } } });
     expect(tool.description).toContain("depends_on: [] removes all dependency links");
+  });
+});
+
+/** What a strict provider sends: every declared field, null when not given. */
+function strictArguments(schema: unknown, values: Record<string, unknown>) {
+  const { properties } = schema as { properties: Record<string, unknown> };
+  return { ...Object.fromEntries(Object.keys(properties).map((key) => [key, null])), ...values };
+}
+
+describe("roadmap_phase_edit strict null placeholders", () => {
+  const base = { expected_revision: 4, summary: "Tighten" };
+
+  it("leaves omitted fields unchanged in both forms, and keeps [] as clear", async () => {
+    const edit = pendingEdit();
+    const tool = createRoadmapPhaseEditTool(edit);
+    const schema = tool.rawInputSchema as { properties: { edits: { items: unknown } } };
+    const item = (values: Record<string, unknown>) =>
+      strictArguments(schema.properties.edits.items, values);
+    for (const values of [
+      { phase_id: "a", title: "New A" },
+      { phase_id: "a", depends_on: [] },
+      { edits: [item({ phase_id: "a", goal: "G" }), item({ phase_id: "b", depends_on: [] })] },
+    ]) {
+      const args = strictArguments(schema, { ...base, ...values });
+      await tool.execute(tool.parameters.parse(args), {} as never);
+    }
+    const request = { expectedRevision: 4, summary: "Tighten" };
+    expect(edit.mock.calls.map((call) => call[0])).toStrictEqual([
+      { ...request, phaseId: "a", title: "New A" },
+      { ...request, phaseId: "a", dependsOn: [] },
+      {
+        ...request,
+        edits: [
+          { phaseId: "a", goal: "G" },
+          { phaseId: "b", dependsOn: [] },
+        ],
+      },
+    ]);
+  });
+
+  it("still rejects unknown nulls, null required fields and edits without changes", () => {
+    const valid = { ...base, phase_id: "a", title: "x" };
+    for (const invalid of [
+      { ...valid, unexpected: null },
+      { ...valid, summary: null },
+      { ...valid, title: null },
+      { ...base, edits: [{ phase_id: null, title: "x" }] },
+      { ...base, edits: [{ phase_id: "a", title: "x", unexpected: null }] },
+      { ...base, edits: [null] },
+    ]) {
+      expect(RoadmapPhaseEditParams.safeParse(invalid).success).toBe(false);
+    }
   });
 });

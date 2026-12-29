@@ -23,6 +23,7 @@ import {
   type RoadmapPhaseDraftRequest,
 } from "@kenkaiiii/gg-core/roadmap-workflow";
 import { MIN_NO_SOURCES_REASON_LENGTH } from "../core/research-sources.js";
+import { withoutNullPlaceholders } from "./roadmap-null-placeholders.js";
 
 type JsonSchema = Record<string, unknown>;
 
@@ -232,7 +233,7 @@ const RoadmapDraftReferenceParams = z
   })
   .strict();
 
-const RoadmapProposedPhaseParams = z
+const RoadmapProposedPhaseParamsBase = z
   .object({
     title: boundedText(ROADMAP_PHASE_TITLE_MAX_LENGTH, "title"),
     goal: boundedText(ROADMAP_PHASE_GOAL_MAX_LENGTH, "goal"),
@@ -250,6 +251,11 @@ const RoadmapProposedPhaseParams = z
       .optional(),
   })
   .strict();
+
+const RoadmapProposedPhaseParams = withoutNullPlaceholders(
+  ["reference_keys", "insert_before_phase_id", "depends_on_phase_ids", "depends_on_draft_phases"],
+  RoadmapProposedPhaseParamsBase,
+);
 
 const RoadmapPhaseDraftParamsBase = z
   .object({
@@ -272,7 +278,7 @@ const RoadmapPhaseDraftParamsBase = z
   })
   .strict();
 
-export const RoadmapPhaseDraftParams = RoadmapPhaseDraftParamsBase.superRefine((input, context) => {
+const RoadmapPhaseDraftParamsChecked = RoadmapPhaseDraftParamsBase.superRefine((input, context) => {
   const validation = validateRoadmapPhaseDraftRequest(toRoadmapPhaseDraftRequest(input));
   if (!validation.ok) {
     context.addIssue({
@@ -282,6 +288,11 @@ export const RoadmapPhaseDraftParams = RoadmapPhaseDraftParamsBase.superRefine((
     });
   }
 });
+
+export const RoadmapPhaseDraftParams = withoutNullPlaceholders(
+  ["proposed_references", "sources_not_cited"],
+  RoadmapPhaseDraftParamsChecked,
+);
 
 export type RoadmapPhaseDraftInput = z.infer<typeof RoadmapPhaseDraftParams>;
 

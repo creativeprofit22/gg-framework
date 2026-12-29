@@ -45,6 +45,31 @@ describe("RoadmapInspectParams", () => {
   );
 });
 
+/** What a strict provider sends: every declared field, null when not given. */
+function strictArguments(schema: unknown, values: Record<string, unknown>) {
+  const { properties } = schema as { properties: Record<string, unknown> };
+  return { ...Object.fromEntries(Object.keys(properties).map((key) => [key, null])), ...values };
+}
+
+describe("roadmap_inspect strict null placeholders", () => {
+  const schema = createRoadmapInspectTool(vi.fn()).rawInputSchema;
+
+  it.each([
+    {},
+    { scope: "roadmap" },
+    { filter: "all", query: "billing", offset: 0 },
+    { phase_id: "phase-1" },
+  ])("drops every null field around %o", (values) => {
+    expect(RoadmapInspectParams.parse(strictArguments(schema, values))).toStrictEqual(values);
+  });
+
+  it("still rejects unknown null keys and real conflicting values", () => {
+    expect(RoadmapInspectParams.safeParse({ unexpected: null }).success).toBe(false);
+    const conflict = strictArguments(schema, { phase_id: "phase-1", filter: "all" });
+    expect(() => RoadmapInspectParams.parse(conflict)).toThrow(/phase_id opens one phase/);
+  });
+});
+
 describe("createRoadmapInspectTool", () => {
   it("delegates inspection and returns compact JSON", async () => {
     const outcome = { status: "missing", projectKey: "project-1" } as const;

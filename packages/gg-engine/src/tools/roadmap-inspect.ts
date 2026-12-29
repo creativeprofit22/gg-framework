@@ -2,6 +2,7 @@ import { z } from "zod";
 import type { AgentTool } from "@kenkaiiii/gg-agent";
 import type { RoadmapIndex } from "@kenkaiiii/gg-core/roadmap-index";
 import type { RoadmapInspectionOutcome } from "@kenkaiiii/gg-core/roadmap-workflow";
+import { withoutNullPlaceholders } from "./roadmap-null-placeholders.js";
 
 type JsonSchema = Record<string, unknown>;
 
@@ -61,7 +62,7 @@ const roadmapInspectInputSchema: JsonSchema = {
   additionalProperties: false,
 };
 
-export const RoadmapInspectParams = z
+const RoadmapInspectParamsBase = z
   .object({
     scope: z.enum(ROADMAP_INSPECT_SCOPES).optional(),
     phase_id: z.string().min(1).max(PHASE_ID_MAX_LENGTH).optional(),
@@ -82,6 +83,11 @@ export const RoadmapInspectParams = z
       });
     }
   });
+
+export const RoadmapInspectParams = withoutNullPlaceholders(
+  ["scope", "phase_id", "filter", "query", "offset"],
+  RoadmapInspectParamsBase,
+);
 
 export type RoadmapInspectInput = z.infer<typeof RoadmapInspectParams>;
 

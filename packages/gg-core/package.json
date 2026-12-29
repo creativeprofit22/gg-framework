@@ -122,6 +122,12 @@
       "import": "./dist/plan-review.js",
       "require": "./dist/plan-review.cjs"
     },
+    "./roadmap-index": {
+      "@kenkaiiii/source": "./src/roadmap-index.ts",
+      "types": "./dist/roadmap-index.d.ts",
+      "import": "./dist/roadmap-index.js",
+      "require": "./dist/roadmap-index.cjs"
+    },
     "./roadmap-phase-dependencies": {
       "@kenkaiiii/source": "./src/roadmap-phase-dependencies.ts",
       "types": "./dist/roadmap-phase-dependencies.d.ts",

@@ -142,7 +142,10 @@ describe("createRoadmapPhaseEditTool", () => {
   it("states the proposal-only approval boundary", () => {
     const { description } = createRoadmapPhaseEditTool(pendingEdit());
     expect(description).toContain("never write Project Notes or files");
-    expect(description).toContain("Call roadmap_inspect immediately first");
+    expect(description).toContain(
+      "Call roadmap_inspect with the phase's phase_id immediately first",
+    );
+    expect(description).toContain("then each edited phase opened by phase_id");
     expect(description).toContain("Include only the fields that change");
     expect(description).toContain("Done, archived, and deleted phases cannot be edited");
     expect(description).toContain("Never delete and redraft");

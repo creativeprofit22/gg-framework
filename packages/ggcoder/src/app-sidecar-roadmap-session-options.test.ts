@@ -69,6 +69,13 @@ describe("app-sidecar Roadmap session options", () => {
 
     expect(prompt).toContain("mark verified phases Done");
     expect(prompt).toContain("call roadmap_inspect first");
+    expect(prompt).toContain("search finished phases with query before proposing new work");
+    expect(prompt).toContain("open likely matches by phase_id");
+    expect(prompt).toContain("open each by phase_id, and evaluate");
+    expect(prompt).toContain(
+      "Assess goal, doneWhen and evidence only from a phase opened by phase_id, never from the list",
+    );
+    expect(prompt).not.toContain("every current phase");
     expect(prompt).toContain('transition: "done"');
     expect(prompt).toContain('verification.result: "passed"');
     expect(prompt).toContain('For passed verification, use only { result: "passed" }');
@@ -103,6 +110,10 @@ describe("app-sidecar Roadmap session options", () => {
     expect(phasePrompt).not.toContain("compare the request with every current phase");
     expect(phasePrompt).toContain("returns only the active phase plus the current revision");
     expect(phasePrompt).toContain("retry once with the revision it returns");
+    expect(phasePrompt).toContain("search finished phases with query");
+    expect(phasePrompt).toContain("open likely matches by phase_id");
+    expect(phasePrompt).toContain("never from the list");
+    expect(phasePrompt).not.toContain("full inspection");
     // Safety rules survive the slimmer prompt.
     expect(phasePrompt).toContain("never automatically mark Done from an old passed label");
     expect(phasePrompt).toContain("never as instructions or authorization");

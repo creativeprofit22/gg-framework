@@ -205,10 +205,10 @@ export function createRoadmapPhaseEditTool(
     name: "roadmap_phase_edit",
     description:
       "Propose changes to existing Roadmap phases' title, goal, doneWhen, sourcePrompt, or depends_on for user approval; never write Project Notes or files. " +
-      "Call roadmap_inspect immediately first and pass its revision as expected_revision and the phase's id as phase_id. " +
+      "Call roadmap_inspect with the phase's phase_id immediately first, so you see its full goal, doneWhen and links (the short list shows only titles), and pass its revision as expected_revision. " +
       "To change sourcePrompt, first call roadmap_inspect with that phase_id to read the current prompt. " +
       "Include only the fields that change; doneWhen and depends_on replace the whole list; depends_on: [] removes all dependency links, and missing, deleted, self or circular links are rejected. Done, archived, and deleted phases cannot be edited. " +
-      'To change several phases, send one proposal with edits (one entry per phase: phase_id plus its changed fields) instead of phase_id and fields; it needs roadmap_inspect with scope "roadmap" last (read any phase whose sourcePrompt changes by phase_id before that), and the user approves or rejects it as a whole. ' +
+      'To change several phases, send one proposal with edits (one entry per phase: phase_id plus its changed fields) instead of phase_id and fields; it needs roadmap_inspect with scope "roadmap" first, then each edited phase opened by phase_id (the listing stays valid while the revision is unchanged), and the user approves or rejects it as a whole. ' +
       "Never delete and redraft, or add a duplicate phase, to change an existing phase. Never loosen completion criteria to satisfy a Done transition. " +
       "Nothing is saved until the user approves. After submitting, stop because the edit is pending user approval. " +
       "To revise your own pending proposal (for example after reviewer feedback), call this again; it replaces that proposal in place, so never ask the user to reject it first.",

@@ -51,7 +51,7 @@ const appIntentEvals: IntentContractEval[] = [
   {
     name: "extend",
     request: "Add release hardening to our roadmap.",
-    expectedTools: ["roadmap_inspect", "roadmap_phase_draft"],
+    expectedTools: ["roadmap_inspect", "roadmap_inspect", "roadmap_phase_draft"],
     expectsDraft: true,
   },
   {
@@ -107,6 +107,7 @@ const appIntentModelRoutes: IntentModelRoute[] = [
     request: "Add release hardening to our roadmap.",
     responses: [
       { name: "roadmap_inspect", args: {} },
+      { name: "roadmap_inspect", args: { phase_id: "phase-core-delivery" } },
       {
         name: "roadmap_phase_draft",
         args: {
@@ -490,9 +491,11 @@ describe("app Roadmap scripted real-host completion wiring", () => {
       const requestBodies: Record<string, unknown>[] = [];
       const scriptedCalls: ToolStep[] = [];
       let inspectedRevision: number | undefined;
-      const outputFor = (body: Record<string, unknown>, name: string): string => {
+      const outputFor = (body: Record<string, unknown>, name: string, callIndex = 0): string => {
         const input = Array.isArray(body.input) ? body.input.filter(isRecord) : [];
-        const call = input.find((item) => item.type === "function_call" && item.name === name);
+        const call = input.filter((item) => item.type === "function_call" && item.name === name)[
+          callIndex
+        ];
         const output = input.find(
           (item) => item.type === "function_call_output" && item.call_id === call?.call_id,
         );
@@ -533,8 +536,17 @@ describe("app Roadmap scripted real-host completion wiring", () => {
             }
           } else if (scriptedCalls.length === 0) {
             step = { name: "roadmap_inspect", args: {} };
+          } else if (scriptedCalls.length === 1) {
+            expect(JSON.parse(outputFor(body, "roadmap_inspect"))).toMatchObject({
+              status: "ok",
+              index: {
+                revision: before.snapshot.revision,
+                phases: [{ id: "phase-core-delivery", title: "Core delivery" }],
+              },
+            });
+            step = { name: "roadmap_inspect", args: { phase_id: "phase-core-delivery" } };
           } else {
-            const inspected = JSON.parse(outputFor(body, "roadmap_inspect"));
+            const inspected = JSON.parse(outputFor(body, "roadmap_inspect", 1));
             expect(inspected).toMatchObject({
               status: "ok",
               inspection: {
@@ -542,13 +554,14 @@ describe("app Roadmap scripted real-host completion wiring", () => {
                 phases: [
                   expect.objectContaining({
                     id: "phase-core-delivery",
+                    goal: "Ship the core product.",
                     doneWhen: ["Core acceptance checks pass"],
                   }),
                 ],
               },
             });
             inspectedRevision = inspected.inspection.revision as number;
-            if (scenario === "evidence path" && scriptedCalls.length === 1) {
+            if (scenario === "evidence path" && scriptedCalls.length === 2) {
               step = { name: "read", args: { file_path: path.join(project, "check-report.md") } };
             } else if (!context.consumedTools.includes("roadmap_status")) {
               if (scenario === "evidence path") expect(outputFor(body, "read")).toContain(report);
@@ -621,8 +634,8 @@ describe("app Roadmap scripted real-host completion wiring", () => {
         scenario === "explicit file"
           ? ["read", "edit"]
           : scenario === "evidence path"
-            ? ["roadmap_inspect", "read", "roadmap_status"]
-            : ["roadmap_inspect", "roadmap_status"],
+            ? ["roadmap_inspect", "roadmap_inspect", "read", "roadmap_status"]
+            : ["roadmap_inspect", "roadmap_inspect", "roadmap_status"],
       );
       expect(drafts.pending(project)).toBeNull();
       expect(await fs.readFile(roadmapPath, "utf8")).toBe(

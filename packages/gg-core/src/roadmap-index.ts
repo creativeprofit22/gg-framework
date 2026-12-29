@@ -2,7 +2,8 @@ import { isNotesPhasePresent } from "./roadmap-phase-deletion.js";
 import { listUnfinishedPrerequisites } from "./roadmap-phase-dependencies.js";
 import type { NotesPhase, NotesPhaseStatus } from "./project-notes.js";
 
-export const ROADMAP_INDEX_MAX_CHARS = 20_000;
+// The whole tool reply, including its JSON wrapper, must stay within 20,000 characters.
+export const ROADMAP_INDEX_MAX_CHARS = 19_900;
 
 const WAITING_ON_LIMIT = 5;
 

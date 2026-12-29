@@ -5,8 +5,11 @@ import { describe, expect, it, vi } from "vitest";
 import {
   isRoadmapInspectionOutcome,
   isRoadmapPhaseCreateDraft,
+  type RoadmapInspection,
   type RoadmapPhaseNotEditableReason,
 } from "@kenkaiiii/gg-core/roadmap-workflow";
+import type { RoadmapIndex } from "@kenkaiiii/gg-core/roadmap-index";
+import type { RoadmapInspectToolOutcome } from "@kenkaiiii/gg-engine/internal/tools/roadmap-inspect.js";
 import { ProjectNotesRepository } from "@kenkaiiii/gg-engine/internal/project-notes-repository.js";
 import type {
   NotesDocumentV3,
@@ -140,6 +143,16 @@ function host(
   };
 }
 
+function opened(outcome: RoadmapInspectToolOutcome): RoadmapInspection {
+  if (!("inspection" in outcome)) throw new Error(`Expected full phases: ${outcome.status}`);
+  return outcome.inspection;
+}
+
+function listed(outcome: RoadmapInspectToolOutcome): RoadmapIndex {
+  if (!("index" in outcome)) throw new Error(`Expected the short list: ${outcome.status}`);
+  return outcome.index;
+}
+
 describe("bound-phase inspection scope", () => {
   const twoPhases = (): ProjectNotesLoadOutcome =>
     loaded(4, [
@@ -153,14 +166,13 @@ describe("bound-phase inspection scope", () => {
       undefined,
       () => "phase-2",
     );
-    const result = await value.inspect();
-    expect(result.status).toBe("ok");
-    if (result.status !== "ok") return;
-    expect(result.inspection.revision).toBe(4);
-    expect(result.inspection.phases.map((candidate) => candidate.id)).toEqual(["phase-2"]);
+    const inspection = opened(await value.inspect());
+    expect(inspection.revision).toBe(4);
+    expect(inspection.phases.map((candidate) => candidate.id)).toEqual(["phase-2"]);
+    expect(inspection.phases[0]).toMatchObject({ goal: "Ship bounded behavior" });
   });
 
-  it("returns every phase when the roadmap scope is requested or no phase is bound", async () => {
+  it("lists every phase when the roadmap scope is requested or no phase is bound", async () => {
     const bound = host(
       async () => twoPhases(),
       undefined,
@@ -175,14 +187,29 @@ describe("bound-phase inspection scope", () => {
       scope: "active-phase",
     });
     for (const result of [full, unbound]) {
-      expect(result.status).toBe("ok");
-      if (result.status !== "ok") continue;
-      expect(result.inspection.phases.map((candidate) => candidate.id)).toEqual([
+      expect(listed(result)).toMatchObject({ revision: 4, filter: "unfinished", matched: 2 });
+      expect(listed(result).phases.map((candidate) => candidate.id)).toEqual([
         "phase-1",
         "phase-2",
       ]);
     }
   });
+
+  it.each([{ filter: "all" as const }, { query: "phase" }, { offset: 0 }])(
+    "lists the Roadmap in a bound session for %o",
+    async (input) => {
+      const { value } = host(
+        async () => twoPhases(),
+        undefined,
+        () => "phase-2",
+      );
+      for (const scope of [undefined, "active-phase" as const]) {
+        const index = listed(await value.inspect({ ...input, ...(scope ? { scope } : {}) }));
+        expect(index.phases.map((candidate) => candidate.id)).toEqual(["phase-1", "phase-2"]);
+      }
+      expect((await value.draft(request)).status).toBe("drafted");
+    },
+  );
 
   it("refuses to draft from an active-phase slice and accepts after a full inspection", async () => {
     const { value } = host(
@@ -253,7 +280,9 @@ describe("projectRoadmapInspection", () => {
         const tool = fresh
           .createSessionTools()
           .find((candidate) => candidate.name === "roadmap_inspect")!;
-        const outcome = JSON.parse((await tool.execute({}, {} as never)) as string);
+        const outcome = JSON.parse(
+          (await tool.execute({ phase_id: "phase-1" }, {} as never)) as string,
+        );
         expect(isRoadmapInspectionOutcome(outcome)).toBe(true);
         expect(outcome.inspection.revision).toBe(3);
         expect(outcome.inspection.phases[0]).toMatchObject({
@@ -273,11 +302,15 @@ describe("projectRoadmapInspection", () => {
         for (const hidden of [
           "sessionPath",
           "roadmapEvents",
-          "sourcePrompt",
           "verificationSession",
           "currentFocus",
         ]) {
           expect(serialized).not.toContain(hidden);
+        }
+        const list = (await tool.execute({}, {} as never)) as string;
+        expect(JSON.parse(list)).toMatchObject({ status: "ok", index: { revision: 3 } });
+        for (const hidden of ["sourcePrompt", "doneWhen", "evidence", "sessionPath"]) {
+          expect(list).not.toContain(hidden);
         }
         expect(await repository.load("/work/app")).toEqual(beforeInspection);
       } finally {
@@ -383,7 +416,7 @@ describe("AppSidecarRoadmapDraftToolHost", () => {
     });
     await expect(value.inspect()).resolves.toMatchObject({
       status: "ok",
-      inspection: { revision: 4 },
+      index: { revision: 4 },
     });
     await expect(value.draft(request)).resolves.toMatchObject({
       status: "drafted",
@@ -407,7 +440,7 @@ describe("AppSidecarRoadmapDraftToolHost", () => {
 
     await expect(value.inspect()).resolves.toMatchObject({
       status: "ok",
-      inspection: { revision: 4 },
+      index: { revision: 4 },
     });
     sessionId = "session-2";
     await expect(value.draft(request)).resolves.toEqual({
@@ -545,6 +578,7 @@ describe("roadmap_phase_edit proposals", () => {
     expect(drafts.pending("/work/app")).toBeNull();
 
     await value.inspect();
+    await value.inspect({ phase_id: "phase-1" });
     await expect(
       value.proposeEdit({ ...editRequest, title: "First phase" }),
     ).resolves.toMatchObject({
@@ -611,10 +645,87 @@ describe("roadmap_phase_edit proposals", () => {
       phaseId: "phase-404",
       reason: "missing",
     });
+    await value.inspect({ phase_id: "phase-1" });
     await expect(
       value.proposeEdit({ ...editRequest, goal: "Ship bounded behavior" }),
     ).resolves.toEqual({ status: "no-changes", phaseId: "phase-1" });
     expect(drafts.pending("/work/app")).toBeNull();
+  });
+
+  it.each<[string, Partial<RoadmapPhaseEditRequest>]>([
+    ["goal", { goal: "Other goal" }],
+    ["doneWhen", { doneWhen: ["Only this remains"] }],
+    ["sourcePrompt", { sourcePrompt: "Rewritten prompt." }],
+    ["dependsOn", { dependsOn: ["phase-2"] }],
+  ])("refuses a %s edit from the list until the phase is opened", async (_field, change) => {
+    const { value, drafts } = host(async () => twoPhases());
+    const edit = { expectedRevision: 4, summary: "Rescope", phaseId: "phase-1", ...change };
+    await value.inspect();
+    await value.inspect({ phase_id: "phase-2" });
+    await expect(value.proposeEdit(edit)).resolves.toEqual({
+      status: "inspection-required",
+      message: expect.stringContaining("phase_id for each of these phases, then retry: phase-1."),
+    });
+    expect(drafts.pending("/work/app")).toBeNull();
+
+    // The refusal keeps the listing, so opening the phase is enough.
+    await value.inspect({ phase_id: "phase-1" });
+    await expect(value.proposeEdit(edit)).resolves.toMatchObject({ status: "drafted" });
+  });
+
+  it("allows a title-only edit from the list", async () => {
+    const { value } = host(async () => twoPhases());
+    await value.inspect();
+    await expect(
+      value.proposeEdit({
+        expectedRevision: 4,
+        summary: "Rename",
+        phaseId: "phase-1",
+        title: "Renamed phase",
+      }),
+    ).resolves.toMatchObject({ status: "drafted" });
+  });
+
+  it("forgets opened phases when the revision or session changes", async () => {
+    let revision = 4;
+    let sessionId = "session-1";
+    const { value, drafts } = host(
+      async () => twoPhases(revision),
+      () => sessionId,
+    );
+    const refused = {
+      status: "inspection-required",
+      message: expect.stringContaining("phase-1"),
+    };
+    await value.inspect({ phase_id: "phase-1" });
+    revision = 5;
+    await value.inspect();
+    await expect(value.proposeEdit({ ...editRequest, expectedRevision: 5 })).resolves.toMatchObject(
+      refused,
+    );
+
+    await value.inspect({ phase_id: "phase-1" });
+    sessionId = "session-2";
+    await value.inspect();
+    await expect(value.proposeEdit({ ...editRequest, expectedRevision: 5 })).resolves.toMatchObject(
+      refused,
+    );
+    expect(drafts.pending("/work/app")).toBeNull();
+  });
+
+  it("counts the bound session's active phase as opened, but not other listed phases", async () => {
+    const { value } = host(
+      async () => twoPhases(),
+      () => "session-1",
+      () => "phase-1",
+    );
+    await value.inspect();
+    await value.inspect({ scope: "roadmap" });
+    await expect(value.proposeEdit(editRequest)).resolves.toMatchObject({ status: "drafted" });
+    await expect(value.proposeEdit({ ...editRequest, phaseId: "phase-2" })).resolves.toMatchObject({
+      status: "inspection-required",
+      message: expect.stringContaining("phase-2"),
+    });
   });
 
   it("limits an active-phase inspection to edits of the active phase", async () => {
@@ -640,10 +751,10 @@ describe("roadmap_phase_edit proposals", () => {
     const { value } = host(async () => twoPhases(4, { sourcePrompt: "Full saved prompt." }));
     const result = await value.inspect({ phase_id: "phase-1" });
     expect(isRoadmapInspectionOutcome(result)).toBe(true);
-    if (result.status !== "ok") throw new Error("Expected inspection");
-    expect(result.inspection.revision).toBe(4);
-    expect(result.inspection.phases).toHaveLength(1);
-    expect(result.inspection.phases[0]).toMatchObject({
+    const inspection = opened(result);
+    expect(inspection.revision).toBe(4);
+    expect(inspection.phases).toHaveLength(1);
+    expect(inspection.phases[0]).toMatchObject({
       id: "phase-1",
       sourcePrompt: "Full saved prompt.",
     });
@@ -710,9 +821,8 @@ describe("roadmap_phase_edit proposals", () => {
       () => "session-1",
       () => "phase-1",
     );
-    const inspected = await value.inspect({ phase_id: "phase-2" });
-    if (inspected.status !== "ok") throw new Error("Expected inspection");
-    expect(inspected.inspection.phases.map((candidate) => candidate.id)).toEqual(["phase-2"]);
+    const inspection = opened(await value.inspect({ phase_id: "phase-2" }));
+    expect(inspection.phases.map((candidate) => candidate.id)).toEqual(["phase-2"]);
     await expect(
       value.proposeEdit({ ...editRequest, phaseId: "phase-2", goal: "Other goal" }),
     ).resolves.toMatchObject({
@@ -740,6 +850,7 @@ describe("roadmap_phase_edit proposals", () => {
   it("revises this session's own pending proposal in place instead of reporting it pending", async () => {
     const { value } = host(async () => twoPhases());
     await value.inspect();
+    await value.inspect({ phase_id: "phase-1" });
     const first = await value.proposeEdit(editRequest);
     if (first.status !== "drafted") throw new Error("expected a drafted edit");
     const revised = await value.proposeEdit({ ...editRequest, title: "Renamed phase" });
@@ -1011,10 +1122,13 @@ describe("phase dependency links in the agent's Roadmap tools", () => {
         c: { dependsOn: ["a", "b"] },
       }),
     );
-    const outcome = await value.inspect();
-    if (outcome.status !== "ok") throw new Error("expected an inspection");
-    expect(isRoadmapInspectionOutcome(outcome)).toBe(true);
-    const [a, b, c] = outcome.inspection.phases;
+    const open = async (phaseId: string) => {
+      const outcome = await value.inspect({ phase_id: phaseId });
+      expect(isRoadmapInspectionOutcome(outcome)).toBe(true);
+      expect(opened(outcome).phases).toHaveLength(1);
+      return opened(outcome).phases[0];
+    };
+    const [a, b, c] = [await open("a"), await open("b"), await open("c")];
     expect(a).not.toHaveProperty("dependsOn");
     expect(b).not.toHaveProperty("unfinishedPrerequisites");
     expect(c).toMatchObject({
@@ -1087,6 +1201,8 @@ describe("phase dependency links in the agent's Roadmap tools", () => {
   it("drafts, rejects and clears dependency edits", async () => {
     const { value } = host(async () => roadmap({ c: { dependsOn: ["a"] } }));
     await value.inspect();
+    await value.inspect({ phase_id: "c" });
+    await value.inspect({ phase_id: "a" });
     const edit = (dependsOn: string[], phaseId = "c"): RoadmapPhaseEditRequest => ({
       expectedRevision: 4,
       summary: "Change links",
@@ -1228,4 +1344,131 @@ describe("roadmap_phase_remove proposals", () => {
       "a",
     ]);
   });
+});
+
+describe("short Roadmap list from roadmap_inspect", () => {
+  const phaseIds = Array.from({ length: 300 }, (_, order) => `phase-${order}`);
+  const largeRoadmap = (): ProjectNotesLoadOutcome => {
+    const report = phase().roadmapEvents[0]!;
+    if (report.type !== "status-update") throw new Error("Expected status fixture");
+    const roadmapEvents = [
+      { ...report, evidence: Array.from({ length: 20 }, () => "evidence ".repeat(400)) },
+    ];
+    const statuses = ["done", "not-started", "cancelled", "review"] as const;
+    return loaded(
+      4,
+      phaseIds.map((id, order) =>
+        phase({
+          id,
+          order,
+          title: `${order} "${"long title ".repeat(17)}"`,
+          status: statuses[order % statuses.length]!,
+          archivedAt: order % 7 === 0 ? timestamp : null,
+          roadmapEvents,
+        }),
+      ),
+    );
+  };
+
+  it("keeps every page of 300 phases within 20,000 characters and reaches every id once", async () => {
+    const { value } = host(async () => largeRoadmap());
+    const tool = value
+      .createSessionTools()
+      .find((candidate) => candidate.name === "roadmap_inspect")!;
+    const page = async (input: object): Promise<RoadmapIndex> => {
+      const text = (await tool.execute(input, {} as never)) as string;
+      expect(text.length).toBeLessThanOrEqual(20_000);
+      return listed(JSON.parse(text) as RoadmapInspectToolOutcome);
+    };
+
+    const seen: string[] = [];
+    let pages = 0;
+    for (let offset: number | null = 0; offset !== null; pages += 1) {
+      const index: RoadmapIndex = await page({ filter: "all", offset });
+      expect(index).toMatchObject({ offset, matched: 300, counts: { total: 300 } });
+      seen.push(...index.phases.map((candidate) => candidate.id));
+      offset = index.nextOffset;
+    }
+    expect(pages).toBeGreaterThan(1);
+    expect(seen).toEqual(phaseIds);
+    expect((await page({})).filter).toBe("unfinished");
+  });
+
+  const two = (revision = 4): ProjectNotesLoadOutcome =>
+    loaded(revision, [
+      phase({ id: "a", order: 1, title: "Phase A" }),
+      phase({ id: "b", order: 2, title: "Phase B" }),
+    ]);
+  type Host = ReturnType<typeof host>["value"];
+  const proposals: [string, (value: Host, expectedRevision: number) => Promise<unknown>][] = [
+    ["draft", (value, expectedRevision) => value.draft({ ...request, expectedRevision })],
+    [
+      "edit",
+      (value, expectedRevision) =>
+        value.proposeEdit({
+          expectedRevision,
+          summary: "Edit both",
+          edits: [
+            { phaseId: "a", title: "New A" },
+            { phaseId: "b", title: "New B" },
+          ],
+        }),
+    ],
+    [
+      "move",
+      (value, expectedRevision) =>
+        value.proposeMove({
+          expectedRevision,
+          summary: "B first",
+          phaseId: "b",
+          beforePhaseId: "a",
+        }),
+    ],
+    [
+      "remove",
+      (value, expectedRevision) =>
+        value.proposeRemove({
+          expectedRevision,
+          summary: "Clean up",
+          action: "archive",
+          phaseIds: ["b"],
+        }),
+    ],
+  ];
+
+  it.each(proposals)("keeps the listing for a %s after opening phases", async (_name, propose) => {
+    const { value } = host(async () => two());
+    await value.inspect();
+    await value.inspect({ phase_id: "a" });
+    await value.inspect({ phase_id: "b" });
+    await expect(propose(value, 4)).resolves.toMatchObject({ status: "drafted" });
+  });
+
+  it.each(proposals)("refuses a %s from a phase_id lookup alone", async (_name, propose) => {
+    const { value } = host(async () => two());
+    await value.inspect({ phase_id: "a" });
+    await expect(propose(value, 4)).resolves.toMatchObject({ status: "inspection-required" });
+  });
+
+  it.each(proposals)(
+    "drops the listing for a %s when the revision or session changed before opening",
+    async (_name, propose) => {
+      let revision = 4;
+      let sessionId = "session-1";
+      const { value, drafts } = host(
+        async () => two(revision),
+        () => sessionId,
+      );
+      await value.inspect();
+      revision = 5;
+      await value.inspect({ phase_id: "a" });
+      await expect(propose(value, 5)).resolves.toMatchObject({ status: "inspection-required" });
+
+      await value.inspect();
+      sessionId = "session-2";
+      await value.inspect({ phase_id: "a" });
+      await expect(propose(value, 5)).resolves.toMatchObject({ status: "inspection-required" });
+      expect(drafts.pending("/work/app")).toBeNull();
+    },
+  );
 });

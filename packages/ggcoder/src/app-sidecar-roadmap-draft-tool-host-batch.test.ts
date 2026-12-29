@@ -101,10 +101,46 @@ describe("roadmap batch proposals in the tool host", () => {
       message: expect.stringContaining('scope "roadmap"'),
     });
     await value.inspect({ scope: "roadmap" });
+    await value.inspect({ phase_id: "c" });
     expect(await value.proposeEdit(editBatch)).toMatchObject({
       status: "drafted",
       draft: { kind: "edit-batch", edits: [{ phaseId: "a" }, { phaseId: "c" }] },
     });
+  });
+
+  it("names the unopened phases of a batch and keeps the listing", async () => {
+    const { value, drafts } = host(async () => loaded(4));
+    const batch = {
+      ...editBatch,
+      edits: [
+        { phaseId: "a", goal: "New goal A" },
+        { phaseId: "b", title: "Phase B renamed" },
+        { phaseId: "c", doneWhen: ["Only this remains"] },
+      ],
+    };
+    await value.inspect({ scope: "roadmap" });
+    await value.inspect({ phase_id: "a" });
+    expect(await value.proposeEdit(batch)).toEqual({
+      status: "inspection-required",
+      message: expect.stringMatching(/then retry: c\.$/),
+    });
+    expect(drafts.pending("/work/app")).toBeNull();
+    await value.inspect({ phase_id: "c" });
+    expect(await value.proposeEdit(batch)).toMatchObject({ status: "drafted" });
+  });
+
+  it("reports a missing phase in a batch instead of asking to open it", async () => {
+    const { value } = host(async () => loaded(4));
+    await value.inspect({ scope: "roadmap" });
+    expect(
+      await value.proposeEdit({
+        ...editBatch,
+        edits: [
+          { phaseId: "a", goal: "New goal A" },
+          { phaseId: "ghost", goal: "New goal" },
+        ],
+      }),
+    ).toEqual({ status: "phase-not-editable", phaseId: "ghost", reason: "missing" });
   });
 
   it("refuses a phase_id inspection for a batch even when it names one of the phases", async () => {

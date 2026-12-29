@@ -15,6 +15,34 @@ describe("RoadmapInspectParams", () => {
     expect(() => RoadmapInspectParams.parse({ scope: "everything" })).toThrow();
     expect(() => RoadmapInspectParams.parse({ unexpected: true })).toThrow();
   });
+
+  it("accepts bounded list options and rejects invalid ones", () => {
+    for (const filter of ["unfinished", "done", "archived", "all"]) {
+      expect(RoadmapInspectParams.parse({ filter })).toEqual({ filter });
+    }
+    const page = { scope: "roadmap", filter: "all", query: "billing", offset: 0 };
+    expect(RoadmapInspectParams.parse(page)).toEqual(page);
+    for (const invalid of [
+      { filter: "cancelled" },
+      { query: "" },
+      { query: "x".repeat(513) },
+      { offset: -1 },
+      { offset: 1.5 },
+      { offset: "0" },
+    ]) {
+      expect(RoadmapInspectParams.safeParse(invalid).success).toBe(false);
+    }
+  });
+
+  it.each([{ filter: "all" }, { query: "billing" }, { offset: 0 }])(
+    "rejects phase_id combined with %o",
+    (option) => {
+      const result = RoadmapInspectParams.safeParse({ phase_id: "phase-1", ...option });
+      expect(result.error?.issues.map((issue) => issue.message)).toEqual([
+        "phase_id opens one phase; use it without filter, query or offset",
+      ]);
+    },
+  );
 });
 
 describe("createRoadmapInspectTool", () => {
@@ -42,10 +70,23 @@ describe("createRoadmapInspectTool", () => {
       properties: {
         scope: expect.objectContaining({ type: "string", enum: ["active-phase", "roadmap"] }),
         phase_id: expect.objectContaining({ type: "string", minLength: 1, maxLength: 512 }),
+        filter: expect.objectContaining({
+          type: "string",
+          enum: ["unfinished", "done", "archived", "all"],
+        }),
+        query: expect.objectContaining({ type: "string", minLength: 1, maxLength: 512 }),
+        offset: expect.objectContaining({ type: "integer", minimum: 0 }),
       },
       required: [],
       additionalProperties: false,
     });
+    const fromZod = z.toJSONSchema(RoadmapInspectParams) as { properties: object };
+    const raw = exportedSchema() as { properties: Record<string, object> };
+    expect(Object.keys(fromZod.properties)).toEqual(Object.keys(raw.properties));
+    for (const [name, property] of Object.entries(raw.properties)) {
+      const { description: _description, ...rules } = property as { description?: string };
+      expect(fromZod.properties).toHaveProperty(name, expect.objectContaining(rules));
+    }
     expect(tool.description).toContain("before drafting");
     expect(tool.description).toContain("assessing existing-phase status");
     expect(tool.description).toContain("historical reports");
@@ -53,5 +94,9 @@ describe("createRoadmapInspectTool", () => {
     expect(tool.description).toContain("legacy summaries may lack evidence and provenance");
     expect(tool.description).toContain("bounded Project Notes v3 Roadmap projection");
     expect(tool.description).toContain("Pass phase_id to read one phase's full sourcePrompt");
+    expect(tool.description).toContain("returns a short list");
+    expect(tool.description).toContain("when nextOffset is not null");
+    expect(tool.description).toContain("search finished phases too before proposing new work");
+    expect(tool.description).toContain("only from an opened phase, never from the list");
   });
 });

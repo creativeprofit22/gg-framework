@@ -49,7 +49,7 @@ Phase records are checked against a fixed list of allowed fields, so older app b
 
 The agent has nobody to ask, so its checks are strict. The tools only call this module and the existing repository paths.
 
-- **Inspect.** `roadmap_inspect` adds `dependsOn` and `unfinishedPrerequisites` (`{id, title, status}`) to a phase only when it has links, so unlinked phases look the same as before.
+- **Inspect.** The short list from `roadmap_inspect` shows unfinished prerequisites as `waitingOn`. Opening a phase by `phase_id` adds `dependsOn` and `unfinishedPrerequisites` (`{id, title, status}`) only when it has links, so unlinked phases look the same as before.
 - **Draft and edit.** `roadmap_phase_draft` takes `depends_on_phase_ids` (existing phases) and `depends_on_draft_phases` (0-based indexes of other phases in the same draft). `roadmap_phase_edit` takes `depends_on`; `[]` clears the links. Bad links are rejected when proposed, with the same errors as saving, and the check runs again on approval. A batch edit (`edits`, several phases in one proposal) checks the combined graph, so two edits that only form a cycle together are rejected.
 - **Move.** `roadmap_phase_move` still drafts the move but adds `dependencyWarnings` when the moved phase would sit above a prerequisite or below a phase that depends on it. A batch move (`moves`, applied in listed order) returns the warnings for every moved phase against the final order.
 - **Batches.** Both batch forms need a `roadmap_inspect` with scope `"roadmap"`, hold 2–20 phases (one entry is proposed as a single edit or move), and are approved or rejected as a whole. Approval saves every item in one Notes write, or nothing if any phase changed since the proposal.

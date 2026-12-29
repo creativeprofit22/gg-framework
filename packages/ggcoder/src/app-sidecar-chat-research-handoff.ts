@@ -125,7 +125,7 @@ Turn the explored ideas into an evidence-led proposal for the existing structure
 1. Identify the concrete candidate work, assumptions, tradeoffs, and unresolved questions in the conversation.
 2. Gather and verify current authoritative evidence before proposing work. Prefer primary sources and open the exact source pages you rely on. Preserve canonical URLs for relevant proposed phases.
 3. Ask one focused clarification instead of drafting only when a genuinely material product decision is missing. Otherwise make explicit, reasonable assumptions and proceed.
-4. After research is complete, call \`roadmap_inspect\` immediately before preparing the draft. Compare against every current phase and remove work already covered. If nothing net-new remains, explain that it is already covered, do not call \`roadmap_phase_draft\`, and stop.
+4. After research is complete, call \`roadmap_inspect\` immediately before preparing the draft to read the short list of unfinished phases, following \`nextOffset\` to the last page. Search finished phases too with \`query\`, open likely matches by \`phase_id\`, and judge coverage only from the goal, doneWhen and evidence of an opened phase. Then remove work already covered. If nothing net-new remains, explain that it is already covered, do not call \`roadmap_phase_draft\`, and stop.
 5. For only the net-new work, call \`roadmap_phase_draft\` with flat peer phases, concrete done-when criteria, and canonical references attached to the relevant proposed phases. Do not create nested phases or implementation slices.
 6. After submitting the draft, stop pending explicit user approval. Do not approve it, mutate Project Notes directly, start a phase, implement anything, or open a coding session.
 

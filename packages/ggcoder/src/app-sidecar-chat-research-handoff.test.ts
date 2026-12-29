@@ -85,6 +85,10 @@ describe("buildChatResearchContinuationPrompt", () => {
     expect(inspectIndex).toBeGreaterThan(-1);
     expect(draftIndex).toBeGreaterThan(inspectIndex);
     expect(prompt).toContain("remove work already covered");
+    expect(prompt).toContain("Search finished phases too with `query`");
+    expect(prompt).toContain("open likely matches by `phase_id`");
+    expect(prompt).toContain("only from the goal, doneWhen and evidence of an opened phase");
+    expect(prompt).not.toContain("every current phase");
     expect(prompt).toContain("If nothing net-new remains");
     expect(prompt).toContain("canonical references attached to the relevant proposed phases");
     expect(prompt).toContain("flat peer phases");
